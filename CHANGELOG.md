@@ -53,8 +53,8 @@ Names every part of the services as the naming guide does: a service sets itself
 * The sources of the device are grouped the same way: its values, its sources, its topics, and the native and web platforms that read it; the events keep their declaration apart from their hub.
 * The preferences keep their key apart from the preferences built on it, one folder per family of value, and their database with their storage; the startup of the services keeps its bridges to the device and the analytics apart; the helpers of `testing.dart` are grouped by what they fake.
 * The build keeps its generators apart from its commands and the helpers they share: the parts of the jobs, the events and the analytics are placed by one layout, and `jobPartPath`, `eventPartPath` and `analytikaPartPath` give the same paths.
-* Requires `fiber_blackbox` 3.0.0, `fiber_chrono` 3.0.0, `fiber_database` 3.2.0, `fiber_lint` 1.6.5, `fiber_log` 5.0.0, `fiber_observable` 4.0.1, `fiber_parity` 3.0.0, `fiber_services_analytika` 6.1.0, `fiber_services_blackbox` 3.0.0, `fiber_services_chrono` 3.0.0 and `fiber_services_lints` 6.0.0 or later, their latest versions.
-* `analysis_options.yaml` turns on the naming rules of `fiber_lint` 1.6.5, and the code holds no `ignore` comment.
+* Requires `fiber_blackbox` 3.0.0, `fiber_chrono` 3.0.0, `fiber_database` 3.2.0, `fiber_lint` 1.6.6, `fiber_log` 5.0.0, `fiber_observable` 4.0.1, `fiber_parity` 3.0.0, `fiber_services_analytika` 6.1.0, `fiber_services_blackbox` 3.0.0, `fiber_services_chrono` 3.0.0 and `fiber_services_lints` 6.0.0 or later, their latest versions.
+* `analysis_options.yaml` turns on the naming rules of `fiber_lint` 1.6.6, and the code holds no `ignore` comment.
 * `Analytika.defaultDevice` is set and reset by the services startup, as services_analytika 6.1.0 makes it public.
 
 ## 10.0.0
