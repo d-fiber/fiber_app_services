@@ -79,7 +79,7 @@ import 'package:flutter/foundation.dart';
 /// A screen only reads the jobs here, and asks a service to change them:
 ///
 /// ```dart
-/// Jobs.byId(id).stream.listen(showUpload);
+/// Jobs.key(id).stream.listen(showUpload);
 /// Jobs.pending.count.stream.listen(showBadge);
 /// ```
 ///
@@ -101,8 +101,7 @@ import 'package:flutter/foundation.dart';
 /// Jobs run only while the app runs: a job due while the app is closed runs
 /// at the next launch.
 // The app has one queue, used from anywhere, so its members are static.
-// ignore: avoid_classes_with_only_static_members
-abstract final class Jobs {
+final class Jobs {
   static Future<void>? _initializing;
   static Future<void>? _disposing;
   static int _generation = 0;
@@ -110,9 +109,16 @@ abstract final class Jobs {
   /// The tag of the log entries of the queue.
   ///
   /// ```dart
-  /// Logan.logs.tagged(Jobs.logTag);
+  /// Logan.logs.tag(Jobs.logTag);
   /// ```
   static const LogTag logTag = JobLog.tag;
+
+  /// The name of the function the builder writes in `lib/gen/services.g.dart`
+  /// for the system to run the background jobs.
+  @internal
+  static const String backgroundEntryName = 'fiberBackgroundJobs';
+
+  const Jobs._();
 
   /// Starts the queue with the jobs of [registry], run as [options] says,
   /// their requirements read from [requirements].
@@ -172,15 +178,10 @@ abstract final class Jobs {
     diagnostics: diagnostics,
   );
 
-  /// The name of the function the builder writes in `lib/gen/services.g.dart`
-  /// for the system to run the background jobs.
-  @internal
-  static const String backgroundEntryName = 'fiberBackgroundJobs';
-
   /// [initialize], paused until [resume].
   ///
   /// `FiberServices.initialize()` uses it so that services can enqueue jobs
-  /// in their `init()` while no task runs before every service exists.
+  /// in their `initialize()` while no task runs before every service exists.
   @internal
   static Future<void> initializePaused({
     required JobRegistry registry,
@@ -320,26 +321,31 @@ abstract final class Jobs {
   static JobGroup get cancelled => JobGroup.internal(JobState.cancelled);
 
   /// The jobs in [state].
-  static JobGroup ofState(JobState state) => JobGroup.internal(state);
+  static JobGroup state(JobState state) => JobGroup.internal(state);
 
   /// The job [id], `null` when there is none.
   ///
   /// ```dart
-  /// Jobs.byId(id).stream.listen(showUpload);
+  /// Jobs.key(id).stream.listen(showUpload);
   /// ```
-  static JobsObservable<JobInfo?> byId(JobId id) =>
-      JobsObservable.internal(read: (store) => store.dao.reads.find(id)?.info);
+  static JobsObservable<JobInfo?> key(JobId id) =>
+      JobsObservable.internal(read: (store) => store.dao.reads.key(id).get()?.info);
 
-  /// The job queued or running that holds [key], or else the last one
-  /// enqueued with it, `null` when none was.
-  static JobsObservable<JobInfo?> byKey(JobKey key) => JobsObservable.internal(
-    read: (store) => (store.dao.reads.activeWithKey(key) ?? store.dao.reads.latestWithKey(key))?.info,
+  /// The job enqueued or retried last with [key], `null` when none was:
+  /// the one queued or running that holds it, or else the last one
+  /// enqueued with it.
+  ///
+  /// ```dart
+  /// Jobs.latest(const JobKey('sync')).stream.listen(showSync);
+  /// ```
+  static JobsObservable<JobInfo?> latest(JobKey key) => JobsObservable.internal(
+    read: (store) => (store.dao.reads.active(key).get() ?? store.dao.reads.latest(key).get())?.info,
   );
 
   /// The attempts of the job [id], the first one first, kept for
   /// `JobsOptions.keepFinishedFor`.
   static JobsObservable<List<JobAttempt>> attempts(JobId id) => JobsObservable.internal(
-    read: (store) => [for (final row in store.dao.reads.attemptsOf(id)) row.info],
+    read: (store) => store.dao.reads.attempts(id).get().map((row) => row.info).toList(),
     same: sameList(),
   );
 
@@ -379,7 +385,6 @@ abstract final class Jobs {
       CurrentEngine.value = null;
       if (engine == null) return;
       await engine.dispose();
-      engine.store.dao.close();
     } on Object catch (failure, stackTrace) {
       JobLog.unavailable(action: 'be released', failure: failure, stackTrace: stackTrace);
     } finally {
@@ -394,8 +399,8 @@ abstract final class Jobs {
   /// Tells the system side how to run the background jobs, and gives what
   /// the app misses for it, `null` when nothing is missing or the system
   /// side cannot be reached, which is logged.
-  static Future<JobsException?> _connectWakes(
-    JobsWakeScheduler wakes, {
+  static Future<JobsException?> _connectWakes({
+    required JobsWakeScheduler wakes,
     required String library,
     required WakeDiagnostics diagnostics,
   }) async {
@@ -420,18 +425,18 @@ abstract final class Jobs {
     final generation = _generation;
     await _disposing;
     try {
-      final engine = CurrentEngine.value = await JobEngine.open(
-        registry: registry,
-        options: options,
-        environment: environment,
-        isPaused: isPaused,
-      );
+      final engine = JobEngine.of(registry: registry, options: options, environment: environment);
+      await engine.initialize(isPaused: isPaused);
+      CurrentEngine.value = engine;
       if (backgroundLibrary != null && registry.types.any((type) => type.isBackground)) {
-        final problem = await _connectWakes(environment.wakes, library: backgroundLibrary, diagnostics: diagnostics);
+        final problem = await _connectWakes(
+          wakes: environment.wakes,
+          library: backgroundLibrary,
+          diagnostics: diagnostics,
+        );
         if (problem != null && kDebugMode) {
           CurrentEngine.value = null;
           await engine.dispose();
-          engine.store.dao.close();
           throw problem;
         }
         if (problem != null) {

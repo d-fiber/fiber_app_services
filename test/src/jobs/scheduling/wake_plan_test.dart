@@ -27,17 +27,20 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_database/testing.dart' show inMemoryDatabase;
-import 'package:sqlite3/common.dart';
+import 'package:fiber_services/src/jobs/scheduling/wake_plan.dart';
+import 'package:flutter_test/flutter_test.dart';
 
-/// A new empty database in memory, for a test that starts the services
-/// itself.
-///
-/// Nothing is written to disk, and each call gives a database of its own.
-/// It needs the native SQLite, so it throws an `UnsupportedError` on the
-/// web.
-///
-/// ```dart
-/// await FiberServices.initialize(database: openInMemoryDatabase());
-/// ```
-CommonDatabase openInMemoryDatabase() => inMemoryDatabase();
+void main() {
+  test('two plans of the same wakes are equal, and read as their wakes', () {
+    // Arrange
+    const first = WakePlan([]);
+
+    // Act
+    const second = WakePlan.empty;
+
+    // Assert
+    expect(first, second);
+    expect(first.hashCode, second.hashCode);
+    expect(first.toString(), 'WakePlan([])');
+  });
+}

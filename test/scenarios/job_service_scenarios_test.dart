@@ -51,14 +51,14 @@ final class FakeBackupService implements BackupService {
   Future<JobId> report() => throw UnsupportedError('The fake reports nothing.');
 }
 
-DeviceState _device({required bool isOnline}) => DeviceState(
+DeviceState _device(bool isOnline) => DeviceState(
   app: _app,
   hardware: DeviceHardware.unknown,
   network: DeviceNetwork(kind: null, isOnline: isOnline, isMetered: false),
 );
 
 /// The state of the job [id] once it ran.
-JobState? _stateOf(JobId id) => Jobs.byId(id).value?.state;
+JobState? _stateOf(JobId id) => Jobs.key(id).value?.state;
 
 void main() {
   tearDown(() async {
@@ -125,14 +125,14 @@ void main() {
     expect(Analytika.events.namesOfCurrentSession, contains(const AnalytikaEventName('backup_reported')));
   });
 
-  test('a job a service adds through jobs is queued and followed by Jobs.byId', () async {
+  test('a job a service adds through jobs is queued and followed by Jobs.key', () async {
     // Arrange
     await FiberServices.startForTest();
     await Jobs.idle;
 
     // Act
     final id = await Services.backup.report();
-    final queued = Jobs.byId(id).value;
+    final queued = Jobs.key(id).value;
     await Jobs.idle;
 
     // Assert
@@ -159,18 +159,18 @@ void main() {
     // Arrange
     await FiberServices.startForTest();
     await Jobs.idle;
-    Daemon.instance.debugOverride(_device(isOnline: false));
+    Daemon.instance.debugOverride(_device(false));
 
     // Act
     final offline = await Jobs.enqueue(task: const BackupWhenOnline());
     await Jobs.idle;
-    Daemon.instance.debugOverride(_device(isOnline: true));
+    Daemon.instance.debugOverride(_device(true));
     final online = await Jobs.enqueue(task: const BackupWhenOnline());
     await Jobs.idle;
 
     // Assert
     expect(_stateOf(offline), JobState.failed);
-    expect(Jobs.byId(offline).value?.error?.message, 'offline');
+    expect(Jobs.key(offline).value?.error?.message, 'offline');
     expect(_stateOf(online), JobState.done);
     expect(Services.backup.count, 2);
   });

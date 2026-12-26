@@ -27,23 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:fiber_services/testing.dart';
 
-final class WatchedLine<T extends Object> extends StatelessWidget {
-  final Observable<T?> part;
-  final String label;
-  final String Function(T value) describe;
+void main() {
+  test('a member a fake was not given names the fake and how to give it', () {
+    // Arrange
+    final error = FakeMemberMissingError(fake: 'FakeCartService', member: 'total');
 
-  const WatchedLine({required this.part, required this.label, required this.describe, super.key});
+    // Act
+    final text = error.toString();
 
-  @override
-  Widget build(BuildContext context) => StreamBuilder<T?>(
-    initialData: part.value,
-    stream: part.stream,
-    builder: (_, snapshot) => Text(switch (snapshot.data) {
-      final value? => '$label: ${describe(value)}',
-      null => '$label: waiting',
-    }),
-  );
+    // Assert
+    expect(text, contains('FakeCartService.total was used'));
+    expect(text, contains('write FakeCartService(total: ...)'));
+  });
 }

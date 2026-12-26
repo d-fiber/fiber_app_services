@@ -53,7 +53,7 @@ void main() {
     // Assert
     expect(second, first);
     expect(Jobs.pending.count.value, 1);
-    expect(Jobs.byId(first).value?.priority, JobPriority.normal);
+    expect(Jobs.key(first).value?.priority, JobPriority.normal);
     Jobs.resume();
     await Jobs.idle;
     expect(Scripts.started, ['a']);
@@ -64,7 +64,7 @@ void main() {
     await JobsBed.start();
     const key = JobKey('upload:1');
     final gate = Completer<JobOutcome>();
-    Scripts.on(label: 'a', script: (context) => gate.future);
+    Scripts.on(label: 'a', script: (_) => gate.future);
     final first = await Jobs.enqueue(
       task: const ScriptedTask(label: 'a', unique: key),
     );
@@ -100,10 +100,10 @@ void main() {
     // Assert
     expect(second, isNot(first));
     expect(Scripts.started, ['a', 'a']);
-    expect(Jobs.byId(first).value?.key, key);
+    expect(Jobs.key(first).value?.key, key);
   });
 
-  test('byKey gives the job holding the key, else the last one', () async {
+  test('latest gives the job holding the key, else the last one', () async {
     // Arrange
     await JobsBed.start(isPaused: true);
     const key = JobKey('sync');
@@ -112,7 +112,7 @@ void main() {
     );
     Jobs.resume();
     await Jobs.idle;
-    final ended = Jobs.byKey(key).value?.id;
+    final ended = Jobs.latest(key).value?.id;
     Jobs.pause();
 
     // Act
@@ -122,15 +122,15 @@ void main() {
 
     // Assert
     expect(ended, first);
-    expect(Jobs.byKey(key).value?.id, second);
-    expect(Jobs.byKey(const JobKey('none')).value, isNull);
+    expect(Jobs.latest(key).value?.id, second);
+    expect(Jobs.latest(const JobKey('none')).value, isNull);
   });
 
   test('a key held again blocks the retry of an older job', () async {
     // Arrange
     await JobsBed.start();
     const key = JobKey('upload:1');
-    Scripts.on(label: 'a', script: (context) async => const JobOutcome.fail('No.'));
+    Scripts.on(label: 'a', script: (_) async => const JobOutcome.fail('No.'));
     final failed = await Jobs.enqueue(
       task: const ScriptedTask(label: 'a', unique: key),
     );

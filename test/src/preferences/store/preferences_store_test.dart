@@ -38,6 +38,40 @@ import 'package:flutter_test/flutter_test.dart';
 import '../../../support/preferences/preferences_support.dart';
 
 void main() {
+  group('the keys selected', () {
+    test('give, count and test only the keys that hold a value', () async {
+      // Arrange
+      await loadPreferences(MemoryPreferencesStorage({'theme': '"dark"', 'count': '1'}));
+      final store = PreferencesStore.current;
+
+      // Act
+      final selected = store.keys(const [PreferenceKey('theme'), PreferenceKey('missing')]);
+      final none = store.keys(const [PreferenceKey('missing')]);
+
+      // Assert
+      expect(selected.get().map((key) => key.text), ['theme']);
+      expect(selected.count(), 1);
+      expect(selected.exists(), isTrue);
+      expect(none.count(), 0);
+      expect(none.exists(), isFalse);
+    });
+
+    test('are deleted one after the other, the others kept', () async {
+      // Arrange
+      final storage = MemoryPreferencesStorage({'theme': '"dark"', 'count': '1', 'name': '"Ada"'});
+      await loadPreferences(storage);
+      final store = PreferencesStore.current;
+
+      // Act
+      final isDeleted = await store.keys(const [PreferenceKey('theme'), PreferenceKey('count')]).delete();
+
+      // Assert
+      expect(isDeleted, isTrue);
+      expect(store.all.get().map((key) => key.text), ['name']);
+      expect(storage.values.keys, ['name']);
+    });
+  });
+
   group('the store', () {
     test('lists the keys kept, those of an older version too', () async {
       // Arrange
@@ -48,7 +82,7 @@ void main() {
       await name.set('Ada');
 
       // Assert
-      expect(PreferencesStore.current.keys, {'old_key', 'user_name'});
+      expect(PreferencesStore.current.all.get().map((key) => key.text), unorderedEquals(['old_key', 'user_name']));
       expect(PreferencesStore.current.contains(const PreferenceKey('user_name')), isTrue);
     });
 
@@ -75,7 +109,7 @@ void main() {
       await pumpEventQueue();
 
       // Act
-      final isCleared = await PreferencesStore.current.clear();
+      final isCleared = await PreferencesStore.current.all.delete();
       await pumpEventQueue();
 
       // Assert
@@ -92,7 +126,7 @@ void main() {
       final name = PreferenceString(key: 'user_name');
 
       // Act
-      final isCleared = await PreferencesStore.current.clear();
+      final isCleared = await PreferencesStore.current.all.delete();
 
       // Assert
       expect(isCleared, isFalse);
@@ -111,8 +145,8 @@ void main() {
 
       // Act
       await Future.wait([
-        PreferencesStore.load(open: open, vault: ValueVault(null)),
-        PreferencesStore.load(open: open, vault: ValueVault(null)),
+        PreferencesStore.load(storage: open, vault: ValueVault(keys: null)),
+        PreferencesStore.load(storage: open, vault: ValueVault(keys: null)),
       ]);
 
       // Assert

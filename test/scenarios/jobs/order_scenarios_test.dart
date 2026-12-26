@@ -84,7 +84,7 @@ void main() {
     final gates = <Completer<JobOutcome>>[];
     Scripts.on(
       label: 'a',
-      script: (context) {
+      script: (_) {
         final gate = Completer<JobOutcome>();
         gates.add(gate);
         return gate.future;
@@ -130,12 +130,12 @@ void main() {
 
     // Act
     await bed.advance(const Duration(minutes: 9, seconds: 59));
-    final early = Jobs.byId(id).value!.state;
+    final early = Jobs.key(id).value!.state;
     await bed.advance(const Duration(seconds: 1));
 
     // Assert
     expect(early, JobState.queued);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('a job due in the past runs at once', () async {
@@ -150,7 +150,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('the queue keeps one timer, for the next job due', () async {
@@ -224,6 +224,6 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.queued);
+    expect(Jobs.key(id).value?.state, JobState.queued);
   });
 }

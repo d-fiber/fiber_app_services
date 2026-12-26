@@ -41,7 +41,7 @@ import '../../support/jobs/tasks/test_jobs.dart';
 /// Writes in [database] the job 41, named [name] with [params], as an
 /// earlier version of the app left it in the queue.
 Future<void> _saveOldJob({required CommonDatabase database, required String name, required String params}) async {
-  await openJobsDao(database);
+  await initializedJobsDao(database);
   final at = enqueuedAt.microsecondsSinceEpoch;
   database.execute(
     'INSERT INTO jobs_jobs (id, name, params, state, priority, attempts, '
@@ -55,7 +55,7 @@ Future<void> _saveOldJob({required CommonDatabase database, required String name
 /// The registry of the tests without [SendNote], as a version of the app
 /// that knows neither `send_note` nor `post_note`.
 final JobRegistry _withoutSendNote = JobRegistry([
-  for (final type in TestJobs.registry.types)
+  for (final type in testJobRegistry.types)
     if (type != sendNoteJobType) type,
 ]);
 
@@ -74,7 +74,7 @@ void main() {
     expect(note.text, 'hello');
     expect(note.copies, 2);
     expect(note.tag, isNull);
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('a job saved with a field its task no longer has runs without it', () async {
@@ -90,7 +90,7 @@ void main() {
     final note = Scripts.received.single as SendNote;
     expect(note.text, 'hello');
     expect(note.copies, 5);
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('a job of an unknown name waits without running while the others run, '
@@ -102,12 +102,12 @@ void main() {
     await JobsBed.start(registry: _withoutSendNote, database: database, clock: clock);
     final other = await Jobs.enqueue(task: const WaitTask(step: Duration.zero, steps: 1));
     await Jobs.idle;
-    final waiting = Jobs.byId(const JobId(41)).value;
-    final otherState = Jobs.byId(other).value?.state;
+    final waiting = Jobs.key(const JobId(41)).value;
+    final otherState = Jobs.key(other).value?.state;
     await Jobs.dispose();
 
     // Act
-    await startJobsForTest(registry: TestJobs.registry, database: database, clock: clock);
+    await startJobsForTest(registry: testJobRegistry, database: database, clock: clock);
     await Jobs.idle;
 
     // Assert
@@ -116,7 +116,7 @@ void main() {
     expect(waiting?.error, isNull);
     expect(otherState, JobState.done);
     expect((Scripts.received.single as SendNote).text, 'hello');
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('the queue refuses a registry where a previous name is the name of another job', () async {
@@ -131,7 +131,7 @@ void main() {
     );
 
     // Act
-    final start = startJobsForTest(registry: JobRegistry([...TestJobs.registry.types, clash]));
+    final start = startJobsForTest(registry: JobRegistry([...testJobRegistry.types, clash]));
 
     // Assert
     await expectLater(
@@ -143,4 +143,4 @@ void main() {
 
 JobParams _unused(SendNote task) => const JobParams({});
 
-SendNote _unusedDecode(JobParams params) => const SendNote('');
+SendNote _unusedDecode(JobParams params) => const SendNote(text: '');

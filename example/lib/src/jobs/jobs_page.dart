@@ -47,7 +47,7 @@ final class JobsPage extends StatelessWidget {
           subtitle: const Text('A second tap gives back the same job.'),
           onTap: () => Services.work.countOnceTo(5),
         ),
-        ListTile(title: const Text('Count to 3 after a failure'), onTap: () => Services.work.countAfterFailure(3)),
+        ListTile(title: const Text('Count to 3 after a failure'), onTap: () => Services.work.countRetried(3)),
         ListTile(title: const Text('Count to 3 in 10 seconds'), onTap: () => Services.work.countLater(3)),
         ListTile(
           title: const Text('Hash 8 MB in the background'),

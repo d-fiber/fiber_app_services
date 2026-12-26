@@ -49,15 +49,15 @@ Future<void> _start([JobsOptions options = const JobsOptions()]) async {
     await Jobs.dispose();
     Scripts.reset();
   });
-  await startJobsForTest(registry: TestJobs.registry, options: options);
+  await startJobsForTest(registry: testJobRegistry, options: options);
 }
 
 WorkerPool get _pool => CurrentEngine.require().workers as WorkerPool;
 
 Future<void> _until(bool Function() condition) async {
-  final watch = Stopwatch()..start();
+  final stopwatch = Stopwatch()..start();
   while (!condition()) {
-    if (watch.elapsed > const Duration(seconds: 10)) {
+    if (stopwatch.elapsed > const Duration(seconds: 10)) {
       fail('The condition did not hold within 10 seconds.');
     }
     await Future<void>.delayed(const Duration(milliseconds: 5));
@@ -67,7 +67,7 @@ Future<void> _until(bool Function() condition) async {
 Future<String?> _reasonOf(JobTask task) async {
   final id = await Jobs.enqueue(task: task);
   await Jobs.idle;
-  return Jobs.byId(id).value?.error?.message;
+  return Jobs.key(id).value?.error?.message;
 }
 
 Future<bool> _answers(Isolate isolate) async {
@@ -96,7 +96,7 @@ void main() {
     // Arrange
     await _start();
     final id = await Jobs.enqueue(task: const ProbeTask(probe: Probe.progressUntilCancelled));
-    await _until(() => Jobs.byId(id).value?.progress == 0.5);
+    await _until(() => Jobs.key(id).value?.progress == 0.5);
 
     // Act
     final isRunningBefore = await Jobs.cancel(id);
@@ -104,8 +104,8 @@ void main() {
 
     // Assert
     expect(isRunningBefore, isTrue);
-    expect(Jobs.byId(id).value?.state, JobState.cancelled);
-    expect(Jobs.byId(id).value?.progress, isNull);
+    expect(Jobs.key(id).value?.state, JobState.cancelled);
+    expect(Jobs.key(id).value?.progress, isNull);
     expect(Jobs.attempts(id).value.single.result, JobAttemptResult.cancelled);
   });
 
@@ -122,7 +122,7 @@ void main() {
     final next = await _reasonOf(const ProbeTask(probe: Probe.isolateName));
 
     // Assert
-    final job = Jobs.byId(id).value!;
+    final job = Jobs.key(id).value!;
     expect(job.state, JobState.failed);
     expect(job.error?.kind, JobErrorKind.timedOut);
     expect(next, 'jobs worker 2');
@@ -141,25 +141,25 @@ void main() {
     );
     var mostWorkers = 0;
     var mostRunning = 0;
-    final watching = Timer.periodic(const Duration(milliseconds: 2), (_) {
+    final poll = Timer.periodic(const Duration(milliseconds: 2), (_) {
       mostWorkers = mostWorkers < _pool.count ? _pool.count : mostWorkers;
       final running = Jobs.running.count.value;
       mostRunning = mostRunning < running ? running : mostRunning;
     });
-    addTearDown(watching.cancel);
+    addTearDown(poll.cancel);
 
     // Act
     await _until(() => Scripts.started.contains('main'));
     final doneWhenMainStarted = Jobs.done.count.value;
     await Jobs.idle;
-    watching.cancel();
+    poll.cancel();
 
     // Assert
     expect(mostWorkers, lessThanOrEqualTo(2));
     expect(mostRunning, lessThanOrEqualTo(3));
     expect(doneWhenMainStarted, lessThan(4));
     for (final id in busy) {
-      expect(Jobs.byId(id).value?.state, JobState.done);
+      expect(Jobs.key(id).value?.state, JobState.done);
     }
   });
 
@@ -174,7 +174,7 @@ void main() {
     final next = await _reasonOf(const ProbeTask(probe: Probe.isolateName));
 
     // Assert
-    final job = Jobs.byId(id).value!;
+    final job = Jobs.key(id).value!;
     expect(job.state, JobState.failed);
     expect(job.error?.kind, JobErrorKind.crashed);
     expect(job.error?.message, contains('The worker broke.'));
@@ -235,7 +235,7 @@ void main() {
 
     // Assert
     final crash = Blackbox.instance.latest(1).value.single;
-    expect(Jobs.byId(id).value?.error?.kind, JobErrorKind.crashed);
+    expect(Jobs.key(id).value?.error?.kind, JobErrorKind.crashed);
     expect(crash.kind, CrashKind.isolate);
     expect(crash.type, 'IsolateExit');
     expect(crash.message, 'The worker isolate stopped during the attempt.');
@@ -271,7 +271,7 @@ void main() {
     Chrono.instance.flush();
 
     // Assert
-    final call = Chrono.instance.ofMethod(service: 'Job', method: 'probe').value.single;
+    final call = Chrono.instance.method(service: 'Job', method: 'probe').value.single;
     expect(call.origin, CallOrigin.job);
     expect(call.job, 'probe');
     expect(call.parent, isNull);
@@ -290,7 +290,7 @@ void main() {
     Chrono.instance.flush();
 
     // Assert
-    final call = Chrono.instance.ofMethod(service: 'Job', method: 'probe').value.first;
+    final call = Chrono.instance.method(service: 'Job', method: 'probe').value.first;
     expect(call.errorType, 'RemoteError');
   });
 
@@ -310,7 +310,7 @@ void main() {
     // Arrange
     await _start();
     final id = await Jobs.enqueue(task: const ProbeTask(probe: Probe.progressUntilCancelled));
-    await _until(() => Jobs.byId(id).value?.progress == 0.5);
+    await _until(() => Jobs.key(id).value?.progress == 0.5);
     final isolates = _pool.isolates;
     final isAnsweredBefore = await _answers(isolates.single);
 

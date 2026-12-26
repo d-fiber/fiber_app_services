@@ -58,9 +58,9 @@ void main() {
 
     // Assert
     expect(isCancelled, isTrue);
-    expect(Jobs.byId(first).value?.state, JobState.cancelled);
-    expect(Jobs.byId(first).value?.error, isNull);
-    expect(Jobs.byId(second).value?.state, JobState.cancelled);
+    expect(Jobs.key(first).value?.state, JobState.cancelled);
+    expect(Jobs.key(first).value?.error, isNull);
+    expect(Jobs.key(second).value?.state, JobState.cancelled);
     expect(Jobs.cancelled.count.value, 2);
     expect(Scripts.started, isEmpty);
     expect(bed.clock.pendingTimers, 0);
@@ -86,7 +86,7 @@ void main() {
     // Act
     final isCancelled = await Jobs.cancel(id);
     await pumpEventQueue();
-    final stillRunning = Jobs.byId(id).value!.state;
+    final stillRunning = Jobs.key(id).value!.state;
     gate.complete();
     await Jobs.idle;
 
@@ -94,7 +94,7 @@ void main() {
     expect(isCancelled, isTrue);
     expect(isCancelSeen, isTrue);
     expect(stillRunning, JobState.running);
-    expect(Jobs.byId(id).value?.state, JobState.cancelled);
+    expect(Jobs.key(id).value?.state, JobState.cancelled);
     expect(Jobs.attempts(id).value.single.result, JobAttemptResult.cancelled);
   });
 
@@ -116,7 +116,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.cancelled);
+    expect(Jobs.key(id).value?.state, JobState.cancelled);
   });
 
   test('a finished job is not cancelled', () async {
@@ -130,7 +130,7 @@ void main() {
 
     // Assert
     expect(isCancelled, isFalse);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('cancelling an unknown job throws', () async {
@@ -158,7 +158,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    final job = Jobs.byId(id).value!;
+    final job = Jobs.key(id).value!;
     expect(job.state, JobState.done);
     expect(job.attempts, 1);
     expect(job.error, isNull);
@@ -167,18 +167,18 @@ void main() {
   test('a failed job is retried with its attempts counted from 0', () async {
     // Arrange
     await JobsBed.start();
-    Scripts.on(label: 'a', script: (context) async => const JobOutcome.fail('No.'));
+    Scripts.on(label: 'a', script: (_) async => const JobOutcome.fail('No.'));
     final id = await Jobs.enqueue(task: const ScriptedTask(label: 'a'));
     await Jobs.idle;
-    Scripts.on(label: 'a', script: (context) async => const JobOutcome.done());
+    Scripts.on(label: 'a', script: (_) async => const JobOutcome.done());
 
     // Act
     await Jobs.retry(id);
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
-    expect(Jobs.byId(id).value?.attempts, 1);
+    expect(Jobs.key(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.attempts, 1);
     expect(Jobs.attempts(id).value, hasLength(2));
   });
 
