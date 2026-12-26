@@ -93,7 +93,7 @@ void main() {
       expect(dao.reads.state(JobState.queued).count(), 1);
     });
 
-    test('activeWithKey finds the job holding a key, latestWithKey the last '
+    test('active finds the job holding a key, latest the last '
         'job given it', () async {
       // Arrange
       final dao = await initializedJobsDao();
@@ -118,7 +118,7 @@ void main() {
       expect(dao.reads.latest(const JobKey('other')).get(), isNull);
     });
 
-    test('an ended job frees its key but keeps it for latestWithKey', () async {
+    test('an ended job frees its key but keeps it for latest', () async {
       // Arrange
       final dao = await initializedJobsDao();
       final id = dao.writes.insert(
@@ -132,6 +132,45 @@ void main() {
       // Assert
       expect(dao.reads.active(const JobKey('sync')).get(), isNull);
       expect(dao.reads.latest(const JobKey('sync')).get()?.id, id);
+    });
+
+    test('the job at a key counts, exists, is required and streamed', () async {
+      // Arrange
+      final dao = await initializedJobsDao();
+      final id = dao.writes.insert(
+        draft: jobDraft(key: const JobKey('sync')),
+        after: const [],
+      );
+      final held = dao.reads.active(const JobKey('sync'));
+      final free = dao.reads.active(const JobKey('other'));
+
+      // Act
+      final streamed = await held.stream().first;
+
+      // Assert
+      expect(held.count(), 1);
+      expect(held.exists(), isTrue);
+      expect(held.require().id, id);
+      expect(streamed?.id, id);
+      expect(free.count(), 0);
+      expect(free.exists(), isFalse);
+      expect(free.require, throwsStateError);
+    });
+
+    test('deleting the job at a key removes it, and nothing when no job holds it', () async {
+      // Arrange
+      final dao = await initializedJobsDao();
+      final id = dao.writes.insert(
+        draft: jobDraft(key: const JobKey('sync')),
+        after: const [],
+      );
+
+      // Act
+      dao.reads.latest(const JobKey('other')).delete();
+      dao.reads.latest(const JobKey('sync')).delete();
+
+      // Assert
+      expect(dao.reads.key(id).get(), isNull);
     });
   });
 
