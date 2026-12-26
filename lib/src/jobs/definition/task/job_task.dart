@@ -83,7 +83,7 @@ import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 /// }
 ///
 /// // In PhotosServiceImpl, in lib/src/photos/photos_service.dart:
-/// await jobs.photos.uploadPhoto.add(UploadPhoto(photo.id));
+/// await jobs.photos.uploadPhoto.add(task: UploadPhoto(photo.id));
 /// ```
 abstract base class JobTask {
   /// A task.

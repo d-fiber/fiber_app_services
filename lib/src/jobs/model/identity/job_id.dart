@@ -31,7 +31,7 @@
 /// retry that job.
 ///
 /// ```dart
-/// final id = await jobs.photos.uploadPhoto.add(UploadPhoto(photo.id));
+/// final id = await jobs.photos.uploadPhoto.add(task: UploadPhoto(photo.id));
 /// jobs.key(id).stream.listen(showUpload);
 /// ```
 ///

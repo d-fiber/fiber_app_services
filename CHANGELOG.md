@@ -1,3 +1,8 @@
+## 11.0.1
+
+* The generated `traced.g.dart`, `fakes.g.dart` and `services.g.dart` show only the names they use. A traced service whose contract holds only getters no longer imports `Chrono` and `ChronoMember`, which left an `unused_shown_name` warning that the `type=lint` header does not cover.
+* The dartdoc examples of `ServiceImpl.jobs`, `JobsWriter`, `JobQueue`, `Jobs`, `JobId`, `JobTask` and `Job` add a task with `add(task: ...)`.
+
 ## 11.0.0
 
 Names every part of the services as the naming guide does: a service sets itself up with `initialize()` and says so with `isInitialized`, what it reads is reached through `all`, `key(k)` or `keys(ks)`, a stream is named `stream` and a callback subscription `follow`, and a function takes one positional parameter, or named ones from two on.

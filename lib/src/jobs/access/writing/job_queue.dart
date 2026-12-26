@@ -35,8 +35,8 @@ import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
 /// the queue: `jobs.<folders>.<job>`, written by the builder.
 ///
 /// ```dart
-/// final compress = await jobs.backup.compressBackup.add(CompressBackup(name));
-/// await jobs.backup.uploadBackup.add(UploadBackup('$name.gz'), after: [compress]);
+/// final compress = await jobs.backup.compressBackup.add(task: CompressBackup(name));
+/// await jobs.backup.uploadBackup.add(task: UploadBackup('$name.gz'), after: [compress]);
 /// ```
 ///
 /// A periodic task, which overrides `JobTask.every`, has a `PeriodicJob`

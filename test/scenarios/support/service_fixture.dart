@@ -89,6 +89,10 @@ final class BuildOutcome {
   /// The compile errors of the generated file and of the usage file.
   final List<String> compileErrors;
 
+  /// The warnings of the generated files, such as `unused_shown_name`,
+  /// which their `ignore_for_file: type=lint` header does not cover.
+  final List<String> warnings;
+
   /// The `lib/gen/permissions.json` of the build, `null` when no service
   /// uses `permissions`.
   final String? permissions;
@@ -100,13 +104,16 @@ final class BuildOutcome {
     required this.error,
     required this.code,
     required this.compileErrors,
+    this.warnings = const [],
     this.fakes,
     this.traced,
     this.permissions,
   });
 
   @override
-  String toString() => 'error: $error\ncompile errors: ${compileErrors.join('\n')}\n$code\n$fakes\n$traced';
+  String toString() =>
+      'error: $error\ncompile errors: ${compileErrors.join('\n')}\nwarnings: ${warnings.join('\n')}\n'
+      '$code\n$fakes\n$traced';
 }
 
 /// A package `app` on disk, resolved by the analyzer with the real
@@ -229,6 +236,11 @@ final class ServiceFixture {
           if (traced != null) ...await _errorsOf(tracedPath),
           if (usage != null) ...await _errorsOf(usagePath),
         ],
+        warnings: [
+          ...await _warningsOf(generated),
+          if (fakes != null) ...await _warningsOf(fakesPath),
+          if (traced != null) ...await _warningsOf(tracedPath),
+        ],
       );
     } on InvalidGenerationSourceError catch (error) {
       return BuildOutcome(services: const [], error: error.message, code: null, compileErrors: const []);
@@ -326,12 +338,16 @@ final class ServiceFixture {
     return path;
   }
 
-  Future<List<String>> _errorsOf(String path) async {
+  Future<List<String>> _errorsOf(String path) => _diagnosticsOf(path: path, severity: Severity.error);
+
+  Future<List<String>> _warningsOf(String path) => _diagnosticsOf(path: path, severity: Severity.warning);
+
+  Future<List<String>> _diagnosticsOf({required String path, required Severity severity}) async {
     final result = await _context.currentSession.getErrors(path);
     if (result is! ErrorsResult) return ['$path: $result'];
     return [
       for (final diagnostic in result.diagnostics)
-        if (diagnostic.severity == Severity.error) '${p.basename(path)}:${diagnostic.offset}: ${diagnostic.message}',
+        if (diagnostic.severity == severity) '${p.basename(path)}:${diagnostic.offset}: ${diagnostic.message}',
     ];
   }
 }
