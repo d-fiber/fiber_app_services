@@ -20,7 +20,7 @@ import 'package:fiber_services/fiber_services.dart'
         PreferencesStorage,
         ServiceNotRegistrableError;
 import 'package:fiber_services/generated.dart'
-    show ServiceScope, ServiceSlot, ServicesStartup, PermissionKind, registerPreferenceObjectCodec, runBackgroundJobs;
+    show PermissionKind, ServiceScope, ServiceSlot, ServicesStartup, registerPreferenceObjectCodec, runBackgroundJobs;
 import 'package:fiber_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:services/init.dart' as $init;

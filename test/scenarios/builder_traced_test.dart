@@ -138,7 +138,9 @@ final class CounterServiceImpl extends ServiceImpl implements CounterService {
       expect(outcome.compileErrors, isEmpty, reason: '$outcome');
       expect(outcome.warnings, isEmpty, reason: '$outcome');
       expect(traced, contains('Observable<int> get launches => _service.launches;'));
-      expect(traced, isNot(contains('Chrono')));
+      expect(traced, contains("import 'package:fiber_services/fiber_services.dart' show Observable;"));
+      expect(traced, isNot(contains('ChronoMember')));
+      expect(traced, isNot(contains('Chrono.instance')));
     });
 
     test('a timed service leaves no warning in the generated files', () async {
@@ -165,7 +167,7 @@ final class CartServiceImpl extends ServiceImpl implements CartService {
       expect(outcome.warnings, isEmpty, reason: '$outcome');
       expect(
         outcome.traced,
-        contains("import 'package:fiber_services/fiber_services.dart' show Chrono, ChronoMember;"),
+        contains("import 'package:fiber_services/fiber_services.dart' show Chrono, ChronoMember, Observable;"),
       );
     });
 
