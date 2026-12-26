@@ -326,7 +326,7 @@ final class FakeWorkService implements WorkService {
     Observable<int>? done,
     Future<void> Function(int target)? countTo,
     Future<void> Function(int target)? countOnceTo,
-    Future<void> Function(int target)? countAfterFailure,
+    Future<void> Function(int target)? countRetried,
     Future<void> Function(int target)? countLater,
     Future<void> Function(int megabytes)? hash,
     Future<void> Function(int megabytes)? hashLater,
@@ -334,7 +334,7 @@ final class FakeWorkService implements WorkService {
        _done = done,
        _countTo = countTo,
        _countOnceTo = countOnceTo,
-       _countAfterFailure = countAfterFailure,
+       _countAfterFailure = countRetried,
        _countLater = countLater,
        _hash = hash,
        _hashLater = hashLater;
@@ -354,8 +354,8 @@ final class FakeWorkService implements WorkService {
       (_countOnceTo ?? (throw FakeMemberMissingError(fake: 'FakeWorkService', member: 'countOnceTo')))(target);
 
   @override
-  Future<void> countAfterFailure(int target) =>
-      (_countAfterFailure ?? (throw FakeMemberMissingError(fake: 'FakeWorkService', member: 'countAfterFailure')))(
+  Future<void> countRetried(int target) =>
+      (_countAfterFailure ?? (throw FakeMemberMissingError(fake: 'FakeWorkService', member: 'countRetried')))(
         target,
       );
 

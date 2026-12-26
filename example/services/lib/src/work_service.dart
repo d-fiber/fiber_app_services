@@ -104,7 +104,7 @@ abstract interface class WorkService {
   Future<void> countOnceTo(int target);
 
   /// Counts to [target] in the queue, after a first attempt that fails and is tried again.
-  Future<void> countAfterFailure(int target);
+  Future<void> countRetried(int target);
 
   /// Counts to [target] in the queue, ten seconds from now.
   Future<void> countLater(int target);
@@ -135,7 +135,7 @@ final class WorkServiceImpl extends ServiceImpl implements WorkService {
   Future<void> countOnceTo(int target) => enqueueCountJob(target: target, isUnique: true);
 
   @override
-  Future<void> countAfterFailure(int target) => enqueueCountJob(target: target, isFailingOnce: true);
+  Future<void> countRetried(int target) => enqueueCountJob(target: target, isFailingOnce: true);
 
   @override
   Future<void> countLater(int target) => enqueueLaterCountJob(target);

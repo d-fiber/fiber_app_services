@@ -278,7 +278,7 @@ final class TracedWorkService implements WorkService {
   static const ChronoMember _countOnceToMember = ChronoMember(service: 'WorkService', method: 'countOnceTo');
   static const ChronoMember _countAfterFailureMember = ChronoMember(
     service: 'WorkService',
-    method: 'countAfterFailure',
+    method: 'countRetried',
   );
   static const ChronoMember _countLaterMember = ChronoMember(service: 'WorkService', method: 'countLater');
   static const ChronoMember _hashMember = ChronoMember(service: 'WorkService', method: 'hash');
@@ -304,8 +304,8 @@ final class TracedWorkService implements WorkService {
       Chrono.instance.timeFuture(member: _countOnceToMember, call: () => _service.countOnceTo(target));
 
   @override
-  Future<void> countAfterFailure(int target) =>
-      Chrono.instance.timeFuture(member: _countAfterFailureMember, call: () => _service.countAfterFailure(target));
+  Future<void> countRetried(int target) =>
+      Chrono.instance.timeFuture(member: _countAfterFailureMember, call: () => _service.countRetried(target));
 
   @override
   Future<void> countLater(int target) =>
