@@ -290,7 +290,7 @@ final class JobEngine with Initializable {
     _foreignWrites.markRead();
     _recover(now);
     if (wake == null) {
-      store.purge(now.subtract(options.keepFinishedFor));
+      store.before(now.subtract(options.keepFinishedFor)).purge();
       _periodic.schedule(now);
     }
     _unknownQueued = store.dao.reads.state(JobState.queued).get().where((row) => index.named(row.name) == null).length;

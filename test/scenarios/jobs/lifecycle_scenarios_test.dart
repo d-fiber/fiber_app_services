@@ -102,7 +102,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('options out of their bounds are refused, and a later start works', () async {
@@ -190,7 +190,7 @@ void main() {
     // Act
     final bed = await JobsBed.start(database: database);
     await Jobs.idle;
-    final recovered = Jobs.byId(id).value!;
+    final recovered = Jobs.key(id).value!;
     await bed.advance(const Duration(seconds: 5));
 
     // Assert
@@ -198,7 +198,7 @@ void main() {
     expect(recovered.attempts, 1);
     expect(recovered.error?.kind, JobErrorKind.interrupted);
     expect(recovered.nextRunAt.isAfter(bed.clock.now().subtract(const Duration(seconds: 5))), isTrue);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
     expect(Jobs.attempts(id).value.map((attempt) => attempt.result), [
       JobAttemptResult.interrupted,
       JobAttemptResult.done,
@@ -226,9 +226,9 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.failed);
-    expect(Jobs.byId(id).value?.error?.kind, JobErrorKind.interrupted);
-    expect(Jobs.byId(waiting).value?.state, JobState.cancelled);
+    expect(Jobs.key(id).value?.state, JobState.failed);
+    expect(Jobs.key(id).value?.error?.kind, JobErrorKind.interrupted);
+    expect(Jobs.key(waiting).value?.state, JobState.cancelled);
     expect(Scripts.started, isEmpty);
   });
 
@@ -249,14 +249,14 @@ void main() {
     await pumpEventQueue();
     Scripts.on(label: 'a', script: (_) async => const JobOutcome.done());
     await JobsBed.start(database: database);
-    final restarted = Jobs.byId(id).value!;
+    final restarted = Jobs.key(id).value!;
     await Jobs.idle;
 
     // Assert
     expect(context.isCancelled, isTrue);
-    expect(Jobs.byId(id).value?.attempts, 1);
+    expect(Jobs.key(id).value?.attempts, 1);
     expect(restarted.error, isNull);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
     expect(Jobs.attempts(id).value.single.result, JobAttemptResult.done);
   });
 
@@ -282,9 +282,9 @@ void main() {
     await JobsBed.start(database: database, clock: clock);
 
     // Assert
-    expect(Jobs.byId(old).value, isNull);
+    expect(Jobs.key(old).value, isNull);
     expect(Jobs.attempts(old).value, isEmpty);
-    expect(Jobs.byId(recent).value?.state, JobState.done);
-    expect(Jobs.byId(queued).value?.state, JobState.queued);
+    expect(Jobs.key(recent).value?.state, JobState.done);
+    expect(Jobs.key(queued).value?.state, JobState.queued);
   });
 }

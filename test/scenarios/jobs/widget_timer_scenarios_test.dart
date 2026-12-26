@@ -72,7 +72,7 @@ void main() {
 
     // Assert
     expect(Scripts.started, ['later']);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
     expect(Jobs.isWakeTimerOn, isFalse);
     await tester.runAsync(Jobs.dispose);
   });
@@ -92,7 +92,7 @@ void main() {
       late JobId id;
       Jobs.enqueue(task: const ScriptedTask(label: 'a')).then((value) => id = value);
       async.flushMicrotasks();
-      final waiting = Jobs.byId(id).value!;
+      final waiting = Jobs.key(id).value!;
 
       // Act
       async
@@ -102,7 +102,7 @@ void main() {
       // Assert
       expect(waiting.state, JobState.queued);
       expect(waiting.attempts, 1);
-      expect(Jobs.byId(id).value?.state, JobState.done);
+      expect(Jobs.key(id).value?.state, JobState.done);
       expect(async.pendingTimers, isEmpty);
     });
   });

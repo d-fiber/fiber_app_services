@@ -215,13 +215,23 @@ final class JobStore {
     feed.changed();
   }
 
-  /// Deletes the jobs that ended before [before], and the attempts that
+  /// The jobs that ended before [time], which `before(t).purge()` deletes,
+  /// telling the reads of the queue when one was.
+  StoredJobsEndedBefore before(DateTime time) => StoredJobsEndedBefore._(store: this, time: time);
+}
+
+/// The jobs that ended before a time, as `JobStore.before` selects them.
+final class StoredJobsEndedBefore {
+  final JobStore _store;
+  final DateTime _time;
+
+  const StoredJobsEndedBefore._({required this._store, required this._time});
+
+  /// Deletes the jobs that ended before the time, and the attempts that
   /// started before it, and answers how many jobs were deleted.
-  int purge(DateTime before) {
-    final deleted = dao.writes.purge(before);
-    if (deleted > 0) {
-      feed.changed();
-    }
+  int purge() {
+    final deleted = _store.dao.writes.before(_time).purge();
+    if (deleted > 0) _store.feed.changed();
     return deleted;
   }
 }

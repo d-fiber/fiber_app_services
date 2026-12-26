@@ -52,7 +52,7 @@ Future<JobsDao> _holdTables(CommonDatabase database) async {
 }
 
 /// The periodic job of the kind tick, `null` when none holds its key.
-JobInfo? get _tick => Jobs.byKey(tickKey).value;
+JobInfo? get _tick => Jobs.latest(tickKey).value;
 
 void main() {
   test('a periodic kind runs at the start, then again after each '
@@ -161,7 +161,7 @@ void main() {
 
     // Assert
     expect(id, isNotNull);
-    expect(Jobs.byId(id!).value?.state, JobState.cancelled);
+    expect(Jobs.key(id!).value?.state, JobState.cancelled);
     expect(Jobs.pending.count.value, 0);
     expect(Scripts.started, ['tick']);
     expect(bed.clock.pendingTimers, 0);
@@ -180,16 +180,16 @@ void main() {
 
     // Act
     final bed = await JobsBed.start(registry: withoutTick, database: database, clock: clock);
-    final before = Jobs.byId(id!).value?.attempts;
+    final before = Jobs.key(id!).value?.attempts;
     await bed.advance(_hour * 2);
-    final waiting = Jobs.byId(id).value;
+    final waiting = Jobs.key(id).value;
     await Jobs.dispose();
     await JobsBed.start(registry: tickingEvery(_hour), database: database, clock: clock);
 
     // Assert
     expect(waiting?.state, JobState.queued);
     expect(waiting?.attempts, before);
-    expect(Jobs.byId(id).value?.state, isIn([JobState.queued, JobState.running]));
+    expect(Jobs.key(id).value?.state, isIn([JobState.queued, JobState.running]));
     expect(Jobs.pending.count.value + Jobs.running.count.value, 1);
   });
 
@@ -226,7 +226,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(legacy).value?.state, JobState.cancelled);
+    expect(Jobs.key(legacy).value?.state, JobState.cancelled);
     expect(_tick?.id, isNot(legacy));
     expect(Scripts.started, ['tick']);
   });
@@ -250,7 +250,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.cancelled);
+    expect(Jobs.key(id).value?.state, JobState.cancelled);
     expect(pendingTimers, 0);
     expect(_tick?.id, isNot(id));
     expect(Scripts.started, ['tick', 'tick']);
@@ -270,7 +270,7 @@ void main() {
     await JobsBed.start(registry: tickingEvery(null), database: database, clock: clock);
 
     // Assert
-    expect(Jobs.byId(id!).value?.state, JobState.cancelled);
+    expect(Jobs.key(id!).value?.state, JobState.cancelled);
     expect(Jobs.pending.count.value, 0);
   });
 
@@ -286,8 +286,8 @@ void main() {
 
     // Assert
     expect(once, isNot(_tick?.id));
-    expect(Jobs.byId(once).value?.state, JobState.done);
-    expect(Jobs.byId(once).value?.interval, isNull);
+    expect(Jobs.key(once).value?.state, JobState.done);
+    expect(Jobs.key(once).value?.interval, isNull);
     expect(_tick?.state, JobState.queued);
     expect(Scripts.started, ['tick', 'tick']);
   });

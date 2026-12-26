@@ -424,7 +424,7 @@ void main() {
       expect(row.errorMessage, 'Connection reset');
     });
 
-    test('attemptsOf gives the attempts of one job, the first first', () async {
+    test('attempts gives the attempts of one job, the first first', () async {
       // Arrange
       final dao = await initializedJobsDao();
       final id = dao.writes.insert(draft: jobDraft(), after: const []);
@@ -853,7 +853,7 @@ void main() {
       final waiting = dao.writes.insert(draft: jobDraft(), after: [old]);
 
       // Act
-      final deleted = dao.writes.purge(enqueuedAt.add(const Duration(seconds: 1)));
+      final deleted = dao.writes.before(enqueuedAt.add(const Duration(seconds: 1))).purge();
 
       // Assert
       expect(deleted, 1);
@@ -870,7 +870,7 @@ void main() {
       dao.writes.insert(draft: jobDraft(), after: const []);
 
       // Act
-      final deleted = dao.writes.purge(_later);
+      final deleted = dao.writes.before(_later).purge();
 
       // Assert
       expect(deleted, 0);

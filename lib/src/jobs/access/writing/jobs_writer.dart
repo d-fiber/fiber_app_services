@@ -117,18 +117,21 @@ final class JobsWriter {
   JobGroup get cancelled => Jobs.cancelled;
 
   /// The jobs in [state].
-  JobGroup ofState(JobState state) => Jobs.ofState(state);
+  JobGroup state(JobState state) => Jobs.state(state);
 
   /// The job [id], `null` when there is none.
   ///
   /// ```dart
-  /// Observable<JobInfo?> upload(JobId id) => jobs.byId(id);
+  /// Observable<JobInfo?> upload(JobId id) => jobs.key(id);
   /// ```
-  JobsObservable<JobInfo?> byId(JobId id) => Jobs.byId(id);
+  JobsObservable<JobInfo?> key(JobId id) => Jobs.key(id);
 
-  /// The job queued or running that holds [key], or else the last one added
-  /// with it, `null` when none was.
-  JobsObservable<JobInfo?> byKey(JobKey key) => Jobs.byKey(key);
+  /// The job enqueued or retried last with [key], `null` when none was.
+  ///
+  /// ```dart
+  /// Observable<JobInfo?> sync() => jobs.latest(const JobKey('sync'));
+  /// ```
+  JobsObservable<JobInfo?> latest(JobKey key) => Jobs.latest(key);
 
   /// The attempts of the job [id], the first one first.
   JobsObservable<List<JobAttempt>> attempts(JobId id) => Jobs.attempts(id);

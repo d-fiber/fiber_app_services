@@ -176,7 +176,7 @@ void main() {
       TestWidgetsFlutterBinding.ensureInitialized();
 
       // Act
-      final stream = Jobs.byId(const JobId(1)).stream;
+      final stream = Jobs.key(const JobId(1)).stream;
 
       // Assert
       await expectLater(stream, emitsInOrder([emitsError(_isJobsException(JobsErrorCode.notInitialized)), emitsDone]));

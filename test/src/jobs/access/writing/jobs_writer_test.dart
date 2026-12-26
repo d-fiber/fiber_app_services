@@ -63,11 +63,11 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(jobs.byId(id).value?.state, JobState.done);
-    expect(jobs.byKey(const JobKey('a')).value?.id, id);
+    expect(jobs.key(id).value?.state, JobState.done);
+    expect(jobs.latest(const JobKey('a')).value?.id, id);
     expect(jobs.attempts(id).value, hasLength(1));
     expect(jobs.done.count.value, 1);
-    expect(jobs.ofState(JobState.done).count.value, 1);
+    expect(jobs.state(JobState.done).count.value, 1);
     expect(jobs.pending.count.value, 0);
     expect(jobs.running.count.value, 0);
     expect(jobs.failed.count.value, 0);
@@ -87,6 +87,6 @@ void main() {
 
     // Assert
     expect(isCancelled, isTrue);
-    expect(jobs.byId(id).value?.state, JobState.queued);
+    expect(jobs.key(id).value?.state, JobState.queued);
   });
 }

@@ -50,5 +50,5 @@ final class PeriodicJob<T extends JobTask> {
 
   /// The job, queued or running, or else its last run, `null` before the
   /// queue first added it.
-  JobsObservable<JobInfo?> get info => Jobs.byKey(key);
+  JobsObservable<JobInfo?> get info => Jobs.latest(key);
 }

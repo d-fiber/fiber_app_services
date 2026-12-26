@@ -98,7 +98,7 @@ void main() {
     Scripts.on(label: 'a', script: (_) => gate.future);
     final id = await Jobs.enqueue(task: const ScriptedTask(label: 'a'));
     final states = <JobState?>[];
-    final subscription = Jobs.byId(id).stream.listen((job) => states.add(job?.state));
+    final subscription = Jobs.key(id).stream.listen((job) => states.add(job?.state));
     addTearDown(subscription.cancel);
     await pumpEventQueue();
 
@@ -162,7 +162,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.ofState(JobState.done).count.value, 1);
+    expect(Jobs.state(JobState.done).count.value, 1);
     expect(Jobs.done.value.single.state, JobState.done);
     expect(Jobs.failed.value.single.error?.message, 'No.');
     expect(Jobs.running.value, isEmpty);

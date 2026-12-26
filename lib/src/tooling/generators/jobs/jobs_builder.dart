@@ -57,22 +57,22 @@ String? jobPartPath(String path) => jobParts.pathOf(path);
 /// may name under `jobs`.
 const List<String> _takenMembers = [
   'attempts',
-  'byId',
-  'byKey',
   'cancel',
   'cancelled',
   'done',
   'failed',
   'hashCode',
   'isPaused',
+  'key',
+  'latest',
   'noSuchMethod',
-  'ofState',
   'pause',
   'pending',
   'resume',
   'retry',
   'running',
   'runtimeType',
+  'state',
   'toString',
 ];
 

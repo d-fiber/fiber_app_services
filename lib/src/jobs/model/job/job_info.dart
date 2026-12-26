@@ -44,7 +44,7 @@ import 'package:flutter/foundation.dart';
 /// of an upload, not the photo it sends.
 ///
 /// ```dart
-/// Jobs.byId(id).stream.listen((job) {
+/// Jobs.key(id).stream.listen((job) {
 ///   if (job?.state == JobState.failed) {
 ///     showError(job!.error);
 ///   }

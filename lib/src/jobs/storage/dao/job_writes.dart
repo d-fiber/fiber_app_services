@@ -200,17 +200,30 @@ final class JobWrites {
           ..updatedAt(now),
       );
 
-  /// Deletes the jobs that ended before [before], and the attempts that
-  /// started before it, and answers how many jobs were deleted.
+  /// The jobs that ended before [time], with the attempts that started
+  /// before it, which `before(t).purge()` deletes.
+  JobsEndedBefore before(DateTime time) => JobsEndedBefore._(tables: _tables, time: time);
+}
+
+/// The jobs that ended before a time, and the attempts that started before
+/// it, as `JobWrites.before` selects them.
+final class JobsEndedBefore {
+  final JobsTables _tables;
+  final DateTime _time;
+
+  const JobsEndedBefore._({required this._tables, required this._time});
+
+  /// Deletes the jobs and the attempts selected, and answers how many jobs
+  /// were deleted.
   ///
   /// A queued or running job is never deleted, however old. Deleting a job
   /// deletes its attempts and its dependencies with it.
-  int purge(DateTime before) => _tables.transaction(() {
+  int purge() => _tables.transaction(() {
     final jobs = _tables.jobs
-        .where((o) => o.state.isIn(const [JobState.done, JobState.failed, JobState.cancelled])..finishedAt.lt(before))
+        .where((o) => o.state.isIn(const [JobState.done, JobState.failed, JobState.cancelled])..finishedAt.lt(_time))
         .delete()
         .orThrow();
-    _tables.attempts.where((o) => o.startedAt.lt(before)).delete();
+    _tables.attempts.where((o) => o.startedAt.lt(_time)).delete();
     return jobs;
   });
 }

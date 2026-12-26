@@ -81,7 +81,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.running);
+    expect(Jobs.key(id).value?.state, JobState.running);
     expect(Scripts.started, isEmpty);
   });
 
@@ -98,7 +98,7 @@ void main() {
     await bed.advance(const Duration(minutes: 1));
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
     expect(Jobs.attempts(id).value.map((attempt) => attempt.result), [
       JobAttemptResult.interrupted,
       JobAttemptResult.done,
@@ -114,7 +114,7 @@ void main() {
     _runElsewhere(dao: dao, id: id, owner: 'other:engine', until: start.add(const Duration(seconds: 30)));
     final bed = await JobsBed.start(database: database, clock: JobsTestClock(start));
     await Jobs.idle;
-    final before = Jobs.byId(id).value?.state;
+    final before = Jobs.key(id).value?.state;
 
     // Act
     await bed.advance(const Duration(seconds: 31));
@@ -122,7 +122,7 @@ void main() {
 
     // Assert
     expect(before, JobState.running);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   }, skip: Platform.isAndroid || Platform.isIOS);
 
   test('an end written after another engine took the job over is dropped', () async {
@@ -184,7 +184,7 @@ void main() {
 
     // Assert
     expect(Scripts.contexts.single.isCancelled, isTrue);
-    expect(Jobs.byId(id).value?.state, JobState.running);
+    expect(Jobs.key(id).value?.state, JobState.running);
   });
 
   test('an attempt the system stops goes back to the queue without counting', () async {
@@ -335,6 +335,6 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 }

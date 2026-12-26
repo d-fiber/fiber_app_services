@@ -686,7 +686,7 @@ void main() {
 
       // Assert
       expect(await answer, containsPair('end', 'drained'));
-      expect(Jobs.byId(id).value?.state, JobState.queued);
+      expect(Jobs.key(id).value?.state, JobState.queued);
     });
 
     test('an unknown call from the system side gets no answer', () async {

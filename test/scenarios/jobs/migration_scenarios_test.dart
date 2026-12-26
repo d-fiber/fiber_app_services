@@ -74,7 +74,7 @@ void main() {
     expect(note.text, 'hello');
     expect(note.copies, 2);
     expect(note.tag, isNull);
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('a job saved with a field its task no longer has runs without it', () async {
@@ -90,7 +90,7 @@ void main() {
     final note = Scripts.received.single as SendNote;
     expect(note.text, 'hello');
     expect(note.copies, 5);
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('a job of an unknown name waits without running while the others run, '
@@ -102,8 +102,8 @@ void main() {
     await JobsBed.start(registry: _withoutSendNote, database: database, clock: clock);
     final other = await Jobs.enqueue(task: const WaitTask(step: Duration.zero, steps: 1));
     await Jobs.idle;
-    final waiting = Jobs.byId(const JobId(41)).value;
-    final otherState = Jobs.byId(other).value?.state;
+    final waiting = Jobs.key(const JobId(41)).value;
+    final otherState = Jobs.key(other).value?.state;
     await Jobs.dispose();
 
     // Act
@@ -116,7 +116,7 @@ void main() {
     expect(waiting?.error, isNull);
     expect(otherState, JobState.done);
     expect((Scripts.received.single as SendNote).text, 'hello');
-    expect(Jobs.byId(const JobId(41)).value?.state, JobState.done);
+    expect(Jobs.key(const JobId(41)).value?.state, JobState.done);
   });
 
   test('the queue refuses a registry where a previous name is the name of another job', () async {

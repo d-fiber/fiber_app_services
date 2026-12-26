@@ -79,7 +79,7 @@ import 'package:flutter/foundation.dart';
 /// A screen only reads the jobs here, and asks a service to change them:
 ///
 /// ```dart
-/// Jobs.byId(id).stream.listen(showUpload);
+/// Jobs.key(id).stream.listen(showUpload);
 /// Jobs.pending.count.stream.listen(showBadge);
 /// ```
 ///
@@ -321,19 +321,24 @@ final class Jobs {
   static JobGroup get cancelled => JobGroup.internal(JobState.cancelled);
 
   /// The jobs in [state].
-  static JobGroup ofState(JobState state) => JobGroup.internal(state);
+  static JobGroup state(JobState state) => JobGroup.internal(state);
 
   /// The job [id], `null` when there is none.
   ///
   /// ```dart
-  /// Jobs.byId(id).stream.listen(showUpload);
+  /// Jobs.key(id).stream.listen(showUpload);
   /// ```
-  static JobsObservable<JobInfo?> byId(JobId id) =>
+  static JobsObservable<JobInfo?> key(JobId id) =>
       JobsObservable.internal(read: (store) => store.dao.reads.key(id).get()?.info);
 
-  /// The job queued or running that holds [key], or else the last one
-  /// enqueued with it, `null` when none was.
-  static JobsObservable<JobInfo?> byKey(JobKey key) => JobsObservable.internal(
+  /// The job enqueued or retried last with [key], `null` when none was:
+  /// the one queued or running that holds it, or else the last one
+  /// enqueued with it.
+  ///
+  /// ```dart
+  /// Jobs.latest(const JobKey('sync')).stream.listen(showSync);
+  /// ```
+  static JobsObservable<JobInfo?> latest(JobKey key) => JobsObservable.internal(
     read: (store) => (store.dao.reads.active(key).get() ?? store.dao.reads.latest(key).get())?.info,
   );
 

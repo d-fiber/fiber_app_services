@@ -58,7 +58,7 @@ DeviceState _device(bool isOnline) => DeviceState(
 );
 
 /// The state of the job [id] once it ran.
-JobState? _stateOf(JobId id) => Jobs.byId(id).value?.state;
+JobState? _stateOf(JobId id) => Jobs.key(id).value?.state;
 
 void main() {
   tearDown(() async {
@@ -125,14 +125,14 @@ void main() {
     expect(Analytika.events.namesOfCurrentSession, contains(const AnalytikaEventName('backup_reported')));
   });
 
-  test('a job a service adds through jobs is queued and followed by Jobs.byId', () async {
+  test('a job a service adds through jobs is queued and followed by Jobs.key', () async {
     // Arrange
     await FiberServices.startForTest();
     await Jobs.idle;
 
     // Act
     final id = await Services.backup.report();
-    final queued = Jobs.byId(id).value;
+    final queued = Jobs.key(id).value;
     await Jobs.idle;
 
     // Assert
@@ -170,7 +170,7 @@ void main() {
 
     // Assert
     expect(_stateOf(offline), JobState.failed);
-    expect(Jobs.byId(offline).value?.error?.message, 'offline');
+    expect(Jobs.key(offline).value?.error?.message, 'offline');
     expect(_stateOf(online), JobState.done);
     expect(Services.backup.count, 2);
   });

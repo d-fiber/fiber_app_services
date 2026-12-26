@@ -32,7 +32,7 @@
 ///
 /// ```dart
 /// final id = await jobs.photos.uploadPhoto.add(UploadPhoto(photo.id));
-/// jobs.byId(id).stream.listen(showUpload);
+/// jobs.key(id).stream.listen(showUpload);
 /// ```
 ///
 /// A later job gets a larger id. Once a finished job is forgotten, after

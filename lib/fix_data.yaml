@@ -1,0 +1,57 @@
+# The renames that `dart fix` applies for the users of fiber_services.
+version: 1
+transforms:
+  - title: "Rename to 'key'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'byId'
+      inClass: 'Jobs'
+    changes:
+      - kind: 'rename'
+        newName: 'key'
+  - title: "Rename to 'latest'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'byKey'
+      inClass: 'Jobs'
+    changes:
+      - kind: 'rename'
+        newName: 'latest'
+  - title: "Rename to 'state'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'ofState'
+      inClass: 'Jobs'
+    changes:
+      - kind: 'rename'
+        newName: 'state'
+  - title: "Rename to 'key'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'byId'
+      inClass: 'JobsWriter'
+    changes:
+      - kind: 'rename'
+        newName: 'key'
+  - title: "Rename to 'latest'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'byKey'
+      inClass: 'JobsWriter'
+    changes:
+      - kind: 'rename'
+        newName: 'latest'
+  - title: "Rename to 'state'"
+    date: 2026-12-26
+    element:
+      uris: ['fiber_services.dart']
+      method: 'ofState'
+      inClass: 'JobsWriter'
+    changes:
+      - kind: 'rename'
+        newName: 'state'

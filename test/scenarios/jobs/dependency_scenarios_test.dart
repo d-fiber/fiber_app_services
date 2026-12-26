@@ -52,7 +52,7 @@ void main() {
       after: [first],
     );
     await pumpEventQueue();
-    final waiting = Jobs.byId(second).value!.state;
+    final waiting = Jobs.key(second).value!.state;
 
     // Act
     gate.complete(const JobOutcome.done());
@@ -61,7 +61,7 @@ void main() {
     // Assert
     expect(waiting, JobState.queued);
     expect(Scripts.started, ['first', 'second']);
-    expect(Jobs.byId(second).value?.state, JobState.done);
+    expect(Jobs.key(second).value?.state, JobState.done);
   });
 
   test('a job listed twice in after is waited for once', () async {
@@ -77,14 +77,14 @@ void main() {
       after: [first, first],
     );
     await pumpEventQueue();
-    final waiting = Jobs.byId(second).value!.state;
+    final waiting = Jobs.key(second).value!.state;
     gate.complete(const JobOutcome.done());
     await Jobs.idle;
 
     // Assert
     expect(waiting, JobState.queued);
     expect(Scripts.started, ['first', 'second']);
-    expect(Jobs.byId(second).value?.state, JobState.done);
+    expect(Jobs.key(second).value?.state, JobState.done);
   });
 
   test('a job of a higher priority still waits for its dependency', () async {
@@ -128,14 +128,14 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(first).value?.state, JobState.failed);
+    expect(Jobs.key(first).value?.state, JobState.failed);
     for (final id in [second, third]) {
-      final job = Jobs.byId(id).value!;
+      final job = Jobs.key(id).value!;
       expect(job.state, JobState.cancelled);
       expect(job.error?.kind, JobErrorKind.dependencyFailed);
       expect(job.error?.message, 'Job ${first.value} failed or was cancelled.');
     }
-    expect(Jobs.byId(free).value?.state, JobState.done);
+    expect(Jobs.key(free).value?.state, JobState.done);
     expect(Scripts.started, ['first', 'free']);
   });
 
@@ -157,14 +157,14 @@ void main() {
       after: [first],
     );
     await Jobs.idle;
-    final waiting = Jobs.byId(second).value!.state;
+    final waiting = Jobs.key(second).value!.state;
 
     // Act
     await bed.advance(const Duration(seconds: 1));
 
     // Assert
     expect(waiting, JobState.queued);
-    expect(Jobs.byId(second).value?.state, JobState.done);
+    expect(Jobs.key(second).value?.state, JobState.done);
   });
 
   test('a job after a job already done runs at once', () async {
@@ -181,7 +181,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(second).value?.state, JobState.done);
+    expect(Jobs.key(second).value?.state, JobState.done);
   });
 
   test('a job after a job that already failed is kept cancelled', () async {
@@ -199,11 +199,11 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    final job = Jobs.byId(second).value!;
+    final job = Jobs.key(second).value!;
     expect(job.state, JobState.cancelled);
     expect(job.error?.kind, JobErrorKind.dependencyFailed);
     expect(job.key, const JobKey('second'));
-    expect(Jobs.byKey(const JobKey('second')).value?.id, second);
+    expect(Jobs.latest(const JobKey('second')).value?.id, second);
     expect(Scripts.started, ['first']);
   });
 
@@ -225,7 +225,7 @@ void main() {
   test('after a periodic job is refused', () async {
     // Arrange
     await JobsBed.start(registry: tickingEvery(const Duration(hours: 1)), isPaused: true);
-    final periodic = Jobs.byKey(tickKey).value!.id;
+    final periodic = Jobs.latest(tickKey).value!.id;
 
     // Act
     final enqueue = Jobs.enqueue(
@@ -300,6 +300,6 @@ void main() {
     await Jobs.retry(first);
     await Jobs.retry(second);
     await Jobs.idle;
-    expect(Jobs.byId(second).value?.state, JobState.done);
+    expect(Jobs.key(second).value?.state, JobState.done);
   });
 }

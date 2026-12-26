@@ -289,19 +289,19 @@ final class _FacadeFinder extends RecursiveAstVisitor<void> {
   /// The members of `JobsWriter` that a service reads as `Jobs.<member>`.
   static const List<String> _members = [
     'attempts',
-    'byId',
-    'byKey',
     'cancel',
     'cancelled',
     'done',
     'failed',
     'isPaused',
-    'ofState',
+    'key',
+    'latest',
     'pause',
     'pending',
     'resume',
     'retry',
     'running',
+    'state',
   ];
 
   /// The member under `jobs` of each job of the file its services add.

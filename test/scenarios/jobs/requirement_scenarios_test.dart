@@ -43,7 +43,7 @@ void main() {
       task: const ScriptedTask(label: 'a', requires: [JobRequirement.network]),
     );
     await Jobs.idle;
-    final offline = Jobs.byId(id).value!.state;
+    final offline = Jobs.key(id).value!.state;
 
     // Act
     requirements.set(requirement: JobRequirement.network, isMet: true);
@@ -51,7 +51,7 @@ void main() {
 
     // Assert
     expect(offline, JobState.queued);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('a job without requirement runs while the network is off', () async {
@@ -63,7 +63,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('a job waits for every one of its requirements', () async {
@@ -74,7 +74,7 @@ void main() {
       task: const ScriptedTask(label: 'a', requires: [JobRequirement.network, JobRequirement.charging]),
     );
     await Jobs.idle;
-    final waiting = Jobs.byId(id).value!.state;
+    final waiting = Jobs.key(id).value!.state;
 
     // Act
     requirements.set(requirement: JobRequirement.charging, isMet: true);
@@ -82,7 +82,7 @@ void main() {
 
     // Assert
     expect(waiting, JobState.queued);
-    expect(Jobs.byId(id).value?.state, JobState.done);
+    expect(Jobs.key(id).value?.state, JobState.done);
   });
 
   test('a requirement lost again stops the next job from starting', () async {
@@ -119,7 +119,7 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Jobs.byId(id).value?.requirements, [JobRequirement.network, JobRequirement.charging]);
+    expect(Jobs.key(id).value?.requirements, [JobRequirement.network, JobRequirement.charging]);
     expect(Jobs.followedRequirements, [JobRequirement.network, JobRequirement.charging]);
   });
 
