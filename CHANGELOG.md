@@ -1,3 +1,7 @@
+## 11.0.2
+
+* Requires the latest versions of the Fiber packages it builds on: `fiber_blackbox` 3.0.1, `fiber_chrono` 3.0.1, `fiber_database` 3.2.1, `fiber_lint` 1.6.9, `fiber_log` 5.0.1, `fiber_services_analytika` 6.1.1, `fiber_services_blackbox` 3.0.1, `fiber_services_chrono` 3.0.1, `fiber_services_lints` 6.0.2 and `fiber_services_network_media` 2.0.1.
+
 ## 11.0.1
 
 * The generated `traced.g.dart`, `fakes.g.dart` and `services.g.dart` show only the names they use. A traced service whose contract holds only getters no longer imports `Chrono` and `ChronoMember`, which left an `unused_shown_name` warning that the `type=lint` header does not cover.
