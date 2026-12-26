@@ -112,6 +112,65 @@ final class CartServiceImpl extends ServiceImpl implements CartService {
       expect(outcome.code, contains("const ChronoMember(service: 'CartService', method: 'initialize')"));
     });
 
+    test('a contract of getters only shows neither Chrono nor ChronoMember, and leaves no warning', () async {
+      // Arrange
+      final files = {
+        'counter_service.dart': serviceFile(
+          body: '''
+abstract interface class CounterService {
+  Observable<int> get launches;
+}
+
+@Service()
+final class CounterServiceImpl extends ServiceImpl implements CounterService {
+  @override
+  Observable<int> get launches => const Observable.constant(0);
+}
+''',
+        ),
+      };
+
+      // Act
+      final outcome = await fixture.build(scenario: 'traced_getters', files: files);
+
+      // Assert
+      final traced = outcome.traced!;
+      expect(outcome.compileErrors, isEmpty, reason: '$outcome');
+      expect(outcome.warnings, isEmpty, reason: '$outcome');
+      expect(traced, contains('Observable<int> get launches => _service.launches;'));
+      expect(traced, contains("import 'package:fiber_services/fiber_services.dart' show Observable;"));
+      expect(traced, isNot(contains('ChronoMember')));
+      expect(traced, isNot(contains('Chrono.instance')));
+    });
+
+    test('a timed service leaves no warning in the generated files', () async {
+      // Arrange
+      final files = {
+        'cart_service.dart': serviceFile(
+          body:
+              '''
+$_contract
+@Service()
+final class CartServiceImpl extends ServiceImpl implements CartService {
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+''',
+        ),
+      };
+
+      // Act
+      final outcome = await fixture.build(scenario: 'traced_warnings', files: files);
+
+      // Assert
+      expect(outcome.compileErrors, isEmpty, reason: '$outcome');
+      expect(outcome.warnings, isEmpty, reason: '$outcome');
+      expect(
+        outcome.traced,
+        contains("import 'package:fiber_services/fiber_services.dart' show Chrono, ChronoMember, Observable;"),
+      );
+    });
+
     test('a service with isTraced: false and a service with no contract are not wrapped', () async {
       // Arrange
       final files = {

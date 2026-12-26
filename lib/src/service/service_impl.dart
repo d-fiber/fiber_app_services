@@ -183,8 +183,8 @@ abstract base class ServiceImpl with Initializable {
   ///
   /// ```dart
   /// // lib/src/backup/backup_service.dart
-  /// final compress = await jobs.backup.compressBackup.add(CompressBackup(name));
-  /// await jobs.backup.uploadBackup.add(UploadBackup('$name.gz'), after: [compress]);
+  /// final compress = await jobs.backup.compressBackup.add(task: CompressBackup(name));
+  /// await jobs.backup.uploadBackup.add(task: UploadBackup('$name.gz'), after: [compress]);
   /// ```
   ///
   /// A periodic job is added by the queue alone, so its member has no

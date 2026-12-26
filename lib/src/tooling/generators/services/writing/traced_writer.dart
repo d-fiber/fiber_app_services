@@ -31,6 +31,7 @@ import 'package:dart_style/dart_style.dart';
 import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
 import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
 import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_services/src/tooling/generators/services/writing/written_names.dart';
 
 /// The first lines of the generated file.
 const String _header = '''
@@ -83,15 +84,12 @@ String? writeTraced(List<ServiceSpec> services) {
       shown.putIfAbsent(library, () => {}).add(reference.name);
     }
   }
+  final body = traced.map((fake) => '${fake.tracedSource}\n').join();
   final imports = [
     for (final MapEntry(key: library, value: names) in shown.entries)
-      "import '$library' show ${(names.toList()..sort()).join(', ')};",
+      if (writtenNamesOf(names: names, body: body) case final written when written.isNotEmpty)
+        "import '$library' show ${written.join(', ')};",
   ]..sort();
-  final source = [
-    _header,
-    for (final import in imports) '$import\n',
-    '\n',
-    for (final fake in traced) '${fake.tracedSource}\n',
-  ].join();
+  final source = [_header, for (final import in imports) '$import\n', '\n', body].join();
   return DartFormatter(languageVersion: DartFormatter.latestLanguageVersion, pageWidth: 120).format(source);
 }

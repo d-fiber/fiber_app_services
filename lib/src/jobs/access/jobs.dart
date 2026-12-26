@@ -73,7 +73,7 @@ import 'package:flutter/foundation.dart';
 /// `jobs` getter, never through this class:
 ///
 /// ```dart
-/// final id = await jobs.photos.uploadPhoto.add(UploadPhoto(photo.id));
+/// final id = await jobs.photos.uploadPhoto.add(task: UploadPhoto(photo.id));
 /// ```
 ///
 /// A screen only reads the jobs here, and asks a service to change them:

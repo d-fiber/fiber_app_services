@@ -45,8 +45,8 @@ import 'package:fiber_services/src/jobs/model/job/job_state.dart';
 ///
 /// ```dart
 /// // lib/src/backup/backup_service.dart
-/// final compress = await jobs.backup.compressBackup.add(CompressBackup(name));
-/// await jobs.backup.uploadBackup.add(UploadBackup('$name.gz'), after: [compress]);
+/// final compress = await jobs.backup.compressBackup.add(task: CompressBackup(name));
+/// await jobs.backup.uploadBackup.add(task: UploadBackup('$name.gz'), after: [compress]);
 /// ```
 ///
 /// Any other job, whatever its file, is read, cancelled or retried by its

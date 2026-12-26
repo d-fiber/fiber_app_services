@@ -32,6 +32,7 @@ import 'package:fiber_services/src/tooling/generators/events/models/event_spec.d
 import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
 import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
 import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_services/src/tooling/generators/services/writing/written_names.dart';
 import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
 
 /// The first lines of the generated file.
@@ -109,17 +110,13 @@ String? writeFakes({required List<ServiceSpec> services, List<EventSpec> events 
       shown.putIfAbsent(library, () => {}).add(reference.name);
     }
   }
+  final body = [for (final fake in fakes) '${fake.source}\n', if (events.isNotEmpty) writeFakeEvents(events)].join();
   final imports = [
     for (final MapEntry(key: library, value: names) in shown.entries)
-      "import '$library' show ${(names.toList()..sort()).join(', ')};",
+      if (writtenNamesOf(names: names, body: body) case final written when written.isNotEmpty)
+        "import '$library' show ${written.join(', ')};",
   ]..sort();
-  final source = [
-    _header,
-    for (final import in imports) '$import\n',
-    '\n',
-    for (final fake in fakes) '${fake.source}\n',
-    if (events.isNotEmpty) writeFakeEvents(events),
-  ].join();
+  final source = [_header, for (final import in imports) '$import\n', '\n', body].join();
   return DartFormatter(languageVersion: DartFormatter.latestLanguageVersion, pageWidth: 120).format(source);
 }
 

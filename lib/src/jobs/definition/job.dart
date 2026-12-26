@@ -34,7 +34,7 @@ import 'package:meta/meta_meta.dart';
 /// Every task needs it: the queue must save the task and rebuild it at the
 /// next launch. The task lives in the file of the service that adds it,
 /// which adds it through `jobs`, under the folders of the file:
-/// `jobs.photos.uploadPhoto.add(UploadPhoto(photo.id))`. The class is a `final class` with a const
+/// `jobs.photos.uploadPhoto.add(task: UploadPhoto(photo.id))`. The class is a `final class` with a const
 /// unnamed constructor whose parameters are its fields (`this.photoId`).
 /// Each field is an `int`, `double`, `bool`, `String`, `DateTime`,
 /// `Duration`, `Uint8List`, an enum, or an extension type over one of them,

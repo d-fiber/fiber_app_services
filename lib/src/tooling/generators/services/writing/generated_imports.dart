@@ -32,6 +32,7 @@ import 'package:fiber_services/src/tooling/generators/services/models/initialize
 import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
 import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
 import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_services/src/tooling/generators/services/writing/written_names.dart';
 
 /// The imports of the generated file that come from `fiber_services` and
 /// Flutter, each one limited to the names the generated code writes, so
@@ -132,18 +133,22 @@ List<String> importDirectivesOf({
       libraries.add(reference.libraryUri);
     }
   }
-  final code = body.split('\n').where((line) => !line.trimLeft().startsWith('//')).join('\n');
-  bool isWritten(String name) => RegExp('\\b$name\\b').hasMatch(code);
+  final generatedNames = [
+    ..._generatedNames,
+    if (isUsingPermissions) 'PermissionKind',
+    if (models.isNotEmpty) 'registerPreferenceObjectCodec',
+    if (isRunningBackground) 'runBackgroundJobs',
+  ];
   return [
-    for (final MapEntry(key: library, value: names) in _ownImports.entries)
-      if (names.where(isWritten).toList() case final written when written.isNotEmpty)
+    for (final MapEntry(key: library, value: names) in {..._ownImports, _generated: generatedNames}.entries)
+      if (writtenNamesOf(names: names, body: body) case final written when written.isNotEmpty)
         "import '$library' show ${written.join(', ')};",
-    "import '$_generated' show ${[..._generatedNames, if (isUsingPermissions) 'PermissionKind', if (models.isNotEmpty) 'registerPreferenceObjectCodec', if (isRunningBackground) 'runBackgroundJobs'].join(', ')};",
     for (final library in libraries)
       if (!_ownImports.containsKey(library)) "import '$library';",
     for (final MapEntry(key: library, value: prefix) in jobs.entries) "import '$library' as $prefix;",
     if (initializers.firstOrNull case final initializer?) "import '${initializer.libraryUri}' as $initializersPrefix;",
-    if (traced.isNotEmpty) "import 'traced.g.dart' show ${traced.join(', ')};",
+    if (writtenNamesOf(names: traced, body: body) case final written when written.isNotEmpty)
+      "import 'traced.g.dart' show ${written.join(', ')};",
     for (final MapEntry(key: model, value: prefix) in models.entries) "import '${model.libraryUri}' as $prefix;",
   ]..sort();
 }
