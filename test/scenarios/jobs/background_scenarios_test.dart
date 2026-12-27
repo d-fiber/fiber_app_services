@@ -35,7 +35,6 @@ import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
 import 'package:fiber_services/src/jobs/execution/workers/worker_pool.dart';
 import 'package:fiber_services/testing.dart';
 import 'package:flutter/services.dart';
-import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/tasks/background_tasks.dart';
 import '../../support/jobs/tasks/path_plugin.dart';
@@ -47,8 +46,10 @@ Future<void> _start([JobsOptions options = const JobsOptions()]) async {
   TestWidgetsFlutterBinding.ensureInitialized();
   addTearDown(() async {
     await Jobs.dispose();
+    await Database.dispose();
     Scripts.reset();
   });
+  await Database.initialize(isInMemory: true, keys: MemoryKeyStore());
   await startJobsForTest(registry: testJobRegistry, options: options);
 }
 
@@ -184,16 +185,16 @@ void main() {
 
   test('the error of a worker that dies is kept as an isolate crash', () async {
     // Arrange
-    await Blackbox.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Blackbox.instance.dispose);
     await _start();
+    await Blackbox.initialize();
+    addTearDown(Blackbox.dispose);
 
     // Act
     await Jobs.enqueue(task: const ProbeTask(probe: Probe.crash));
     await Jobs.idle;
 
     // Assert
-    final crash = Blackbox.instance.latest(1).value.single;
+    final crash = Blackbox.latest(1).value.single;
     expect(crash.kind, CrashKind.isolate);
     expect(crash.message, contains('The worker broke.'));
     expect(crash.isFatal, isFalse);
@@ -201,18 +202,18 @@ void main() {
 
   test('the error of a worker that dies is kept with its type, its message and its job', () async {
     // Arrange
-    await Chrono.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Chrono.instance.dispose);
-    await Blackbox.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Blackbox.instance.dispose);
     await _start();
+    await Chrono.initialize();
+    addTearDown(Chrono.dispose);
+    await Blackbox.initialize();
+    addTearDown(Blackbox.dispose);
 
     // Act
     await Jobs.enqueue(task: const ProbeTask(probe: Probe.crash));
     await Jobs.idle;
 
     // Assert
-    final crash = Blackbox.instance.latest(1).value.single;
+    final crash = Blackbox.latest(1).value.single;
     expect(crash.type, 'StateError');
     expect(crash.message, 'Bad state: The worker broke.');
     expect(crash.stack, isNotNull);
@@ -223,18 +224,18 @@ void main() {
 
   test('a worker that stops without an error during an attempt is kept as a crash', () async {
     // Arrange
-    await Chrono.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Chrono.instance.dispose);
-    await Blackbox.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Blackbox.instance.dispose);
     await _start();
+    await Chrono.initialize();
+    addTearDown(Chrono.dispose);
+    await Blackbox.initialize();
+    addTearDown(Blackbox.dispose);
     final id = await Jobs.enqueue(task: const ProbeTask(probe: Probe.exit));
 
     // Act
     await Jobs.idle;
 
     // Assert
-    final crash = Blackbox.instance.latest(1).value.single;
+    final crash = Blackbox.latest(1).value.single;
     expect(Jobs.key(id).value?.error?.kind, JobErrorKind.crashed);
     expect(crash.kind, CrashKind.isolate);
     expect(crash.type, 'IsolateExit');
@@ -245,9 +246,9 @@ void main() {
 
   test('a worker stopped on purpose is not kept as a crash', () async {
     // Arrange
-    await Blackbox.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Blackbox.instance.dispose);
     await _start();
+    await Blackbox.initialize();
+    addTearDown(Blackbox.dispose);
 
     // Act
     await Jobs.enqueue(
@@ -256,22 +257,22 @@ void main() {
     await Jobs.idle;
 
     // Assert
-    expect(Blackbox.instance.all.value, isEmpty);
+    expect(Blackbox.all.value, isEmpty);
   });
 
   test('a run in a worker is timed as a job from the main isolate', () async {
     // Arrange
-    await Chrono.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Chrono.instance.dispose);
     await _start();
+    await Chrono.initialize();
+    addTearDown(Chrono.dispose);
 
     // Act
     await Jobs.enqueue(task: const ProbeTask(probe: Probe.isolateName));
     await Jobs.idle;
-    Chrono.instance.flush();
+    Chrono.flush();
 
     // Assert
-    final call = Chrono.instance.method(service: 'Job', method: 'probe').value.single;
+    final call = Chrono.method(service: 'Job', method: 'probe').value.single;
     expect(call.origin, CallOrigin.job);
     expect(call.job, 'probe');
     expect(call.parent, isNull);
@@ -280,17 +281,17 @@ void main() {
 
   test('a worker that dies is timed as a failed job', () async {
     // Arrange
-    await Chrono.instance.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
-    addTearDown(Chrono.instance.dispose);
     await _start();
+    await Chrono.initialize();
+    addTearDown(Chrono.dispose);
 
     // Act
     await Jobs.enqueue(task: const ProbeTask(probe: Probe.crash));
     await Jobs.idle;
-    Chrono.instance.flush();
+    Chrono.flush();
 
     // Assert
-    final call = Chrono.instance.method(service: 'Job', method: 'probe').value.first;
+    final call = Chrono.method(service: 'Job', method: 'probe').value.first;
     expect(call.errorType, 'RemoteError');
   });
 

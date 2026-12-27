@@ -30,7 +30,6 @@
 import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/device/adapters/daemon_analytika_device.dart';
 import 'package:fiber_services/src/device/adapters/daemon_log_device.dart';
 import 'package:fiber_services/src/device/daemon.dart';
 import 'package:fiber_services/src/diagnostics/device_snapshot_feed.dart';
@@ -87,20 +86,18 @@ final class ServicesStartup {
 
   const ServicesStartup._();
 
-  /// Opens the database, starts `Logan` and the preferences, gives
-  /// `Analytika` its device, starts the jobs of [jobRegistry] paused, their
+  /// Opens the database, starts `Logan` and the preferences, starts the jobs of [jobRegistry] paused, their
   /// tasks reading their service through [jobServices] and run by the
   /// system through `fiberBackgroundJobs` of [backgroundJobsLibrary], runs
   /// [createServices] once the statuses of [permissions] are read, then
   /// resumes the jobs.
   ///
-  /// `Analytika` is not started here: the line `Analytika.initialize()` of
-  /// a service of the app starts it, with the device set here, so that
-  /// removing that line turns the analytics off.
+  /// `Analytika` is not started here: a service of the app starts it with
+  /// `await Analytika.initialize(device: const DaemonAnalytikaDevice())`,
+  /// so that removing that line turns the analytics off.
   ///
-  /// Logan, `Analytika` and the jobs read the device through interfaces of
-  /// their own; this is where they get `Daemon`, which no other package
-  /// reaches.
+  /// Logan and the jobs read the device through interfaces of their own;
+  /// this is where they get `Daemon`, which no other package reaches.
   ///
   /// The jobs are paused so that a service can enqueue some in its `initialize()`
   /// without one running before every service is created.
@@ -120,7 +117,6 @@ final class ServicesStartup {
     required CommonDatabase? database,
     required DatabaseKeyStore keys,
     required LogDeviceSource? logDevice,
-    required AnalytikaDeviceSource? analytikaDevice,
     required PreferencesStorage? preferences,
     JobServiceLookup? jobServices,
     String? backgroundJobsLibrary,
@@ -137,7 +133,6 @@ final class ServicesStartup {
       database: database,
       keys: keys,
       logDevice: logDevice,
-      analytikaDevice: analytikaDevice,
       preferences: preferences,
       jobServices: jobServices,
       backgroundJobsLibrary: backgroundJobsLibrary,
@@ -200,7 +195,6 @@ final class ServicesStartup {
     WidgetsFlutterBinding.ensureInitialized();
     await Database.initialize(database: plan.database, keys: plan.keys);
     await Future.wait([_startLog(plan), Preferences.initialize(storage: plan.preferences, keys: plan.keys)]);
-    Analytika.defaultDevice = plan.analytikaDevice ?? const DaemonAnalytikaDevice();
     Logan.contextProviders.add(const AnalytikaBreadcrumbsProvider());
     Preferences.store.issues.forEach(_report);
     await _startDiagnostics(plan);
@@ -213,11 +207,7 @@ final class ServicesStartup {
       diagnostics: WakeDiagnostics(log: plan.log, chrono: plan.chrono, blackbox: plan.blackbox),
     );
     await Permissions.instance.start(plan.permissions);
-    await Chrono.instance.timeRoot(
-      member: _servicesStart,
-      origin: CallOrigin.startup,
-      call: () async => plan.createServices(),
-    );
+    await Chrono.timeRoot(member: _servicesStart, origin: CallOrigin.startup, call: () async => plan.createServices());
     Jobs.resume();
     _isInitialized.set(true);
   }
@@ -226,11 +216,11 @@ final class ServicesStartup {
   /// as the last launch died, starts the timings of the service calls, and,
   /// out of a test, follows the device for the context of both.
   static Future<void> _startDiagnostics(StartupPlan plan) async {
-    await Blackbox.instance.initialize(options: plan.blackbox, database: plan.database, keys: plan.keys);
+    await Blackbox.initialize(options: plan.blackbox);
     if (await _nativeCrashes.takePending() case final pending?) {
-      Blackbox.instance.ingest(pending);
+      Blackbox.ingest(pending);
     }
-    await Chrono.instance.initialize(options: plan.chrono, database: plan.database, keys: plan.keys);
+    await Chrono.initialize(options: plan.chrono);
     if (plan.logDevice == null) {
       await _snapshots.start();
     }
@@ -274,12 +264,11 @@ final class ServicesStartup {
     return release([
       Jobs.dispose,
       resetServices,
-      Chrono.instance.dispose,
+      Chrono.dispose,
       _snapshots.stop,
-      Blackbox.instance.dispose,
+      Blackbox.dispose,
       Preferences.dispose,
       Analytika.dispose,
-      _forgetAnalytikaDevice,
       Logan.dispose,
     ]);
   }
@@ -288,11 +277,7 @@ final class ServicesStartup {
   /// service of a test follows reads nothing of the next test.
   static Future<void> _forgetDevice() async => Daemon.instance.debugReset();
 
-  /// Closes the database with the leases the services still hold, so that
-  /// the next test opens its own.
-  static Future<void> _forgetDatabase() async => Database.reset();
-
-  /// Gives `Analytika` back the device that reports nothing, so that a
-  /// test that started the services leaves no device to the next one.
-  static Future<void> _forgetAnalytikaDevice() async => Analytika.defaultDevice = const AnalytikaDeviceSource.none();
+  /// Closes the database and forgets the leases the services still hold,
+  /// so that the next test sets up its own.
+  static Future<void> _forgetDatabase() => Database.dispose();
 }

@@ -82,7 +82,7 @@ final class ValueVault {
   ///
   /// Each row that cannot be read gives a `PreferenceEncryptionIssue`, and
   /// is kept as it is: nothing is deleted here.
-  Future<OpenedValues> open(Map<String, String> rows) async {
+  Future<OpenedValues> unseal(Map<String, String> rows) async {
     final keys = _keys;
     if (keys == null || !rows.values.any(ValueCipher.isEncrypted)) return OpenedValues.plain(rows);
     final sorted = _SortedRows(rows);

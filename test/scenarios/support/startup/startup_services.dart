@@ -195,7 +195,7 @@ final class NotesService extends ServiceImpl {
 
   @override
   Future<void> initialize() async {
-    _lease = await Database.open(module: const NotesModule());
+    _lease = Database.lease(const NotesModule());
     StartupJournal.notesAtInit = _lease.database
         .select('SELECT text FROM notes_items')
         .map((row) => row['text'] as String)

@@ -38,7 +38,6 @@ Future<void> _startFiber() => FiberServices.initialize(
   log: const LogOptions(isPrintingToConsole: false),
   database: sqlite3.openInMemory(),
   logDevice: const LogDeviceSource.none(),
-  analytikaDevice: const AnalytikaDeviceSource.none(),
   preferences: MemoryPreferencesStorage(),
 );
 
@@ -68,7 +67,7 @@ final class _Screens implements AnalytikaScreenPort {
   }
 
   @override
-  void opened() {}
+  void initialized() {}
 
   @override
   void started() {}

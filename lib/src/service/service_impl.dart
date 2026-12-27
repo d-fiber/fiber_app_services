@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_services/src/device/daemon.dart';
@@ -117,7 +119,16 @@ import 'package:meta/meta.dart';
 ///   Future<void> readInfo() async => _info = await PackageInfo.fromPlatform();
 /// }
 /// ```
-abstract base class ServiceImpl with Initializable {
+abstract base class ServiceImpl {
+  final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// The run of [initialize] or of the forgetting under way, `null` once
+  /// it ended: nothing awaits a future that already ended, which would
+  /// answer in the zone it was made in, such as the fake zone of a widget
+  /// test.
+  Future<void>? _setup;
+  Future<void>? _teardown;
+
   /// A service with nothing to prepare, until a subclass overrides
   /// [initialize].
   ServiceImpl();
@@ -134,12 +145,67 @@ abstract base class ServiceImpl with Initializable {
   /// cannot override it.
   Future<void> initialize() async {}
 
-  /// Runs [initialize] once, through the lifecycle of [Initializable].
-  Future<void> _initializeOnce() => initializing(initialize);
+  /// Whether [initialize] completed: `true` once it did, `false` again on
+  /// `Services.reset()`.
+  ///
+  /// ```dart
+  /// if (cart.isInitialized.value) showTotal();
+  /// ```
+  Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// Runs [initialize] once: a second call while it runs gives the same
+  /// future, and one after it completed does nothing.
+  Future<void> _initializeOnce() {
+    final running = _setup;
+    if (running != null) return running;
+    if (_isInitialized.isTrue && _teardown == null) return Future<void>.value();
+    final done = Completer<void>();
+    _setup = done.future;
+    unawaited(_runInitialize(done));
+    return done.future;
+  }
 
   /// Turns [isInitialized] `false` again, once the services forget this
   /// one. Nothing else is undone: a service lives as long as the app.
-  Future<void> _disposeOnce() => disposing(() async {});
+  Future<void> _disposeOnce() {
+    final running = _teardown;
+    if (running != null) return running;
+    if (_setup == null && _isInitialized.isFalse) return Future<void>.value();
+    final done = Completer<void>();
+    _teardown = done.future;
+    unawaited(_runDispose(done));
+    return done.future;
+  }
+
+  Future<void> _runInitialize(Completer<void> done) async {
+    try {
+      final teardown = _teardown;
+      if (teardown != null) await _ended(teardown);
+      await initialize();
+      _setup = null;
+      _isInitialized.set(true);
+      done.complete();
+    } on Object catch (error, stackTrace) {
+      _setup = null;
+      done.completeError(error, stackTrace);
+    }
+  }
+
+  Future<void> _runDispose(Completer<void> done) async {
+    final setup = _setup;
+    if (setup != null) await _ended(setup);
+    _isInitialized.set(false);
+    _teardown = null;
+    done.complete();
+  }
+
+  static Future<void> _ended(Future<void> running) async {
+    try {
+      await running;
+    } on Object {
+      return;
+    }
+  }
 
   /// Writes to the logs of the app from this service:
   ///
@@ -172,7 +238,8 @@ abstract base class ServiceImpl with Initializable {
   /// `amount_cents` and `method`, in the part of the file under
   /// `lib/gen/analytika/`.
   ///
-  /// Nothing is recorded while no service called `Analytika.initialize()`.
+  /// Nothing is recorded while no service called
+  /// `Analytika.initialize(device: const DaemonAnalytikaDevice())`.
   AnalytikaWriter get analytika => const AnalytikaWriter();
 
   /// Adds the jobs of this file to the queue, and reads, cancels or retries

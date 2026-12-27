@@ -124,7 +124,7 @@ void main() {
     const rows = {'theme': '"dark"'};
 
     // Act
-    final opened = await vault.open(rows);
+    final opened = await vault.unseal(rows);
 
     // Assert
     expect(opened.json, rows);
@@ -138,7 +138,7 @@ void main() {
     final stored = ValueCipher(key).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: valueKeys).open({'pin': stored, 'theme': '"dark"'});
+    final opened = await ValueVault(keys: valueKeys).unseal({'pin': stored, 'theme': '"dark"'});
 
     // Assert
     expect(opened.json, {'pin': '"1234"', 'theme': '"dark"'});
@@ -152,7 +152,7 @@ void main() {
     final stored = ValueCipher(DatabaseKey.generate()).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: valueKeys, delays: _noWait).open({'pin': stored, 'theme': '"dark"'});
+    final opened = await ValueVault(keys: valueKeys, delays: _noWait).unseal({'pin': stored, 'theme': '"dark"'});
 
     // Assert
     expect(opened.json, {'theme': '"dark"'});
@@ -169,7 +169,7 @@ void main() {
     final stored = ValueCipher(key).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: flaky, delays: _noWait).open({'pin': stored});
+    final opened = await ValueVault(keys: flaky, delays: _noWait).unseal({'pin': stored});
 
     // Assert
     expect(opened.json, {'pin': '"1234"'});
@@ -184,7 +184,7 @@ void main() {
     final stored = ValueCipher(key).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: flaky, delays: _noWait).open({'pin': stored});
+    final opened = await ValueVault(keys: flaky, delays: _noWait).unseal({'pin': stored});
 
     // Assert
     expect(opened.json, {'pin': '"1234"'});
@@ -198,7 +198,7 @@ void main() {
     final stored = ValueCipher(DatabaseKey.generate()).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: flaky, delays: _noWait).open({'pin': stored});
+    final opened = await ValueVault(keys: flaky, delays: _noWait).unseal({'pin': stored});
 
     // Assert
     expect(flaky.reads, 3);
@@ -216,7 +216,7 @@ void main() {
     await ValueVault(
       keys: flaky,
       delays: const [Duration(milliseconds: 20), Duration(milliseconds: 40)],
-    ).open({'pin': stored});
+    ).unseal({'pin': stored});
 
     // Assert
     expect(stopwatch.elapsed, greaterThanOrEqualTo(const Duration(milliseconds: 60)));
@@ -229,7 +229,7 @@ void main() {
     final stored = ValueCipher(DatabaseKey.generate()).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: valueKeys, delays: _noWait).open({'pin': stored});
+    final opened = await ValueVault(keys: valueKeys, delays: _noWait).unseal({'pin': stored});
 
     // Assert
     expect(opened.json, isEmpty);
@@ -245,7 +245,7 @@ void main() {
     final foreign = ValueCipher(DatabaseKey.generate()).encrypt(key: const PreferenceKey('token'), json: '"abc"');
 
     // Act
-    final opened = await ValueVault(keys: valueKeys).open({'pin': good, 'token': foreign});
+    final opened = await ValueVault(keys: valueKeys).unseal({'pin': good, 'token': foreign});
 
     // Assert
     expect(opened.json, {'pin': '"1234"'});
@@ -261,7 +261,7 @@ void main() {
 
     // Act
     final cipher = await vault.cipher();
-    final opened = await vault.open({'pin': stored});
+    final opened = await vault.unseal({'pin': stored});
 
     // Assert
     expect(vault.isEncrypting, isFalse);
@@ -275,7 +275,7 @@ void main() {
     final stored = ValueCipher(DatabaseKey.generate()).encrypt(key: const PreferenceKey('pin'), json: '"1234"');
 
     // Act
-    final opened = await ValueVault(keys: valueKeys, delays: _noWait).open({'pin': stored});
+    final opened = await ValueVault(keys: valueKeys, delays: _noWait).unseal({'pin': stored});
 
     // Assert
     expect(opened.issues.single.toString(), contains('pin'));

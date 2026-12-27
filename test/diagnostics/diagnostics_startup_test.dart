@@ -43,7 +43,6 @@ Future<void> _startFiber({
   blackbox: blackbox,
   database: sqlite3.openInMemory(),
   logDevice: const LogDeviceSource.none(),
-  analytikaDevice: const AnalytikaDeviceSource.none(),
   preferences: MemoryPreferencesStorage(),
 );
 
@@ -52,7 +51,7 @@ void main() {
   tearDown(() async {
     StartupJournal.reset();
     await FiberServices.reset();
-    Database.reset();
+    await Database.dispose();
   });
 
   test('the start of the services is timed as the root of the calls it makes', () async {
@@ -60,14 +59,14 @@ void main() {
     await _startFiber();
 
     // Act
-    Chrono.instance.flush();
+    Chrono.flush();
 
     // Assert
-    final start = Chrono.instance.method(service: 'Services', method: 'initialize').value.single;
+    final start = Chrono.method(service: 'Services', method: 'initialize').value.single;
     expect(start.origin, CallOrigin.startup);
     expect(start.parent, isNull);
-    expect(Chrono.instance.isRecording.value, isTrue);
-    expect(Blackbox.instance.isRecording.value, isTrue);
+    expect(Chrono.isRecording.value, isTrue);
+    expect(Blackbox.isRecording.value, isTrue);
   });
 
   test('an error Logan sees uncaught is kept as a crash', () async {
@@ -87,7 +86,7 @@ void main() {
     }
 
     // Assert
-    final crash = Blackbox.instance.latest(1).value.single;
+    final crash = Blackbox.latest(1).value.single;
     expect(crash.kind, CrashKind.dart);
     expect(crash.message, 'Bad state: lost cart');
   });
@@ -95,15 +94,15 @@ void main() {
   test('the options reach the timings and the crashes, which stop with the reset', () async {
     // Arrange
     await _startFiber(chrono: const ChronoOptions(isEnabled: false), blackbox: const BlackboxOptions(isEnabled: false));
-    final whileStarted = [Chrono.instance.isRecording.value, Blackbox.instance.isRecording.value];
+    final whileStarted = [Chrono.isRecording.value, Blackbox.isRecording.value];
 
     // Act
     await FiberServices.reset();
 
     // Assert
     expect(whileStarted, [false, false]);
-    expect(Chrono.instance.isRecording.value, isFalse);
-    expect(Blackbox.instance.isRecording.value, isFalse);
+    expect(Chrono.isRecording.value, isFalse);
+    expect(Blackbox.isRecording.value, isFalse);
   });
 
   test('options out of their bounds stop the start', () async {

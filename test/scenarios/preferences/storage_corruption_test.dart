@@ -470,9 +470,9 @@ void main() {
         'they are', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      final lease = await Database.open(module: const _KeepOpenModule(), database: database, keys: MemoryKeyStore());
-      addTearDown(lease.release);
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
       final strange = [
         "'); DROP TABLE preferences_values; --",
         'k' * 20000,
@@ -487,7 +487,9 @@ void main() {
         await PreferenceString(key: key).set('value of ${key.length}');
       }
       await Preferences.dispose();
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
 
       // Assert
       expect(
@@ -499,7 +501,9 @@ void main() {
     test('a write after the database was closed underneath returns false', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
       final count = PreferenceInt(key: 'count');
       await count.set(1);
       database.close();
@@ -551,18 +555,6 @@ void main() {
       expect(isCleared, isTrue);
     });
   });
-}
-
-/// A module without tables, whose lease keeps the database open across a
-/// release of the preferences.
-final class _KeepOpenModule extends DatabaseModule {
-  const _KeepOpenModule();
-
-  @override
-  ModuleName get name => ModuleName('keep_open');
-
-  @override
-  List<DatabaseMigration> get migrations => const [];
 }
 
 /// A cause whose text throws, as a broken error of a plugin would.

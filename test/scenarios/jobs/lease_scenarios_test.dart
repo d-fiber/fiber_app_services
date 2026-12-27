@@ -35,17 +35,18 @@ import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
 import 'package:fiber_services/src/jobs/lease/presence/engine_presence.dart';
 import 'package:fiber_services/src/jobs/storage/jobs_dao.dart';
 import 'package:fiber_services/testing.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/jobs_bed.dart';
 import '../../support/jobs/periodic_registry.dart';
 import '../../support/jobs/tasks/scripted_task.dart';
 import '../../support/jobs/tasks/scripts.dart';
 
-/// The tables of [database], held open across two starts of the queue.
+/// The tables of [database], read and written beside the queue across two starts.
 Future<JobsDao> _holdTables(CommonDatabase database) async {
-  final dao = JobsDao();
-  await dao.initialize(database: database, keys: MemoryKeyStore());
+  await Database.initialize(database: database, keys: MemoryKeyStore());
+  addTearDown(Database.dispose);
+  final dao = await JobsDao.initialize();
   addTearDown(dao.dispose);
   return dao;
 }

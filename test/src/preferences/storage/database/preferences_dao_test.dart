@@ -35,8 +35,9 @@ import 'package:sqlite3/common.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 Future<PreferencesDao> _initializeDao([CommonDatabase? database]) async {
-  final dao = PreferencesDao();
-  await dao.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  await Database.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  addTearDown(Database.dispose);
+  final dao = await PreferencesDao.initialize();
   addTearDown(dao.dispose);
   return dao;
 }
@@ -156,8 +157,9 @@ void main() {
 
     test('dispose gives back its lease of the database', () async {
       // Arrange
-      final dao = PreferencesDao();
-      await dao.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+      await Database.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      final dao = await PreferencesDao.initialize();
 
       // Act
       await dao.dispose();

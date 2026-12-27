@@ -27,14 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_services/gen/database/jobs.tables.g.dart';
 import 'package:fiber_services/src/jobs/storage/dao/attempt_writes.dart';
 import 'package:fiber_services/src/jobs/storage/dao/job_reads.dart';
 import 'package:fiber_services/src/jobs/storage/dao/job_writes.dart';
 import 'package:fiber_services/src/jobs/storage/dao/lease_writes.dart';
-import 'package:sqlite3/common.dart';
 
 /// Every read and write of the tables of the jobs: `jobs_jobs`, the jobs
 /// themselves, `jobs_attempts`, their attempts, and `jobs_dependencies`,
@@ -46,8 +43,8 @@ import 'package:sqlite3/common.dart';
 /// started, ended or queued again because the caller says so.
 ///
 /// ```dart
-/// final dao = JobsDao();
-/// await dao.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+/// await Database.initialize(isInMemory: true);
+/// final dao = await JobsDao.initialize();
 /// final id = dao.writes.insert(draft: draft, after: const []);
 /// dao.reads.ready(now: DateTime.utc(2026, 5, 4), unmetMask: 0, limit: 4); // [id]
 /// await dao.dispose();
@@ -55,9 +52,8 @@ import 'package:sqlite3/common.dart';
 ///
 /// Every read and write is synchronous, as the database is. A write the
 /// tables refuse throws a `DatabaseWriteRejectedError`, and a read or a
-/// write before [initialize] completes, or after [dispose], throws a
-/// `NotInitializedError`.
-final class JobsDao with Initializable {
+/// write after [dispose] throws a `NotInitializedError`.
+final class JobsDao {
   final JobsTables _tables;
 
   /// The reads of the jobs, their attempts and their dependencies.
@@ -72,24 +68,26 @@ final class JobsDao with Initializable {
   /// The leases of the running jobs.
   final LeaseWrites leases;
 
-  /// Reads nothing until [initialize].
-  factory JobsDao() => JobsDao._(JobsTables());
-
   JobsDao._(this._tables)
     : reads = JobReads(_tables),
       writes = JobWrites(_tables),
       attempts = AttemptWrites(_tables),
       leases = LeaseWrites(_tables);
 
-  /// Sets the tables of the jobs up in the database of the app, setting the
-  /// database up first when no other package did, and brings them up to
-  /// date.
+  /// The DAO of the tables of the jobs, set up in the database of the app
+  /// and brought up to date, ready to read and write.
   ///
-  /// [database] and [keys] replace the database file and the key store of
-  /// the system, for a test. It throws the `DatabaseSetupError`s of the
-  /// database as they are.
-  Future<void> initialize({CommonDatabase? database, DatabaseKeyStore keys = const DatabaseKeyStore.secure()}) =>
-      initializing(() => _tables.initialize(database: database, keys: keys));
+  /// The database is set up first with `Database.initialize`; before, it
+  /// throws a `NotInitializedError`. It throws the `DatabaseSetupError`s of
+  /// the database as they are.
+  ///
+  /// ```dart
+  /// final dao = await JobsDao.initialize();
+  /// ```
+  static Future<JobsDao> initialize() async => JobsDao._(await JobsTables.initialize());
+
+  /// Whether [dispose] was called: every read and write throws after it.
+  bool get isDisposed => _tables.isDisposed;
 
   /// Runs [action] so that its reads and writes see the same jobs, and its
   /// writes are kept all together, or none of them when it throws.
@@ -97,16 +95,14 @@ final class JobsDao with Initializable {
   /// A check followed by a write, such as the key of a job looked up before
   /// a job is inserted under it, goes in one transaction, so that no other
   /// write slips between the two. [action] is synchronous.
-  R transaction<R>(R Function() action) {
-    checkInitialized();
-    return _tables.transaction(action);
-  }
+  R transaction<R>(R Function() action) => _tables.transaction(action);
 
   /// A number that changes each time another connection, such as another
   /// engine on the same file, commits a write.
   int dataVersion() => _tables.database.select('PRAGMA data_version').single.values.single! as int;
 
-  /// Releases the lease of the database this DAO holds. The database itself
-  /// closes with the last lease of the app. Calling it twice does nothing.
-  Future<void> dispose() => disposing(_tables.dispose);
+  /// Releases the lease of the database this DAO holds and leaves the
+  /// database open: only `Database.dispose()` closes it. Calling it twice
+  /// does nothing.
+  Future<void> dispose() => _tables.dispose();
 }

@@ -31,7 +31,7 @@ import 'package:fiber_services/fiber_services.dart';
 import 'package:fiber_services/gen/database/jobs.tables.g.dart';
 import 'package:fiber_services/src/jobs/storage/jobs_dao.dart';
 import 'package:fiber_services/testing.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/jobs_bed.dart';
 import '../../support/jobs/periodic_registry.dart';
@@ -42,11 +42,12 @@ const Duration _hour = Duration(hours: 1);
 Matcher _throwsCode(JobsErrorCode code) =>
     throwsA(isA<JobsException>().having((failure) => failure.code, 'code', code));
 
-/// The tables of [database], held open across two starts of the queue, as
+/// The tables of [database], read and written beside the queue across two starts, as
 /// the file of the app is across two launches.
 Future<JobsDao> _holdTables(CommonDatabase database) async {
-  final dao = JobsDao();
-  await dao.initialize(database: database, keys: MemoryKeyStore());
+  await Database.initialize(database: database, keys: MemoryKeyStore());
+  addTearDown(Database.dispose);
+  final dao = await JobsDao.initialize();
   addTearDown(dao.dispose);
   return dao;
 }

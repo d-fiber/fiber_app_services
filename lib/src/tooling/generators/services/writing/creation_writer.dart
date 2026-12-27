@@ -65,8 +65,8 @@ final class CreationWriter {
       final call = '$initializersPrefix.${initializer.name}';
       buffer.writeln(
         initializer.isAsync
-            ? '    await Chrono.instance.timeFuture<void>(member: $member, call: () async => $call());'
-            : '    Chrono.instance.timeCall<void>(member: $member, call: $call);',
+            ? '    await Chrono.timeFuture<void>(member: $member, call: () async => $call());'
+            : '    Chrono.timeCall<void>(member: $member, call: $call);',
       );
     }
     for (final service in _graph.creationOrder) {
@@ -102,7 +102,7 @@ final class CreationWriter {
         final member = "const ChronoMember(service: '${service.typeName}', method: 'initialize')";
         starts.add(
           '$slot.start(service: $wrapped, implementation: $local, '
-          'timing: (initialize) => Chrono.instance.timeFuture<void>(member: $member, call: initialize))',
+          'timing: (initialize) => Chrono.timeFuture<void>(member: $member, call: initialize))',
         );
       }
     }

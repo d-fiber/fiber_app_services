@@ -34,7 +34,7 @@ void main() {
   group('writtenNamesOf', () {
     test('keeps the names the body writes, sorted', () {
       // Arrange
-      const body = 'final member = ChronoMember(); Chrono.instance;';
+      const body = 'final member = ChronoMember(); Chrono.timeFuture;';
 
       // Act
       final written = writtenNamesOf(names: ['ChronoMember', 'Chrono', 'Observable'], body: body);

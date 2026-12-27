@@ -35,9 +35,9 @@
 /// - `FiberServices.startForTest`, generated in each services package, starts
 ///   the real services in memory in one line through `FiberServicesTestBed`
 ///   call, and releases them at the end of the test.
-/// - `inMemoryDatabase`, `MemoryPreferencesStorage`, `MemoryKeyStore`,
-///   `LogDeviceSource.none()` and `AnalytikaDeviceSource.none()`, for a
-///   test that calls `FiberServices.initialize` itself.
+/// - `MemoryPreferencesStorage`, `MemoryKeyStore` and
+///   `LogDeviceSource.none()`, for a test that calls
+///   `FiberServices.initialize` itself.
 /// - `Logan`, for a test of the app that checks what its views logged, and
 ///   `Logan.logs.messagesOfCurrentRun`, the messages of the test in order.
 /// - `Analytika` and the values it records, for a test of the app that
@@ -81,7 +81,6 @@
 library;
 
 export 'package:fiber_database/fiber_database.dart' show MemoryKeyStore;
-export 'package:fiber_database/testing.dart' show inMemoryDatabase;
 export 'package:fiber_log/fiber_log.dart' show Logan, LogDeviceSource;
 export 'package:fiber_services/src/device/daemon.dart' show Daemon;
 export 'package:fiber_services/src/device/model/device_state.dart' show DeviceState;

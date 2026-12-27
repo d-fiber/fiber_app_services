@@ -37,8 +37,9 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 import '../../../support/preferences/legacy_preferences_module.dart';
 
 Future<DatabasePreferencesStorage> _initializeStorage([CommonDatabase? database]) async {
-  final storage = DatabasePreferencesStorage();
-  await storage.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  await Database.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  addTearDown(Database.dispose);
+  final storage = await DatabasePreferencesStorage.initialize();
   addTearDown(storage.dispose);
   return storage;
 }
@@ -105,8 +106,9 @@ void main() {
 
     test('dispose gives back its lease of the database', () async {
       // Arrange
-      final storage = DatabasePreferencesStorage();
-      await storage.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+      await Database.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      final storage = await DatabasePreferencesStorage.initialize();
 
       // Act
       await storage.dispose();
@@ -122,9 +124,11 @@ void main() {
       final legacy = sqlite3.openInMemory()..execute(LegacyPreferencesModule.createValues);
       addTearDown(legacy.close);
 
+      await Database.initialize(isInMemory: true);
+      addTearDown(Database.dispose);
+
       // Act
-      final tables = PreferencesTables();
-      await tables.initialize(isInMemory: true);
+      final tables = await PreferencesTables.initialize();
       addTearDown(tables.dispose);
 
       // Assert
@@ -147,11 +151,9 @@ void main() {
     test('a database made by the hand-written module keeps its values', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      final lease = await Database.open(
-        module: const LegacyPreferencesModule(),
-        database: database,
-        keys: MemoryKeyStore(),
-      );
+      await Database.initialize(database: database, keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      final lease = Database.lease(const LegacyPreferencesModule());
       addTearDown(lease.release);
       lease.database.execute('INSERT INTO preferences_values (key, value) VALUES (?, ?)', ['launch_count', '3']);
 

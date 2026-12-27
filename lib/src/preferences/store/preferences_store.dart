@@ -309,7 +309,7 @@ final class PreferencesStore {
     await _settled(_unloading);
     final ready = await storage();
     try {
-      final opened = await vault.open(await ready.all.get());
+      final opened = await vault.unseal(await ready.all.get());
       _current = PreferencesStore._(
         storage: ready,
         vault: vault,

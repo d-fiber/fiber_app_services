@@ -425,8 +425,12 @@ final class Jobs {
     final generation = _generation;
     await _disposing;
     try {
-      final engine = JobEngine.of(registry: registry, options: options, environment: environment);
-      await engine.initialize(isPaused: isPaused);
+      final engine = await JobEngine.initialize(
+        registry: registry,
+        options: options,
+        environment: environment,
+        isPaused: isPaused,
+      );
       CurrentEngine.value = engine;
       if (backgroundLibrary != null && registry.types.any((type) => type.isBackground)) {
         final problem = await _connectWakes(

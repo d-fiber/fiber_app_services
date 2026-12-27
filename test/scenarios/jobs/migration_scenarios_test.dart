@@ -60,6 +60,8 @@ final JobRegistry _withoutSendNote = JobRegistry([
 ]);
 
 void main() {
+  tearDown(Database.dispose);
+
   test('a job saved before a parameter with a default was added runs with that default', () async {
     // Arrange
     final database = sqlite3.openInMemory();

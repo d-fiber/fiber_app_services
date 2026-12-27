@@ -73,7 +73,7 @@ final class WorkerRun implements AttemptRun {
   /// `Blackbox`, with its type, its message and the call of the job.
   Future<AttemptEnd> _timed(String name) async {
     try {
-      return await Chrono.instance.timeRoot(
+      return await Chrono.timeRoot(
         member: ChronoMember(service: 'Job', method: name),
         origin: CallOrigin.job,
         job: name,

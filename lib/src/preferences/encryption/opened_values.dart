@@ -31,7 +31,7 @@ import 'package:fiber_services/src/preferences/encryption/preference_encryption_
 import 'package:fiber_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
-/// The rows of the storage once `ValueVault.open` decrypted those it could.
+/// The rows of the storage once `ValueVault.unseal` decrypted those it could.
 @internal
 final class OpenedValues {
   /// The JSON text of each key that could be read, decrypted.

@@ -50,7 +50,7 @@ const _DoorTrack _opened = _DoorTrack(AnalytikaEventName('door_opened'));
 const _DoorTrack _closed = _DoorTrack(AnalytikaEventName('door_closed'));
 
 void main() {
-  tearDown(Database.reset);
+  tearDown(Database.dispose);
 
   test('startForTest starts every service on a database in memory', () async {
     // Act

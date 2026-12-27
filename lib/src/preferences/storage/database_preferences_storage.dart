@@ -27,14 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_services/src/preferences/storage/database/preferences_dao.dart';
 import 'package:fiber_services/src/preferences/storage/database/stored_preference.dart';
 import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
 import 'package:fiber_services/src/preferences/storage/selection/stored_json_at_key.dart';
 import 'package:fiber_services/src/preferences/storage/selection/stored_json_selection.dart';
-import 'package:sqlite3/common.dart';
 
 /// The [PreferencesStorage] of the app: the table `preferences_values` of
 /// the encrypted database of the app, read and written through a
@@ -45,27 +42,31 @@ import 'package:sqlite3/common.dart';
 /// sets it up on a database in memory:
 ///
 /// ```dart
-/// final storage = DatabasePreferencesStorage();
-/// await storage.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+/// await Database.initialize(isInMemory: true);
+/// final storage = await DatabasePreferencesStorage.initialize();
 /// await storage.key('launch_count').save('2');
 /// await storage.all.get(); // {launch_count: 2}
 /// await storage.dispose();
 /// ```
-final class DatabasePreferencesStorage with Initializable implements PreferencesStorage {
+final class DatabasePreferencesStorage implements PreferencesStorage {
   final PreferencesDao _dao;
 
-  /// The storage that reads and writes the rows of [dao], a new
-  /// [PreferencesDao] when none is given, and disposes it on [dispose].
-  DatabasePreferencesStorage({PreferencesDao? dao}) : _dao = dao ?? PreferencesDao();
+  const DatabasePreferencesStorage._(this._dao);
 
-  /// Sets the storage up in the database of the app, setting the database
-  /// up first when no other package did.
+  /// The storage of the table `preferences_values`, set up in the database
+  /// of the app, ready to read and write.
   ///
-  /// [database] and [keys] replace the database file and the key store, for
-  /// a test. It throws the `DatabaseSetupError`s of the database as they
-  /// are.
-  Future<void> initialize({CommonDatabase? database, DatabaseKeyStore keys = const DatabaseKeyStore.secure()}) =>
-      initializing(() => _dao.initialize(database: database, keys: keys));
+  /// The database is set up first with `Database.initialize`; before, it
+  /// throws a `NotInitializedError`.
+  ///
+  /// ```dart
+  /// final storage = await DatabasePreferencesStorage.initialize();
+  /// ```
+  static Future<DatabasePreferencesStorage> initialize() async =>
+      DatabasePreferencesStorage._(await PreferencesDao.initialize());
+
+  /// Whether [dispose] was called: every read and write throws after it.
+  bool get isDisposed => _dao.isDisposed;
 
   @override
   StoredJsonSelection get all => _DatabaseJsonSelection(_dao);
@@ -74,7 +75,7 @@ final class DatabasePreferencesStorage with Initializable implements Preferences
   StoredJsonAtKey key(String key) => _DatabaseJsonAtKey(dao: _dao, key: key);
 
   @override
-  Future<void> dispose() => disposing(_dao.dispose);
+  Future<void> dispose() => _dao.dispose();
 }
 
 /// Every row of a [DatabasePreferencesStorage].

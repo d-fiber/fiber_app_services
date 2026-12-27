@@ -37,7 +37,6 @@ import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
 import 'package:fiber_services/src/permissions/models/permission_kind.dart';
 import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
 import 'package:fiber_services/src/service/scope/lifecycle_callbacks.dart';
-import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 import 'package:meta/meta.dart';
 import 'package:sqlite3/common.dart';
 
@@ -83,11 +82,6 @@ final class StartupPlan {
   /// `daemon`, with `DaemonLogDevice`.
   final LogDeviceSource? logDevice;
 
-  /// The device a test describes to `Analytika`, `null` to read it
-  /// through `daemon`, with `DaemonAnalytikaDevice`: the device
-  /// `Analytika.initialize()` reads when a service gives it none.
-  final AnalytikaDeviceSource? analytikaDevice;
-
   /// Where a test keeps the preferences, `null` for the database.
   final PreferencesStorage? preferences;
 
@@ -106,7 +100,6 @@ final class StartupPlan {
     required this.database,
     required this.keys,
     required this.logDevice,
-    required this.analytikaDevice,
     required this.preferences,
     this.jobServices,
     this.backgroundJobsLibrary,

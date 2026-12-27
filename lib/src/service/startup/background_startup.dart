@@ -104,15 +104,15 @@ final class BackgroundDiagnostics {
     _starting = null;
     if (starting == null) return;
     await starting;
-    await release([Chrono.instance.dispose, _snapshots.stop, Blackbox.instance.dispose, Logan.dispose]);
+    await release([Chrono.dispose, _snapshots.stop, Blackbox.dispose, Logan.dispose]);
   }
 
   Future<void> _start(WakeDiagnostics options) async {
     try {
       await Database.initialize(isRecoveryAllowed: false);
       await Logan.initialize(device: const DaemonLogDevice(), keepFor: options.log.keepFor);
-      await Blackbox.instance.initialize(options: options.blackbox);
-      await Chrono.instance.initialize(options: options.chrono);
+      await Blackbox.initialize(options: options.blackbox);
+      await Chrono.initialize(options: options.chrono);
       await _snapshots.start();
     } on Object catch (failure, stackTrace) {
       JobLog.unavailable(action: 'keep their diagnostics in a wake', failure: failure, stackTrace: stackTrace);

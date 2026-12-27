@@ -54,7 +54,8 @@ String fiberServicesSource({
 /// Flutter exists, which the plugins of the services need. Once it
 /// completes, `Logan`, `Jobs`, every preference and every getter of
 /// `Services` can be read from anywhere, and `Analytika` too when a
-/// service called `Analytika.initialize()` in its `initialize()`.
+/// service called `Analytika.initialize(device: const DaemonAnalytikaDevice())`
+/// in its `initialize()`.
 ///
 /// ```dart
 /// Future<void> main() async {
@@ -98,9 +99,10 @@ $jobServices  }
   /// service is created. What is logged or captured before the start
   /// completes is not lost.
   ///
-  /// The analytics start with the line `await Analytika.initialize();` in
-  /// the `initialize()` of a service, which reads the device given here: they
-  /// record from then on, and removing that line turns them off.
+  /// The analytics start with the line
+  /// `await Analytika.initialize(device: const DaemonAnalytikaDevice());` in
+  /// the `initialize()` of a service: they record from then on, and
+  /// removing that line turns them off.
   ///
   /// [log] and [jobs] set how the logs and the jobs behave, [chrono] how
   /// the timings of the service calls are kept, and [blackbox] how the
@@ -113,14 +115,13 @@ $jobServices  }
   /// `BlackboxException` of the part that failed.
   ///
   /// A test replaces the stored data and the device with [database], [keys],
-  /// [preferences], [logDevice] and [analytikaDevice]:
+  /// [preferences] and [logDevice]:
   ///
   /// ```dart
   /// await FiberServices.initialize(
   ///   log: const LogOptions(isPrintingToConsole: false),
-  ///   database: inMemoryDatabase(),
+  ///   database: sqlite3.openInMemory(),
   ///   logDevice: const LogDeviceSource.none(),
-  ///   analytikaDevice: const AnalytikaDeviceSource.none(),
   /// );
   /// addTearDown(FiberServices.reset);
   /// ```
@@ -134,7 +135,6 @@ $jobServices  }
     @visibleForTesting CommonDatabase? database,
     @visibleForTesting DatabaseKeyStore keys = const DatabaseKeyStore.secure(),
     @visibleForTesting LogDeviceSource? logDevice,
-    @visibleForTesting AnalytikaDeviceSource? analytikaDevice,
     @visibleForTesting PreferencesStorage? preferences,
   }) ${_registeringModels(models)}ServicesStartup.initialize(
     createServices: Services.initialize,
@@ -148,7 +148,6 @@ $jobServices  }
     database: database,
     keys: keys,
     logDevice: logDevice,
-    analytikaDevice: analytikaDevice,
     preferences: preferences,${_permissionsArgument(permissions)}
   );${models.isEmpty ? '' : '\n  }'}
 
@@ -218,7 +217,6 @@ $jobServices  }
       database: bed.database,
       keys: bed.keys,
       logDevice: bed.logDevice,
-      analytikaDevice: bed.analytikaDevice,
       preferences: bed.preferences,
     ),
     reset: reset,

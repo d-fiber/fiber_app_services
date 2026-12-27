@@ -27,9 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
 import 'dart:math';
 
-import 'package:fiber_database/testing.dart';
+import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_services/src/jobs/access/jobs.dart';
 import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
 import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
@@ -45,8 +46,10 @@ import 'package:sqlite3/common.dart';
 /// Starts [Jobs] as `Jobs.initialize()` does, with the jobs of [registry]
 /// run as [options] says, in a test.
 ///
-/// Each start keeps nothing from the previous test unless [database] is
-/// given. [clock] lets the test move time by hand, [requirements] lets it
+/// The jobs are kept in a database in memory, or in [database] when it is
+/// given, set up with `Database.initialize` unless the test did it first.
+/// The database stays open after `Jobs.dispose()`: the test disposes of it
+/// so that the next one keeps nothing. [clock] lets the test move time by hand, [requirements] lets it
 /// turn requirements on and off (a `FakeJobRequirements` with all of them
 /// met by default), and [random] makes
 /// the retry waits predictable. When [isPaused], no job starts before
@@ -64,7 +67,10 @@ import 'package:sqlite3/common.dart';
 ///
 /// ```dart
 /// setUp(() => startJobsForTest(registry: FiberServices.jobRegistry));
-/// tearDown(Jobs.dispose);
+/// tearDown(() async {
+///   await Jobs.dispose();
+///   await Database.dispose();
+/// });
 /// ```
 ///
 /// It throws what `Jobs.initialize()` throws.
@@ -78,16 +84,22 @@ Future<void> startJobsForTest({
   Random? random,
   bool isPaused = false,
   JobServiceLookup? services,
-}) => Jobs.initializeWith(
-  registry: registry,
-  options: options,
-  environment: JobsEnvironment(
-    database: database ?? inMemoryDatabase(),
-    keys: MemoryKeyStore(),
-    clock: clock ?? const SystemJobsClock(),
-    requirements: requirements ?? FakeJobRequirements(),
-    random: random ?? Random(),
-    services: services,
-  ),
-  isPaused: isPaused,
-);
+}) {
+  final keys = MemoryKeyStore();
+  // The engine awaits this same setup and throws its failure as a
+  // `JobsException`, so the failure is not reported twice here.
+  unawaited(Database.initialize(isInMemory: database == null, database: database, keys: keys).catchError((_) {}));
+  return Jobs.initializeWith(
+    registry: registry,
+    options: options,
+    environment: JobsEnvironment(
+      database: database,
+      keys: keys,
+      clock: clock ?? const SystemJobsClock(),
+      requirements: requirements ?? FakeJobRequirements(),
+      random: random ?? Random(),
+      services: services,
+    ),
+    isPaused: isPaused,
+  );
+}

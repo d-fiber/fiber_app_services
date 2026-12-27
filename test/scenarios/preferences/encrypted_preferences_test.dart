@@ -650,7 +650,9 @@ void main() {
     test('the table keeps the encrypted text, never the value', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
       final token = PreferenceString.encrypted(key: 'token');
 
       // Act

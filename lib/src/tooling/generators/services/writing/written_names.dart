@@ -33,7 +33,7 @@
 /// `ignore_for_file: type=lint` header does not cover.
 ///
 /// ```dart
-/// writtenNamesOf(names: ['Chrono', 'ChronoMember'], body: 'Chrono.instance');
+/// writtenNamesOf(names: ['Chrono', 'ChronoMember'], body: 'Chrono.timeFuture');
 /// // ['Chrono']
 /// ```
 List<String> writtenNamesOf({required Iterable<String> names, required String body}) {
