@@ -55,9 +55,11 @@ CommonDatabase _openFile(String path) => sqlite3.open(path)
 /// isolate of its own, as a second engine of the app would.
 Future<void> _writeFromIsolate({required String path, required String key, required int value}) =>
     Isolate.run(() async {
-      await Preferences.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Database.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Preferences.initialize(keys: MemoryKeyStore());
       await PreferenceInt(key: key).set(value);
       await Preferences.dispose();
+      await Database.dispose();
     });
 
 void main() {
@@ -369,7 +371,9 @@ void main() {
       await _writeFromIsolate(path: path, key: 'count', value: 41);
 
       // Act
-      await Preferences.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Database.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: MemoryKeyStore());
       addTearDown(Preferences.dispose);
 
       // Assert
@@ -379,7 +383,9 @@ void main() {
     test('a value written by another isolate after the load is not seen '
         'before the next one, and the last write wins', () async {
       // Arrange
-      await Preferences.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Database.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: MemoryKeyStore());
       final count = PreferenceInt(key: 'count');
       await count.set(1);
 
@@ -388,7 +394,9 @@ void main() {
       final seen = count.value;
       await count.set(3);
       await Preferences.dispose();
-      await Preferences.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Database.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: MemoryKeyStore());
       addTearDown(Preferences.dispose);
 
       // Assert
@@ -402,7 +410,9 @@ void main() {
 
       // Act
       await Future.wait([for (var i = 0; i < 4; i++) _writeFromIsolate(path: path, key: 'key_$i', value: i)]);
-      await Preferences.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      await Database.initialize(database: _openFile(path), keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: MemoryKeyStore());
       addTearDown(Preferences.dispose);
 
       // Assert

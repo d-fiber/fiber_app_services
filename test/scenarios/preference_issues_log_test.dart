@@ -49,7 +49,6 @@ void main() {
       database: sqlite3.openInMemory(),
       keys: MemoryKeyStore(),
       logDevice: const LogDeviceSource.none(),
-      analytikaDevice: const AnalytikaDeviceSource.none(),
       preferences: storage,
     );
 
@@ -71,7 +70,6 @@ void main() {
       database: sqlite3.openInMemory(),
       keys: MemoryKeyStore(),
       logDevice: const LogDeviceSource.none(),
-      analytikaDevice: const AnalytikaDeviceSource.none(),
       preferences: storage,
     );
 

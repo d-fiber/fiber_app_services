@@ -32,7 +32,7 @@ import 'dart:math';
 import 'package:fiber_log/testing.dart';
 import 'package:fiber_services/fiber_services.dart';
 import 'package:fiber_services/testing.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import 'tasks/scripts.dart';
 import 'tasks/test_jobs.dart';
@@ -66,14 +66,14 @@ final class JobsBed {
     addTearDown(() async {
       await Jobs.dispose();
       await Logan.dispose();
+      await Database.dispose();
       Scripts.reset();
     });
-    final shared = database ?? sqlite3.openInMemory();
-    await startLogForTest(database: shared);
+    await Database.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+    await startLogForTest();
     await startJobsForTest(
       registry: registry,
       options: options,
-      database: shared,
       clock: bed.clock,
       requirements: bed.requirements,
       random: Random(seed),

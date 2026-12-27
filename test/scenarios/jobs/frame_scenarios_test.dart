@@ -50,6 +50,7 @@ Future<void> _start({required WidgetTester tester, required JobsOptions options}
   await tester.runAsync(() => startJobsForTest(registry: testJobRegistry, options: options, isPaused: true));
   addTearDown(() async {
     await tester.runAsync(Jobs.dispose);
+    await tester.runAsync(Database.dispose);
     Scripts.reset();
   });
 }

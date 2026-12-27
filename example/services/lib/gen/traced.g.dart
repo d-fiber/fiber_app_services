@@ -47,7 +47,7 @@ final class TracedClockService implements ClockService {
   Observable<DateTime> get time => _service.time;
 
   @override
-  DateTime now() => Chrono.instance.timeCall(member: _nowMember, call: () => _service.now());
+  DateTime now() => Chrono.timeCall(member: _nowMember, call: () => _service.now());
 }
 
 /// The [DeviceService] of the app, each call of a sync or `Future` method timed
@@ -74,11 +74,11 @@ final class TracedDeviceService implements DeviceService {
   Observable<ThermalState?> get thermal => _service.thermal;
 
   @override
-  Future<AppInfo?> readApp() => Chrono.instance.timeFuture(member: _readAppMember, call: () => _service.readApp());
+  Future<AppInfo?> readApp() => Chrono.timeFuture(member: _readAppMember, call: () => _service.readApp());
 
   @override
   Future<DeviceHardware?> readHardware() =>
-      Chrono.instance.timeFuture(member: _readHardwareMember, call: () => _service.readHardware());
+      Chrono.timeFuture(member: _readHardwareMember, call: () => _service.readHardware());
 }
 
 /// The [GoalService] of the app, each call of a sync or `Future` method timed
@@ -110,7 +110,7 @@ final class TracedGreetingService implements GreetingService {
   TracedGreetingService(this._service);
 
   @override
-  String message() => Chrono.instance.timeCall(member: _messageMember, call: () => _service.message());
+  String message() => Chrono.timeCall(member: _messageMember, call: () => _service.message());
 }
 
 /// The [LaunchCounterService] of the app, each call of a sync or `Future` method timed
@@ -142,7 +142,7 @@ final class TracedPreferencesService implements PreferencesService {
   TracedPreferencesService(this._service);
 
   @override
-  Future<void> reset() => Chrono.instance.timeFuture(member: _resetMember, call: () => _service.reset());
+  Future<void> reset() => Chrono.timeFuture(member: _resetMember, call: () => _service.reset());
 }
 
 /// The [ProfileService] of the app, each call of a sync or `Future` method timed
@@ -170,16 +170,15 @@ final class TracedProfileService implements ProfileService {
   Observable<bool> get isExcited => _service.isExcited;
 
   @override
-  Future<void> setName(String text) =>
-      Chrono.instance.timeFuture(member: _setNameMember, call: () => _service.setName(text));
+  Future<void> setName(String text) => Chrono.timeFuture(member: _setNameMember, call: () => _service.setName(text));
 
   @override
   Future<void> setNickname(String text) =>
-      Chrono.instance.timeFuture(member: _setNicknameMember, call: () => _service.setNickname(text));
+      Chrono.timeFuture(member: _setNicknameMember, call: () => _service.setNickname(text));
 
   @override
   Future<void> setExcited(bool isNowExcited) =>
-      Chrono.instance.timeFuture(member: _setExcitedMember, call: () => _service.setExcited(isNowExcited));
+      Chrono.timeFuture(member: _setExcitedMember, call: () => _service.setExcited(isNowExcited));
 }
 
 /// The [ScanService] of the app, each call of a sync or `Future` method timed
@@ -208,15 +207,15 @@ final class TracedScanService implements ScanService {
 
   @override
   Future<PermissionStatus> allowCamera() =>
-      Chrono.instance.timeFuture(member: _allowCameraMember, call: () => _service.allowCamera());
+      Chrono.timeFuture(member: _allowCameraMember, call: () => _service.allowCamera());
 
   @override
   Future<PermissionStatus> allowLocation() =>
-      Chrono.instance.timeFuture(member: _allowLocationMember, call: () => _service.allowLocation());
+      Chrono.timeFuture(member: _allowLocationMember, call: () => _service.allowLocation());
 
   @override
   Future<bool> openCameraSettings() =>
-      Chrono.instance.timeFuture(member: _openCameraSettingsMember, call: () => _service.openCameraSettings());
+      Chrono.timeFuture(member: _openCameraSettingsMember, call: () => _service.openCameraSettings());
 }
 
 /// The [TapService] of the app, each call of a sync or `Future` method timed
@@ -240,11 +239,11 @@ final class TracedTapService implements TapService {
   Observable<TapGoal> get goal => _service.goal;
 
   @override
-  Future<void> tap() => Chrono.instance.timeFuture(member: _tapMember, call: () => _service.tap());
+  Future<void> tap() => Chrono.timeFuture(member: _tapMember, call: () => _service.tap());
 
   @override
   Future<void> setGoal(TapGoal newGoal) =>
-      Chrono.instance.timeFuture(member: _setGoalMember, call: () => _service.setGoal(newGoal));
+      Chrono.timeFuture(member: _setGoalMember, call: () => _service.setGoal(newGoal));
 }
 
 /// The [ThemeService] of the app, each call of a sync or `Future` method timed
@@ -264,8 +263,7 @@ final class TracedThemeService implements ThemeService {
   Observable<AppTheme> get theme => _service.theme;
 
   @override
-  Future<void> showNextTheme() =>
-      Chrono.instance.timeFuture(member: _showNextThemeMember, call: () => _service.showNextTheme());
+  Future<void> showNextTheme() => Chrono.timeFuture(member: _showNextThemeMember, call: () => _service.showNextTheme());
 }
 
 /// The [WorkService] of the app, each call of a sync or `Future` method timed
@@ -293,26 +291,24 @@ final class TracedWorkService implements WorkService {
   Observable<int> get done => _service.done;
 
   @override
-  Future<void> countTo(int target) =>
-      Chrono.instance.timeFuture(member: _countToMember, call: () => _service.countTo(target));
+  Future<void> countTo(int target) => Chrono.timeFuture(member: _countToMember, call: () => _service.countTo(target));
 
   @override
   Future<void> countOnceTo(int target) =>
-      Chrono.instance.timeFuture(member: _countOnceToMember, call: () => _service.countOnceTo(target));
+      Chrono.timeFuture(member: _countOnceToMember, call: () => _service.countOnceTo(target));
 
   @override
   Future<void> countRetried(int target) =>
-      Chrono.instance.timeFuture(member: _countRetriedMember, call: () => _service.countRetried(target));
+      Chrono.timeFuture(member: _countRetriedMember, call: () => _service.countRetried(target));
 
   @override
   Future<void> countLater(int target) =>
-      Chrono.instance.timeFuture(member: _countLaterMember, call: () => _service.countLater(target));
+      Chrono.timeFuture(member: _countLaterMember, call: () => _service.countLater(target));
 
   @override
-  Future<void> hash(int megabytes) =>
-      Chrono.instance.timeFuture(member: _hashMember, call: () => _service.hash(megabytes));
+  Future<void> hash(int megabytes) => Chrono.timeFuture(member: _hashMember, call: () => _service.hash(megabytes));
 
   @override
   Future<void> hashLater(int megabytes) =>
-      Chrono.instance.timeFuture(member: _hashLaterMember, call: () => _service.hashLater(megabytes));
+      Chrono.timeFuture(member: _hashLaterMember, call: () => _service.hashLater(megabytes));
 }

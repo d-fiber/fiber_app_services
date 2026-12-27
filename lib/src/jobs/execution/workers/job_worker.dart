@@ -216,7 +216,7 @@ final class JobWorker {
     if (_run != null) {
       _end(AttemptCrashed(message: crash?.message ?? _silentExit.message, crash: crash ?? _silentExit));
     } else if (crash != null) {
-      Blackbox.instance.recordIsolate(message: crash.message, stack: crash.stack, type: crash.type);
+      Blackbox.recordIsolate(message: crash.message, stack: crash.stack, type: crash.type);
     }
     _isStopping = true;
     _replies.close();

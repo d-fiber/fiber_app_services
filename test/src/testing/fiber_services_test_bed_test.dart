@@ -36,7 +36,6 @@ final class _Initialization {
   final CommonDatabase? database;
   final DatabaseKeyStore keys;
   final LogDeviceSource? logDevice;
-  final AnalytikaDeviceSource? analytikaDevice;
   final PreferencesStorage? preferences;
 
   _Initialization({
@@ -45,7 +44,6 @@ final class _Initialization {
     required this.database,
     required this.keys,
     required this.logDevice,
-    required this.analytikaDevice,
     required this.preferences,
   });
 }
@@ -60,7 +58,6 @@ final class _FakeFiberServices {
     CommonDatabase? database,
     DatabaseKeyStore keys = const DatabaseKeyStore.secure(),
     LogDeviceSource? logDevice,
-    AnalytikaDeviceSource? analytikaDevice,
     PreferencesStorage? preferences,
   }) async => initializations.add(
     _Initialization(
@@ -69,7 +66,6 @@ final class _FakeFiberServices {
       database: database,
       keys: keys,
       logDevice: logDevice,
-      analytikaDevice: analytikaDevice,
       preferences: preferences,
     ),
   );
@@ -80,7 +76,6 @@ final class _FakeFiberServices {
     database: bed.database,
     keys: bed.keys,
     logDevice: bed.logDevice,
-    analytikaDevice: bed.analytikaDevice,
     preferences: bed.preferences,
   );
 
@@ -100,7 +95,6 @@ void main() {
     expect(initialization.database, same(bed.database));
     expect(initialization.keys, same(bed.keys));
     expect(initialization.logDevice, isNotNull);
-    expect(initialization.analytikaDevice, isNotNull);
     expect(initialization.preferences, isNull);
     expect(initialization.log.isPrintingToConsole, isFalse);
     expect(bed.keys.key, isNull);

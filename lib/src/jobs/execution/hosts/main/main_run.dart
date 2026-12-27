@@ -63,7 +63,7 @@ final class MainRun implements AttemptRun {
 
   Future<AttemptEnd> _run({required JobTask task, required JobName name}) async {
     try {
-      final outcome = await Chrono.instance.timeRoot(
+      final outcome = await Chrono.timeRoot(
         member: ChronoMember(service: 'Job', method: name.value),
         origin: CallOrigin.job,
         job: name.value,

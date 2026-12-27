@@ -45,18 +45,6 @@ import '../../support/negative_zero.dart';
 /// The largest `int` a browser keeps exactly, 2^53 - 1.
 const int _maxSafe = 9007199254740991;
 
-/// A module without tables, whose lease keeps the database open across a
-/// release of the preferences.
-final class _KeepOpenModule extends DatabaseModule {
-  const _KeepOpenModule();
-
-  @override
-  ModuleName get name => ModuleName('keep_open');
-
-  @override
-  List<DatabaseMigration> get migrations => const [];
-}
-
 void main() {
   late MemoryPreferencesStorage storage;
   late MemoryKeyStore keys;
@@ -148,15 +136,17 @@ void main() {
     test('an int of 64 bits survives the SQLite database exactly', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      final lease = await Database.open(module: const _KeepOpenModule(), database: database, keys: MemoryKeyStore());
-      addTearDown(lease.release);
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
       final id = PreferenceIntOrNull('id');
 
       // Act
       await id.set(9223372036854775807);
       await Preferences.dispose();
-      await Preferences.initialize(database: database, keys: keys);
+      await Database.initialize(database: database, keys: keys);
+      addTearDown(Database.dispose);
+      await Preferences.initialize(keys: keys);
 
       // Assert
       expect(id.value, 9223372036854775807);

@@ -33,7 +33,6 @@ import 'package:fiber_services/src/preferences/storage/database_preferences_stor
 import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
 import 'package:fiber_services/src/preferences/store/preferences_store.dart';
 import 'package:flutter/foundation.dart';
-import 'package:sqlite3/common.dart';
 
 /// Loads and releases the preferences of the app.
 ///
@@ -59,18 +58,26 @@ final class Preferences {
   /// they are. An encrypted value that could not be read is listed in
   /// `Preferences.store.issues` rather than thrown.
   ///
+  /// The database is set up with `Database.initialize(keys: keys)` when the
+  /// app did not do it first. A test on a database in memory sets it up
+  /// before:
+  ///
+  /// ```dart
+  /// await Database.initialize(isInMemory: true);
+  /// await Preferences.initialize(keys: MemoryKeyStore());
+  /// ```
+  ///
   /// The parameters are for tests: [storage] replaces the database, most
-  /// often with a `MemoryPreferencesStorage`; [database] and [keys] replace
-  /// the database file and the key store of the system, a test of an
-  /// encrypted preference giving a `MemoryKeyStore`; [isEncryptingValues] set
-  /// to `false` keeps encrypted values in plain text, as on the web.
+  /// often with a `MemoryPreferencesStorage`; [keys] replaces the key store
+  /// of the system, a test of an encrypted preference giving a
+  /// `MemoryKeyStore`; [isEncryptingValues] set to `false` keeps encrypted
+  /// values in plain text, as on the web.
   static Future<void> initialize({
     PreferencesStorage? storage,
-    @visibleForTesting CommonDatabase? database,
     DatabaseKeyStore keys = const DatabaseKeyStore.secure(),
     @visibleForTesting bool isEncryptingValues = !kIsWeb,
   }) => PreferencesStore.load(
-    storage: () async => storage ?? await _databaseStorage(database: database, keys: keys),
+    storage: () async => storage ?? await _databaseStorage(keys),
     vault: ValueVault(keys: isEncryptingValues ? keys.named(ValueVault.keyName) : null),
   );
 
@@ -105,16 +112,12 @@ final class Preferences {
   ///
   /// The streams of the preferences end, and a preference read after it
   /// throws a `NotInitializedError` until [initialize] runs
-  /// again.
+  /// again. The database stays open until `Database.dispose()`.
   static Future<void> dispose() => PreferencesStore.unload();
 
   /// The storage in the database of the app, set up first.
-  static Future<PreferencesStorage> _databaseStorage({
-    required CommonDatabase? database,
-    required DatabaseKeyStore keys,
-  }) async {
-    final storage = DatabasePreferencesStorage();
-    await storage.initialize(database: database, keys: keys);
-    return storage;
+  static Future<PreferencesStorage> _databaseStorage(DatabaseKeyStore keys) async {
+    await Database.initialize(keys: keys);
+    return DatabasePreferencesStorage.initialize();
   }
 }

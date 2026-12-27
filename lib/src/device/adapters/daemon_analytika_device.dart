@@ -39,18 +39,18 @@ import 'package:meta/meta.dart';
 /// The device of `daemon`, as the analytics read it for their runs.
 ///
 /// The analytics own `AnalytikaDeviceSource` and know nothing of `daemon`,
-/// so that only fiber_services reaches the native code of the device.
-/// `FiberServices.initialize()` gives this source to
-/// `Analytika.initialize(device:)`.
+/// so that only fiber_services reaches the native code of the device. The
+/// service that starts the analytics gives it to `Analytika.initialize`;
+/// left out, the analytics read a device that reports nothing.
 ///
 /// Each reading keeps what the analytics stored before they had their own
 /// types: the same enum names, the same battery said plugged in (charging,
 /// full or held below full) and low (on battery at 20 % or less).
 ///
 /// ```dart
-/// await Analytika.initialize(device: DaemonAnalytikaDevice());
+/// @override
+/// Future<void> initialize() => Analytika.initialize(device: const DaemonAnalytikaDevice(), retentionDays: 14);
 /// ```
-@internal
 final class DaemonAnalytikaDevice implements AnalytikaDeviceSource {
   final Daemon? _daemon;
 

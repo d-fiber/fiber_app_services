@@ -44,7 +44,6 @@ Future<void> _startFiber({CommonDatabase? database}) => FiberServices.initialize
   log: const LogOptions(isPrintingToConsole: false),
   database: database ?? sqlite3.openInMemory(),
   logDevice: const LogDeviceSource.none(),
-  analytikaDevice: const AnalytikaDeviceSource.none(),
   preferences: MemoryPreferencesStorage(),
 );
 
@@ -62,7 +61,7 @@ void main() {
     StartupJournal.reset();
     await _ignoreErrors(FiberServices.reset);
     await _ignoreErrors(Services.reset);
-    Database.reset();
+    await Database.dispose();
   });
 
   test('the generated file of these scenarios is the one the builder writes '
@@ -395,7 +394,6 @@ void main() {
         jobs: const JobsOptions(concurrency: 0),
         database: sqlite3.openInMemory(),
         logDevice: const LogDeviceSource.none(),
-        analytikaDevice: const AnalytikaDeviceSource.none(),
         preferences: MemoryPreferencesStorage(),
       );
 
@@ -528,13 +526,13 @@ void main() {
       expect(Analytika.isInitialized.value, isFalse);
     });
 
-    test('Analytika.initialize() alone records, on the device of the start, '
+    test('Analytika.initialize alone records, on the device of daemon, '
         'until the reset', () async {
       // Arrange
       await _startFiber();
 
       // Act
-      await Analytika.initialize();
+      await Analytika.initialize(device: const DaemonAnalytikaDevice());
 
       // Assert
       expect(Analytika.isInitialized.value, isTrue);

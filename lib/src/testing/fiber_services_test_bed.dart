@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_database/testing.dart' show inMemoryDatabase;
 import 'package:fiber_services/fiber_services.dart';
 import 'package:fiber_services/src/testing/fiber_services_initialize.dart';
 import 'package:fiber_services/src/testing/permissions/fake_permissions.dart';
 import 'package:fiber_services_analytika/testing.dart' show captureTracksForTest, stopCapturingTracksForTest;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 /// The real services of a package, started in memory for one test.
 ///
@@ -51,7 +51,7 @@ import 'package:flutter_test/flutter_test.dart';
 final class FiberServicesTestBed {
   /// The database in memory the services write to, to read what they
   /// wrote with `database.select(...)`.
-  final CommonDatabase database = inMemoryDatabase();
+  final CommonDatabase database = sqlite3.openInMemory();
 
   /// The key store in memory that replaces the key store of the system.
   final MemoryKeyStore keys = MemoryKeyStore();
@@ -79,9 +79,6 @@ final class FiberServicesTestBed {
   /// The device of the logs, which keeps nothing outside the test.
   LogDeviceSource get logDevice => const LogDeviceSource.none();
 
-  /// The device of the analytics, which sends nothing outside the test.
-  AnalytikaDeviceSource get analytikaDevice => const AnalytikaDeviceSource.none();
-
   /// Starts the services with [initialize], the generated
   /// `FiberServices.initialize`, on a new database in memory, and stops
   /// them with [reset] at the end of the test.
@@ -89,8 +86,10 @@ final class FiberServicesTestBed {
   /// Give [preferences] to start with stored values. The logs are not
   /// printed unless [log] says so. The jobs run on the real clock: set
   /// the network they wait for with `Daemon.instance.debugOverride`. A
-  /// service that calls `Analytika.initialize()` starts the analytics on a
-  /// device that reports nothing, and they record into the same database.
+  /// service that calls
+  /// `Analytika.initialize(device: const DaemonAnalytikaDevice())` starts
+  /// the analytics on the device of `daemon`, overridden as the test says,
+  /// and they record into the same database.
   /// The events of the `@Analytics` groups are kept for the test, which
   /// reads them with `sent`, such as
   /// `Services.analytika.payment.succeeded.sent`.

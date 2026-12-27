@@ -44,11 +44,13 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 /// The time the jobs of the tests are enqueued at.
 final DateTime enqueuedAt = DateTime.utc(2026, 1, 1, 12);
 
-/// A DAO on [database], or on a new database in memory, closed at the end
-/// of the test.
+/// A DAO on [database], or on a new database in memory, set up as the
+/// database of the app when no test did it first, and disposed of with it
+/// at the end of the test.
 Future<JobsDao> initializedJobsDao([CommonDatabase? database]) async {
-  final dao = JobsDao();
-  await dao.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  await Database.initialize(database: database ?? sqlite3.openInMemory(), keys: MemoryKeyStore());
+  addTearDown(Database.dispose);
+  final dao = await JobsDao.initialize();
   addTearDown(dao.dispose);
   return dao;
 }

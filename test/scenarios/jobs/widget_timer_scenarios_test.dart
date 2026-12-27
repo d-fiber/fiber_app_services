@@ -38,6 +38,7 @@ import '../../support/jobs/tasks/test_jobs.dart';
 
 void main() {
   tearDown(Scripts.reset);
+  tearDown(Database.dispose);
 
   testWidgets('a job due later leaves no timer once the queue is disposed', (tester) async {
     // Arrange

@@ -7,10 +7,19 @@ import 'package:fiber_database/fiber_database.dart' as db;
 import 'package:fiber_database/generated.dart' as gen;
 import 'package:fiber_services/src/preferences/storage/database/stored_preference.dart';
 
-/// The tables of this package: build them, await [initialize] once, then read and write each table through its getter.
+/// The tables of this package: await [initialize] once, then read and write each table through its getter.
 final class PreferencesTables extends db.ModuleDatabase {
-  /// The tables of this package, which read nothing until [initialize].
-  PreferencesTables() : super(module);
+  PreferencesTables._(super.lease);
+
+  /// The tables of this package, once their module is up to date and the rows that expired are deleted.
+  ///
+  /// Call it once `Database.initialize()` completed. [clock] is the time the tables read, for a test that sets the time.
+  ///
+  /// ```dart
+  /// final db = await PreferencesTables.initialize();
+  /// ```
+  static Future<PreferencesTables> initialize({db.DatabaseClock clock = db.systemClock}) =>
+      gen.initializeModule(module: module, clock: clock, create: PreferencesTables._);
 
   /// The module of these tables, whose versions are recorded in `lib/gen/database/preferences.schema.g.dart`.
   static const db.DatabaseModule module = _PreferencesModule();

@@ -29,6 +29,7 @@
 
 import 'dart:async';
 
+import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_services/src/preferences/encryption/value_vault.dart';
 import 'package:fiber_services/src/preferences/preference/boolean/preference_boolean.dart';
 import 'package:fiber_services/src/preferences/preference/enumeration/preference_enumeration.dart';
@@ -39,7 +40,7 @@ import 'package:fiber_services/src/preferences/preferences.dart';
 import 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
 import 'package:fiber_services/src/preferences/store/preferences_store.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/preferences/delayed_preferences_storage.dart';
 import '../../support/preferences/preferences_support.dart';
@@ -370,7 +371,9 @@ void main() {
     test('a value outside ASCII is kept in its table and read back', () async {
       // Arrange
       final database = sqlite3.openInMemory();
-      await Preferences.initialize(database: database);
+      await Database.initialize(database: database);
+      addTearDown(Database.dispose);
+      await Preferences.initialize();
       addTearDown(Preferences.dispose);
       final city = PreferenceString(key: 'ville_東京');
 

@@ -42,7 +42,6 @@ Future<void> _startFiber({required PreferencesStorage preferences, DatabaseKeySt
   database: sqlite3.openInMemory(),
   keys: keys ?? MemoryKeyStore(),
   logDevice: const LogDeviceSource.none(),
-  analytikaDevice: const AnalytikaDeviceSource.none(),
   preferences: preferences,
 );
 

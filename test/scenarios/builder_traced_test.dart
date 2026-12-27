@@ -101,9 +101,9 @@ final class CartServiceImpl extends ServiceImpl implements CartService {
       expect(outcome.compileErrors, isEmpty, reason: '$outcome');
       expect(traced, contains('final class TracedCartService implements CartService {'));
       expect(traced, contains("ChronoMember(service: 'CartService', method: 'load')"));
-      expect(traced, contains('Future<int> load({bool isForced = false}) => Chrono.instance.timeFuture('));
+      expect(traced, contains('Future<int> load({bool isForced = false}) => Chrono.timeFuture('));
       expect(traced, contains('call: () => _service.load(isForced: isForced),'));
-      expect(traced, contains('Chrono.instance.timeCall(member: _totalMember, call: () => _service.total(tax))'));
+      expect(traced, contains('Chrono.timeCall(member: _totalMember, call: () => _service.total(tax))'));
       expect(traced, contains('Stream<int> changes() => _service.changes();'));
       expect(traced, contains('Observable<int> get count => _service.count;'));
       expect(traced, contains('set limit(int value) => _service.limit = value;'));
@@ -140,7 +140,7 @@ final class CounterServiceImpl extends ServiceImpl implements CounterService {
       expect(traced, contains('Observable<int> get launches => _service.launches;'));
       expect(traced, contains("import 'package:fiber_services/fiber_services.dart' show Observable;"));
       expect(traced, isNot(contains('ChronoMember')));
-      expect(traced, isNot(contains('Chrono.instance')));
+      expect(traced, isNot(contains('Chrono.timeFuture')));
     });
 
     test('a timed service leaves no warning in the generated files', () async {

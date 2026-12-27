@@ -185,8 +185,8 @@ final class FakeSourceBuilder {
     );
     final call = '_service.$name$typeArguments(${arguments.join(', ')})';
     final timing = switch (_timingOf(method.returnType)) {
-      _Timing.future => 'Chrono.instance.timeFuture(member: _${name}Member, call: () => $call)',
-      _Timing.sync => 'Chrono.instance.timeCall(member: _${name}Member, call: () => $call)',
+      _Timing.future => 'Chrono.timeFuture(member: _${name}Member, call: () => $call)',
+      _Timing.sync => 'Chrono.timeCall(member: _${name}Member, call: () => $call)',
       _Timing.none => call,
     };
     if (_timingOf(method.returnType) != _Timing.none) timed.add(name);

@@ -32,7 +32,7 @@ import 'dart:isolate';
 
 import 'package:fiber_services/fiber_services.dart';
 import 'package:fiber_services/testing.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/jobs_bed.dart';
 import '../../support/jobs/tasks/scripted_task.dart';
@@ -59,6 +59,7 @@ Future<int> _drainElsewhere(String path) async {
   }
   database.close();
   await Jobs.dispose();
+  await Database.dispose();
   return Scripts.started.length;
 }
 

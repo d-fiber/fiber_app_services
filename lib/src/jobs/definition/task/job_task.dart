@@ -202,7 +202,8 @@ abstract base class JobTask {
   /// }
   /// ```
   ///
-  /// Nothing is recorded while no service called `Analytika.initialize()`.
+  /// Nothing is recorded while no service called
+  /// `Analytika.initialize(device: const DaemonAnalytikaDevice())`.
   /// A task with `isBackground: true` cannot use it, and the build refuses
   /// it.
   AnalytikaWriter get analytika => const AnalytikaWriter();

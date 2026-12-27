@@ -102,7 +102,8 @@ Future<_FakeWakes> _startApp({
     await Logan.dispose();
     Scripts.reset();
   });
-  await startLogForTest(database: database);
+  await Database.initialize(database: database, keys: MemoryKeyStore());
+  await startLogForTest();
   await Jobs.initializeWith(
     registry: testJobRegistry,
     options: _inline,
@@ -177,7 +178,7 @@ Map<String, Object> _wakeMessage({String id = 'wake'}) {
 }
 
 void main() {
-  tearDown(Database.reset);
+  tearDown(Database.dispose);
 
   group('the plan of the wakes', () {
     test('a background job due later asks for one wake at its time', () async {
@@ -331,8 +332,9 @@ void main() {
           runAt: _start.add(const Duration(hours: 1)),
         );
       });
-      final dao = JobsDao();
-      await dao.initialize(database: database, keys: MemoryKeyStore());
+      await Database.initialize(database: database, keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      final dao = await JobsDao.initialize();
       addTearDown(dao.dispose);
 
       // Act
@@ -422,8 +424,9 @@ void main() {
       final database = await savedQueue(
         () async => id = await Jobs.enqueue(task: const BackgroundScriptedTask(label: 'a')),
       );
-      final dao = JobsDao();
-      await dao.initialize(database: database, keys: MemoryKeyStore());
+      await Database.initialize(database: database, keys: MemoryKeyStore());
+      addTearDown(Database.dispose);
+      final dao = await JobsDao.initialize();
       addTearDown(dao.dispose);
       final expired = Completer<void>();
       Scripts.on(

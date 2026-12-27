@@ -28,10 +28,8 @@
 // in legal action.
 
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_services/gen/database/preferences.tables.g.dart';
 import 'package:fiber_services/src/preferences/storage/database/stored_preference.dart';
-import 'package:sqlite3/common.dart';
 
 /// Every read and write of the table `preferences_values`, whose rows keep
 /// one JSON text under each key of a preference.
@@ -42,8 +40,8 @@ import 'package:sqlite3/common.dart';
 /// database in memory and reads the rows back:
 ///
 /// ```dart
-/// final dao = PreferencesDao();
-/// await dao.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+/// await Database.initialize(isInMemory: true);
+/// final dao = await PreferencesDao.initialize();
 /// dao.save(const StoredPreference(key: 'theme', value: '"dark"'));
 /// dao.key('theme').get()?.value; // "dark"
 /// dao.all.delete();
@@ -51,50 +49,46 @@ import 'package:sqlite3/common.dart';
 /// ```
 ///
 /// Every read and write is synchronous, as the database is: a read returns
-/// its rows at once. One used before [initialize] completes, or after
-/// [dispose], throws a `NotInitializedError`.
-final class PreferencesDao with Initializable {
-  final PreferencesTables _tables = PreferencesTables();
+/// its rows at once. One used after [dispose] throws a
+/// `NotInitializedError`.
+final class PreferencesDao {
+  final PreferencesTables _tables;
 
-  /// Reads nothing until [initialize].
-  PreferencesDao();
+  const PreferencesDao._(this._tables);
 
-  /// Sets the table up in the database of the app, setting the database up
-  /// first when no other package did, and brings the table up to date.
+  /// The DAO of the table, set up in the database of the app and brought
+  /// up to date, ready to read and write.
   ///
-  /// [database] and [keys] replace the database file and the key store of
-  /// the system, for a test. It throws the `DatabaseSetupError`s of the
-  /// database as they are.
-  Future<void> initialize({CommonDatabase? database, DatabaseKeyStore keys = const DatabaseKeyStore.secure()}) =>
-      initializing(() => _tables.initialize(database: database, keys: keys));
+  /// The database is set up first with `Database.initialize`; before, it
+  /// throws a `NotInitializedError`.
+  ///
+  /// ```dart
+  /// final dao = await PreferencesDao.initialize();
+  /// ```
+  static Future<PreferencesDao> initialize() async => PreferencesDao._(await PreferencesTables.initialize());
+
+  /// Whether [dispose] was called: every read and write throws after it.
+  bool get isDisposed => _tables.isDisposed;
 
   /// Every row of the table, in the order of their keys: `all.get()` reads
   /// them, `all.stream()` follows them, `all.delete()` empties the table.
   ///
   /// A write that leaves the rows as they were, such as a value written
   /// again, gives nothing to `all.stream()`, which ends on [dispose].
-  ListSelection<StoredPreference> get all {
-    checkInitialized();
-    return ListSelection.of(_tables.values.order(column: (row) => row.key));
-  }
+  ListSelection<StoredPreference> get all => ListSelection.of(_tables.values.order(column: (row) => row.key));
 
   /// The row kept under [key]: `key(k).get()` is `null` when there is none,
   /// and `key(k).delete()` does nothing then.
-  KeySelection<StoredPreference> key(String key) {
-    checkInitialized();
-    return KeySelection.of(_tables.values.key(key));
-  }
+  KeySelection<StoredPreference> key(String key) => KeySelection.of(_tables.values.key(key));
 
   /// Keeps [preference] in place of the row under its key, or as a new row
   /// when there is none.
   ///
   /// Throws a `DatabaseWriteRejectedError` when the table refuses it.
-  void save(StoredPreference preference) {
-    checkInitialized();
-    _tables.values.save(preference).orThrow();
-  }
+  void save(StoredPreference preference) => _tables.values.save(preference).orThrow();
 
-  /// Releases the lease of the database this DAO holds. The database itself
-  /// closes with the last lease of the app. Calling it twice does nothing.
-  Future<void> dispose() => disposing(_tables.dispose);
+  /// Releases the lease of the database this DAO holds and leaves the
+  /// database open: only `Database.dispose()` closes it. Calling it twice
+  /// does nothing.
+  Future<void> dispose() => _tables.dispose();
 }

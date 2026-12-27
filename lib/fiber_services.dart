@@ -63,8 +63,8 @@
 /// `Chrono` and `Blackbox` read and delete them.
 ///
 /// ```dart
-/// final slowest = Chrono.instance.slowest(10).value;
-/// final fatal = Blackbox.instance.fatal.count.value;
+/// final slowest = Chrono.slowest(10).value;
+/// final fatal = Blackbox.fatal.count.value;
 /// ```
 ///
 /// A file can import this library and the entry library of fiber_app for
@@ -80,6 +80,7 @@ export 'package:fiber_json/fiber_json.dart';
 export 'package:fiber_log/fiber_log.dart';
 export 'package:fiber_observable/fiber_observable.dart';
 export 'package:fiber_parity/fiber_parity.dart';
+export 'package:fiber_services/src/device/adapters/daemon_analytika_device.dart' show DaemonAnalytikaDevice;
 export 'package:fiber_services/src/device/daemon.dart';
 export 'package:fiber_services/src/device/follow/daemon_event.dart';
 export 'package:fiber_services/src/device/follow/daemon_part.dart';

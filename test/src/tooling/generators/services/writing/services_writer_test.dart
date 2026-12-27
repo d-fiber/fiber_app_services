@@ -310,7 +310,7 @@ void main() {
     final flat = source.replaceAll(RegExp(r'\s+'), ' ');
     expect(flat, contains('@visibleForTesting CommonDatabase? database'));
     expect(flat, contains('@visibleForTesting LogDeviceSource? logDevice'));
-    expect(flat, contains('@visibleForTesting AnalytikaDeviceSource? analytikaDevice'));
+    expect(flat, isNot(contains('analytikaDevice')));
     expect(flat, contains('@visibleForTesting PreferencesStorage? preferences'));
   });
 

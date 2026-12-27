@@ -66,7 +66,7 @@ void main() {
     await Jobs.dispose();
     await Services.reset();
     await FiberServices.reset();
-    Database.reset();
+    await Database.dispose();
   });
 
   test('the generated file of these scenarios is the one the builder writes now', () {

@@ -1,3 +1,42 @@
+## 12.0.0
+
+Every part that lives once per process is set up through its class, and the database of the app is set up once with `Database.initialize` and closed only by `Database.dispose()`, as `fiber_database` 4.0.0 asks. fiber_services exports `fiber_database`, `fiber_observable`, `fiber_log`, `Analytika`, `Chrono`, `Blackbox` and `NetworkMediaStore`, so their breaking changes are breaking changes here too; the table lists them with those of fiber_services.
+
+### Breaking changes
+
+* `FiberServices.initialize()` no longer hands `Analytika` its device. The service that starts the analytics passes it: `await Analytika.initialize(device: const DaemonAnalytikaDevice())`. `DaemonAnalytikaDevice` is now public. A call left as `Analytika.initialize()` still records, but on a device that reports nothing: no app version, network, battery or CPU in the runs.
+* `FiberServices.initialize(analytikaDevice:)`, `FiberServicesTestBed.analytikaDevice` and the generated `startForTest` no longer take or give a device of the analytics; a test sets the device a service reads with `Daemon.instance.debugOverride`. Migration: run `dart run fiber_services:build` again.
+* `Preferences.initialize` no longer takes `database`: the database is set up first with `Database.initialize`, which `Preferences.initialize` calls with its `keys` when no package did it before. `Preferences.dispose()` leaves the database open.
+* `inMemoryDatabase` is no longer exported by `package:fiber_services/testing.dart`. A test sets an in-memory database up with `Database.initialize(isInMemory: true)`, or passes `sqlite3.openInMemory()` to `FiberServices.initialize(database:)`; `FiberServicesTestBed.database` is a `sqlite3.openInMemory()`.
+* `startJobsForTest` sets the database up in memory, or on its `database`, and leaves it open after `Jobs.dispose()`: a test disposes of it with `Database.dispose()` so that the next one keeps nothing.
+* `ServiceImpl` no longer mixes in `Initializable`, which `fiber_observable` 5.0.0 removed. It keeps `isInitialized` and its `initialize()` override; the protected `initializing`, `disposing` and `checkInitialized` are gone.
+* The generated `traced.g.dart` and `services.g.dart` time the calls with `Chrono.timeFuture` instead of `Chrono.instance.timeFuture`. Migration: run `dart run fiber_services:build` again.
+
+| Removed | Replacement | Kind |
+| --- | --- | --- |
+| `Analytika.initialize()` in a service, reading the device `FiberServices.initialize` set | `Analytika.initialize(device: const DaemonAnalytikaDevice())` | parameter |
+| `FiberServices.initialize(analytikaDevice: d)` | removed: the service passes its device to `Analytika.initialize` | parameter |
+| `FiberServicesTestBed.analytikaDevice` | removed | member |
+| `Preferences.initialize(database: d, keys: k)` | `await Database.initialize(database: d, keys: k)`, then `Preferences.initialize(keys: k)` | parameter |
+| `inMemoryDatabase()` of `testing.dart` | `Database.initialize(isInMemory: true)`, or `sqlite3.openInMemory()` | function |
+| `ServiceImpl.initializing`, `disposing`, `checkInitialized` | removed: the services run `initialize()` once | member |
+| `Database.reset()` | `await Database.dispose()` | method |
+| `Database.open(module: m, database: d, keys: k)` | `await Database.initialize(database: d, keys: k)` once, then `Database.lease(m)` | method |
+| `XTables()` then `tables.initialize(database: d, keys: k)` | `await Database.initialize(database: d, keys: k)`, then `final tables = await XTables.initialize()` | method |
+| mixin `Initializable` | statics on a class that lives once per process, or a static `initialize` that returns a ready instance | type |
+| `Analytika.defaultDevice = d` | `Analytika.initialize(device: d)` | member |
+| `Chrono.instance.x`, `Chrono.instance.initialize(options: o, database: d, keys: k)` | `Chrono.x`, `Chrono.initialize(options: o)` | member |
+| `Blackbox.instance.x`, `Blackbox.instance.initialize(options: o, database: d, keys: k)` | `Blackbox.x`, `Blackbox.initialize(options: o)` | member |
+| `final store = NetworkMediaStore(); await store.initialize()`, `store.x` | `await NetworkMediaStore.initialize()`, `NetworkMediaStore.x` | member |
+| `startLogForTest(database: d)` of `fiber_log` | `await Database.initialize(database: d)`, then `startLogForTest()` | parameter |
+
+* `FiberServices.reset()` still closes the database with `Database.dispose()`, so a test that resets the services starts the next one on a database of its own. `Logan.dispose()`, `Analytika.dispose()`, `Chrono.dispose()`, `Blackbox.dispose()`, `Jobs.dispose()` and `Preferences.dispose()` leave it open.
+* The lints of `package:fiber_services/lints.yaml` run `fiber_services_lints` 7.0.0.
+
+### Dependencies
+
+* Requires the latest versions of the Fiber packages it builds on: `fiber_blackbox` 4.0.0, `fiber_chrono` 4.0.0, `fiber_database` 4.0.2, `fiber_lint` 2.0.2, `fiber_log` 6.0.0, `fiber_observable` 5.0.0, `fiber_services_analytika` 7.0.0, `fiber_services_blackbox` 4.0.0, `fiber_services_chrono` 4.0.0, `fiber_services_lints` 7.0.0 and `fiber_services_network_media` 3.0.0.
+
 ## 11.0.2
 
 * Requires the latest versions of the Fiber packages it builds on: `fiber_blackbox` 3.0.1, `fiber_chrono` 3.0.1, `fiber_database` 3.2.1, `fiber_lint` 1.6.9, `fiber_log` 5.0.1, `fiber_services_analytika` 6.1.1, `fiber_services_blackbox` 3.0.1, `fiber_services_chrono` 3.0.1, `fiber_services_lints` 6.0.2 and `fiber_services_network_media` 2.0.1.

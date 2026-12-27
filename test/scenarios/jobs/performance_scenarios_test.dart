@@ -30,7 +30,7 @@
 import 'package:fiber_services/fiber_services.dart';
 import 'package:fiber_services/src/jobs/storage/jobs_dao.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart';
+import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/jobs_bed.dart';
 import '../../support/jobs/tasks/scripted_task.dart';
@@ -69,8 +69,9 @@ void main() {
     final database = sqlite3.openInMemory();
     await JobsBed.start(isPaused: true, database: database);
     await _enqueue();
-    final dao = JobsDao();
-    await dao.initialize(database: database);
+    await Database.initialize(database: database, keys: MemoryKeyStore());
+    addTearDown(Database.dispose);
+    final dao = await JobsDao.initialize();
     addTearDown(dao.dispose);
     final stopwatch = Stopwatch()..start();
 
