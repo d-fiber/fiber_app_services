@@ -1,7 +1,7 @@
 version: 2
 updates:
   - package-ecosystem: pub
-    directories: ["/", "/example"]
+    directories: ["/fiber_app_services", "/fiber_app_services/example", "/fiber_app_services/example/services"]
     schedule:
       interval: weekly
     commit-message:
