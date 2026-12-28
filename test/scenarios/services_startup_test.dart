@@ -386,6 +386,22 @@ void main() {
       expect(Database.leaseCount, 0);
     });
 
+    test('a reset disposes of the media store a service started, so the '
+        'next start sets it up on its own database', () async {
+      // Arrange
+      await _startFiber();
+      await NetworkMediaStore.initialize();
+
+      // Act
+      await FiberServices.reset();
+      await _startFiber();
+      await NetworkMediaStore.initialize();
+      final usage = NetworkMediaStore.usage();
+
+      // Assert
+      expect(usage, everyElement(isA<MediaUsage>()));
+    });
+
     test('a reset forgets what the device reported, so the next test reads '
         'the device again', () async {
       // Arrange

@@ -28,11 +28,12 @@
 // in legal action.
 
 import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_services/src/testing/database/test_database.dart'
+    if (dart.library.ffi) 'package:fiber_services/src/testing/database/test_database_native.dart';
 import 'package:fiber_services/src/testing/fiber_services_initialize.dart';
 import 'package:fiber_services/src/testing/permissions/fake_permissions.dart';
 import 'package:fiber_services_analytika/testing.dart' show captureTracksForTest, stopCapturingTracksForTest;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 /// The real services of a package, started in memory for one test.
 ///
@@ -51,7 +52,7 @@ import 'package:sqlite3/sqlite3.dart' show sqlite3;
 final class FiberServicesTestBed {
   /// The database in memory the services write to, to read what they
   /// wrote with `database.select(...)`.
-  final CommonDatabase database = sqlite3.openInMemory();
+  final CommonDatabase database = openTestDatabase();
 
   /// The key store in memory that replaces the key store of the system.
   final MemoryKeyStore keys = MemoryKeyStore();

@@ -29,6 +29,7 @@
 
 import 'dart:async';
 
+import 'package:fiber_services/src/device/follow/daemon_listens.dart';
 import 'package:fiber_services/src/device/model/device_family.dart';
 import 'package:fiber_services/src/device/sources/event_source.dart';
 import 'package:flutter/foundation.dart';
@@ -82,7 +83,17 @@ final class DaemonEvent {
       return;
     }
     _controllers = [..._controllers, controller];
-    controller.onCancel = () => _onCancel(controller);
+    final listens = DaemonListens.current;
+    void end() {
+      _onCancel(controller);
+      unawaited(controller.close());
+    }
+
+    listens?.add(end);
+    controller.onCancel = () {
+      listens?.remove(end);
+      _onCancel(controller);
+    };
     if (_controllers.length == 1) unawaited(_source(true, _report));
   }
 

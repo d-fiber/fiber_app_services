@@ -1,3 +1,9 @@
+## 12.0.1
+
+* `Services.reset()` ends what a service follows on `daemon` from its `initialize()`: the streams of the parts and events it listens to, and its `Daemon.follow`. A device change in the next test no longer reaches the instance of the test before (#107).
+* `FiberServices.reset()`, and so the tear-down of `startForTest`, disposes of `NetworkMediaStore` when a service set it up, so the next test sets it up again on its own database (#108).
+* The generated `services.g.dart` builds for the web again: `FiberServicesTestBed` opens its database in memory through a conditional import, and `package:fiber_services/testing.dart` no longer reaches `dart:ffi` on the web. The generated code does not change (#109).
+
 ## 12.0.0
 
 Every part that lives once per process is set up through its class, and the database of the app is set up once with `Database.initialize` and closed only by `Database.dispose()`, as `fiber_database` 4.0.0 asks. fiber_services exports `fiber_database`, `fiber_observable`, `fiber_log`, `Analytika`, `Chrono`, `Blackbox` and `NetworkMediaStore`, so their breaking changes are breaking changes here too; the table lists them with those of fiber_services.

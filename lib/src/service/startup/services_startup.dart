@@ -52,6 +52,7 @@ import 'package:fiber_services/src/service/startup/startup_plan.dart';
 import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 import 'package:fiber_services_blackbox/fiber_services_blackbox.dart';
 import 'package:fiber_services_chrono/fiber_services_chrono.dart';
+import 'package:fiber_services_network_media/fiber_services_network_media.dart';
 import 'package:flutter/widgets.dart';
 import 'package:sqlite3/common.dart';
 
@@ -154,10 +155,10 @@ final class ServicesStartup {
   }
 
   /// Puts everything [initialize] started back as before it, for a test:
-  /// stops the jobs, forgets the services with [resetServices], stops the
-  /// preferences, `Analytika` and `Logan`, then forgets what the device
-  /// reported and closes the database, with every lease a service still
-  /// holds.
+  /// stops the jobs, forgets the services with [resetServices], stops
+  /// `NetworkMediaStore`, the preferences, `Analytika` and `Logan`, then
+  /// forgets what the device reported and closes the database, with every
+  /// lease a service still holds.
   ///
   /// The services are forgotten, never released: a service lives as long
   /// as the app, so a timer or a socket it opened stays open, and a test
@@ -256,14 +257,16 @@ final class ServicesStartup {
   }
 
   /// Stops the jobs, forgets the services with [resetServices], then stops
-  /// the preferences, `Analytika` when a service started it, and `Logan`,
-  /// each one even when one before it throws.
+  /// `NetworkMediaStore` when a service started it, the preferences,
+  /// `Analytika` when a service started it, and `Logan`, each one even when
+  /// one before it throws.
   static Future<void> _stop(ResetServices resetServices) {
     _isInitialized.set(false);
     Logan.contextProviders.remove(const AnalytikaBreadcrumbsProvider());
     return release([
       Jobs.dispose,
       resetServices,
+      NetworkMediaStore.dispose,
       Chrono.dispose,
       _snapshots.stop,
       Blackbox.dispose,
