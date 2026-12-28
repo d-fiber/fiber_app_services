@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:fiber_observable/fiber_observable.dart';
+import 'package:fiber_services/src/device/follow/daemon_listens.dart';
 import 'package:fiber_services/src/events/hub/event_hub.dart';
 import 'package:fiber_services/src/service/errors/service_setup_error.dart';
 import 'package:fiber_services/src/service/scope/lifecycle_callbacks.dart';
@@ -54,6 +55,10 @@ final class ServiceScope {
 
   /// What [isInitialized] shows.
   final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// What the services follow on the device from their `initialize()`,
+  /// ended by [reset].
+  final DaemonListens _daemonListens = DaemonListens();
 
   /// Whether [initialize] completed and [reset] was not called since, now
   /// and as it changes; a failed [initialize] and the services put by hand
@@ -84,8 +89,9 @@ final class ServiceScope {
   }
 
   /// Empties every slot, without calling anything on the services they
-  /// held, and closes the listens of the events, so that a test starts
-  /// again from empty slots.
+  /// held, and closes the listens of the events and what the services
+  /// follow on the device from their `initialize()`, so that a test starts
+  /// again from empty slots and a forgotten service hears nothing more.
   ///
   /// It waits for an [initialize] still running first. Every slot reads
   /// empty once it returns, until it is filled again.
@@ -94,20 +100,23 @@ final class ServiceScope {
       await running.then<void>((_) {}, onError: (Object _) {});
     }
     _forget();
+    _daemonListens.cancel();
     await EventHub.instance.reset();
   }
 
   /// Runs [create] with the events held, so that an event sent from an
   /// `initialize()` reaches the services that listen from theirs, and empties the
-  /// slots when it throws.
+  /// slots when it throws. What [create] follows on the device is kept to
+  /// be ended by [reset].
   Future<void> _initialize(CreateServices create) async {
     try {
       EventHub.instance.hold();
-      await create();
+      await _daemonListens.run(create);
       EventHub.instance.release();
       _isInitialized.set(true);
     } on Object {
       _forget();
+      _daemonListens.cancel();
       await EventHub.instance.reset();
       rethrow;
     } finally {

@@ -28,6 +28,9 @@
 // in legal action.
 
 import 'package:fiber_observable/fiber_observable.dart';
+import 'package:fiber_services/src/device/daemon.dart';
+import 'package:fiber_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_services/src/device/model/power/device_battery.dart';
 import 'package:fiber_services/src/events/definition/event_name.dart';
 import 'package:fiber_services/src/events/event_stream.dart';
 import 'package:fiber_services/src/service/errors/service_setup_error.dart';
@@ -35,9 +38,18 @@ import 'package:fiber_services/src/service/scope/service_scope.dart';
 import 'package:fiber_services/src/service/service_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../../support/daemon/fake_device_source.dart';
+
 abstract interface class _Clock {}
 
 final class _FakeClock extends ServiceImpl implements _Clock {}
+
+final class _BatteryFollower extends ServiceImpl implements _Clock {
+  final List<DeviceBattery> heard = [];
+
+  @override
+  Future<void> initialize() async => daemon.battery.stream.listen(heard.add);
+}
 
 final class _SetupFailure implements Exception {
   const _SetupFailure();
@@ -255,5 +267,74 @@ void main() {
 
     // Assert
     expect(heard, isEmpty);
+  });
+
+  group('what the services follow on the device', () {
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      Daemon.instance.debugReset();
+    });
+    tearDown(Daemon.instance.debugReset);
+
+    test('reset ends a stream of a part listened to from initialize', () async {
+      // Arrange
+      final heard = <DeviceBattery>[];
+      await scope.initialize(() async => Daemon.instance.battery.stream.listen(heard.add));
+
+      // Act
+      await scope.reset();
+      Daemon.instance.debugOverride(fakeDevice(10));
+      await pumpEventQueue();
+
+      // Assert
+      expect(heard, isEmpty);
+    });
+
+    test('reset ends what the initialize of a service listens to on its daemon', () async {
+      // Arrange
+      final follower = _BatteryFollower();
+      await scope.initialize(() => initializeService(follower));
+
+      // Act
+      await scope.reset();
+      Daemon.instance.debugOverride(fakeDevice(10));
+      await pumpEventQueue();
+
+      // Assert
+      expect(follower.heard, isEmpty);
+    });
+
+    test('reset ends a follow made from what initialize started', () async {
+      // Arrange
+      var changes = 0;
+      await scope.initialize(() async {
+        await Future<void>.delayed(Duration.zero);
+        Daemon.instance.follow(topics: {DaemonTopic.battery}, onChange: () => changes++);
+      });
+
+      // Act
+      await scope.reset();
+      Daemon.instance.debugOverride(fakeDevice(10));
+      await pumpEventQueue();
+
+      // Assert
+      expect(changes, 0);
+    });
+
+    test('reset keeps a listen made out of the services', () async {
+      // Arrange
+      final heard = <DeviceBattery>[];
+      await scope.initialize(() async {});
+      final subscription = Daemon.instance.battery.stream.listen(heard.add);
+      addTearDown(subscription.cancel);
+
+      // Act
+      await scope.reset();
+      Daemon.instance.debugOverride(fakeDevice(10));
+      await pumpEventQueue();
+
+      // Assert
+      expect(heard, [fakeBattery(10)]);
+    });
   });
 }

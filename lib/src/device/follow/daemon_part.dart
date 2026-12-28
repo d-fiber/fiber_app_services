@@ -30,6 +30,7 @@
 import 'dart:async';
 
 import 'package:fiber_observable/fiber_observable.dart';
+import 'package:fiber_services/src/device/follow/daemon_listens.dart';
 import 'package:fiber_services/src/device/model/daemon_topic.dart';
 import 'package:fiber_services/src/device/model/device_family.dart';
 import 'package:fiber_services/src/device/model/device_state.dart';
@@ -161,7 +162,17 @@ base class DaemonPart<T extends Object> implements Observable<T?> {
     final value = _value;
     if (value != null) controller.add(value);
     _controllers = [..._controllers, controller];
-    controller.onCancel = () => _onCancel(controller);
+    final listens = DaemonListens.current;
+    void end() {
+      _onCancel(controller);
+      unawaited(controller.close());
+    }
+
+    listens?.add(end);
+    controller.onCancel = () {
+      listens?.remove(end);
+      _onCancel(controller);
+    };
     if (_controllers.length == 1) _hub.retain(topic);
   }
 

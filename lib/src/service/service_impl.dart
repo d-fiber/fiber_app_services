@@ -75,10 +75,11 @@ import 'package:meta/meta.dart';
 /// A service lives as long as the app: what it sets up in [initialize],
 /// such as a subscription, a timer or its tables, stays until the app is
 /// killed, and nothing disposes it. A subscription started once in
-/// [initialize]
-/// is therefore kept in no field, as above. A test that must not leave a
-/// timer or a socket behind replaces the service with a fake through
-/// `Services.register()`.
+/// [initialize] is therefore kept in no field, as above. In a test,
+/// `Services.reset()` ends what [initialize] follows on [daemon] and the
+/// listens of [events], so the next test does not reach this instance. A
+/// test that must not leave a timer or a socket behind replaces the
+/// service with a fake through `Services.register()`.
 ///
 /// Only a subscription that starts again, on another source, keeps a
 /// field: the old one is cancelled and the field emptied before the next

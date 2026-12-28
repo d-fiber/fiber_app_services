@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_services/src/device/follow/daemon_listens.dart';
 import 'package:fiber_services/src/device/model/daemon_topic.dart';
 import 'package:fiber_services/src/device/model/device_state.dart';
 import 'package:fiber_services/src/device/topics/topic_hub.dart';
@@ -66,6 +67,10 @@ final class DaemonSubscription {
   /// [onChange], one bit per topic.
   int _changedMask = 0;
 
+  /// The listens of the services this subscription was made in, which
+  /// cancel it on their reset; `null` out of the services.
+  final DaemonListens? _listens = DaemonListens.current;
+
   /// A subscription to [topics] through [_hub], reporting to [onChange].
   @internal
   DaemonSubscription({required this._hub, required Set<DaemonTopic> topics, required this.onChange})
@@ -73,6 +78,7 @@ final class DaemonSubscription {
     _topics.forEach(_hub.retain);
     _listener = TopicListener(mask: maskOf(_topics), onChanged: _onChanged);
     _hub.addListener(_listener);
+    _listens?.add(cancel);
   }
 
   /// The topics this subscription follows. Set it to follow others; once
@@ -101,6 +107,7 @@ final class DaemonSubscription {
   void cancel() {
     if (_isCancelled) return;
     _isCancelled = true;
+    _listens?.remove(cancel);
     _hub.removeListener(_listener);
     _topics.forEach(_hub.release);
   }
