@@ -44,7 +44,7 @@ abstract interface class _Clock {}
 
 final class _FakeClock extends ServiceImpl implements _Clock {}
 
-final class _BatteryWatcher extends ServiceImpl implements _Clock {
+final class _BatteryFollower extends ServiceImpl implements _Clock {
   final List<DeviceBattery> heard = [];
 
   @override
@@ -292,8 +292,8 @@ void main() {
 
     test('reset ends what the initialize of a service listens to on its daemon', () async {
       // Arrange
-      final watcher = _BatteryWatcher();
-      await scope.initialize(() => initializeService(watcher));
+      final follower = _BatteryFollower();
+      await scope.initialize(() => initializeService(follower));
 
       // Act
       await scope.reset();
@@ -301,7 +301,7 @@ void main() {
       await pumpEventQueue();
 
       // Assert
-      expect(watcher.heard, isEmpty);
+      expect(follower.heard, isEmpty);
     });
 
     test('reset ends a follow made from what initialize started', () async {

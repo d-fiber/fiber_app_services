@@ -31,4 +31,4 @@ import 'package:sqlite3/common.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// A new empty database in memory for a test bed.
-CommonDatabase openTestDatabase() => sqlite3.openInMemory();
+CommonDatabase inMemoryTestDatabase() => sqlite3.openInMemory();

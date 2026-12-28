@@ -52,7 +52,7 @@ import 'package:flutter_test/flutter_test.dart';
 final class FiberServicesTestBed {
   /// The database in memory the services write to, to read what they
   /// wrote with `database.select(...)`.
-  final CommonDatabase database = openTestDatabase();
+  final CommonDatabase database = inMemoryTestDatabase();
 
   /// The key store in memory that replaces the key store of the system.
   final MemoryKeyStore keys = MemoryKeyStore();

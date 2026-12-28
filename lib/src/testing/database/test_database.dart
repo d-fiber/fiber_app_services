@@ -31,6 +31,6 @@ import 'package:sqlite3/common.dart';
 
 /// The database of a test bed, which needs the native SQLite: a web build
 /// of the app compiles without it, and only a test opens one.
-CommonDatabase openTestDatabase() => throw UnsupportedError(
+CommonDatabase inMemoryTestDatabase() => throw UnsupportedError(
   'FiberServicesTestBed needs the native SQLite: run the test with flutter test on the machine.',
 );
