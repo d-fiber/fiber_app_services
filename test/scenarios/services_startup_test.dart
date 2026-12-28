@@ -373,6 +373,19 @@ void main() {
       expect(StartupJournal.created['notes'], 2);
     });
 
+    test('a reset disposes of the database, with the leases the services '
+        'still hold', () async {
+      // Arrange
+      await _startFiber();
+
+      // Act
+      await FiberServices.reset();
+
+      // Assert
+      expect(Database.isInitialized.value, isFalse);
+      expect(Database.leaseCount, 0);
+    });
+
     test('a reset forgets what the device reported, so the next test reads '
         'the device again', () async {
       // Arrange
