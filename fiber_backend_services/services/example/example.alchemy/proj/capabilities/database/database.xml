@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<capability name="database">
+    <table name="todos">
+        <columns>
+            <column name="id">
+                <type>uuid</type>
+                <primary>true</primary>
+                <default kind="function">uuid</default>
+            </column>
+            <column name="title">
+                <type>text</type>
+                <check kind="notBlank"/>
+            </column>
+            <column name="done">
+                <type>boolean</type>
+                <default kind="boolean">false</default>
+            </column>
+            <column name="createdAt">
+                <type>timestamptz</type>
+                <default kind="function">now</default>
+            </column>
+        </columns>
+        <realtime/>
+    </table>
+</capability>

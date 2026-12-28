@@ -1,0 +1,120 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:engine/kit.dart' as kit;
+
+import '../../../storage/cache/cache_store.dart';
+import '../run/cron_try.dart';
+import '../run/outcome.dart';
+import 'cron_keys.dart';
+import 'state_store.dart';
+import 'stored_state.dart';
+
+/// The state of the crons in the store of the cache, three keys per cron,
+/// for crons opened without a database.
+///
+/// A server always has a database, and keeps the state in
+/// `PostgresStateStore`, which leaves with a dump. Crons opened without a
+/// database, by a test or by an admin route under test, keep it here, where
+/// a Valkey that restarts empty forgets the pauses. Three keys rather than
+/// one let each write go straight in, without reading first: a failure
+/// overwrites the last try without erasing the last success.
+///
+/// | Key | Holds | Written |
+/// | --- | --- | --- |
+/// | `cron:state:<name>` | the last try, as JSON | when a try starts and ends |
+/// | `cron:success:<name>` | the last success, an instant | when a try succeeds |
+/// | `cron:paused:<name>` | the pause | by a pause, removed by a resume |
+///
+/// The keys are named by `CronKeys`. Every call goes through
+/// `CacheStore.current`, so a test that uses the store in memory sees the
+/// same keys.
+///
+/// ```dart
+/// StateStore.current = const CacheStateStore();
+/// await StateStore.current.pause('nightly-report');
+/// ```
+final class CacheStateStore implements StateStore {
+  /// The store of the state in the cache, which holds nothing itself.
+  const CacheStateStore();
+
+  /// How long a state is kept once written: longer than a year, so that a
+  /// yearly cron keeps it until its next occurrence.
+  static Duration get keep => kit.cronStateTexts.keep;
+
+  /// How long a pause holds when nobody resumes it: ten years, which is to say
+  /// until it is resumed; Valkey needs a lifetime, and none fits a pause.
+  static Duration get pauseFor => kit.cronStateTexts.pauseFor;
+
+  @override
+  Future<void> started(CronTry attempt, DateTime at) =>
+      CacheStore.current.key(CronKeys(attempt.cron.name).lastTry).save(StateStore.startedJson(attempt, at), ttl: keep);
+
+  @override
+  Future<void> ended(CronTry attempt, Outcome outcome) {
+    final keys = CronKeys(attempt.cron.name);
+    final kept = StateStore.endedTexts(attempt, outcome);
+    return CacheStore.current.all.save([
+      CacheWrite(keys.lastTry, value: kept.json, ttl: keep),
+      if (kept.success case final success?) CacheWrite(keys.lastSuccess, value: success, ttl: keep),
+    ]);
+  }
+
+  @override
+  Future<void> pause(String name) => CacheStore.current.key(CronKeys(name).paused).save('1', ttl: pauseFor);
+
+  @override
+  Future<void> resume(String name) => CacheStore.current.keys([CronKeys(name).paused]).delete();
+
+  @override
+  Future<bool> isPaused(String name) async => await CacheStore.current.key(CronKeys(name).paused).get() != null;
+
+  @override
+  StoredStates keys(List<String> names) => StoredStates(() => _read(names));
+
+  /// What [keys] reads for [names].
+  Future<List<StoredState>> _read(List<String> names) async {
+    final values = await CacheStore.current.keys([
+      for (final name in names) ...[
+        CronKeys(name).lastTry,
+        CronKeys(name).lastSuccess,
+        CronKeys(name).paused,
+      ],
+    ]).get();
+    return StateStore.decodedAll([
+      for (var index = 0; index < names.length; index++)
+        KeptState(
+          names[index],
+          lastTry: values[index * 3],
+          lastSuccess: values[index * 3 + 1],
+          isPaused: values[index * 3 + 2] != null,
+        ),
+    ]);
+  }
+}

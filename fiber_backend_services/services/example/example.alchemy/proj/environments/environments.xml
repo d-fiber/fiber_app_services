@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<environments>
+    <environment id="99323ed2-7e28-4395-bc79-f62f956276c1" locked="key group removal">
+        <key>DATABASE_URL</key>
+        <group>database</group>
+    </environment>
+</environments>

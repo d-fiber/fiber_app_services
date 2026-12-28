@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<capability name="cache" enabled="true">
+    <cache name="stats">
+        <model>TodoStats</model>
+        <lifetime>1m</lifetime>
+    </cache>
+</capability>
