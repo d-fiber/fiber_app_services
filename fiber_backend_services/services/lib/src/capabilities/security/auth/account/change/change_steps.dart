@@ -220,7 +220,7 @@ final class ChangeRun {
           case kit.ChangeAliveStep(:final session):
             answer = kit.ChangeAnswer.whether(isTrue: await runtime.sessions.isAlive(SessionId(session)));
           case kit.ChangeFindStep(account: final id):
-            account = await accountTable.find(AccountId(id));
+            account = await accountTable.key(AccountId(id)).get();
             answer = kit.ChangeAnswer.account(_read(account));
           case kit.ChangeRecentStep(:final session, account: final id):
             answer = kit.ChangeAnswer.whether(
@@ -259,7 +259,7 @@ final class ChangeRun {
             final provenAt = account?.emailVerifiedAt ?? Clock.now();
             await accountTable.where((o) => o.id.eq(AccountId(id))).update((o) => o.emailVerifiedAt(provenAt));
           case kit.ChangeRevokeSessionsStep(account: final id, :final keep):
-            await runtime.sessions.revokeAll(AccountId(id), keep: keep == null ? null : SessionId(keep));
+            await runtime.sessions.account(AccountId(id)).revoke(keep: keep == null ? null : SessionId(keep));
           case kit.ChangeRevokeTokensStep(account: final id, :final purposes):
             await runtime.tokens.revoke(AccountId(id), {for (final name in purposes) TokenPurpose.values.byName(name)});
           case kit.ChangeTellStep(account: final id, role: final told, :final event, :final method, :final previous):
@@ -406,7 +406,7 @@ final class ChangeRun {
             }
             answer = kit.ChangeAnswer.moved(move);
           case kit.ChangeWriteBanStep(account: final id):
-            final written = await banTable.upsert(
+            final written = await banTable.save(
               BanDraft(accountId: AccountId(id), reason: reason, until: until, createdAt: Clock.now()),
             );
             if (written case Rejected(:final refusal)) banRefusal = refusal.message;
@@ -427,7 +427,7 @@ final class ChangeRun {
               account: id,
               email: account?.email,
               phone: account?.phone,
-              excluded: [for (final key in await runtime.passkeys.of(AccountId(id))) key.credentialId],
+              excluded: [for (final key in await runtime.passkeys.account(AccountId(id)).get()) key.credentialId],
             );
             return PasskeyCreation(jsonDecode(options) as Map<String, Object?>);
           case kit.ChangeOpenPasskeyStep():
@@ -463,7 +463,8 @@ final class ChangeRun {
           case kit.ChangeRemovePasskeyStep(account: final id):
             final named = passkey ?? '';
             final isRemoved =
-                Identifier.isValid(named) && await runtime.passkeys.remove(AccountId(id), PasskeyId(named));
+                Identifier.isValid(named) &&
+                await runtime.passkeys.account(AccountId(id)).key(PasskeyId(named)).delete();
             answer = kit.ChangeAnswer.whether(isTrue: isRemoved);
         }
       }
@@ -516,7 +517,7 @@ final class ChangeRun {
   /// Writes [hash] as the password of [accountId].
   Future<void> _store(AccountId accountId, String hash) async {
     final existing = await _credential(accountId);
-    final written = await credentialTable.upsert(
+    final written = await credentialTable.save(
       CredentialDraft(
         id: existing?.id ?? CredentialId(Identifier.next()),
         accountId: accountId,
@@ -549,7 +550,7 @@ final class ChangeRun {
         final credentials = await credentialTable.where((o) => o.accountId.eq(accountId)).update((o) => o.role(to));
         if (credentials case Rejected()) throw const _RoleTaken();
         await runtime.tokens.revoke(accountId, {for (final name in purposes) TokenPurpose.values.byName(name)});
-        await runtime.sessions.revokeAll(accountId);
+        await runtime.sessions.account(accountId).revoke();
       });
     } on _RoleTaken {
       return kit.ChangeMove.taken;

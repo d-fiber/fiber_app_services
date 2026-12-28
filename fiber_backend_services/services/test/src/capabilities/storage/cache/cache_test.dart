@@ -40,20 +40,15 @@ import '../../../support/clients.dart';
 final class _BrokenStore implements CacheStore {
   Never _fail() => throw const ValkeyUnavailable('down');
 
-  @override
-  Future<String?> get(String key) async => _fail();
+  Future<String?> _read(String key) async => _fail();
 
-  @override
-  Future<List<String?>> getMany(List<String> keys) async => _fail();
+  Future<List<String?>> _readKeys(List<String> keys) async => _fail();
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) async => _fail();
+  Future<void> _write(String key, String value, Duration ttl) async => _fail();
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) async => _fail();
+  Future<void> _writeEntries(List<CacheWrite> entries) async => _fail();
 
-  @override
-  Future<void> delete(List<String> keys) async => _fail();
+  Future<void> _remove(List<String> keys) async => _fail();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) async => _fail();
@@ -70,6 +65,21 @@ final class _BrokenStore implements CacheStore {
     String key,
     String token,
   ) async => _fail();
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheEntries keys(List<String> keys) => CacheEntries(
+    get: () => _readKeys(keys),
+    delete: () => _remove(keys),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 final class _ExtensionCounter implements CacheStore {
@@ -84,20 +94,15 @@ final class _ExtensionCounter implements CacheStore {
     return inner.extend(key, token, hold);
   }
 
-  @override
-  Future<String?> get(String key) => inner.get(key);
+  Future<String?> _read(String key) => inner.key(key).get();
 
-  @override
-  Future<List<String?>> getMany(List<String> keys) => inner.getMany(keys);
+  Future<List<String?>> _readKeys(List<String> keys) => inner.keys(keys).get();
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) => inner.set(key, value, ttl);
+  Future<void> _write(String key, String value, Duration ttl) => inner.key(key).save(value, ttl: ttl);
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) => inner.setMany(entries);
+  Future<void> _writeEntries(List<CacheWrite> entries) => inner.all.save(entries);
 
-  @override
-  Future<void> delete(List<String> keys) => inner.delete(keys);
+  Future<void> _remove(List<String> keys) => inner.keys(keys).delete();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) => inner.claim(key, token, hold);
@@ -111,13 +116,28 @@ final class _ExtensionCounter implements CacheStore {
     String key,
     String token,
   ) => inner.releaseAfter(write, key, token);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheEntries keys(List<String> keys) => CacheEntries(
+    get: () => _readKeys(keys),
+    delete: () => _remove(keys),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 const double _betaThatMissesOnceInAMillionRuns = 1000000000;
 
 Future<void> _storeEnvelopeUnderK(CacheStore store, String envelope) async {
-  await store.set('g:test:counter', 'generation-1', const Duration(days: 1));
-  await store.set('c:{test:counter/k}', envelope, const Duration(days: 1));
+  await store.key('g:test:counter').save('generation-1', ttl: const Duration(days: 1));
+  await store.key('c:{test:counter/k}').save(envelope, ttl: const Duration(days: 1));
 }
 
 @immutable
@@ -188,29 +208,28 @@ void main() {
       expect(
         () => CacheStore.current,
         throwsA(
-          isA<BindingError>().having(
+          isA<NotInitializedError>().having(
             (e) => e.message,
             'message',
-            'the cache was never opened.\n'
-                'Services.initialize() opens it before init; in a test, call '
-                'CacheStore.use with a MemoryCacheStore.',
+            'CacheStore is not initialized: await CacheCapability.initialize() first, '
+                'or in a test call CacheStore.use with a MemoryCacheStore.',
           ),
         ),
       );
     });
   });
 
-  group('CacheCapability.open', () {
-    test('refuses to open before Valkey is open', () {
-      expect(CacheCapability.open, throwsStateError);
+  group('CacheCapability.initialize', () {
+    test('refuses to initialize before Valkey is initialized', () {
+      expect(CacheCapability.initialize, throwsA(isA<NotInitializedError>()));
     });
 
     test('makes Valkey the store of every cache', () async {
-      await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-      addTearDown(Valkey.close);
-      CacheCapability.open();
+      await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+      addTearDown(Valkey.dispose);
+      CacheCapability.initialize();
       final id = Identifier.next();
-      await _counter().set(id, const _Count(7));
+      await _counter().key(id).save(const _Count(7));
       expect(
         await Valkey.client.command(['EXISTS', 'c:{test:counter/$id}']),
         1,
@@ -219,11 +238,11 @@ void main() {
     });
 
     test('puts the prefix of the project before every key', () async {
-      await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-      addTearDown(Valkey.close);
-      CacheCapability.open(prefix: 'project-a-');
+      await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+      addTearDown(Valkey.dispose);
+      CacheCapability.initialize(prefix: 'project-a-');
       final id = Identifier.next();
-      await _counter().set(id, const _Count(7));
+      await _counter().key(id).save(const _Count(7));
       expect(
         await Valkey.client.command([
           'EXISTS',
@@ -243,24 +262,24 @@ void main() {
   group('CacheClient', () {
     test('a value set comes back, under the namespace and a slash', () async {
       final cache = _counter();
-      await cache.set('a', const _Count(1));
-      await cache.setMany({'b': const _Count(2), 'c': const _Count(3)});
-      expect(await cache.get('a'), const _Count(1));
-      expect(await cache.getMany(['c', 'x', 'b']), [
+      await cache.key('a').save(const _Count(1));
+      await cache.all.save({'b': const _Count(2), 'c': const _Count(3)});
+      expect(await cache.key('a').get(), const _Count(1));
+      expect(await cache.keys(['c', 'x', 'b']).get(), [
         const _Count(3),
         null,
         const _Count(2),
       ]);
-      expect(await store.get('c:{test:counter/a}'), isNotNull);
+      expect(await store.key('c:{test:counter/a}').get(), isNotNull);
     });
 
     test('an entry expires after its lifetime and its jitter', () async {
       final cache = _counter(ttl: const Duration(minutes: 10));
-      await cache.set('a', const _Count(1));
+      await cache.key('a').save(const _Count(1));
       clock.advance(const Duration(minutes: 9));
-      expect(await cache.get('a'), const _Count(1));
+      expect(await cache.key('a').get(), const _Count(1));
       clock.advance(const Duration(minutes: 2));
-      expect(await cache.get('a'), isNull);
+      expect(await cache.key('a').get(), isNull);
     });
 
     test('upsert computes once for ten callers at the same time', () async {
@@ -273,12 +292,12 @@ void main() {
         return const _Count(42);
       }
 
-      final callers = [for (var i = 0; i < 10; i++) cache.upsert('k', compute)];
+      final callers = [for (var i = 0; i < 10; i++) cache.key('k').getOrSave(compute)];
       gate.complete();
       expect(await Future.wait(callers), List.filled(10, const _Count(42)));
       expect(computations, 1);
       expect(
-        await cache.upsert('k', () async => const _Count(0)),
+        await cache.key('k').getOrSave(() async => const _Count(0)),
         const _Count(42),
       );
     });
@@ -298,9 +317,9 @@ void main() {
         var computations = 0;
         Timer(
           const Duration(milliseconds: 900),
-          () => cache.set('k', const _Count(7)),
+          () => cache.key('k').save(const _Count(7)),
         );
-        final value = await cache.upsert('k', () async {
+        final value = await cache.key('k').getOrSave(() async {
           computations++;
           return const _Count(1);
         });
@@ -331,7 +350,7 @@ void main() {
         );
         final stopwatch = Stopwatch()..start();
         expect(
-          await cache.upsert('j', () async => const _Count(3)),
+          await cache.key('j').getOrSave(() async => const _Count(3)),
           const _Count(3),
         );
         expect(
@@ -347,18 +366,18 @@ void main() {
       final cache = _counter();
       final reading = Completer<void>();
       final answer = Completer<void>();
-      final fill = cache.upsert('k', () async {
+      final fill = cache.key('k').getOrSave(() async {
         reading.complete();
         await answer.future;
         return const _Count(1);
       });
       await reading.future;
-      await cache.delete('k');
+      await cache.key('k').delete();
       answer.complete();
 
       expect(await fill, const _Count(1), reason: 'its caller gets its value');
       expect(
-        await cache.get('k'),
+        await cache.key('k').get(),
         isNull,
         reason: 'the value read before the delete would be stale',
       );
@@ -369,17 +388,17 @@ void main() {
       final cache = _counter();
       final reading = Completer<void>();
       final answer = Completer<void>();
-      final fill = cache.upsert('k', () async {
+      final fill = cache.key('k').getOrSave(() async {
         reading.complete();
         await answer.future;
         return const _Count(1);
       });
       await reading.future;
-      await cache.set('k', const _Count(2));
+      await cache.key('k').save(const _Count(2));
       answer.complete();
       await fill;
 
-      expect(await cache.get('k'), const _Count(2));
+      expect(await cache.key('k').get(), const _Count(2));
     });
 
     test('an early refresh that read the source before a delete does not '
@@ -388,7 +407,7 @@ void main() {
         ttl: const Duration(seconds: 10),
         beta: _betaThatMissesOnceInAMillionRuns,
       );
-      await cache.upsert('k', () async {
+      await cache.key('k').getOrSave(() async {
         clock.advance(const Duration(milliseconds: 10));
         return const _Count(1);
       });
@@ -396,25 +415,25 @@ void main() {
       final reading = Completer<void>();
       final answer = Completer<void>();
       final done = Completer<void>();
-      await cache.upsert('k', () async {
+      await cache.key('k').getOrSave(() async {
         reading.complete();
         await answer.future;
         scheduleMicrotask(done.complete);
         return const _Count(2);
       });
       await reading.future;
-      await cache.delete('k');
+      await cache.key('k').delete();
       answer.complete();
       await done.future;
       await Future<void>.delayed(Duration.zero);
 
-      expect(await cache.get('k'), isNull);
+      expect(await cache.key('k').get(), isNull);
     });
 
     test('a computation that outlives the hold of its lock still writes '
         'its value', () async {
       final cache = _counter();
-      final value = await cache.upsert('k', () async {
+      final value = await cache.key('k').getOrSave(() async {
         clock.advance(CacheCapability.lockHold * 0.8);
         await Future<void>.delayed(CacheCapability.lockHold * 0.6);
         clock.advance(CacheCapability.lockHold * 0.8);
@@ -423,7 +442,7 @@ void main() {
 
       expect(value, const _Count(5));
       expect(
-        await cache.get('k'),
+        await cache.key('k').get(),
         const _Count(5),
         reason: 'the holder extended its lock while it computed',
       );
@@ -436,7 +455,7 @@ void main() {
         CacheStore.use(counter);
         final cache = _counter();
         final hung = Completer<_Count>();
-        final answered = cache.upsert('k', () => hung.future);
+        final answered = cache.key('k').getOrSave(() => hung.future);
         await Future<void>.delayed(CacheCapability.lockHold * 0.6);
         expect(
           counter.extensions,
@@ -458,10 +477,10 @@ void main() {
     test('a failing compute propagates and stores nothing', () async {
       final cache = _counter();
       await expectLater(
-        cache.upsert('k', () async => throw StateError('source down')),
+        cache.key('k').getOrSave(() async => throw StateError('source down')),
         throwsStateError,
       );
-      expect(await cache.get('k'), isNull);
+      expect(await cache.key('k').get(), isNull);
     });
 
     test('an entry its model cannot read is a miss, logged', () async {
@@ -471,12 +490,12 @@ void main() {
         '{"v":{"count":5},"e":${clock.now().add(const Duration(seconds: 30)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
       );
 
-      expect(await cache.get('k'), isNull);
+      expect(await cache.key('k').get(), isNull);
       expect(
-        await cache.upsert('k', () async => const _Count(6)),
+        await cache.key('k').getOrSave(() async => const _Count(6)),
         const _Count(6),
       );
-      expect(await cache.get('k'), const _Count(6));
+      expect(await cache.key('k').get(), const _Count(6));
       expect(
         log.entries.first['message'],
         'cache entry unreadable, answering as a miss',
@@ -486,10 +505,10 @@ void main() {
     test('a broken store answers a read as a miss, logged', () async {
       CacheStore.use(_BrokenStore());
       final cache = _counter();
-      expect(await cache.get('a'), isNull);
-      expect(await cache.getMany(['a']), [null]);
+      expect(await cache.key('a').get(), isNull);
+      expect(await cache.keys(['a']).get(), [null]);
       expect(
-        await cache.upsert('a', () async => const _Count(7)),
+        await cache.key('a').getOrSave(() async => const _Count(7)),
         const _Count(7),
       );
       expect(log.entries, isNotEmpty);
@@ -500,23 +519,23 @@ void main() {
       CacheStore.use(_BrokenStore());
       final cache = _counter();
       final refused = throwsA(isA<ValkeyUnavailable>());
-      await expectLater(cache.set('a', const _Count(1)), refused);
-      await expectLater(cache.setMany({'a': const _Count(1)}), refused);
-      await expectLater(cache.delete('a'), refused);
-      await expectLater(cache.deleteMany(['a', 'b']), refused);
-      await expectLater(cache.clear(), refused);
+      await expectLater(cache.key('a').save(const _Count(1)), refused);
+      await expectLater(cache.all.save({'a': const _Count(1)}), refused);
+      await expectLater(cache.key('a').delete(), refused);
+      await expectLater(cache.keys(['a', 'b']).delete(), refused);
+      await expectLater(cache.all.delete(), refused);
     });
 
     test('a Valkey that refuses the connection fails an invalidation, '
         'not a read', () async {
-      final client = ValkeyClient(
+      final client = await ValkeyClient.initialize(
         ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=500'),
       );
-      addTearDown(client.close);
+      addTearDown(client.dispose);
       CacheStore.use(ValkeyCacheStore(client));
       final cache = _counter();
-      expect(await cache.get('a'), isNull);
-      await expectLater(cache.delete('a'), throwsA(isA<ValkeyException>()));
+      expect(await cache.key('a').get(), isNull);
+      await expectLater(cache.key('a').delete(), throwsA(isA<ValkeyException>()));
     });
 
     test('an entry close to expiry is refreshed in the background', () async {
@@ -525,7 +544,7 @@ void main() {
         beta: _betaThatMissesOnceInAMillionRuns,
       );
       expect(
-        await cache.upsert('k', () async {
+        await cache.key('k').getOrSave(() async {
           clock.advance(const Duration(milliseconds: 10));
           return const _Count(1);
         }),
@@ -534,14 +553,14 @@ void main() {
       clock.advance(const Duration(seconds: 9));
       final refreshed = Completer<void>();
       expect(
-        await cache.upsert('k', () async {
+        await cache.key('k').getOrSave(() async {
           refreshed.complete();
           return const _Count(2);
         }),
         const _Count(1),
       );
       await refreshed.future;
-      expect(await _eventually(() => cache.get('k'), const _Count(2)), const _Count(2));
+      expect(await _eventually(() => cache.key('k').get(), const _Count(2)), const _Count(2));
     });
 
     test(
@@ -553,7 +572,7 @@ void main() {
           '{"v":{"n":5},"e":${clock.now().subtract(const Duration(seconds: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
         );
         expect(
-          await cache.get('k'),
+          await cache.key('k').get(),
           isNull,
           reason: 'the envelope says it expired, so the stored value is not served',
         );
@@ -566,9 +585,9 @@ void main() {
         store,
         '{"v":{"n":5},"e":${clock.now().add(const Duration(days: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
       );
-      expect(await cache.get('k'), const _Count(5));
+      expect(await cache.key('k').get(), const _Count(5));
       clock.advance(const Duration(seconds: 11));
-      expect(await cache.get('k'), const _Count(5));
+      expect(await cache.key('k').get(), const _Count(5));
     });
 
     test('an entry of another generation, or of none, is a miss', () async {
@@ -578,10 +597,10 @@ void main() {
         store,
         '{"v":{"n":5},"e":$expires,"c":0,"g":"generation-0"}',
       );
-      expect(await cache.get('k'), isNull);
+      expect(await cache.key('k').get(), isNull);
       await _storeEnvelopeUnderK(store, '{"v":{"n":5},"e":$expires,"c":0}');
       expect(
-        await cache.get('k'),
+        await cache.key('k').get(),
         isNull,
         reason: 'an entry written before generations existed is cold',
       );
@@ -590,21 +609,21 @@ void main() {
     test('clear empties the namespace in one write, and no other', () async {
       final cache = _counter();
       final other = CacheClientBuilder<_Count>('test:other');
-      await cache.setMany({'a': const _Count(1), 'b': const _Count(2)});
-      await other.set('a', const _Count(3));
+      await cache.all.save({'a': const _Count(1), 'b': const _Count(2)});
+      await other.key('a').save(const _Count(3));
       final keysBefore = store.length;
 
-      await cache.clear();
+      await cache.all.delete();
 
-      expect(await cache.getMany(['a', 'b']), [null, null]);
-      expect(await other.get('a'), const _Count(3));
+      expect(await cache.keys(['a', 'b']).get(), [null, null]);
+      expect(await other.key('a').get(), const _Count(3));
       expect(
         store.length,
         keysBefore,
         reason: 'the generation is replaced, no entry is walked or removed',
       );
-      await cache.set('a', const _Count(4));
-      expect(await cache.get('a'), const _Count(4));
+      await cache.key('a').save(const _Count(4));
+      expect(await cache.key('a').get(), const _Count(4));
     });
 
     test('a fill that read the source before a clear does not land after '
@@ -612,17 +631,17 @@ void main() {
       final cache = _counter();
       final reading = Completer<void>();
       final answer = Completer<void>();
-      final fill = cache.upsert('k', () async {
+      final fill = cache.key('k').getOrSave(() async {
         reading.complete();
         await answer.future;
         return const _Count(1);
       });
       await reading.future;
-      await cache.clear();
+      await cache.all.delete();
       answer.complete();
 
       expect(await fill, const _Count(1));
-      expect(await cache.get('k'), isNull);
+      expect(await cache.key('k').get(), isNull);
     });
 
     test('refuses a namespace that could collide or a lifetime under 1 s', () {
@@ -651,7 +670,7 @@ void main() {
         throwsA(isA<DuplicateDeclarationError>()),
       );
       final cache = CacheClientBuilder<_Count>('test:sealed');
-      await cache.get('1');
+      await cache.key('1').get();
       expect(
         () => cache.lifetime(const Duration(minutes: 2)),
         throwsStateError,
@@ -681,13 +700,13 @@ void main() {
         await lock.releaseAfter(const CacheWrite('x', value: 'value', ttl: Duration(minutes: 1))),
         isTrue,
       );
-      expect(await store.get('x'), 'value');
+      expect(await store.key('x').get(), 'value');
       expect(await other.claim(), isTrue, reason: 'the lock was not freed');
       expect(
         await lock.releaseAfter(const CacheWrite('x', value: 'later', ttl: Duration(minutes: 1))),
         isFalse,
       );
-      expect(await store.get('x'), 'value');
+      expect(await store.key('x').get(), 'value');
     });
   });
 }

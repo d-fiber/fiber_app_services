@@ -171,10 +171,13 @@ export 'package:fiber_scribe_services/src/clients/postgres/table/field/field.dar
         Where;
 export 'package:fiber_scribe_services/src/clients/postgres/table/query/query.dart'
     show
+        AllRows,
+        AmongQuery,
         BelongsTo,
         BelongsToAnd,
         BelongsToAndMore,
         BelongsToInclude,
+        ColumnRows,
         FilteredQuery,
         FilteredSortedQuery,
         GroupedQuery,
@@ -191,6 +194,7 @@ export 'package:fiber_scribe_services/src/clients/postgres/table/query/query.dar
         IncludedQuery,
         IncludedQueryAnd,
         IncludedQueryAndMore,
+        KeyQuery,
         Nulls,
         Query,
         QueryBase,
@@ -199,7 +203,8 @@ export 'package:fiber_scribe_services/src/clients/postgres/table/query/query.dar
         Selection,
         SortedQuery,
         Through,
-        TimeUnit;
+        TimeUnit,
+        UniqueQuery;
 export 'package:fiber_scribe_services/src/clients/postgres/table/session/table_session.dart' show TableSession;
 export 'package:fiber_scribe_services/src/clients/postgres/table/table.dart' show TableClient;
 export 'package:fiber_scribe_services/src/clients/postgres/table/updates.dart' show Updates;

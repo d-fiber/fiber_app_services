@@ -33,7 +33,7 @@
 /// A test matches the exact class:
 ///
 /// ```dart
-/// expect(() => Services.billing.invoice, throwsA(isA<ServicesNotInitializedError>()));
+/// expect(() => Services.billing.invoice, throwsA(isA<ServiceCycleError>()));
 /// ```
 sealed class ServiceSetupError extends StateError {
   /// The error named [name] about the service read as [type], which
@@ -48,18 +48,6 @@ sealed class ServiceSetupError extends StateError {
 
   @override
   String toString() => '$name: $message';
-}
-
-/// A service was read before `Services.initialize()` created it, or after
-/// `Services.close()` released it.
-final class ServicesNotInitializedError extends ServiceSetupError {
-  /// The error of the service read as [type] while it is not there.
-  ServicesNotInitializedError(Type type)
-    : super(
-        name: 'ServicesNotInitializedError',
-        type: type,
-        message: 'No $type yet: await Services.initialize() before reading a service.',
-      );
 }
 
 /// A lazy service read itself while it was being created, through one of
@@ -82,7 +70,7 @@ final class ServiceAlreadyRegisteredError extends ServiceSetupError {
     : super(
         name: 'ServiceAlreadyRegisteredError',
         type: type,
-        message: 'A $type is already there: call Services.close() before setting another one.',
+        message: 'A $type is already there: call Services.dispose() before setting another one.',
       );
 }
 

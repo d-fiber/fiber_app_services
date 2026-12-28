@@ -42,9 +42,7 @@ abstract interface class InvoiceService {
 /// The invoices, named `invoices`, which receive their services by name.
 @Service(name: 'invoices')
 final class InvoiceServiceImpl extends ServiceImpl implements InvoiceService {
-  InvoiceServiceImpl({required PaymentService payments, required GreetingService greeting})
-    : _payments = payments,
-      _greeting = greeting;
+  InvoiceServiceImpl({required this._payments, required this._greeting});
 
   final PaymentService _payments;
   final GreetingService _greeting;
@@ -53,5 +51,5 @@ final class InvoiceServiceImpl extends ServiceImpl implements InvoiceService {
   String issue(int cents) => '${_greeting.greet('client')} ${_payments.pay(cents)}';
 
   @override
-  Future<void> init() async => Journal.record('invoice.init');
+  Future<void> initialize() async => Journal.record('invoice.initialize');
 }

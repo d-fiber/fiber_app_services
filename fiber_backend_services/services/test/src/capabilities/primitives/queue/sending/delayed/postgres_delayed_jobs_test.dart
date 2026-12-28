@@ -47,7 +47,7 @@ const QueueKeys _keys = QueueKeys('');
 /// way a debounced push outside a transaction does, through the engine.
 Future<void> _debounce(DelayedJobs delayed, String queue, String key, String body, Duration quiet) async {
   final departure = Departure(MemoryBroker(), delayed, _keys);
-  await departure.send(queue, OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet)), Duration.zero);
+  await departure.send(queue, [OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet))], Duration.zero);
 }
 
 const System _system = System.trusted('postgres delayed jobs test');
@@ -137,14 +137,14 @@ final class _BurstDuringPublish implements Broker {
 
 void main() {
   setUpAll(() async {
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     Migrations.registerOwn('queue');
     await Postgres.migrate();
-    await Valkey.open(valkeyTestUrl());
+    await Valkey.initialize(valkeyTestUrl());
   });
   tearDownAll(() async {
-    await Valkey.close();
-    await TestDatabase.close();
+    await Valkey.dispose();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
   setUp(() async {
@@ -160,7 +160,7 @@ void main() {
     setUp(() async {
       broker = MemoryBroker();
       await broker.declare(queue);
-      delayed = PostgresDelayedJobs(broker);
+      delayed = await PostgresDelayedJobs.initialize(broker);
     });
 
     test('publishes a job once it is due, not before', () async {
@@ -183,7 +183,7 @@ void main() {
         for (var index = 0; index < 150; index++) {
           await delayed.park(queue, _job('job $index'), Duration.zero);
         }
-        final other = PostgresDelayedJobs(broker);
+        final other = await PostgresDelayedJobs.initialize(broker);
         final counts = await Future.wait([delayed.promote(), other.promote()]);
         expect(counts[0] + counts[1], 150);
         expect(broker.bodies(queue), hasLength(150));
@@ -194,7 +194,7 @@ void main() {
     test(
       'keeps a job it failed to publish, hidden until the lease ends',
       () async {
-        final failing = PostgresDelayedJobs(_FailingBroker());
+        final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
         await failing.park(queue, _job('kept'), Duration.zero);
         expect(await failing.promote(), 0);
         expect(await _waitingIds(), ['kept']);
@@ -203,7 +203,7 @@ void main() {
     );
 
     test('waits longer after each failed publish of a job', () async {
-      final failing = PostgresDelayedJobs(_FailingBroker());
+      final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
       await failing.park(queue, _job('kept'), Duration.zero);
       await failing.promote();
       final [[firstCount, firstWait]] = await _failuresAndWait();
@@ -221,7 +221,7 @@ void main() {
       'takes it',
       () async {
         await broker.declare('$queue${QueueClient.deadSuffix}');
-        final gone = PostgresDelayedJobs(_QueueGoneBroker(broker));
+        final gone = await PostgresDelayedJobs.initialize(_QueueGoneBroker(broker));
         await gone.park(queue, _job('stuck'), Duration.zero);
         await _makeDue(failures: PostgresDelayedJobs.maxFailures - 1);
         await gone.promote();
@@ -237,7 +237,7 @@ void main() {
       'keeps a job that failed too many times when the dead-letter queue '
       'refuses it too',
       () async {
-        final failing = PostgresDelayedJobs(_FailingBroker());
+        final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
         await failing.park(queue, _job('kept'), Duration.zero);
         await _makeDue(failures: PostgresDelayedJobs.maxFailures);
         await failing.promote();
@@ -281,7 +281,7 @@ void main() {
     test('keeps the job a debounce wrote while the previous one was being '
         'published', () async {
       final burst = _BurstDuringPublish(broker);
-      final publishing = PostgresDelayedJobs(burst);
+      final publishing = await PostgresDelayedJobs.initialize(burst);
       burst.delayed = publishing;
       await _debounce(publishing, queue, 'doc', _job('older'), Duration.zero);
       expect(await publishing.promote(), 1);
@@ -316,7 +316,7 @@ void main() {
       handled.clear();
       Models.register<Note>(Note.fromJson);
       reminders = remindersQueue();
-      await QueueCapability.openWith(
+      await QueueCapability.initializeWith(
         MemoryBroker(),
         queues: [reminders],
         durable: true,
@@ -334,7 +334,7 @@ void main() {
       await QueueCapability.reset();
       await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
       reminders = remindersQueue();
-      await QueueCapability.openWith(
+      await QueueCapability.initializeWith(
         MemoryBroker(),
         queues: [reminders],
         durable: true,
@@ -353,7 +353,7 @@ void main() {
           (job) => 'doc',
           quiet: const Duration(milliseconds: 300),
         );
-      await QueueCapability.openWith(
+      await QueueCapability.initializeWith(
         MemoryBroker(),
         queues: [indexing],
         durable: true,
@@ -393,7 +393,7 @@ void main() {
       final failing = QueueClientBuilder<Note>('failing')
         ..handle((message) async => throw const FormatException('down'))
         ..backoff(const Duration(hours: 1), max: const Duration(hours: 1));
-      await QueueCapability.openWith(
+      await QueueCapability.initializeWith(
         MemoryBroker(),
         queues: [failing],
         durable: true,

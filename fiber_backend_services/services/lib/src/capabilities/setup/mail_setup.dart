@@ -27,37 +27,41 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'dart:async';
+import 'package:meta/meta.dart';
 
-/// Releases something, such as a service, and may be asynchronous.
-typedef Release = FutureOr<void> Function();
+import '../messages/smtp/address/allowed_domains.dart';
+import '../messages/smtp/smtp_capability.dart';
+import 'capability.dart';
 
-/// Runs every one of [releases], in order, each one awaited, even when one
-/// before it throws, then throws the first error once they all ran.
+/// The mail, which is initialized when `MAIL_URL` is set and brings its queue.
 ///
-/// A release that throws must not keep the ones after it from running: they
-/// would hold their timers and connections until the process ends.
-Future<void> releaseAll(List<Release> releases) async {
-  _ReleaseFailure? firstFailure;
-  for (final release in releases) {
-    try {
-      await release();
-    } on Object catch (error, stackTrace) {
-      firstFailure ??= _ReleaseFailure(error: error, stackTrace: stackTrace);
-    }
+/// It sends as `MAIL_FROM`, and on a staging server only to the domains
+/// of `MAIL_ALLOW`. A project without `MAIL_URL` sends no email and needs
+/// no `MAIL_FROM`.
+@internal
+final class MailSetup implements Capability {
+  /// The setup of the mail, which holds nothing.
+  const MailSetup();
+
+  @override
+  String get name => 'mail';
+
+  @override
+  Future<void> initialize(CapabilitySetup setup) async {
+    final environment = setup.environment;
+    final url = environment.get<String>('MAIL_URL');
+    final allow = environment.get<String?>('MAIL_ALLOW');
+    await SmtpCapability.initialize(
+      url,
+      from: environment.get<String>('MAIL_FROM'),
+      allow: allow == null ? null : AllowedDomains.parse(allow),
+    );
+    setup.addQueue(SmtpCapability.queue);
   }
-  if (firstFailure != null) {
-    Error.throwWithStackTrace(firstFailure.error, firstFailure.stackTrace);
-  }
-}
 
-/// An error a release threw, with where it was thrown.
-final class _ReleaseFailure {
-  const _ReleaseFailure({required this.error, required this.stackTrace});
+  @override
+  void start() {}
 
-  /// What the release threw.
-  final Object error;
-
-  /// Where the release threw it.
-  final StackTrace stackTrace;
+  @override
+  Future<void> dispose() => SmtpCapability.dispose();
 }

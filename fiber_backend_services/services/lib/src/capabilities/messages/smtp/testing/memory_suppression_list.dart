@@ -35,7 +35,7 @@ import '../suppression/suppression_list.dart';
 ///
 /// ```dart
 /// final suppressions = MemorySuppressionList();
-/// SmtpCapability.openWith(MemoryMailer(), from: sender, suppressions: suppressions);
+/// SmtpCapability.initializeWith(MemoryMailer(), from: sender, suppressions: suppressions);
 /// ```
 final class MemorySuppressionList implements SuppressionList {
   /// The reasons of the addresses held back, by fingerprint.

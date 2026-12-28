@@ -55,7 +55,7 @@ import '../../../../types/scope/request_scope.dart';
 /// socket of that caller sharing its answer:
 ///
 /// ```dart
-/// final row = await CallerReads.read(caller, () => todoTable.find(id));
+/// final row = await CallerReads.read(caller, () => todoTable.key(id).get());
 /// ```
 @internal
 abstract final class CallerReads {

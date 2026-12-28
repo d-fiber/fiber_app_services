@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:test/test.dart';
 
 import '../../../../types/values/identifier.dart';
@@ -64,7 +66,7 @@ import '../brokers/broker.dart';
 /// ```
 void brokerConformity(
   String description,
-  Broker Function() create, {
+  FutureOr<Broker> Function() create, {
   Duration visibility = const Duration(seconds: 1),
 }) {
   group('$description keeps the promises of Broker:', () {
@@ -73,11 +75,11 @@ void brokerConformity(
     const wait = Duration(seconds: 2);
 
     setUp(() async {
-      broker = create();
+      broker = await create();
       queue = 'conformity-${Identifier.next().substring(24)}';
       await broker.declare(queue);
     });
-    tearDown(() => broker.close());
+    tearDown(() => broker.dispose());
 
     Future<List<ReceivedMessage>> receive({int max = 10, Duration? hide}) => broker.receive(
       queue,
@@ -100,13 +102,13 @@ void brokerConformity(
     });
 
     test('answers an empty list once the wait is over', () async {
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
       expect(await receive(), isEmpty);
-      expect(watch.elapsed, lessThan(wait + const Duration(seconds: 3)));
+      expect(stopwatch.elapsed, lessThan(wait + const Duration(seconds: 3)));
     });
 
     test('answers at once when asked not to wait', () async {
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
       final messages = await broker.receive(
         queue,
         max: 10,
@@ -114,7 +116,7 @@ void brokerConformity(
         wait: Duration.zero,
       );
       expect(messages, isEmpty);
-      expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+      expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
     });
 
     test('hands out no more than asked', () async {

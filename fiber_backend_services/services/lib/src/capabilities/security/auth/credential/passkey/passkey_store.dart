@@ -29,6 +29,7 @@
 
 import 'package:engine/kit.dart' as kit;
 
+import '../../../../../clients/postgres/table/query/query.dart';
 import '../../../../../clients/postgres/table/write/write_result.dart';
 import '../../../../../process/policy/policy.dart';
 import '../../../../../types/values/clock.dart';
@@ -37,7 +38,7 @@ import '../../tables/gen/database.dart';
 
 /// The passkeys of the accounts, as `__passkeys__` keeps them.
 ///
-/// `AuthCapability.open` builds one for the server. A passkey is found by
+/// `AuthCapability.initialize` builds one for the server. A passkey is found by
 /// the identifier its authenticator chose, unique among all accounts; its
 /// counter only grows, so an authenticator cloned and used behind the
 /// original is refused at its first use after the other.
@@ -59,7 +60,7 @@ final class PasskeyStore {
     kit.NewPasskey checked, {
     String? name,
   }) async {
-    if ((await of(accountId)).length >= perAccount) return null;
+    if ((await account(accountId).get()).length >= perAccount) return null;
     final written = await passkeyTable.insert(
       PasskeyDraft(
         id: PasskeyId(Identifier.next()),
@@ -78,8 +79,10 @@ final class PasskeyStore {
     };
   }
 
-  /// The passkey of the credential [credentialId], or null.
-  Future<Passkey?> byCredential(String credentialId) => passkeyTable.findByCredentialId(credentialId);
+  /// The passkey of the credential [credentialId], which `get()` reads,
+  /// null when there is none.
+  UniqueQuery<Passkey, PasskeyWhere, PasskeyUpdate, PasskeyDraft> credentialId(String credentialId) =>
+      passkeyTable.credentialId(credentialId);
 
   /// Records a use of the passkey [id] that signed [signCount], and
   /// answers whether the count is believable.
@@ -103,18 +106,46 @@ final class PasskeyStore {
     };
   }
 
-  /// The passkeys of [accountId], the most recently made first,
-  /// [perAccount] at most.
-  Future<List<Passkey>> of(AccountId accountId) => passkeyTable
-      .where((o) => o.accountId.eq(accountId))
+  /// The passkeys of [accountId], which [AccountPasskeys.get] reads.
+  AccountPasskeys account(AccountId accountId) => AccountPasskeys._(accountId);
+}
+
+/// The passkeys of one account, as [PasskeyStore.account] selects them.
+final class AccountPasskeys {
+  /// The passkeys of [_accountId].
+  const AccountPasskeys._(this._accountId);
+
+  /// The account the passkeys belong to.
+  final AccountId _accountId;
+
+  /// The passkeys, the most recently made first, `PasskeyStore.perAccount`
+  /// at most.
+  Future<List<Passkey>> get() => passkeyTable
+      .where((o) => o.accountId.eq(_accountId))
       .order((o) => o.createdAt, descending: true)
-      .limit(perAccount)
+      .limit(PasskeyStore.perAccount)
       .get();
 
-  /// Removes the passkey [id] of [accountId], and answers whether it
-  /// existed.
-  Future<bool> remove(AccountId accountId, PasskeyId id) async =>
-      switch (await passkeyTable.where((o) => o.id.eq(id)..accountId.eq(accountId)).delete()) {
+  /// The passkey [id] of this account, which [AccountPasskey.delete]
+  /// removes; a passkey of another account is never reached.
+  AccountPasskey key(PasskeyId id) => AccountPasskey._(_accountId, id: id);
+}
+
+/// One passkey of one account, as [AccountPasskeys.key] selects it.
+final class AccountPasskey {
+  /// The passkey [_id] of [_accountId].
+  const AccountPasskey._(this._accountId, {required this._id});
+
+  /// The account the passkey must belong to.
+  final AccountId _accountId;
+
+  /// The passkey.
+  final PasskeyId _id;
+
+  /// Removes the passkey when it belongs to the account, and answers
+  /// whether it existed there.
+  Future<bool> delete() async =>
+      switch (await passkeyTable.where((o) => o.id.eq(_id)..accountId.eq(_accountId)).delete()) {
         Written(:final value) => value > 0,
         Rejected() => false,
       };

@@ -32,7 +32,6 @@ import 'package:engine/services.dart';
 import 'package:meta/meta.dart';
 
 import '../../../process/logging/logger.dart';
-import '../../../types/errors/programming_error.dart';
 import '../../../types/scope/caller.dart';
 import '../../../types/scope/request_scope.dart';
 import '../../../types/scope/system.dart';
@@ -40,7 +39,7 @@ import '../connection/database_session.dart';
 import '../connection/transaction.dart';
 import '../protection/owner/row_scope.dart';
 import '../sql/raw/row.dart';
-import 'open_pools.dart';
+import 'initialized_pools.dart';
 
 /// The logger of the package, whose lines carry the scope `database`.
 const Logger _log = Logger('database');
@@ -66,8 +65,8 @@ abstract final class DatabaseStatements {
   /// whose statements run in its order and without settings, or the pool
   /// outside any.
   ///
-  /// Throws a [BindingError] before `Postgres.open`.
-  static DatabaseSession get session => ZoneTransaction.current?.session ?? OpenPools.require().main;
+  /// Throws a `NotInitializedError` before `Postgres.initialize`.
+  static DatabaseSession get session => ZoneTransaction.current?.session ?? InitializedPools.require().main;
 
   /// Runs [statement], the SQL [sql] on [table] or raw when null, and
   /// accounts for its time.
@@ -81,15 +80,15 @@ abstract final class DatabaseStatements {
     String sql,
     Future<R> Function() statement,
   ) async {
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     try {
       return await statement();
     } finally {
-      final elapsed = watch.elapsed;
+      final elapsed = stopwatch.elapsed;
       final scope = RequestScope.current;
       scope?.tally('db_queries', 1);
       scope?.tally('db_ms', elapsed.inMicroseconds / 1000);
-      if (elapsed >= (OpenPools.current?.slowQuery ?? _defaultSlowQuery)) {
+      if (elapsed >= (InitializedPools.current?.slowQuery ?? _defaultSlowQuery)) {
         _log.warning(
           'slow query',
           fields: {
@@ -165,7 +164,7 @@ abstract final class DatabaseStatements {
         trusted: trusted,
       );
     }
-    final read = OpenPools.require().forRead(fromReplica: fromReplica);
+    final read = InitializedPools.require().forRead(fromReplica: fromReplica);
     final answer = await ZoneTransaction.once(
       read.pool,
       [...read.settings, ...scope.settings],
@@ -207,7 +206,7 @@ abstract final class DatabaseStatements {
     if (transaction != null) {
       return transaction.statement(null, sql, parameters: parameters, types: types);
     }
-    final read = OpenPools.require().forRead(fromReplica: fromReplica);
+    final read = InitializedPools.require().forRead(fromReplica: fromReplica);
     if (read.settings.isEmpty) {
       return read.pool.execute(sql, parameters: parameters, types: types);
     }
@@ -222,8 +221,9 @@ abstract final class DatabaseStatements {
 
   /// The session a read runs on: the replica when [fromReplica] is true,
   /// one is open and no transaction runs, [session] otherwise.
-  static DatabaseSession readSession({required bool fromReplica}) =>
-      fromReplica && ZoneTransaction.current == null ? OpenPools.require().forRead(fromReplica: true).pool : session;
+  static DatabaseSession readSession({required bool fromReplica}) => fromReplica && ZoneTransaction.current == null
+      ? InitializedPools.require().forRead(fromReplica: true).pool
+      : session;
 
   /// The rows of [answer], keyed by column name.
   static List<Row> rowsOf(PostgresAnswer answer) => [

@@ -97,7 +97,7 @@ final class FakeProvider {
   }
 
   /// Stops the server.
-  Future<void> close() => _server.close(force: true);
+  Future<void> dispose() => _server.close(force: true);
 }
 
 /// The status and the body a [FakeProvider] answers a path with.

@@ -82,7 +82,7 @@ final class FakeSmtpServer {
   String get url => 'smtp://127.0.0.1:${_server.port}?tls=none';
 
   /// Stops listening.
-  Future<void> close() => _server.close();
+  Future<void> dispose() => _server.close();
 
   /// Greets [socket], then answers each of its lines, keeping the commands
   /// in [received] and each message in [messages], and closes it after

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/services.dart' show PostgresReactionSession, PostgresSetting, watchDatabaseHealth;
+import 'package:engine/services.dart' show PostgresReactionSession, PostgresSetting, followDatabaseHealth;
 
 import 'database_session.dart';
 import 'database_url.dart';
@@ -36,43 +36,41 @@ import 'database_url.dart';
 /// value.
 typedef LocalSettings = List<PostgresSetting>;
 
-/// The connection pools of an open database, opened together and closed
+/// The connection pools of a database, connected together and disposed of
 /// together.
 ///
 /// A server talks to Postgres through up to three pools: the main one of
 /// `DATABASE_URL`, the read replica of `DATABASE_READ_URL`, and the direct
 /// connection of `DATABASE_DIRECT_URL` that keeps its session behind a
 /// pooler in transaction mode. They only make sense together, so they live
-/// in one value that is either fully open or absent, rather than in fields
-/// that could be half set.
+/// in one value that is either fully connected or absent, rather than in
+/// fields that could be half set.
 ///
 /// ```dart
-/// final pools = await DatabasePools.open(DatabaseUrl.parse(url));
+/// final pools = await DatabasePools.initialize(DatabaseUrl.parse(url));
 /// final read = pools.forRead(fromReplica: true);
 /// await read.pool.execute('SELECT 1');
-/// await pools.close();
+/// await pools.dispose();
 /// ```
 final class DatabasePools {
-  /// The pools already opened.
+  /// The pools already connected.
   DatabasePools._({
     required this.main,
     required this.slowQuery,
-    required LocalSettings mainSettings,
-    DatabasePool? replica,
-    LocalSettings replicaSettings = const [],
+    required this._mainSettings,
+    this._replica,
+    this._replicaSettings = const [],
     this.direct,
-  }) : _mainSettings = mainSettings,
-       _replica = replica,
-       _replicaSettings = replicaSettings;
+  });
 
-  /// Opens a pool on [address], and on [direct] and [replica] when given,
-  /// each checked with `SELECT 1`.
+  /// The pools on [address], and on [direct] and [replica] when given, each
+  /// connected and checked with `SELECT 1`, ready to use.
   ///
-  /// When one does not answer, those already opened are closed and a
+  /// When one does not answer, those already connected are closed and a
   /// [StateError] names the hosts of the address that did not answer.
   /// The main pool is the one the readiness probe of the engine checks
-  /// with `SELECT 1` once it opened.
-  static Future<DatabasePools> open(
+  /// with `SELECT 1` once it answered.
+  static Future<DatabasePools> initialize(
     DatabaseUrl address, {
     DatabaseUrl? direct,
     DatabaseUrl? replica,
@@ -84,11 +82,11 @@ final class DatabasePools {
       }
     } on Object {
       for (final pool in opened) {
-        pool.close();
+        pool.dispose();
       }
       rethrow;
     }
-    watchDatabaseHealth(opened.first.engine);
+    followDatabaseHealth(opened.first.engine);
     return DatabasePools._(
       main: opened.first,
       direct: direct == null ? null : opened[1],
@@ -146,20 +144,27 @@ final class DatabasePools {
     _ => ReadPool(main, settings: _mainSettings),
   };
 
-  /// Closes every pool, letting the queries in flight finish.
-  Future<void> close() async {
-    main.close();
-    _replica?.close();
-    direct?.close();
+  /// Whether [dispose] closed these pools.
+  bool get isDisposed => _isDisposed;
+  bool _isDisposed = false;
+
+  /// Closes every pool, letting the queries in flight finish; does nothing
+  /// the second time.
+  Future<void> dispose() async {
+    if (_isDisposed) return;
+    _isDisposed = true;
+    main.dispose();
+    _replica?.dispose();
+    direct?.dispose();
   }
 
   /// A pool on [address] that answered `SELECT 1`.
   static Future<DatabasePool> _answering(DatabaseUrl address) async {
-    final pool = DatabasePool(address.openPool());
+    final pool = DatabasePool(await address.openPool());
     try {
       await pool.execute('SELECT 1');
     } on Object catch (error) {
-      pool.close();
+      pool.dispose();
       throw StateError(
         'The database at ${address.hosts} did not answer: $error',
       );
@@ -169,7 +174,7 @@ final class DatabasePools {
 }
 
 /// The pool a read outside any transaction runs on, and the settings it
-/// sets there, as `OpenPools.forRead` picks them.
+/// sets there, as `InitializedPools.forRead` picks them.
 final class ReadPool {
   /// The read on [pool], under [settings].
   const ReadPool(this.pool, {required this.settings});

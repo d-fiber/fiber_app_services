@@ -46,11 +46,11 @@ import 'mail_address.dart';
 /// of them or a subdomain of one. Production gives none, and every recipient is
 /// allowed.
 ///
-/// `init` reads it from `MAIL_ALLOW` and gives it to `SmtpCapability.open`.
+/// `Services.initialize()` reads it from `MAIL_ALLOW` and gives it to `SmtpCapability.initialize`.
 ///
 /// ```dart
 /// final allow = environment.optional('MAIL_ALLOW');
-/// SmtpCapability.open(url, from: from, allow: allow == null ? null : AllowedDomains.parse(allow));
+/// await SmtpCapability.initialize(url, from: from, allow: allow == null ? null : AllowedDomains.parse(allow));
 ///
 /// // MAIL_ALLOW=example.com,fiber.dev
 /// // ada@example.com  is sent

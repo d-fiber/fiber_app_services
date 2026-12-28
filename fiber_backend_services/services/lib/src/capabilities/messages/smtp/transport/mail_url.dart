@@ -64,7 +64,7 @@ final class SmtpCredentials {
 /// SMTP is the one transport: every provider takes it, and Amazon SES on
 /// AWS answers at `email-smtp.<region>.amazonaws.com`, so a project moves
 /// from one target to another by changing this address. A password holding
-/// `/`, `@` or `:` is percent-encoded. `SmtpCapability.open` parses it.
+/// `/`, `@` or `:` is percent-encoded. `SmtpCapability.initialize` parses it.
 ///
 /// ```dart
 /// final url = MailUrl.parse('smtp://user:password@smtp.example.com');

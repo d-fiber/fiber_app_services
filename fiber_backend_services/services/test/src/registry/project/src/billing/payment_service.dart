@@ -51,7 +51,7 @@ final class PaymentServiceImpl extends ServiceImpl implements PaymentService {
   String pay(int cents) => '${_client.agent}-$cents-${_clock.now().year}';
 
   @override
-  Future<void> init() async => Journal.record('payment.init');
+  Future<void> initialize() async => Journal.record('payment.initialize');
 
   @override
   void dispose() => Journal.record('payment.dispose');

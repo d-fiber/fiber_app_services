@@ -47,32 +47,27 @@ final class MemoryCacheStore implements CacheStore {
   /// How many keys hold a live value.
   int get length => _entries.keys.where((key) => _live(key) != null).length;
 
-  @override
-  Future<String?> get(String key) async => _live(key);
+  Future<String?> _read(String key) async => _live(key);
 
-  @override
-  Future<List<String?>> getMany(List<String> keys) async => [
+  Future<List<String?>> _readKeys(List<String> keys) async => [
     for (final key in keys) _live(key),
   ];
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) async =>
+  Future<void> _write(String key, String value, Duration ttl) async =>
       _entries[key] = _Entry(value, until: Clock.now().add(ttl));
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) async {
+  Future<void> _writeEntries(List<CacheWrite> entries) async {
     for (final entry in entries) {
-      await set(entry.key, entry.value, entry.ttl);
+      await _write(entry.key, entry.value, entry.ttl);
     }
   }
 
-  @override
-  Future<void> delete(List<String> keys) async => keys.forEach(_entries.remove);
+  Future<void> _remove(List<String> keys) async => keys.forEach(_entries.remove);
 
   @override
   Future<bool> claim(String key, String token, Duration hold) async {
     if (_live(key) != null) return false;
-    await set(key, token, hold);
+    await _write(key, token, hold);
     return true;
   }
 
@@ -86,7 +81,7 @@ final class MemoryCacheStore implements CacheStore {
   @override
   Future<bool> extend(String key, String token, Duration hold) async {
     if (_live(key) != token) return false;
-    await set(key, token, hold);
+    await _write(key, token, hold);
     return true;
   }
 
@@ -109,6 +104,21 @@ final class MemoryCacheStore implements CacheStore {
     }
     return entry.value;
   }
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheEntries keys(List<String> keys) => CacheEntries(
+    get: () => _readKeys(keys),
+    delete: () => _remove(keys),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 /// The value of a key of a [MemoryCacheStore], and when it expires.

@@ -60,7 +60,7 @@ import 'sms_sender.dart';
 /// http only on this machine, so that credentials never travel in clear.
 ///
 /// ```dart
-/// final sender = SmsUrl.sender(Environment.current.get<String>('SMS_URL'));
+/// final sender = await SmsUrl.sender(Environment.current.get<String>('SMS_URL'));
 /// ```
 abstract final class SmsUrl {
   /// The sender of the provider [raw] names.
@@ -71,8 +71,8 @@ abstract final class SmsUrl {
   /// Throws a [ConfigurationError] naming `SMS_URL`, never quoting it,
   /// when the scheme is unknown or a setting the provider needs is missing
   /// or malformed.
-  static SmsSender sender(String raw) => switch (configuredAddress(() => readSmsAddress(raw))) {
-    final TwilioAddress twilio => TwilioSender(
+  static Future<SmsSender> sender(String raw) async => switch (configuredAddress(() => readSmsAddress(raw))) {
+    final TwilioAddress twilio => await TwilioSender.initialize(
       account: twilio.account,
       user: twilio.user,
       secret: twilio.secret,
@@ -80,11 +80,11 @@ abstract final class SmsUrl {
       messagingService: twilio.messagingService,
       base: twilio.endpoint,
     ),
-    final SnsAddress sns => SnsSender(
-      AwsApi(
+    final SnsAddress sns => await SnsSender.initialize(
+      await AwsApi.initialize(
         region: sns.region,
         service: 'sns',
-        credentials: AwsCredentialChain(
+        credentials: await AwsCredentialChain.initialize(
           environment: switch (sns.accessKey) {
             final String key when sns.secretKey != null => {
               'AWS_ACCESS_KEY_ID': key,
@@ -99,18 +99,18 @@ abstract final class SmsUrl {
       origination: sns.origination,
       base: sns.endpoint,
     ),
-    final VonageAddress vonage => VonageSender(
+    final VonageAddress vonage => await VonageSender.initialize(
       key: vonage.key,
       secret: vonage.secret,
       from: vonage.from,
       base: vonage.endpoint,
     ),
-    final BrevoAddress brevo => BrevoSender(
+    final BrevoAddress brevo => await BrevoSender.initialize(
       key: brevo.key,
       sender: brevo.sender,
       base: brevo.endpoint,
     ),
-    final OvhAddress ovh => OvhSender(
+    final OvhAddress ovh => await OvhSender.initialize(
       applicationKey: ovh.applicationKey,
       applicationSecret: ovh.applicationSecret,
       consumerKey: ovh.consumer,

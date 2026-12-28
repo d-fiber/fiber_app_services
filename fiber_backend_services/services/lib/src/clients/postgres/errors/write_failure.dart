@@ -69,7 +69,7 @@ const Logger _log = Logger('database');
 /// it is.
 ///
 /// `21000` comes from a list of rows that holds one key twice, which an
-/// upsert cannot replace twice in one statement: the list is the caller's,
+/// save cannot replace twice in one statement: the list is the caller's,
 /// so the refusal is too. The statements of a table read no subquery that
 /// could answer more than one row where one is expected, the other cause of
 /// the code.

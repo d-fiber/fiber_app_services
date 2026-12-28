@@ -364,7 +364,7 @@ final class OneTimeTokens {
                 ? const kit.TokenSpendAnswer.missing()
                 : kit.TokenSpendAnswer.reserved(secretHash: token.secretHash, attempts: token.attempts);
           case kit.TokenSpendFind(:final id):
-            token = await pendingTokenTable.find(PendingTokenId(id));
+            token = await pendingTokenTable.key(PendingTokenId(id)).get();
             answer = token == null
                 ? const kit.TokenSpendAnswer.missing()
                 : kit.TokenSpendAnswer.found(

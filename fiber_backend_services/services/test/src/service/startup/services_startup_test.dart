@@ -36,16 +36,6 @@ import 'package:fiber_scribe_services/testing.dart';
 
 String _required(String name) => Platform.environment[name] ?? (throw StateError('$name is not set'));
 
-bool _isDatabaseOpen() {
-  try {
-    Postgres.session;
-    return true;
-    // ignore: avoid_catching_errors
-  } on BindingError {
-    return false;
-  }
-}
-
 Future<void> _nothing() async {}
 
 void main() {
@@ -57,7 +47,7 @@ void main() {
   });
 
   tearDown(() async {
-    await ServicesStartup.close(_nothing);
+    await ServicesStartup.dispose(_nothing);
     Migrations.reset();
   });
 
@@ -65,22 +55,23 @@ void main() {
     final seen = <String>[];
 
     await ServicesStartup.initialize(
-      createServices: () async => seen.add('valkey ${Valkey.isOpen}, database ${_isDatabaseOpen()}'),
-      disposeServices: () async => seen.add('released, valkey ${Valkey.isOpen}'),
+      createServices: () async =>
+          seen.add('valkey ${Valkey.isInitialized.value}, database ${Postgres.isInitialized.value}'),
+      disposeServices: () async => seen.add('released, valkey ${Valkey.isInitialized.value}'),
       capabilities: const ProjectCapabilities(),
     );
-    await ServicesStartup.close(() async => seen.add('released, valkey ${Valkey.isOpen}'));
+    await ServicesStartup.dispose(() async => seen.add('released, valkey ${Valkey.isInitialized.value}'));
 
     expect(seen, ['valkey true, database true', 'released, valkey true']);
-    expect(Valkey.isOpen, isFalse);
-    expect(_isDatabaseOpen(), isFalse);
+    expect(Valkey.isInitialized.value, isFalse);
+    expect(Postgres.isInitialized.value, isFalse);
   });
 
   test('opens nothing without capabilities', () async {
     final seen = <bool>[];
 
     await ServicesStartup.initialize(
-      createServices: () async => seen.add(Valkey.isOpen),
+      createServices: () async => seen.add(Valkey.isInitialized.value),
       disposeServices: _nothing,
     );
 
@@ -95,21 +86,21 @@ void main() {
     );
 
     await expectLater(start, throwsStateError);
-    expect(Valkey.isOpen, isFalse);
-    expect(_isDatabaseOpen(), isFalse);
+    expect(Valkey.isInitialized.value, isFalse);
+    expect(Postgres.isInitialized.value, isFalse);
   });
 
   test('releases the services and closes the capabilities from the server, without the registry', () async {
     final released = <bool>[];
     await ServicesStartup.initialize(
       createServices: _nothing,
-      disposeServices: () async => released.add(Valkey.isOpen),
+      disposeServices: () async => released.add(Valkey.isInitialized.value),
       capabilities: const ProjectCapabilities(),
     );
 
-    await ServicesStartup.closeCurrent();
+    await ServicesStartup.disposeCurrent();
 
     expect(released, [true]);
-    expect(Valkey.isOpen, isFalse);
+    expect(Valkey.isInitialized.value, isFalse);
   });
 }

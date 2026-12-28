@@ -29,10 +29,10 @@
 
 part of '../table_session.dart';
 
-/// The upserts of a [TableSession]: a row or several, replacing the row
+/// The saves of a [TableSession]: a row or several, replacing the row
 /// that holds the same key, or the same value in a unique column.
 ///
-/// An upsert replaces every column written except the key, the owner and
+/// A save replaces every column written except the key, the owner and
 /// the group of a shared table, counts the write in the version and the
 /// time of change, and never takes the row of another owner: the row-level
 /// condition on the replacing branch passes over it, and the session
@@ -52,16 +52,19 @@ base mixin _RowUpserts<
   /// keeps its stored value, or takes its default on an insert. In an owned
   /// table, a row with the same key that belongs to someone else is not
   /// replaced, and the answer is a `denied` failure.
-  Future<WriteResult<T>> upsert(D value) => _upsertOn(table.keys, value);
+  ///
+  /// ```dart
+  /// await tagTable.save(TagDraft(id: TagId('sale'), label: 'Sale'));
+  /// ```
+  Future<WriteResult<T>> save(D value) => _saveOn(table.keyColumns, value);
 
   /// Writes [value], replacing the row that holds the same value in the
-  /// unique [column], which keeps its key; [upsert] when [column] is the
-  /// key.
+  /// unique [column], which keeps its key; [save] when [column] is the
+  /// key. The `save` of `column(pick).unique(value)`.
   ///
   /// The conflict target carries `WHERE column IS NOT NULL`, so that a
   /// unique index limited to the values that are not null serves as well.
-  @internal
-  Future<WriteResult<T>> upsertOn(String column, D value) => _upsertOn([column], value);
+  Future<WriteResult<T>> _saveOnColumn(String column, D value) => _saveOn([column], value);
 
   /// Writes [values], replacing the rows with the same key, all or none,
   /// and answers the rows as stored.
@@ -72,14 +75,16 @@ base mixin _RowUpserts<
   /// nothing is written.
   ///
   /// Throws an [ArgumentError] past [TableSession.maxBatch] values.
-  Future<WriteResult<List<T>>> upsertAll(List<D> values) async {
+  Future<WriteResult<List<T>>> _saveAll(List<D> values) async {
     if (values.isEmpty) return const Written([]);
     try {
       return await Postgres.transaction(() async {
         final written = await _insert(values, conflict: InsertConflict.replace);
-        if (written case Written(
-          :final value,
-        ) when value.length < values.length) {
+        if (written
+            case Written(
+              :final value,
+            )
+            when value.length < values.length) {
           throw const _Refused(_notYours);
         }
         return written;
@@ -91,7 +96,7 @@ base mixin _RowUpserts<
 
   /// Writes [value], replacing the row that holds the same values in the
   /// [columns], the key or one unique column.
-  Future<WriteResult<T>> _upsertOn(List<String> columns, D value) async {
+  Future<WriteResult<T>> _saveOn(List<String> columns, D value) async {
     refuseView();
     final Map<String, Object?> owned;
     switch (_claimedRow(value)) {

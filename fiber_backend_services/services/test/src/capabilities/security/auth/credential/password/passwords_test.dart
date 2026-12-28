@@ -47,16 +47,13 @@ void main() {
   Future<_SignedUp> signedUp() async {
     final email = freshEmail();
     final device = freshDevice();
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'the first password',
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'the first password',
+        device: device,
+      ),
+    ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
       email,
@@ -230,7 +227,7 @@ void main() {
     final email = made.email;
     final device = made.device;
     final session = made.session;
-    breakMail();
+    await breakMail();
 
     // Act
     final changed = await asRequest(
@@ -251,7 +248,7 @@ void main() {
     final email = made.email;
     final device = made.device;
     final session = made.session;
-    breakMail();
+    await breakMail();
 
     // Act
     final set = await asRequest(() => user.passwords.set(callerOf(session), 'the second password'));
@@ -271,7 +268,7 @@ void main() {
     final device = made.device;
     await asRequest(() => user.passwords.requestReset(email));
     final link = await lastResetLink();
-    breakMail();
+    await breakMail();
 
     // Act
     final reset = await asRequest(() => user.passwords.reset(link, 'the third password'));

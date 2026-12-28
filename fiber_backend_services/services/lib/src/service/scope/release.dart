@@ -27,42 +27,37 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/kit.dart' as kit;
-import 'package:meta/meta.dart';
+import 'dart:async';
 
-import '../messages/sms/sms_capability.dart';
-import 'capability.dart';
+/// Releases something, such as a service, and may be asynchronous.
+typedef Release = FutureOr<void> Function();
 
-/// The SMS, which open when `SMS_URL` is set and bring their queue.
+/// Runs every one of [releases], in order, each one awaited, even when one
+/// before it throws, then throws the first error once they all ran.
 ///
-/// On a staging server they go only to the numbers that start with a
-/// prefix of `SMS_ALLOW`. A project without `SMS_URL` sends no SMS, and
-/// `auth` sends none of its codes that way.
-///
-/// ```dart
-/// await const SmsOpening().open(opening); // once the plan opens the SMS
-/// ```
-@internal
-final class SmsOpening implements Capability {
-  /// The opening of the SMS, which holds nothing.
-  const SmsOpening();
-
-  @override
-  String get name => 'sms';
-
-  @override
-  Future<void> open(CapabilityOpening opening) async {
-    final environment = opening.environment;
-    final url = environment.get<String>('SMS_URL');
-    final allow = kit.readSmsAllow(environment.get<List<String>>('SMS_ALLOW', fallback: const []), isTrimmed: true);
-    if (!allow.isValid) throw SmsCapability.invalidAllow();
-    SmsCapability.open(url, allow: allow.prefixes);
-    opening.addQueue(SmsCapability.queue);
+/// A release that throws must not keep the ones after it from running: they
+/// would hold their timers and connections until the process ends.
+Future<void> release(List<Release> releases) async {
+  _ReleaseFailure? firstFailure;
+  for (final release in releases) {
+    try {
+      await release();
+    } on Object catch (error, stackTrace) {
+      firstFailure ??= _ReleaseFailure(error: error, stackTrace: stackTrace);
+    }
   }
+  if (firstFailure != null) {
+    Error.throwWithStackTrace(firstFailure.error, firstFailure.stackTrace);
+  }
+}
 
-  @override
-  void start() {}
+/// An error a release threw, with where it was thrown.
+final class _ReleaseFailure {
+  const _ReleaseFailure({required this.error, required this.stackTrace});
 
-  @override
-  Future<void> close() async => SmsCapability.close();
+  /// What the release threw.
+  final Object error;
+
+  /// Where the release threw it.
+  final StackTrace stackTrace;
 }

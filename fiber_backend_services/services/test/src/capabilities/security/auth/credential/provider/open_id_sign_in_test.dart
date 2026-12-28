@@ -58,7 +58,7 @@ void main() {
   });
   tearDown(() async {
     await closeAuth();
-    await provider.close();
+    await provider.dispose();
   });
 
   String token(String subject, String nonce, {String? email}) => signEs256Token({

@@ -42,7 +42,7 @@ void main() {
       final mailer = MemoryMailer();
       final recorder = LogRecorder();
       Logger.configure(sink: recorder.call);
-      SmtpCapability.openWith(
+      SmtpCapability.initializeWith(
         mailer,
         from: h.sender,
         allow: AllowedDomains(const ['example.com']),
@@ -62,7 +62,7 @@ void main() {
 
   test('holds back a copy or a blind copy outside MAIL_ALLOW too', () async {
     final mailer = MemoryMailer();
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       mailer,
       from: h.sender,
       allow: AllowedDomains(const ['example.com']),

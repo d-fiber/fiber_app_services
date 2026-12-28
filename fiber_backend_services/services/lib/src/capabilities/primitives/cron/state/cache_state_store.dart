@@ -73,40 +73,40 @@ final class CacheStateStore implements StateStore {
   static Duration get pauseFor => kit.cronStateTexts.pauseFor;
 
   @override
-  Future<void> started(CronTry attempt, DateTime at) => CacheStore.current.set(
-    CronKeys(attempt.cron.name).lastTry,
-    StateStore.startedJson(attempt, at),
-    keep,
-  );
+  Future<void> started(CronTry attempt, DateTime at) =>
+      CacheStore.current.key(CronKeys(attempt.cron.name).lastTry).save(StateStore.startedJson(attempt, at), ttl: keep);
 
   @override
   Future<void> ended(CronTry attempt, Outcome outcome) {
     final keys = CronKeys(attempt.cron.name);
     final kept = StateStore.endedTexts(attempt, outcome);
-    return CacheStore.current.setMany([
+    return CacheStore.current.all.save([
       CacheWrite(keys.lastTry, value: kept.json, ttl: keep),
       if (kept.success case final success?) CacheWrite(keys.lastSuccess, value: success, ttl: keep),
     ]);
   }
 
   @override
-  Future<void> pause(String name) => CacheStore.current.set(CronKeys(name).paused, '1', pauseFor);
+  Future<void> pause(String name) => CacheStore.current.key(CronKeys(name).paused).save('1', ttl: pauseFor);
 
   @override
-  Future<void> resume(String name) => CacheStore.current.delete([CronKeys(name).paused]);
+  Future<void> resume(String name) => CacheStore.current.keys([CronKeys(name).paused]).delete();
 
   @override
-  Future<bool> isPaused(String name) async => await CacheStore.current.get(CronKeys(name).paused) != null;
+  Future<bool> isPaused(String name) async => await CacheStore.current.key(CronKeys(name).paused).get() != null;
 
   @override
-  Future<List<StoredState>> read(List<String> names) async {
-    final values = await CacheStore.current.getMany([
+  StoredStates keys(List<String> names) => StoredStates(() => _read(names));
+
+  /// What [keys] reads for [names].
+  Future<List<StoredState>> _read(List<String> names) async {
+    final values = await CacheStore.current.keys([
       for (final name in names) ...[
         CronKeys(name).lastTry,
         CronKeys(name).lastSuccess,
         CronKeys(name).paused,
       ],
-    ]);
+    ]).get();
     return StateStore.decodedAll([
       for (var index = 0; index < names.length; index++)
         KeptState(

@@ -44,48 +44,57 @@ import '../session/sessions.dart';
 import '../session/token/session_keys.dart';
 import '../token/one_time_tokens.dart';
 
-/// What the flows of the roles share, built once by `AuthCapability.open`
+/// What the flows of the roles share, built once by `AuthCapability.initialize`
 /// and replaced whole by the next.
 ///
 /// The roles, the sessions, the devices, the one-time tokens, the hasher
 /// and the verifiers of Google and Apple are built together from one
 /// [AuthSettings], so a test that opens `auth` again gets fresh ones, and
-/// [close] releases what holds a connection.
+/// [dispose] releases what holds a connection.
 ///
 /// ```dart
-/// final runtime = AuthRuntime(settings, roles: {'user': user}, hasher: PasswordHasher());
+/// final runtime = await AuthRuntime.initialize(settings, roles: {'user': user}, hasher: PasswordHasher());
 /// await runtime.sessions.open(accountId: id, role: 'user');
 /// ```
 final class AuthRuntime {
-  /// The services of [settings] for [roles], hashing with [hasher], with
-  /// their own sessions and one-time tokens.
-  AuthRuntime(
+  AuthRuntime._(
     this.settings, {
     required this.roles,
     required this.hasher,
-    Map<String, Uri> providerKeys = const {},
-    Uri? breachRange,
-    Uri? appleBase,
-  }) : breaches = BreachedPasswords(base: breachRange),
-       apple = switch (settings.appleSigning) {
-         final signing? => AppleTokens(
-           signing,
-           settings.tokenSecret,
-           base: appleBase,
-         ),
-         null => null,
-       },
-       sessions = Sessions(
+    required this._providerKeys,
+    required this.breaches,
+    required this.apple,
+  }) : sessions = Sessions(
          SessionKeys(
            settings.sessionSecret,
            previous: settings.previousSessionSecret,
          ),
        ),
        tokens = OneTimeTokens(settings.tokenSecret),
-       factors = Factors(settings.tokenSecret),
-       _providerKeys = providerKeys;
+       factors = Factors(settings.tokenSecret);
 
-  /// The settings `auth` was opened with.
+  /// The services of [settings] for [roles], hashing with [hasher], with
+  /// their own sessions and one-time tokens.
+  static Future<AuthRuntime> initialize(
+    AuthSettings settings, {
+    required Map<String, AuthClient> roles,
+    required PasswordHasher hasher,
+    Map<String, Uri> providerKeys = const {},
+    Uri? breachRange,
+    Uri? appleBase,
+  }) async => AuthRuntime._(
+    settings,
+    roles: roles,
+    hasher: hasher,
+    providerKeys: providerKeys,
+    breaches: await BreachedPasswords.initialize(base: breachRange),
+    apple: switch (settings.appleSigning) {
+      final signing? => await AppleTokens.initialize(signing, tokenSecret: settings.tokenSecret, base: appleBase),
+      null => null,
+    },
+  );
+
+  /// The settings `auth` was initialized with.
   final AuthSettings settings;
 
   /// The roles, by name.
@@ -153,19 +162,19 @@ final class AuthRuntime {
   /// the map `AuthCapability.useProviderKeys` keeps filling.
   final Map<String, Uri> _providerKeys;
 
-  /// The verifiers built so far, by provider name, each kept with its
-  /// cached keys.
-  final Map<String, IdTokenVerifier> _verifiers = {};
+  /// The verifiers initialized so far, by provider name, each kept with
+  /// its cached keys.
+  final Map<String, Future<IdTokenVerifier>> _verifiers = {};
 
   /// The verifier of [provider], or null when the project has no client
   /// identifier there.
-  IdTokenVerifier? verifier(IdentityProvider provider) {
+  Future<IdTokenVerifier?> verifier(IdentityProvider provider) async {
     final kept = _verifiers[provider.name];
     if (kept != null) return kept;
     final audiences = provider.clientIdsIn(settings);
     if (audiences.isEmpty) return null;
     final keys = _providerKeys[provider.name];
-    return _verifiers[provider.name] = IdTokenVerifier(
+    return _verifiers[provider.name] = IdTokenVerifier.initialize(
       keys == null ? provider : provider.withKeys(keys),
       audiences: audiences,
     );
@@ -195,11 +204,12 @@ final class AuthRuntime {
 
   /// Closes the HTTP clients of the verifiers, of Apple and of the leaked
   /// passwords.
-  void close() {
-    breaches.close();
-    apple?.close();
+  Future<void> dispose() async {
+    breaches.dispose();
+    apple?.dispose();
     for (final verifier in _verifiers.values) {
-      verifier.close();
+      (await verifier).dispose();
     }
+    _verifiers.clear();
   }
 }

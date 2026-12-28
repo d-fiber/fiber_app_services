@@ -109,7 +109,7 @@ final class _ImpatientBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() => inner.close();
+  Future<void> dispose() => inner.dispose();
 }
 
 final class _AckLosingBroker implements Broker {
@@ -152,7 +152,7 @@ final class _AckLosingBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() => inner.close();
+  Future<void> dispose() => inner.dispose();
 }
 
 final class _ClosedBroker implements Broker {
@@ -185,7 +185,7 @@ final class _ClosedBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }
 
 final class _GatedBroker implements Broker {
@@ -223,7 +223,7 @@ final class _GatedBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }
 
 void main() {
@@ -231,21 +231,21 @@ void main() {
 
   setUp(() async {
     Models.register<Note>(Note.fromJson);
-    await TestDatabase.open();
-    await Valkey.open(valkeyTestUrl());
+    await TestDatabase.initialize();
+    await Valkey.initialize(valkeyTestUrl());
     await Valkey.client.command(['DEL', _keys.delayed]);
     broker = MemoryBroker();
   });
   tearDown(() async {
     await QueueCapability.reset();
     await Valkey.client.command(['DEL', _keys.delayed]);
-    await Valkey.close();
-    await TestDatabase.close();
+    await Valkey.dispose();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 
   Future<void> open(List<QueueClient<JsonModel>> queues) async {
-    await QueueCapability.openWith(broker, queues: queues);
+    await QueueCapability.initializeWith(broker, queues: queues);
     await Postgres.migrate();
   }
 
@@ -585,15 +585,15 @@ void main() {
         'unacknowledged-jobs',
         (message) async => runs.add(message),
       );
-      await QueueCapability.openWith(losing, queues: [queue]);
+      await QueueCapability.initializeWith(losing, queues: [queue]);
       await Postgres.migrate();
-      final worker = Worker<Note>(
+      final worker = await Worker.initialize<Note>(
         queue,
-        losing,
-        ValkeyDelayedJobs(Valkey.client, losing, _keys),
+        broker: losing,
+        delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: losing, keys: _keys),
         lease: lease,
       );
-      addTearDown(worker.close);
+      addTearDown(worker.dispose);
       await queue.push(const Note('invoice'));
       expect(await worker.turn(wait: Duration.zero), 1);
       await worker.settled();
@@ -619,15 +619,17 @@ void main() {
         runs.add(message.attempt);
         if (runs.length == 1) await release.future;
       }, processingTimeout: const Duration(minutes: 1));
-      await QueueCapability.openWith(impatient, queues: [queue]);
+      await QueueCapability.initializeWith(impatient, queues: [queue]);
       await Postgres.migrate();
-      final worker = Worker<Note>(
-        queue,
-        impatient,
-        ValkeyDelayedJobs(Valkey.client, impatient, _keys),
-        lease: lease,
-      )..start();
-      addTearDown(worker.close);
+      final worker =
+          await Worker.initialize<Note>(
+              queue,
+              broker: impatient,
+              delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: impatient, keys: _keys),
+              lease: lease,
+            )
+            ..start();
+      addTearDown(worker.dispose);
       await queue.push(const Note('export'));
       while (runs.isEmpty) {
         await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -637,13 +639,13 @@ void main() {
       expect(stopping.elapsed, lessThan(const Duration(seconds: 2)));
       expect(broker.bodies('stopped-jobs'), hasLength(1));
       await Future<void>.delayed(lease * 2);
-      final next = Worker<Note>(
+      final next = await Worker.initialize<Note>(
         queue,
-        impatient,
-        ValkeyDelayedJobs(Valkey.client, impatient, _keys),
+        broker: impatient,
+        delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: impatient, keys: _keys),
         lease: lease,
       );
-      addTearDown(next.close);
+      addTearDown(next.dispose);
       expect(await next.turn(wait: Duration.zero), 1);
       await next.settled();
       release.complete();
@@ -656,13 +658,13 @@ void main() {
     final release = Completer<void>();
     final queue = textQueue('long-jobs', (message) => release.future);
     await open([queue]);
-    final worker = Worker<Note>(
+    final worker = await Worker.initialize<Note>(
       queue,
-      broker,
-      ValkeyDelayedJobs(Valkey.client, broker, _keys),
+      broker: broker,
+      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
       lease: lease,
     );
-    addTearDown(worker.close);
+    addTearDown(worker.dispose);
     await queue.push(const Note('report'));
     expect(await worker.turn(wait: Duration.zero), 1);
     await Future<void>.delayed(lease * 3);
@@ -679,7 +681,7 @@ void main() {
   });
 
   test('parks the jobs over the rate limit, at the same attempt', () async {
-    RateLimiter.open();
+    RateLimiter.initialize();
     await Valkey.client.command(['DEL', 'rl:queue:limited-sms:all']);
     final attempts = <int>[];
     final queue = QueueClientBuilder<Note>('limited-sms')
@@ -705,7 +707,7 @@ void main() {
   test(
     'receives nothing more while the limit of the whole queue holds a job',
     () async {
-      RateLimiter.open();
+      RateLimiter.initialize();
       await Valkey.client.command(['DEL', 'rl:queue:backlog-sms:all']);
       addTearDown(
         () => Valkey.client.command(['DEL', 'rl:queue:backlog-sms:all']),
@@ -756,7 +758,7 @@ void main() {
   );
 
   test('counts the rate limit per bucket when the queue names one', () async {
-    RateLimiter.open();
+    RateLimiter.initialize();
     for (final bucket in ['a', 'b']) {
       await Valkey.client.command(['DEL', 'rl:queue:bucket-sms:$bucket']);
     }
@@ -815,12 +817,12 @@ void main() {
       })
       ..concurrency(1);
     await open([queue]);
-    final worker = Worker<Note>(
+    final worker = await Worker.initialize<Note>(
       queue,
-      broker,
-      ValkeyDelayedJobs(Valkey.client, broker, _keys),
+      broker: broker,
+      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
     );
-    addTearDown(worker.close);
+    addTearDown(worker.dispose);
     await queue.push(const Note('first'));
     await queue.push(const Note('second'));
     expect(await worker.turn(wait: Duration.zero), 1);
@@ -862,10 +864,14 @@ void main() {
     addTearDown(Logger.reset);
     final closed = _ClosedBroker(broker);
     final queue = textQueue('closed-jobs', (message) async {});
-    await QueueCapability.openWith(closed, queues: [queue]);
+    await QueueCapability.initializeWith(closed, queues: [queue]);
     await Postgres.migrate();
-    final worker = Worker<Note>(queue, closed, ValkeyDelayedJobs(Valkey.client, closed, _keys));
-    addTearDown(worker.close);
+    final worker = await Worker.initialize<Note>(
+      queue,
+      broker: closed,
+      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: closed, keys: _keys),
+    );
+    addTearDown(worker.dispose);
     await queue.push(const Note('done'));
     expect(await worker.turn(wait: Duration.zero), 1);
     await worker.settled();
@@ -881,12 +887,18 @@ void main() {
     final gated = _GatedBroker(broker);
     var runs = 0;
     final queue = textQueue('handed-jobs', (message) async => runs++);
-    await QueueCapability.openWith(gated, queues: [queue]);
+    await QueueCapability.initializeWith(gated, queues: [queue]);
     await Postgres.migrate();
     await broker.publish('handed-jobs', const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode());
     await broker.receive('handed-jobs', max: 1, visibility: Duration.zero, wait: Duration.zero);
-    final worker = Worker<Note>(queue, gated, ValkeyDelayedJobs(Valkey.client, gated, _keys))..start();
-    addTearDown(worker.close);
+    final worker =
+        await Worker.initialize<Note>(
+            queue,
+            broker: gated,
+            delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: gated, keys: _keys),
+          )
+          ..start();
+    addTearDown(worker.dispose);
     await gated.asked.future;
     final stopping = worker.stop();
     gated.gate.complete();

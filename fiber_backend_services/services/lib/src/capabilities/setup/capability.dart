@@ -34,58 +34,55 @@ import '../../types/models/json_model.dart';
 import '../primitives/cron/cron_client.dart';
 import '../primitives/queue/queue_client.dart';
 
-/// One capability a scribe server opens from its environment: how it
-/// opens, how its background work starts, and how it closes.
+/// One capability a scribe server initializes from its environment: how it
+/// is initialized, how its background work starts, and how it is disposed
+/// of.
 ///
-/// Every capability goes through the same steps in a server: it opens when
-/// the variable that turns it on is set, its work starts once the database
-/// has migrated, and it closes on the way down, after what still uses it.
-/// The engine decides which open, in what order, and the order their work
-/// starts and they close (`capabilitiesPlan`, `OpenedCapabilities`); a
-/// capability only does each step when it is told to.
+/// Every capability goes through the same steps in a server: it is
+/// initialized when the variable that turns it on is set, its work starts
+/// once the database has migrated, and it is disposed of on the way down,
+/// after what still uses it. The engine decides which are initialized, in
+/// what order, and the order their work starts and they are disposed of
+/// (`capabilitiesPlan`); a capability only does each step when
+/// `CapabilitiesStartup` tells it to, never called by hand.
 ///
 /// A capability that brings work of its own, such as the queue of the mail
-/// or the sweep of `auth`, adds it to the [CapabilityOpening] it opens
-/// with, so that the queues and the crons, which open after it, run it.
-///
-/// ```dart
-/// final opening = CapabilityOpening(environment, isolates: 1);
-/// await const SmsOpening().open(opening);
-/// // the queue of the SMS is in opening.queues.
-/// ```
+/// or the sweep of `auth`, adds it to the [CapabilitySetup] it is
+/// initialized with, so that the queues and the crons, which are
+/// initialized after it, run it.
 @internal
 abstract interface class Capability {
   /// The name of the capability, the owner of the tables it registers,
   /// such as `mail`.
   String get name;
 
-  /// Opens the capability from what [opening] holds, once the plan of the
-  /// engine opens it, such as the SMS on a server with `SMS_URL`.
+  /// Initializes the capability from what [setup] holds, once the plan of
+  /// the engine turns it on, such as the SMS on a server with `SMS_URL`.
   ///
   /// Throws a `ConfigurationError` that names the variable when a variable
   /// it needs is missing or unusable.
-  Future<void> open(CapabilityOpening opening);
+  Future<void> initialize(CapabilitySetup setup);
 
   /// Starts the work the capability runs in the background, once the
   /// database has migrated; does nothing for one that runs none, which the
   /// engine never starts.
   void start();
 
-  /// Closes what the capability opened, once what uses it has stopped;
-  /// does nothing when it did not open.
-  Future<void> close();
+  /// Disposes of what [initialize] set up, once what uses it has stopped;
+  /// does nothing when it was not initialized.
+  Future<void> dispose();
 }
 
-/// What the capabilities of a server open with: the environment, the
+/// What the capabilities of a server are initialized with: the environment, the
 /// number of isolates that share the process, and the queues and crons
 /// gathered so far.
 ///
 /// The queues and the crons of the project are given first; each
-/// capability that opens then adds its own, so that the queues and the
-/// crons, which open last, run all of them.
+/// capability initialized then adds its own, so that the queues and the
+/// crons, which are initialized last, run all of them.
 ///
 /// ```dart
-/// final opening = CapabilityOpening(
+/// final setup = CapabilitySetup(
 ///   environment,
 ///   isolates: 4,
 ///   queues: server.queues,
@@ -93,10 +90,10 @@ abstract interface class Capability {
 /// );
 /// ```
 @internal
-final class CapabilityOpening {
-  /// What a server of [isolates] isolates opens with, reading
+final class CapabilitySetup {
+  /// What a server of [isolates] isolates is initialized with, reading
   /// [environment], with the [queues] and the [crons] of the project.
-  CapabilityOpening(
+  CapabilitySetup(
     this.environment, {
     required this.isolates,
     List<QueueClient<JsonModel>> queues = const [],
@@ -117,10 +114,10 @@ final class CapabilityOpening {
   /// The crons of the project.
   final List<CronClient> _projectCrons;
 
-  /// The queues the capabilities opened so far brought.
+  /// The queues the capabilities initialized so far brought.
   final List<QueueClient<JsonModel>> _queues = [];
 
-  /// The crons the capabilities opened so far brought.
+  /// The crons the capabilities initialized so far brought.
   final List<CronClient> _crons = [];
 
   /// The queues to consume: those the capabilities brought, then those of

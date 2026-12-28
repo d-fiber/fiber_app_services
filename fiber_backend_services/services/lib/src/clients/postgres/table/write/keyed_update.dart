@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// A row an `updateEach` changes, by its [key], and the values the
+/// A row an `all.update` changes, by its [key], and the values the
 /// function [values] sets on it.
 ///
 /// ```dart
-/// await noteTable.updateEach([
+/// await noteTable.all.update([
 ///   KeyedUpdate(first.id, values: (o) => o.body('each')),
 ///   KeyedUpdate(second.id, values: (o) => o.body('each')),
 /// ]);
@@ -43,7 +43,7 @@ final class KeyedUpdate<K, U> {
   /// The key of the row changed.
   final K key;
 
-  /// The values set on the row: every function of one `updateEach` sets
+  /// The values set on the row: every function of one `all.update` sets
   /// the same columns.
   final U Function(U o) values;
 }

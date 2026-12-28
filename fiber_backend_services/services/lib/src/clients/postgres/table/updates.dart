@@ -49,7 +49,7 @@ import '../sql/sql_identifier.dart';
 /// of them does not compile. A column set twice keeps the last value, and an
 /// amount added twice adds both.
 ///
-/// The update of a query, or `updateEach` of a table, hands the setters to a
+/// The update of a query, or `all.update` of a table, hands the setters to a
 /// function that writes them in cascade:
 ///
 /// ```dart

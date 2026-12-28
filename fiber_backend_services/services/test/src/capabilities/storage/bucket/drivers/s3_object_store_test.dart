@@ -37,62 +37,58 @@ import 'package:fiber_scribe_services/testing.dart';
 import '../support/environment.dart';
 import '../support/part_uploads.dart';
 
-void main() {
+void main() async {
   setUpAll(createS3Buckets);
 
   objectStoreConformity(
     'S3ObjectStore on SeaweedFS',
-    () => S3ObjectStore(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
+    () => S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
     overHttp: true,
     enforcesAccess: true,
   );
 
   partUploadTests(
     'S3ObjectStore on SeaweedFS',
-    () => S3ObjectStore(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
+    () => S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
   );
 
   test('refuses a request signed with the wrong secret', () async {
     final wrong = s3TestUrl().replaceFirst('backend-secret', 'not-the-secret');
-    final store = S3ObjectStore(BucketUrl.parse(wrong) as S3BucketUrl);
-    addTearDown(store.close);
+    final store = await S3ObjectStore.initialize(BucketUrl.parse(wrong) as S3BucketUrl);
+    addTearDown(store.dispose);
     expect(
-      () => store.get('any', Visibility.private),
+      () => store.key('any', visibility: Visibility.private).get(),
       throwsA(isA<CloudRefusal>()),
     );
   });
 
   test('reads an object only up to the size its caller declared', () async {
-    final store = S3ObjectStore(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
+    final store = await S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
     final key = 'bounded/${Identifier.next()}';
     addTearDown(() async {
-      await store.remove([key], Visibility.private);
-      await store.close();
+      await store.keys([key], visibility: Visibility.private).delete();
+      await store.dispose();
     });
-    await store.put(
-      key,
-      Uint8List(2048),
-      visibility: Visibility.private,
-      contentType: 'application/octet-stream',
-      inline: false,
-    );
+    await store
+        .key(key, visibility: Visibility.private)
+        .save(Uint8List(2048), contentType: 'application/octet-stream', inline: false);
 
     expect(
-      await store.getAtMost(key, Visibility.private, 2048),
+      await store.key(key, visibility: Visibility.private).get(maxBytes: 2048),
       hasLength(2048),
     );
     await expectLater(
-      store.getAtMost(key, Visibility.private, 1024),
+      store.key(key, visibility: Visibility.private).get(maxBytes: 1024),
       throwsA(isA<CloudRefusal>()),
     );
   });
 
   test('writes with the hash its caller computed', () async {
-    final store = S3ObjectStore(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
+    final store = await S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
     final key = 'hashed/${Identifier.next()}';
     addTearDown(() async {
-      await store.remove([key], Visibility.private);
-      await store.close();
+      await store.keys([key], visibility: Visibility.private).delete();
+      await store.dispose();
     });
     final bytes = Uint8List.fromList(utf8.encode('hashed once'));
 
@@ -105,6 +101,6 @@ void main() {
       inline: false,
     );
 
-    expect(await store.get(key, Visibility.private), bytes);
+    expect(await store.key(key, visibility: Visibility.private).get(), bytes);
   });
 }

@@ -103,7 +103,7 @@ final class SmsClient<T> {
   /// Throws a [StateError] for a template without a number or a text; an
   /// [ArgumentError] when the number of [data] is not in international
   /// form, or its text is empty or longer than `SmsMessage.maxLength`; and
-  /// a [BindingError] when `SMS_URL` is not set and no test faked the SMS.
+  /// a `NotInitializedError` when `SMS_URL` is not set and no test faked the SMS.
   ///
   /// ```dart
   /// await Sms.loginAlert.send(account);
@@ -118,7 +118,7 @@ final class SmsClient<T> {
   /// The message this template makes of [data], its number normalised.
   ///
   /// [send] calls it before it queues the message; it seals this template.
-  /// Throws what [send] throws, except the [BindingError].
+  /// Throws what [send] throws, except the `NotInitializedError`.
   @internal
   SmsMessage render(T data) {
     _seal.seal();

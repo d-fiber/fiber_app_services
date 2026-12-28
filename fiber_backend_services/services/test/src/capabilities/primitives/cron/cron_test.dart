@@ -34,7 +34,7 @@ import 'package:test/test.dart';
 import 'support/cron_harness.dart';
 
 void main() {
-  test('refuses a setting written twice, or once the loop has read it', () {
+  test('refuses a setting written twice, or once the loop has read it', () async {
     final cron = everyMinute('settled', () async {});
     expect(
       () => cron.timeout(const Duration(minutes: 1)),
@@ -43,7 +43,7 @@ void main() {
     final open = CronClientBuilder('opened')
       ..schedule(Schedule.every(const Duration(minutes: 1)))
       ..run((_) async {});
-    Scheduler([open]);
+    await Scheduler.initialize([open]);
     expect(() => open.timeout(const Duration(minutes: 1)), throwsStateError);
   });
 
@@ -86,15 +86,15 @@ void main() {
     );
   });
 
-  test('refuses a name its locks could not carry', () {
+  test('refuses a name its locks could not carry', () async {
     expect(() => everyMinute('Bad Name', () async {}), throwsArgumentError);
   });
 
-  test('refuses at open a cron without a schedule or a work', () {
+  test('refuses at open a cron without a schedule or a work', () async {
     final unscheduled = CronClientBuilder('unscheduled')..run((_) async {});
     final idle = CronClientBuilder('idle')..schedule(Schedule.every(const Duration(minutes: 1)));
-    expect(
-      () => CronCapability.open(crons: [unscheduled]),
+    await expectLater(
+      () => CronCapability.initialize(crons: [unscheduled]),
       throwsA(
         isA<StateError>().having(
           (error) => error.message,
@@ -103,8 +103,8 @@ void main() {
         ),
       ),
     );
-    expect(
-      () => CronCapability.open(crons: [idle]),
+    await expectLater(
+      () => CronCapability.initialize(crons: [idle]),
       throwsA(
         isA<StateError>().having(
           (error) => error.message,

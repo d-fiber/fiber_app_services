@@ -29,7 +29,10 @@
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// ignore_for_file: type=lint
+
 import '../../../../../../fiber_scribe_services.dart';
+import '../../../../../../generated.dart';
 
 /// The identifier of a row of [Account].
 extension type const AccountId(String value) implements String {}
@@ -95,7 +98,7 @@ Map<String, Object?> _$AccountToJson(Account value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [Account] writes.
+/// The values an insert or a save of [Account] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -286,8 +289,7 @@ extension AccountUnscoped on TableClient<Account, AccountId, AccountWhere, Accou
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Account, AccountId, AccountWhere, AccountUpdate, AccountDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Credential].
@@ -353,7 +355,7 @@ Map<String, Object?> _$CredentialToJson(Credential value) => {
   'updated_at': pgEncodeTimestamptz(value.updatedAt),
 };
 
-/// The values an insert or an upsert of [Credential] writes.
+/// The values an insert or a save of [Credential] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -538,8 +540,7 @@ extension CredentialUnscoped
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Credential, CredentialId, CredentialWhere, CredentialUpdate, CredentialDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [credentialTable] that reference a row of [accountTable]
@@ -616,7 +617,7 @@ Map<String, Object?> _$DeviceToJson(Device value) => {
   'last_seen_at': pgEncodeTimestamptz(value.lastSeenAt),
 };
 
-/// The values an insert or an upsert of [Device] writes.
+/// The values an insert or a save of [Device] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -782,8 +783,7 @@ extension DeviceUnscoped on TableClient<Device, DeviceId, DeviceWhere, DeviceUpd
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Device, DeviceId, DeviceWhere, DeviceUpdate, DeviceDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [deviceTable] that reference a row of [accountTable]
@@ -884,7 +884,7 @@ Map<String, Object?> _$SessionToJson(Session value) => {
   'user_agent': value.userAgent,
 };
 
-/// The values an insert or an upsert of [Session] writes.
+/// The values an insert or a save of [Session] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1129,8 +1129,7 @@ extension SessionUnscoped on TableClient<Session, SessionId, SessionWhere, Sessi
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Session, SessionId, SessionWhere, SessionUpdate, SessionDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [sessionTable] that reference a row of [accountTable]
@@ -1205,7 +1204,7 @@ Map<String, Object?> _$BanToJson(Ban value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [Ban] writes.
+/// The values an insert or a save of [Ban] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1316,9 +1315,7 @@ extension BanUnscoped on TableClient<Ban, AccountId, BanWhere, BanUpdate, BanDra
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Ban, AccountId, BanWhere, BanUpdate, BanDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Ban, AccountId, BanWhere, BanUpdate, BanDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The rows of [banTable] that reference a row of [accountTable]
@@ -1417,7 +1414,7 @@ Map<String, Object?> _$PendingTokenToJson(PendingToken value) => {
   'expires_at': pgEncodeTimestamptz(value.expiresAt),
 };
 
-/// The values an insert or an upsert of [PendingToken] writes.
+/// The values an insert or a save of [PendingToken] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1621,8 +1618,7 @@ final pendingTokenTable =
             sqlType: 'text',
             catalogType: 'text',
             notNull: true,
-            check:
-                "purpose IN ('signIn', 'passwordReset', 'emailVerification', 'signUp', 'emailSignIn', 'phoneSignIn', 'phoneSignUp', 'reauthentication', 'emailChange', 'phoneChange', 'secondFactor', 'mfaEnrollment', 'passkeyRegistration', 'passkeySignIn', 'providerNonce')",
+            check: "purpose IN ('signIn', 'passwordReset', 'emailVerification', 'signUp', 'emailSignIn', 'phoneSignIn', 'phoneSignUp', 'reauthentication', 'emailChange', 'phoneChange', 'secondFactor', 'mfaEnrollment', 'passkeyRegistration', 'passkeySignIn', 'providerNonce')",
           ),
           ColumnSchema(name: 'secret_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
           ColumnSchema(name: 'target', sqlType: 'text', catalogType: 'text', notNull: true, collation: 'C'),
@@ -1658,9 +1654,7 @@ extension PendingTokenUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<PendingToken, PendingTokenId, PendingTokenWhere, PendingTokenUpdate, PendingTokenDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The rows of [pendingTokenTable] that reference a row of [accountTable]
@@ -1728,7 +1722,7 @@ Map<String, Object?> _$AccountTotpToJson(AccountTotp value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [AccountTotp] writes.
+/// The values an insert or a save of [AccountTotp] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1879,8 +1873,7 @@ extension AccountTotpUnscoped
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<AccountTotp, AccountId, AccountTotpWhere, AccountTotpUpdate, AccountTotpDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [accountTotpTable] that reference a row of [accountTable]
@@ -1940,7 +1933,7 @@ Map<String, Object?> _$RecoveryCodeToJson(RecoveryCode value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [RecoveryCode] writes.
+/// The values an insert or a save of [RecoveryCode] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2066,9 +2059,7 @@ extension RecoveryCodeUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<RecoveryCode, RecoveryCodeId, RecoveryCodeWhere, RecoveryCodeUpdate, RecoveryCodeDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The rows of [recoveryCodeTable] that reference a row of [accountTable]
@@ -2170,7 +2161,7 @@ Map<String, Object?> _$PasskeyToJson(Passkey value) => {
   'last_used_at': value.lastUsedAt == null ? null : pgEncodeTimestamptz(value.lastUsedAt!),
 };
 
-/// The values an insert or an upsert of [Passkey] writes.
+/// The values an insert or a save of [Passkey] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2347,7 +2338,6 @@ final class PasskeyUpdate extends Updates<PasskeyUpdate> {
   PasskeyUpdate name(String? value) => assign('name', value);
 
   /// Sets the column `backed_up`.
-  // ignore: avoid_positional_boolean_parameters
   PasskeyUpdate backedUp(bool value) => assign('backed_up', value);
 
   /// Sets the column `created_at`.
@@ -2417,34 +2407,25 @@ extension PasskeyUnscoped on TableClient<Passkey, PasskeyId, PasskeyWhere, Passk
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate, PasskeyDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The lookups of [passkeyTable] by its unique columns.
 extension PasskeyTableLookups on TableClient<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate, PasskeyDraft> {
-  /// The row whose `credential_id` is [credentialId], or null; the column is unique,
-  /// so there is at most one.
-  Future<Passkey?> findByCredentialId(String credentialId) => where((o) => o.credentialId.eq(credentialId)).one();
-
-  /// Writes [value], replacing the row whose `credential_id` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Passkey>> upsertByCredentialId(PasskeyDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      session.upsertOn('credential_id', value);
+  /// The row whose `credential_id` is [credentialId]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Passkey, PasskeyWhere, PasskeyUpdate, PasskeyDraft> credentialId(String credentialId) =>
+      column((o) => o.credentialId).unique(credentialId);
 }
 
 /// The lookups of a session of [passkeyTable] by its unique columns.
 extension PasskeySessionLookups on TableSession<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate, PasskeyDraft> {
-  /// The row whose `credential_id` is [credentialId], or null; the column is unique,
-  /// so there is at most one.
-  Future<Passkey?> findByCredentialId(String credentialId) => where((o) => o.credentialId.eq(credentialId)).one();
-
-  /// Writes [value], replacing the row whose `credential_id` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Passkey>> upsertByCredentialId(PasskeyDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      upsertOn('credential_id', value);
+  /// The row whose `credential_id` is [credentialId]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Passkey, PasskeyWhere, PasskeyUpdate, PasskeyDraft> credentialId(String credentialId) =>
+      column((o) => o.credentialId).unique(credentialId);
 }
 
 /// The rows of [passkeyTable] that reference a row of [accountTable]

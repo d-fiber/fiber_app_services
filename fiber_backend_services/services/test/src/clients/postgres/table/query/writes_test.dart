@@ -49,7 +49,7 @@ void main() {
             noteDraft('secret\u0000'),
           ),
           'an update to NUL': await row.update((o) => o.body('secret\u0000')),
-          'an upsert of NUL': await noteTable.upsert(
+          'an upsert of NUL': await noteTable.save(
             NoteDraft(id: note.id, body: 'secret\u0000'),
           ),
           'an update under a condition holding NUL': await noteTable
@@ -70,7 +70,7 @@ void main() {
           );
         }
         expect(
-          (await noteTable.find(note.id))?.body,
+          (await noteTable.key(note.id).get())?.body,
           'kept',
           reason: 'no refused write changed the row',
         );
@@ -82,7 +82,7 @@ void main() {
       () async {
         final first = ok(await noteTable.insert(noteDraft('first')));
         final upserted = ok(
-          await noteTable.upsertAll([
+          await noteTable.all.save([
             NoteDraft(id: first.id, body: 'upserted'),
           ]),
         ).single;
@@ -90,10 +90,10 @@ void main() {
         expect(upserted.version, 2, reason: 'an upsert that replaces counts a write');
         expect(upserted.changedAt.isAfter(first.changedAt), isTrue);
         expect(
-          ok(await noteTable.updateEach([KeyedUpdate(first.id, values: (o) => o.body('each'))])),
+          ok(await noteTable.all.update([KeyedUpdate(first.id, values: (o) => o.body('each'))])),
           1,
         );
-        final updated = (await noteTable.find(first.id))!;
+        final updated = (await noteTable.key(first.id).get())!;
         expect(updated.body, 'each');
         expect(updated.version, 3);
         expect(updated.changedAt.isAfter(upserted.changedAt), isTrue);
@@ -104,7 +104,7 @@ void main() {
                 (o) => o.body('one'),
               ),
         );
-        expect((await noteTable.find(first.id))!.version, 4);
+        expect((await noteTable.key(first.id).get())!.version, 4);
       },
     );
 
@@ -124,7 +124,7 @@ void main() {
         );
         final changed = await asCaller(
           account(alice),
-          () => orderTable.updateEach([
+          () => orderTable.all.update([
             KeyedUpdate(mine.id, values: (o) => o.status('shipped')..note('fast')),
             KeyedUpdate(also.id, values: (o) => o.status('cancelled')..note(null)),
             KeyedUpdate(bobs.id, values: (o) => o.status('stolen')..note('x')),
@@ -139,7 +139,7 @@ void main() {
         expect(rows[also.id], 'cancelled null');
         expect(rows[bobs.id], 'new null');
         expect(
-          () => orderTable.updateEach([
+          () => orderTable.all.update([
             KeyedUpdate(mine.id, values: (o) => o.status('a')),
             KeyedUpdate(also.id, values: (o) => o.note('b')),
           ]),
@@ -158,9 +158,9 @@ void main() {
           await Future.wait([
             for (var i = 0; i < 10; i++) one.update((o) => o.incrementTotal(-1)),
           ]);
-          expect((await orderTable.find(order.id))?.total, 90);
+          expect((await orderTable.key(order.id).get())?.total, 90);
           ok(await one.update((o) => o.status('paid')..incrementTotal(5)));
-          final read = (await orderTable.find(order.id))!;
+          final read = (await orderTable.key(order.id).get())!;
           expect(read.status, 'paid');
           expect(read.total, 95);
           expect(
@@ -177,16 +177,12 @@ void main() {
       () async {
         final first = ok(await noteTable.insert(noteDraft('same body')));
         final replaced = ok(
-          await noteTable.upsertByBody(
-            NoteDraft(id: NoteId(Identifier.next()), body: 'same body'),
-          ),
+          await noteTable.body('same body').save(NoteDraft(id: NoteId(Identifier.next()), body: 'same body')),
         );
         expect(replaced.id, first.id, reason: 'the row keeps its key');
         expect(replaced.version, 2, reason: 'the write counted');
         final created = ok(
-          await noteTable.upsertByBody(
-            NoteDraft(id: NoteId(Identifier.next()), body: 'other body'),
-          ),
+          await noteTable.body('other body').save(NoteDraft(id: NoteId(Identifier.next()), body: 'other body')),
         );
         expect(created.id, isNot(first.id));
         expect(await noteTable.all.count(), 2);
@@ -197,12 +193,12 @@ void main() {
       'finds a row by a unique column, on the table and on a session',
       () async {
         final kept = ok(await noteTable.insert(noteDraft('unique body')));
-        expect((await noteTable.findByBody('unique body'))?.id, kept.id);
+        expect((await noteTable.body('unique body').get())?.id, kept.id);
         expect(
-          (await noteTable.findByBody('unique body'))?.id,
+          (await noteTable.body('unique body').get())?.id,
           kept.id,
         );
-        expect(await noteTable.findByBody('no such body'), isNull);
+        expect(await noteTable.body('no such body').get(), isNull);
       },
     );
 
@@ -225,7 +221,7 @@ void main() {
             .update((o) => o.total(1 << 31));
         expect(refusalKind(updated), RefusalKind.invalid);
         expect(
-          (await orderTable.unscoped(testSystem).find(order.id))?.total,
+          (await orderTable.unscoped(testSystem).key(order.id).get())?.total,
           order.total,
         );
       },
@@ -291,8 +287,8 @@ void main() {
       expect(() => noteTable.all.where((o) => o), throwsArgumentError);
     });
 
-    test('insertAll writes every row or none', () async {
-      final result = await noteTable.insertAll([
+    test('all.insert writes every row or none', () async {
+      final result = await noteTable.all.insert([
         noteDraft('a'),
         noteDraft('b'),
         noteDraft('a'),
@@ -315,7 +311,7 @@ void main() {
             total: 2,
           );
           final added = ok(
-            await orderTable.insertMissing([
+            await orderTable.all.insertMissing([
               OrderDraft(id: first.id, status: 'new', total: 5),
               fresh,
             ]),
@@ -326,15 +322,15 @@ void main() {
             reason: 'the order whose key is taken is passed over',
           );
           final upserted = ok(
-            await orderTable.upsertAll([
+            await orderTable.all.save([
               OrderDraft(id: first.id, status: 'paid', total: 7),
               again,
             ]),
           );
           expect({for (final order in upserted) order.total}, {7, 9});
-          expect((await orderTable.find(first.id))!.status, 'paid');
+          expect((await orderTable.key(first.id).get())!.status, 'paid');
           expect(
-            ok(await orderTable.deleteEach([first.id, fresh.id, again.id])),
+            ok(await orderTable.keys([first.id, fresh.id, again.id]).delete()),
             3,
           );
           expect(await orderTable.all.count(), 0);
@@ -347,7 +343,7 @@ void main() {
           final mine = orderDraft(total: 1);
           expect(
             refusalKind(
-              await orderTable.upsertAll([
+              await orderTable.all.save([
                 mine,
                 OrderDraft(id: bobs.id, status: 'stolen', total: 0),
               ]),
@@ -360,7 +356,7 @@ void main() {
             0,
             reason: 'all or none: her own order was not written either',
           );
-          expect(ok(await orderTable.deleteEach([bobs.id])), 0);
+          expect(ok(await orderTable.keys([bobs.id]).delete()), 0);
         });
       },
     );
@@ -375,12 +371,12 @@ void main() {
           NoteDraft(id: first.id, body: 'twice'),
         ];
         expect(
-          refusalKind(await noteTable.upsertAll(twice)),
+          refusalKind(await noteTable.all.save(twice)),
           RefusalKind.invalid,
           reason: 'outside a transaction',
         );
         final inside = await Database.transaction(() async {
-          final refused = refusalKind(await noteTable.upsertAll(twice));
+          final refused = refusalKind(await noteTable.all.save(twice));
           ok(await noteTable.insert(noteDraft('after')));
           return refused;
         });

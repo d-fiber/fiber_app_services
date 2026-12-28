@@ -155,7 +155,7 @@ sealed class MailAttachment {
   /// [ArgumentError] when the files weigh more than [maxTotalBytes]
   /// together, or those carried in the queue more than [maxBytesInQueue].
   @internal
-  static Future<List<MailAttachment>> resolveAll(
+  static Future<List<MailAttachment>> resolve(
     List<MailAttachment> attachments,
   ) async {
     final resolved = [
@@ -215,7 +215,7 @@ sealed class MailAttachment {
 /// An attachment the queue can carry, its bytes or the reference of a
 /// stored file: every attachment once `SmtpClient.send` has resolved it.
 ///
-/// It gives the weight of the file to [MailAttachment.resolveAll], which
+/// It gives the weight of the file to [MailAttachment.resolve], which
 /// checks the two limits of an email without asking which kind it holds.
 sealed class _QueuedAttachment extends MailAttachment {
   /// An attachment named [filename].

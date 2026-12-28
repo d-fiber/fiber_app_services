@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/postgres/evolution/migrations/migrations.dart';
@@ -59,21 +60,28 @@ const Logger _log = Logger('bucket');
 /// so that a copy of the buckets and a dump of the index move a project
 /// with its files.
 ///
-/// [open] reads `BUCKET_URL`, picks the driver and checks both buckets;
+/// [initialize] reads `BUCKET_URL`, picks the driver and checks both buckets;
 /// [objects] is the index. It checks no access: the route decides who may
 /// touch which file.
 ///
-/// A project writes none of the opening: when `BUCKET_URL` is set, the
-/// `Services.initialize()` opens it, with `PUBLIC_BUCKET_URL` when given, before
-/// `init` and the migrations, which then create the index, and
-/// `Services.close()` calls [close]. Routes upload and read through the
+/// A project writes none of the setup: when `BUCKET_URL` is set,
+/// `Services.initialize()` initializes it, with `PUBLIC_BUCKET_URL` when
+/// given, before the services and the migrations, which then create the index, and
+/// `Services.dispose()` calls [dispose]. Routes upload and read through the
 /// declarations of the class `Bucket` of the project's `lib/gen/`.
 ///
 /// ```dart
-/// await BucketCapability.open(environment.get<String>('BUCKET_URL'));
+/// await BucketCapability.initialize(environment.get<String>('BUCKET_URL'));
 /// final result = await Bucket.avatars.upload(bytes, [userId], filename: 'me.png');
 /// ```
 abstract final class BucketCapability {
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the bucket is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _BucketState _state = _BucketState();
@@ -100,7 +108,7 @@ abstract final class BucketCapability {
     }
   }
 
-  /// Opens the buckets at [url], and registers the index migration.
+  /// Initializes the buckets at [url], and registers the index migration.
   ///
   /// [publicUrl], from `PUBLIC_BUCKET_URL`, is where public objects are
   /// read from when the bucket is behind a domain or a CDN; it is required
@@ -110,32 +118,33 @@ abstract final class BucketCapability {
   ///
   /// Throws a [ConfigurationError] when [url] or [publicUrl] is not usable,
   /// and a [StateError] when a bucket does not answer.
-  static Future<void> open(String url, {String? publicUrl}) => openWith(
-    storeFor(BucketUrl.parse(url)),
+  static Future<void> initialize(String url, {String? publicUrl}) async => initializeWith(
+    await storeFor(BucketUrl.parse(url)),
     publicBase: switch (publicUrl) {
       null || '' => null,
       final raw => _publicBaseOf(raw),
     },
   );
 
-  /// Opens [store], which tests pass directly, with public objects read
+  /// Initializes [store], which tests pass directly, with public objects read
   /// from [publicBase] when given.
   ///
   /// Throws a [StateError], once [store] is closed, when a bucket does not
   /// answer.
-  static Future<void> openWith(ObjectStore store, {Uri? publicBase}) async {
+  static Future<void> initializeWith(ObjectStore store, {Uri? publicBase}) async {
     try {
       for (final visibility in Visibility.values) {
-        await store.get('__probe__', visibility);
+        await store.key('__probe__', visibility: visibility).get();
       }
     } on Object catch (error) {
-      await store.close();
+      await store.dispose();
       throw StateError('The buckets did not answer at start-up: $error');
     }
     _state.store = store;
     _state.publicBase = publicBase;
     registerTables();
-    _log.info('opened', fields: {'public_base': '${publicBase ?? 'bucket'}'});
+    _log.info('initialized', fields: {'public_base': '${publicBase ?? 'bucket'}'});
+    _isInitialized.set(true);
   }
 
   /// Registers the tables of the index of the stored objects and of the uploads
@@ -157,15 +166,15 @@ abstract final class BucketCapability {
   );
 
   /// The store [url] names.
-  static ObjectStore storeFor(BucketUrl url) => switch (url) {
-    S3BucketUrl() => S3ObjectStore(url),
-    GcsBucketUrl() => GcsObjectStore(url),
+  static Future<ObjectStore> storeFor(BucketUrl url) => switch (url) {
+    S3BucketUrl() => S3ObjectStore.initialize(url),
+    GcsBucketUrl() => GcsObjectStore.initialize(url),
   };
 
-  /// The store, once opened.
+  /// The store, once initialized.
   ///
-  /// Throws a [BindingError] before [open].
-  static ObjectStore get store => _state.store ?? (throw BindingError('bucket', 'BucketCapability.open'));
+  /// Throws a [NotInitializedError] before [initialize].
+  static ObjectStore get store => _state.store ?? (throw NotInitializedError(name: 'BucketCapability'));
 
   /// The public address of the object at [key], without a version.
   static Uri publicUrl(String key) => switch (_state.publicBase) {
@@ -266,16 +275,20 @@ abstract final class BucketCapability {
     ..schedule(Schedule.every(const Duration(minutes: 5)))
     ..run((_) => _reconcileBoth());
 
-  /// Closes the store; nothing before [open].
+  /// Closes the store; nothing before [initialize].
   ///
-  /// `Services.close()` calls it once the queues stopped, since their last
+  /// `Services.dispose()` calls it once the queues stopped, since their last
   /// jobs may still read a file, such as the attachment of an email.
-  static Future<void> close() async => _state.store?.close();
+  static Future<void> dispose() async {
+    _isInitialized.set(false);
+    await _state.store?.dispose();
+  }
 
   /// Forgets the store and the templates the declarations claimed, for
   /// tests.
   static Future<void> reset() async {
-    await _state.store?.close();
+    _isInitialized.set(false);
+    await _state.store?.dispose();
     _state = _BucketState();
   }
 
@@ -284,13 +297,9 @@ abstract final class BucketCapability {
   static Future<void> _reconcileBoth() async {
     for (final bucket in Visibility.values) {
       final position = 'bucket:reconcile:${bucket.name}';
-      final after = await CacheStore.current.get(position) ?? '';
+      final after = await CacheStore.current.key(position).get() ?? '';
       final step = await reconcile(bucket, after: after);
-      await CacheStore.current.set(
-        position,
-        step.next ?? '',
-        const Duration(days: 30),
-      );
+      await CacheStore.current.key(position).save(step.next ?? '', ttl: const Duration(days: 30));
     }
   }
 
@@ -313,7 +322,7 @@ abstract final class BucketCapability {
 /// What [BucketCapability] holds between calls: the store, the address of
 /// its public objects and the folders the buckets claimed.
 final class _BucketState {
-  /// The store [BucketCapability.open] opened, or null before it runs.
+  /// The store [BucketCapability.initialize] initialized, or null before it runs.
   ObjectStore? store;
 
   /// Where public objects are read from, from `PUBLIC_BUCKET_URL`, or null

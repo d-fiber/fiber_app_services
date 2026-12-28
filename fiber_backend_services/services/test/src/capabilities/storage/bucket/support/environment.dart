@@ -80,7 +80,7 @@ Future<void> dropS3Buckets(String address) async {
 /// when they do not exist yet.
 Future<void> createGcsBuckets(String address) async {
   final url = BucketUrl.parse(address) as GcsBucketUrl;
-  final client = CloudClient();
+  final client = await CloudClient.initialize();
   try {
     for (final bucket in [url.publicBucket, url.privateBucket]) {
       final response = await client.send(
@@ -92,7 +92,7 @@ Future<void> createGcsBuckets(String address) async {
       if (response.status != 409) response.ensureSuccess('create $bucket');
     }
   } finally {
-    client.close();
+    client.dispose();
   }
 }
 
@@ -100,7 +100,7 @@ Future<void> createGcsBuckets(String address) async {
 /// once empty.
 Future<void> dropGcsBuckets(String address) async {
   final url = BucketUrl.parse(address) as GcsBucketUrl;
-  final client = CloudClient();
+  final client = await CloudClient.initialize();
   try {
     for (final bucket in [url.publicBucket, url.privateBucket]) {
       final response = await client.send(
@@ -110,7 +110,7 @@ Future<void> dropGcsBuckets(String address) async {
       if (response.status != 404) response.ensureSuccess('drop $bucket');
     }
   } finally {
-    client.close();
+    client.dispose();
   }
 }
 
@@ -123,7 +123,7 @@ Future<CloudResponse> _sendToS3(
 ) async {
   final signer = kit.AwsRequestSigner(region: url.region, service: 's3', encodePathTwice: false);
   final emptyHash = kit.sha256Hex(const []);
-  final client = CloudClient();
+  final client = await CloudClient.initialize();
   try {
     final uri = url.endpoint!.replace(path: '/$bucket');
     final headers = signer.sign(
@@ -136,6 +136,6 @@ Future<CloudResponse> _sendToS3(
     );
     return await client.send(method, uri, headers: headers);
   } finally {
-    client.close();
+    client.dispose();
   }
 }

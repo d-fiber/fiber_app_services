@@ -56,7 +56,7 @@ import 'stored_state.dart';
 /// lost with Valkey costs at most one occurrence run twice, which a cron
 /// must bear already.
 ///
-/// `CronCapability.open` sets it as `StateStore.current` when the crons
+/// `CronCapability.initialize` sets it as `StateStore.current` when the crons
 /// open with a database, which `Services.initialize()` always opens.
 ///
 /// ```dart
@@ -108,7 +108,10 @@ final class PostgresStateStore implements StateStore {
   }
 
   @override
-  Future<List<StoredState>> read(List<String> names) async {
+  StoredStates keys(List<String> names) => StoredStates(() => _read(names));
+
+  /// What [keys] reads for [names].
+  Future<List<StoredState>> _read(List<String> names) async {
     final rows = await Postgres.internalSql(_statements.read, [jsonEncode(names)]);
     final byName = {for (final row in rows) row.get(_name): row};
     return StateStore.decodedAll([

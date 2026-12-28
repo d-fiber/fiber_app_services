@@ -46,7 +46,7 @@ const Logger _log = Logger('auth');
 
 /// The open sessions: issued at sign-in, refreshed, listed, revoked.
 ///
-/// `AuthCapability.open` builds one for the server, and every flow that
+/// `AuthCapability.initialize` builds one for the server, and every flow that
 /// opens a session goes through it.
 ///
 /// A session has two tokens. The access token is short, fifteen minutes,
@@ -184,7 +184,7 @@ final class Sessions {
         switch (refresh.next(answer)) {
           case kit.SessionRefreshFind(id: final read):
             id = SessionId(read);
-            final session = await sessionTable.find(id);
+            final session = await sessionTable.key(id).get();
             answer = session == null
                 ? const kit.SessionRefreshAnswer.missing()
                 : kit.SessionRefreshAnswer.found(
@@ -274,9 +274,13 @@ final class Sessions {
     };
   }
 
-  /// Removes every session of [accountId], but [keep] when given.
-  Future<void> revokeAll(AccountId accountId, {SessionId? keep}) async {
-    _alive.forgetAll();
+  /// The sessions of [accountId], which [AccountSessions.revoke] removes.
+  AccountSessions account(AccountId accountId) => AccountSessions._(this, accountId: accountId);
+
+  /// Removes every session of [accountId], but [keep] when given, for
+  /// [AccountSessions.revoke].
+  Future<void> _revoke(AccountId accountId, {SessionId? keep}) async {
+    _alive.all.forget();
     await sessionTable.where((o) {
       o.accountId.eq(accountId);
       if (keep != null) o.id.neq(keep);
@@ -294,7 +298,7 @@ final class Sessions {
     if (!Identifier.isValid(accountId) || !Identifier.isValid(deviceId)) {
       return;
     }
-    _alive.forgetAll();
+    _alive.all.forget();
     await sessionTable.where((o) => o.accountId.eq(accountId)..deviceId.eq(deviceId)).delete();
   }
 
@@ -307,7 +311,7 @@ final class Sessions {
   Future<bool> isAlive(SessionId id) async {
     final now = Clock.now();
     if (_alive.check(id, now: now)) return true;
-    final session = await sessionTable.find(id);
+    final session = await sessionTable.key(id).get();
     return _alive.settle(id, now: now, expiresAt: session?.expiresAt);
   }
 
@@ -347,4 +351,23 @@ final class Sessions {
       deviceToken: deviceToken,
     );
   }
+}
+
+/// The sessions of one account, as [Sessions.account] selects them.
+final class AccountSessions {
+  /// The sessions of `accountId` among `sessions`.
+  const AccountSessions._(this._sessions, {required this._accountId});
+
+  /// The sessions of every account.
+  final Sessions _sessions;
+
+  /// The account the sessions belong to.
+  final AccountId _accountId;
+
+  /// Removes every session of the account, but [keep] when given.
+  ///
+  /// ```dart
+  /// await sessions.account(accountId).revoke(keep: current);
+  /// ```
+  Future<void> revoke({SessionId? keep}) => _sessions._revoke(_accountId, keep: keep);
 }

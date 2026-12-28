@@ -44,7 +44,7 @@ final class ClockServiceImpl extends ServiceImpl implements ClockService {
   DateTime now() => DateTime.utc(2026);
 
   @override
-  Future<void> init() async => Journal.record('clock.init');
+  Future<void> initialize() async => Journal.record('clock.initialize');
 
   @override
   void dispose() => Journal.record('clock.dispose');

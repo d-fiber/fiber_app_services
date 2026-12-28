@@ -40,12 +40,12 @@ import '../message/mail_attachment.dart';
 ///
 /// [send] hands over one email with its attachments, and
 /// answers through its exceptions: a [MailRefused] the queue does not retry, a
-/// [MailUnavailable] it does. [close] ends the connections.
+/// [MailUnavailable] it does. [dispose] ends the connections.
 ///
-/// `SmtpCapability.open` picks the driver from the URL; a test passes its own.
+/// `SmtpCapability.initialize` picks the driver from the URL; a test passes its own.
 ///
 /// ```dart
-/// SmtpCapability.openWith(MemoryMailer(), from: MailAddress('no-reply@fiber.dev'));
+/// SmtpCapability.initializeWith(MemoryMailer(), from: MailAddress('no-reply@fiber.dev'));
 /// ```
 abstract interface class Mailer {
   /// Hands [email], whose sender is set, to the service, with its
@@ -56,7 +56,7 @@ abstract interface class Mailer {
   Future<void> send(Email email);
 
   /// Closes the connections.
-  Future<void> close();
+  Future<void> dispose();
 }
 
 /// An email the service did not take, in one of two ways the queue treats

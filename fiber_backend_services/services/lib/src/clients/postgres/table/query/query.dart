@@ -71,8 +71,10 @@ import '../field/field.dart';
 import '../session/table_session.dart';
 import '../table.dart';
 import '../updates.dart';
+import '../write/keyed_update.dart';
 import '../write/write_result.dart';
 
+part 'generated_members.dart';
 part 'grouped_query.dart';
 part 'include_shape.dart';
 part 'included_query.dart';
@@ -84,6 +86,7 @@ part 'related_count.dart';
 part 'relation_link.dart';
 part 'selection.dart';
 part 'selection_source.dart';
+part 'selectors.dart';
 part 'steps.dart';
 part 'through.dart';
 part 'writes.dart';
@@ -339,7 +342,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     final bounded = _state.limit == null;
     final rows = await _read(_rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset));
     if (bounded && rows.length > maxRows) {
-      throw UnsafeQueryError.tooManyRows(_session.table.name, maxRows);
+      throw UnsafeQueryError.tooManyRows(_session.table.schema.name, maxRows);
     }
     return rows;
   }
@@ -351,7 +354,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   Future<T?> one() async {
     final rows = await _read(_rowsOf(limit: 2, offset: _state.offset));
     if (rows.length > 1) {
-      throw StateError('More than one row of ${_session.table.name} matched.');
+      throw StateError('More than one row of ${_session.table.schema.name} matched.');
     }
     return rows.isEmpty ? null : _session.read(rows.single);
   }
@@ -459,7 +462,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     final table = _session.table;
     final columns = [
       for (final entry in _order) entry.column,
-      for (final key in table.keys)
+      for (final key in table.keyColumns)
         if (!_order.any((entry) => entry.column == key)) key,
     ];
     final PostgresAnswer rows;

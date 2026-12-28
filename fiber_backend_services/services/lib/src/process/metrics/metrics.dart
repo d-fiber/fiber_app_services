@@ -35,7 +35,7 @@ import '../logging/logger.dart';
 /// The metrics of this process: counters, gauges and histograms, by name,
 /// written in the text format Prometheus reads.
 ///
-/// A server that serves hundreds of thousands of users is watched by
+/// A server that serves hundreds of thousands of users is observed by
 /// numbers, not by reading its log: how many requests each route answers,
 /// how long they take, how many fail. Every hosting target reads the text
 /// format of Prometheus, Google Managed Prometheus, Amazon Managed
@@ -93,8 +93,10 @@ abstract final class Metrics {
   /// The text written after the metrics of the process, such as those of
   /// the engine that serves it, or null for none.
   ///
-  /// The server of `fiber_scribe_backend` reads it; a project does not.
-  static String Function()? appended;
+  /// The function answers null once its text is no longer there, such as
+  /// the metrics of an engine that stopped, and must not throw for it. The
+  /// server of `fiber_scribe_backend` sets it; a project does not.
+  static String? Function()? appended;
 
   /// The metrics this isolate reached, by the handle of the kit, so that a
   /// second declaration gives the same object.
@@ -169,14 +171,9 @@ abstract final class Metrics {
   /// Prometheus, then the [appended] text.
   static String render() {
     final page = processMetricsPage();
-    final source = appended;
-    if (source == null) return page;
-    try {
-      return page + source();
-      // ignore: avoid_catching_errors
-    } on StateError {
-      return page;
-    }
+    final text = appended?.call();
+    if (text == null) return page;
+    return page + text;
   }
 
   /// Forgets every metric of the process, for a test that starts from

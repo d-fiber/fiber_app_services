@@ -55,7 +55,7 @@ void main() {
           (error) => error.message,
           'message',
           'The queue sealing-open is already open: its timeout is written in '
-              'its declaration, before QueueCapability.open.',
+              'its declaration, before QueueCapability.initialize.',
         ),
       ),
     );

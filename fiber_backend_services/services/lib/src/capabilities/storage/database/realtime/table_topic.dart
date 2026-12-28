@@ -57,8 +57,8 @@ import '../../../shared/realtime/topic.dart';
 /// ```
 final class TableTopic<W extends Where<W>> extends Topic {
   /// The topic named [name], of the rows whose key is [key] when given,
-  /// whose conditions are written on a fresh [W] from [columns].
-  TableTopic(super.name, super.key, {required W Function() columns}) : _columns = columns, filter = null;
+  /// whose conditions are written on a fresh [W] from `columns`.
+  TableTopic(super.name, super.key, {required this._columns}) : filter = null;
 
   /// The topic [of] narrowed by [filter].
   TableTopic._narrowed(TableTopic<W> of, this.filter) : _columns = of._columns, super(of.name, of.key);

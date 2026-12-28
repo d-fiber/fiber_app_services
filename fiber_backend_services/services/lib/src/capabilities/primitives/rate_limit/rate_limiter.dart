@@ -28,10 +28,10 @@
 // in legal action.
 
 import 'package:engine/services.dart' show RateCounter;
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/valkey/valkey.dart';
-import '../../../types/errors/programming_error.dart';
 import 'drivers/local_rate_limiter.dart';
 import 'drivers/memory_rate_limiter.dart';
 import 'drivers/rate_limit_driver.dart';
@@ -44,7 +44,7 @@ import 'rate_limit.dart';
 /// The bucket says who is counted, such as `account:<id>` or `ip:<address>`,
 /// and the limit's key says for what. Two ports have this shape:
 /// [RateLimiter.port] counts the call, [RateLimiter.peekPort] only says
-/// whether it would pass. [RateLimiter.open] and [RateLimiter.useMemory]
+/// whether it would pass. [RateLimiter.initialize] and [RateLimiter.useMemory]
 /// fill both from the `hit` and `peek` of one [RateLimitDriver], and
 /// [RateLimiter.refundPort] from its `refund`.
 typedef RateLimiterPort = Future<RateDecision> Function(RateLimit limit, String bucket);
@@ -62,53 +62,55 @@ typedef RateRefundPort = Future<void> Function(RateLimit limit, String bucket);
 /// [refundPort] gives back a call a limit of failures counted before it
 /// knew the call would succeed.
 ///
-/// `Services.initialize()` calls [open] right after Valkey: it builds a
+/// `Services.initialize()` calls [initialize] right after Valkey: it builds a
 /// [ValkeyRateLimiter] on [Valkey.client] and fills both ports, and
 /// [current] gives it to code that counts outside a route. A process that
-/// never calls [open], a test or a server built by hand, counts in its own
+/// never calls [initialize], a test or a server built by hand, counts in its own
 /// memory with the same algorithm, a burst refilled over the window and a
 /// block that doubles ([LocalRateLimiter]), so a route keeps its limit
 /// without Valkey; [useMemory] puts a [MemoryRateLimiter] in its place for
 /// a test that reads the counts.
 ///
 /// The engine admits each call of a route, its rate limit and the quota of
-/// failed proofs of its address, on the [counter] of the driver [open] or
+/// failed proofs of its address, on the [counter] of the driver [initialize] or
 /// [useMemory] put in place, never through a port a test set by hand.
 ///
 /// ```dart
-/// await Valkey.open(environment.get<String>('VALKEY_URL'));
-/// RateLimiter.open();
+/// await Valkey.initialize(environment.get<String>('VALKEY_URL'));
+/// RateLimiter.initialize();
 /// await RateLimiter.current.hit(signInLimit, 'email:$digest');
 /// ```
 abstract final class RateLimiter {
-  /// The limiter of the last [open], or null before it.
+  /// The limiter of the last [initialize], or null before it.
   static ValkeyRateLimiter? _limiter;
+
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the limiter counts in Valkey, now and as it changes: `false`
+  /// before [initialize] and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// The limiter, for code that counts outside a route, such as sign-in.
   ///
-  /// Throws a [BindingError] before [open].
-  static ValkeyRateLimiter get current =>
-      _limiter ??
-      (throw BindingError.byServer(
-        'the rate limiter',
-        testing: 'call RateLimiter.open',
-      ));
+  /// Throws a [NotInitializedError] before [initialize].
+  static ValkeyRateLimiter get current => _limiter ?? (throw NotInitializedError(name: 'RateLimiter'));
 
-  /// The counting port, null until [open] or a test sets it.
+  /// The counting port, null until [initialize] or a test sets it.
   static RateLimiterPort? _port;
 
-  /// The peeking port, null until [open] or a test sets it.
+  /// The peeking port, null until [initialize] or a test sets it.
   static RateLimiterPort? _peekPort;
 
-  /// The refunding port, null until [open] or a test sets it.
+  /// The refunding port, null until [initialize] or a test sets it.
   static RateRefundPort? _refundPort;
 
   /// The port that counts the calls of every route declaring a limit, and
   /// of every job of a queue declaring one.
   ///
   /// Every endpoint reads it at each call rather than holding [current], so
-  /// a test can count in memory without Valkey. [open] sets it; setting
-  /// `null` forgets it, which a test does when it ends. Before [open], it
+  /// a test can count in memory without Valkey. [initialize] sets it; setting
+  /// `null` forgets it, which a test does when it ends. Before [initialize], it
   /// counts in the memory of the process ([LocalRateLimiter]).
   ///
   /// ```dart
@@ -127,8 +129,8 @@ abstract final class RateLimiter {
   /// would pass.
   ///
   /// Code that only needs to know whether a call would be refused, such as
-  /// a sign-in that checks before it hashes a password, asks it. [open]
-  /// sets it next to [port]; before [open], it asks the memory of the
+  /// a sign-in that checks before it hashes a password, asks it. [initialize]
+  /// sets it next to [port]; before [initialize], it asks the memory of the
   /// process.
   ///
   /// ```dart
@@ -147,8 +149,8 @@ abstract final class RateLimiter {
   /// once read the same allowance, so such a limit counts the attempt with
   /// [port] before it checks it, and gives the call back here once the
   /// attempt succeeds: a success costs nothing, and attempts in flight
-  /// are bounded by the limit. [open] sets it next to [port]; before
-  /// [open], it gives back in the memory of the process.
+  /// are bounded by the limit. [initialize] sets it next to [port]; before
+  /// [initialize], it gives back in the memory of the process.
   ///
   /// ```dart
   /// if (await RateLimiter.port(limit, bucket) case Limited()) return;
@@ -158,7 +160,7 @@ abstract final class RateLimiter {
 
   static set refundPort(RateRefundPort? port) => _refundPort = port;
 
-  /// The limiter of a process that never called [open], built at its
+  /// The limiter of a process that never called [initialize], built at its
   /// first use.
   static final LocalRateLimiter _local = LocalRateLimiter();
 
@@ -182,7 +184,7 @@ abstract final class RateLimiter {
   static void useLimiter(ValkeyRateLimiter limiter) => _use(limiter);
 
   /// The counter of the engine the admission of a call counts on: that of
-  /// the last driver [open], [useMemory] or [useLimiter] put in place, or
+  /// the last driver [initialize], [useMemory] or [useLimiter] put in place, or
   /// the memory of the process before, or once a test set [port] back to
   /// null. The server of `fiber_scribe_backend` reads it; a project does
   /// not.
@@ -193,7 +195,22 @@ abstract final class RateLimiter {
 
   /// Builds the limiter on `Valkey.client` and fills the three ports,
   /// so that every route is counted in Valkey, across the instances.
-  static void open() => _limiter = _use(ValkeyRateLimiter(Valkey.client));
+  static void initialize() {
+    _limiter = _use(ValkeyRateLimiter(Valkey.client));
+    _isInitialized.set(true);
+  }
+
+  /// Forgets the limiter of Valkey and empties the three ports, so that the
+  /// routes count in this process again; does nothing before [initialize].
+  static void dispose() {
+    if (_isInitialized.isFalse) return;
+    _limiter = null;
+    _port = null;
+    _peekPort = null;
+    _refundPort = null;
+    _counter = null;
+    _isInitialized.set(false);
+  }
 
   /// Fills the three ports from [driver] together, so they always read the
   /// same counts, and returns it.

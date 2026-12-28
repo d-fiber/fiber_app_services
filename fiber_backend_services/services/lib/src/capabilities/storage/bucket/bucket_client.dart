@@ -271,9 +271,16 @@ final class BucketClient {
     ).run(body, blurHash);
   }
 
-  /// The object at the key [arguments] give, as the index knows it, or
-  /// null when nothing was uploaded there.
-  Future<StoredObject?> find(List<String> arguments) async {
+  /// The object at the key [arguments] give, which [BucketKey.get] reads
+  /// from the index.
+  BucketKey key(List<String> arguments) => BucketKey._(this, arguments: arguments);
+
+  /// The files stored below the first [arguments] of the template, which
+  /// [BucketKeys.delete] removes.
+  BucketKeys keys(List<String> arguments) => BucketKeys._(this, arguments: arguments);
+
+  /// The object at the key [arguments] give, as [BucketKey.get] says.
+  Future<StoredObject?> _find(List<String> arguments) async {
     final object = await findObject(_keyOf(arguments));
     return object == null ? null : BucketCapability.addressed(object);
   }
@@ -287,12 +294,8 @@ final class BucketClient {
   Future<Uint8List?> read(List<String> arguments) {
     final path = _keyOf(arguments);
     return switch (BucketCapability.store) {
-      final CheckedObjectStore store => store.getAtMost(
-        path,
-        visibility,
-        maxSize.bytes,
-      ),
-      final store => store.get(path, visibility),
+      final CheckedObjectStore store => store.key(path, visibility: visibility).get(maxBytes: maxSize.bytes),
+      final store => store.key(path, visibility: visibility).get(),
     };
   }
 
@@ -330,9 +333,9 @@ final class BucketClient {
   Future<void> remove(List<String> arguments) async {
     final path = _keyOf(arguments);
     final object = await findObject(path);
-    await BucketCapability.store.remove([
+    await BucketCapability.store.keys([
       path,
-    ], object?.visibility ?? visibility);
+    ], visibility: object?.visibility ?? visibility).delete();
     if (await forgetObjects([path]) case Rejected(:final refusal)) {
       throw StateError('The index refused to forget $path: ${refusal.message}');
     }
@@ -356,15 +359,8 @@ final class BucketClient {
     return page.map(BucketCapability.addressed);
   }
 
-  /// Removes every file stored below the first [arguments] of the template,
-  /// as [list] reads them, and answers how many were removed.
-  ///
-  /// The bytes go first and the index rows after, so that a failure in
-  /// between leaves a row pointing at nothing, which the next removal
-  /// clears, rather than a public object still readable once forgotten.
-  /// Objects go five hundred at a time. Throws a [StateError] when the
-  /// index refuses a removal.
-  Future<int> removeAll(List<String> arguments) async {
+  /// Removes the files below [arguments], as [BucketKeys.delete] says.
+  Future<int> _removeBelow(List<String> arguments) async {
     final prefix = _prefixOf(arguments);
     var removed = 0;
     while (true) {
@@ -376,7 +372,7 @@ final class BucketClient {
             if (o.visibility == visibility) o.key,
         ];
         if (keys.isNotEmpty) {
-          await BucketCapability.store.remove(keys, visibility);
+          await BucketCapability.store.keys(keys, visibility: visibility).delete();
         }
       }
       switch (await forgetObjects([for (final o in batch) o.key])) {
@@ -518,4 +514,51 @@ final class BucketClientBuilder extends BucketClient {
     _template = parsed;
     _visibility = visibility;
   }
+}
+
+/// The file of a [BucketClient] at one key, as [BucketClient.key] selects
+/// it.
+final class BucketKey {
+  /// The file at the key `arguments` give in [_bucket].
+  const BucketKey._(this._bucket, {required this._arguments});
+
+  /// The declaration of the file.
+  final BucketClient _bucket;
+
+  /// The arguments of the template of the key.
+  final List<String> _arguments;
+
+  /// The object, as the index knows it, or null when nothing was uploaded
+  /// there.
+  ///
+  /// ```dart
+  /// final avatar = await Bucket.avatars.key([accountId]).get();
+  /// ```
+  Future<StoredObject?> get() => _bucket._find(_arguments);
+}
+
+/// The files of a [BucketClient] below the first arguments of its template,
+/// as [BucketClient.keys] selects them.
+final class BucketKeys {
+  /// The files below `arguments` in [_bucket].
+  const BucketKeys._(this._bucket, {required this._arguments});
+
+  /// The declaration of the files.
+  final BucketClient _bucket;
+
+  /// The first arguments of the template.
+  final List<String> _arguments;
+
+  /// Removes every file stored below the arguments, as `list` reads them, and answers how many were removed.
+  ///
+  /// The bytes go first and the index rows after, so that a failure in
+  /// between leaves a row pointing at nothing, which the next removal
+  /// clears, rather than a public object still readable once forgotten.
+  /// Objects go five hundred at a time. Throws a [StateError] when the
+  /// index refuses a removal.
+  ///
+  /// ```dart
+  /// final removed = await Bucket.contracts.keys([accountId]).delete();
+  /// ```
+  Future<int> delete() => _bucket._removeBelow(_arguments);
 }

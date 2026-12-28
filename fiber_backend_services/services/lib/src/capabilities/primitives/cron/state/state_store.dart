@@ -54,17 +54,17 @@ const Logger _log = Logger('cron');
 /// `__cron_state__`, which leaves with the data: it is the one of a server,
 /// which always has a database. `CacheStateStore` writes three keys per
 /// cron in the store of the cache, for crons opened without a database, a
-/// test for one. `CronCapability.open` sets [current]; the observer of the
+/// test for one. `CronCapability.initialize` sets [current]; the observer of the
 /// state writes through it, and `Scheduler` reads and pauses through it.
 ///
 /// ```dart
 /// await StateStore.current.started(attempt, Clock.now());
 /// await StateStore.current.ended(attempt, outcome);
-/// final stored = await StateStore.current.read(['auth-sweep', 'nightly-report']);
+/// final stored = await StateStore.current.keys(['auth-sweep', 'nightly-report']).get();
 /// ```
 abstract interface class StateStore {
   /// The store the crons of this process use, [CacheStateStore] until
-  /// `CronCapability.open` says otherwise.
+  /// `CronCapability.initialize` says otherwise.
   static StateStore current = const CacheStateStore();
 
   /// Records that [attempt] started at [at], which `CronState.lastStatus` then
@@ -89,16 +89,8 @@ abstract interface class StateStore {
   /// retry.
   Future<bool> isPaused(String name);
 
-  /// What the store holds about each of the crons [names], in one round trip,
-  /// in the same order.
-  ///
-  /// A cron whose last try or last success cannot be decoded, a JSON written
-  /// by hand or broken, reads as one no try was recorded for,
-  /// with its pause, and is logged as `state not read`: one bad value never
-  /// hides the states of the other crons.
-  ///
-  /// Throws what the store throws when it does not answer.
-  Future<List<StoredState>> read(List<String> names);
+  /// The states of the crons [names], which [StoredStates.get] reads.
+  StoredStates keys(List<String> names);
 
   /// The JSON of [attempt] started at [at], as both stores keep a last
   /// try. Written here rather than by the engine: one call of the engine
@@ -181,4 +173,25 @@ final class KeptState {
 
   /// Whether it is paused.
   final bool isPaused;
+}
+
+/// The states of some crons of a [StateStore], as [StateStore.keys] selects
+/// them.
+final class StoredStates {
+  /// The states [read] reads.
+  StoredStates(Future<List<StoredState>> Function() read) : _read = read;
+
+  /// What [get] runs.
+  final Future<List<StoredState>> Function() _read;
+
+  /// What the store holds about each of the crons, in one round trip, in
+  /// the order they were named.
+  ///
+  /// A cron whose last try or last success cannot be decoded, a JSON written
+  /// by hand or broken, reads as one no try was recorded for,
+  /// with its pause, and is logged as `state not read`: one bad value never
+  /// hides the states of the other crons.
+  ///
+  /// Throws what the store throws when it does not answer.
+  Future<List<StoredState>> get() => _read();
 }

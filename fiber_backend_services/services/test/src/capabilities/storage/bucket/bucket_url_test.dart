@@ -35,11 +35,9 @@ void main() {
   test(
     'reads an S3 address with its keys and endpoint, and names two buckets',
     () {
-      final url =
-          BucketUrl.parse(
-                's3://key:se%2Fcret@files?endpoint=http://seaweedfs:8333',
-              )
-              as S3BucketUrl;
+      final url = BucketUrl.parse(
+        's3://key:se%2Fcret@files?endpoint=http://seaweedfs:8333',
+      ) as S3BucketUrl;
       expect(url.accessKey, 'key');
       expect(url.secretKey, 'se/cret');
       expect(url.endpoint?.host, 'seaweedfs');

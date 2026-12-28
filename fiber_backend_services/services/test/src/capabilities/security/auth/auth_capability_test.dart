@@ -40,28 +40,25 @@ void main() {
   setUp(() => openAuth([user, staff]));
   tearDown(closeAuth);
 
-  Future<SessionTokens> signedUp() async =>
-      ((await asRequest(
-                () => user.signUp.password(
-                  email: freshEmail(),
-                  password: 'a good password',
-                  device: freshDevice(),
-                ),
-              ))
-              as SignedIn)
-          .session;
+  Future<SessionTokens> signedUp() async => ((await asRequest(
+    () => user.signUp.password(
+      email: freshEmail(),
+      password: 'a good password',
+      device: freshDevice(),
+    ),
+  )) as SignedIn).session;
 
   group('sweep', () {
     late FixedClock clock;
 
-    setUp(() {
+    setUp(() async {
       clock = FixedClock(DateTime.now().toUtc());
       Clock.use(clock.now);
       CacheStore.use(MemoryCacheStore());
-      CronCapability.open(crons: [AuthCapability.sweep]);
+      await CronCapability.initialize(crons: [AuthCapability.sweep]);
     });
     tearDown(() async {
-      await CronCapability.close();
+      await CronCapability.dispose();
       CronCapability.reset();
       CacheStore.use(null);
       Clock.reset();
@@ -81,9 +78,9 @@ void main() {
 
         expect(await CronCapability.trigger(AuthCapability.sweep), isTrue);
 
-        expect(await sessionTable.find(old.sessionId), isNull);
-        expect(await sessionTable.find(fresh.sessionId), isNotNull);
-        expect(await banTable.find(old.accountId), isNull);
+        expect(await sessionTable.key(old.sessionId).get(), isNull);
+        expect(await sessionTable.key(fresh.sessionId).get(), isNotNull);
+        expect(await banTable.key(old.accountId).get(), isNull);
         expect(
           await pendingTokenTable.where((o) => o.accountId.eq(old.accountId)).count(),
           0,
@@ -99,36 +96,30 @@ void main() {
   test('signs an account out everywhere, and no other', () async {
     final email = freshEmail();
     final device = freshDevice();
-    final first =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
-    final second =
-        (await asRequest(
-                  () => user.signIn.password(
-                    email: email,
-                    password: 'a good password',
-                    device: DeviceProof(
-                      device.id,
-                      token: first.deviceToken,
-                    ),
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final first = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: device,
+      ),
+    ) as SignedIn).session;
+    final second = (await asRequest(
+      () => user.signIn.password(
+        email: email,
+        password: 'a good password',
+        device: DeviceProof(
+          device.id,
+          token: first.deviceToken,
+        ),
+      ),
+    ) as SignedIn).session;
     final other = await signedUp();
     expect(second.sessionId, isNot(first.sessionId));
 
     await AuthCapability.signOutEverywhere(first.accountId);
 
     for (final tokens in [first, second]) {
-      expect(await sessionTable.find(tokens.sessionId), isNull);
+      expect(await sessionTable.key(tokens.sessionId).get(), isNull);
       expect(await AuthCapability.refresh(tokens.refreshToken), isNull);
       expect(await AuthCapability.callerOf(tokens.accessToken), isNull);
     }
@@ -144,7 +135,7 @@ void main() {
       AuthCapability.onRoleChanged((event) async => events.add(event));
     });
 
-    Future<String> emailOf(AccountId accountId) async => (await accountTable.find(accountId))!.email!;
+    Future<String> emailOf(AccountId accountId) async => (await accountTable.key(accountId).get())!.email!;
 
     test('moves an account and its password, closing its sessions', () async {
       final tokens = await signedUp();
@@ -152,12 +143,12 @@ void main() {
         await AuthCapability.changeRole(tokens.accountId, staff),
         isA<Changed>(),
       );
-      expect((await accountTable.find(tokens.accountId))?.role, 'staff');
+      expect((await accountTable.key(tokens.accountId).get())?.role, 'staff');
       expect(
         (await credentialTable.where((o) => o.accountId.eq(tokens.accountId)).one())?.role,
         'staff',
       );
-      expect(await sessionTable.find(tokens.sessionId), isNull);
+      expect(await sessionTable.key(tokens.sessionId).get(), isNull);
       expect(await AuthCapability.refresh(tokens.refreshToken), isNull);
       expect(await AuthCapability.callerOf(tokens.accessToken), isNull);
       expect(
@@ -201,8 +192,8 @@ void main() {
       );
       final refused = await AuthCapability.changeRole(tokens.accountId, staff);
       expect((refused as ChangeRefused).reason, ChangeRefusal.unavailable);
-      expect((await accountTable.find(tokens.accountId))?.role, 'user');
-      expect(await sessionTable.find(tokens.sessionId), isNotNull);
+      expect((await accountTable.key(tokens.accountId).get())?.role, 'user');
+      expect(await sessionTable.key(tokens.sessionId).get(), isNotNull);
       expect(events, isEmpty);
     });
 
@@ -219,7 +210,7 @@ void main() {
           reason: accountId,
         );
       }
-      expect(await sessionTable.find(tokens.sessionId), isNotNull);
+      expect(await sessionTable.key(tokens.sessionId).get(), isNotNull);
     });
 
     test('refuses a role that was not opened', () async {
@@ -241,7 +232,7 @@ void main() {
         await AuthCapability.requestEmailVerification(tokens.accountId),
         isFalse,
       );
-      final email = (await accountTable.find(tokens.accountId))!.email!;
+      final email = (await accountTable.key(tokens.accountId).get())!.email!;
       expect(
         await asRequest(
           () => user.signIn.password(

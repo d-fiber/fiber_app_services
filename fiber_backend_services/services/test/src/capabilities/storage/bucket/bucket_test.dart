@@ -57,13 +57,13 @@ void main() {
   setUpAll(createS3Buckets);
 
   setUp(() async {
-    await TestDatabase.open();
-    await BucketCapability.open(s3TestUrl());
+    await TestDatabase.initialize();
+    await BucketCapability.initialize(s3TestUrl());
     await Postgres.migrate();
   });
   tearDown(() async {
     await BucketCapability.reset();
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 

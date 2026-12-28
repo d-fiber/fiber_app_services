@@ -64,13 +64,7 @@ final class _Parts implements PartUpload {
   Future<void> complete(Uint8List part, {required String sha256}) async {
     await send(part, sha256: sha256);
     store.completed++;
-    await store.memory.put(
-      key,
-      sent.takeBytes(),
-      visibility: visibility,
-      contentType: contentType,
-      inline: true,
-    );
+    await store.memory.key(key, visibility: visibility).save(sent.takeBytes(), contentType: contentType, inline: true);
   }
 
   @override
@@ -114,30 +108,21 @@ final class _CheckedStore implements CheckedObjectStore {
     required bool inline,
   }) {
     hashes.add(sha256);
-    return memory.put(
-      key,
-      bytes,
-      visibility: visibility,
-      contentType: contentType,
-      inline: inline,
-    );
+    return memory.key(key, visibility: visibility).save(bytes, contentType: contentType, inline: inline);
   }
 
-  @override
-  Future<Uint8List?> getAtMost(
+  Future<Uint8List?> _readAtMost(
     String key,
     Visibility visibility,
     int maxBytes,
   ) async {
     limits.add(maxBytes);
-    return memory.get(key, visibility);
+    return memory.key(key, visibility: visibility).get();
   }
 
-  @override
-  Future<Uint8List?> get(String key, Visibility visibility) => memory.get(key, visibility);
+  Future<Uint8List?> _read(String key, Visibility visibility) => memory.key(key, visibility: visibility).get();
 
-  @override
-  Future<void> put(
+  Future<void> _write(
     String key,
     Uint8List bytes, {
     required Visibility visibility,
@@ -145,8 +130,8 @@ final class _CheckedStore implements CheckedObjectStore {
     required bool inline,
   }) => throw StateError('a leaf wrote without the hash it computed');
 
-  @override
-  Future<void> remove(Iterable<String> keys, Visibility visibility) => memory.remove(keys, visibility);
+  Future<void> _remove(Iterable<String> keys, Visibility visibility) =>
+      memory.keys(keys, visibility: visibility).delete();
 
   @override
   Uri publicUrl(String key) => memory.publicUrl(key);
@@ -155,7 +140,19 @@ final class _CheckedStore implements CheckedObjectStore {
   Future<Uri> signedUrl(String key, Duration validity) => memory.signedUrl(key, validity);
 
   @override
-  Future<void> close() => memory.close();
+  Future<void> dispose() => memory.dispose();
+
+  @override
+  ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
+    get: () => _read(key, visibility),
+    save: (bytes, {required contentType, required inline}) =>
+        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
+  );
+
+  @override
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
+      ObjectEntries(delete: () => _remove(keys, visibility));
 }
 
 BucketClientBuilder _avatars(String template) => BucketClientBuilder('avatars')
@@ -265,9 +262,9 @@ void main() {
   late MemoryObjectStore store;
 
   setUp(() async {
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     store = MemoryObjectStore();
-    await BucketCapability.openWith(
+    await BucketCapability.initializeWith(
       store,
       publicBase: Uri.parse('https://files.example.com'),
     );
@@ -275,7 +272,7 @@ void main() {
   });
   tearDown(() async {
     await BucketCapability.reset();
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 
@@ -298,8 +295,8 @@ void main() {
         object.url.toString(),
         'https://files.example.com/users/42/avatar?v=${object.checksum.substring(0, 12)}',
       );
-      expect(await store.get('users/42/avatar', Visibility.public), _png);
-      expect((await avatars.find(['42']))?.checksum, object.checksum);
+      expect(await store.key('users/42/avatar', visibility: Visibility.public).get(), _png);
+      expect((await avatars.key(['42']).get())?.checksum, object.checksum);
     },
   );
 
@@ -328,8 +325,8 @@ void main() {
         ),
         isA<UploadRejected>(),
       );
-      expect(await avatars.find(['42']), isNull);
-      expect(await store.get('users/42/avatar', Visibility.public), isNull);
+      expect(await avatars.key(['42']).get(), isNull);
+      expect(await store.key('users/42/avatar', visibility: Visibility.public).get(), isNull);
     },
   );
 
@@ -338,7 +335,7 @@ void main() {
     await BucketCapability.reset();
     Migrations.reset();
     final checked = _CheckedStore();
-    await BucketCapability.openWith(
+    await BucketCapability.initializeWith(
       checked,
       publicBase: Uri.parse('https://files.example.com'),
     );
@@ -369,7 +366,7 @@ void main() {
     final cleaned = await avatars.upload(photo, ['42'], filename: 'me.jpg');
     final kept = await originals.upload(photo, ['42'], filename: 'me.jpg');
 
-    final stored = (await store.get('users/42/avatar', Visibility.public))!;
+    final stored = (await store.key('users/42/avatar', visibility: Visibility.public).get())!;
     expect(stored.length, lessThan(photo.length));
     expect(stored.length, (cleaned as Stored).object.byteSize);
     expect(stored.sublist(stored.length - jpegFrame.length), jpegFrame);
@@ -377,7 +374,7 @@ void main() {
       String.fromCharCodes(stored),
       isNot(contains(String.fromCharCodes(gpsLatitude))),
     );
-    expect(await store.get('originals/42', Visibility.private), photo);
+    expect(await store.key('originals/42', visibility: Visibility.private).get(), photo);
     expect((kept as Stored).object.byteSize, photo.length);
   });
 
@@ -389,7 +386,7 @@ void main() {
     expect(originals.keepsMetadata, isTrue);
     expect(originals.keepMetadata, throwsA(isA<DuplicateDeclarationError>()));
     final avatars = _avatars('users/{userId}/avatar');
-    await avatars.find(['1']);
+    await avatars.key(['1']).get();
     expect(avatars.keepMetadata, throwsStateError);
   });
 
@@ -413,8 +410,8 @@ void main() {
       ..private('people/{id}/avatar')
       ..accept(const [FileType.png], maxSize: const Size.kilobytes(1));
     await moving.upload(_png, ['1'], filename: 'a.png');
-    expect(await store.get('people/1/avatar', Visibility.public), isNull);
-    expect(await store.get('people/1/avatar', Visibility.private), _png);
+    expect(await store.key('people/1/avatar', visibility: Visibility.public).get(), isNull);
+    expect(await store.key('people/1/avatar', visibility: Visibility.private).get(), _png);
   });
 
   test(
@@ -445,10 +442,10 @@ void main() {
     await contracts.upload(_pdf, ['7', 'd1'], filename: 'c.pdf');
     await contracts.upload(_pdf, ['7', 'd2'], filename: 'c.pdf');
     await contracts.upload(_pdf, ['8', 'd1'], filename: 'c.pdf');
-    expect(await contracts.removeAll(['7']), 2);
-    expect(await store.get('contracts/7/d1', Visibility.private), isNull);
-    expect(await contracts.find(['7', 'd2']), isNull);
-    expect(await contracts.find(['8', 'd1']), isNotNull);
+    expect(await contracts.keys(['7']).delete(), 2);
+    expect(await store.key('contracts/7/d1', visibility: Visibility.private).get(), isNull);
+    expect(await contracts.key(['7', 'd2']).get(), isNull);
+    expect(await contracts.key(['8', 'd1']).get(), isNotNull);
   });
 
   test('refuses a folder of as many arguments as a file', () async {
@@ -463,8 +460,8 @@ void main() {
     final avatars = _avatars('users/{userId}/avatar');
     await avatars.upload(_png, ['9'], filename: 'a.png');
     await avatars.remove(['9']);
-    expect(await avatars.find(['9']), isNull);
-    expect(await store.get('users/9/avatar', Visibility.public), isNull);
+    expect(await avatars.key(['9']).get(), isNull);
+    expect(await store.key('users/9/avatar', visibility: Visibility.public).get(), isNull);
   });
 
   test('hands out a signed address for a private file only', () async {
@@ -475,7 +472,7 @@ void main() {
     ], const Duration(minutes: 1));
     expect(store.readSigned(address), _pdf);
     expect(() => contracts.url(['c2']), throwsStateError);
-    expect((await contracts.find(['c2']))?.url, isNull);
+    expect((await contracts.key(['c2']).get())?.url, isNull);
     final avatars = _avatars('users/{userId}/avatar');
     expect(
       () => avatars.signedUrl(['1'], const Duration(minutes: 1)),
@@ -524,7 +521,7 @@ void main() {
       await BucketCapability.reset();
       Migrations.reset();
       checked = _CheckedStore();
-      await BucketCapability.openWith(checked);
+      await BucketCapability.initializeWith(checked);
     });
 
     test('writes a stream larger than a part in parts, hashed whole', () async {
@@ -541,7 +538,7 @@ void main() {
       expect(checked.parts, [uploadPartBytes, uploadPartBytes, 1234]);
       expect(object.checksum, crypto.sha256.convert(video).toString());
       expect(object.byteSize, video.length);
-      expect(await checked.memory.get('videos/v1', Visibility.private), video);
+      expect(await checked.memory.key('videos/v1', visibility: Visibility.private).get(), video);
       expect([checked.opened, checked.completed, checked.aborted], [1, 1, 0]);
     });
 
@@ -557,7 +554,7 @@ void main() {
 
       expect(result, isA<Stored>());
       expect(checked.parts, [uploadPartBytes, uploadPartBytes]);
-      expect(await checked.memory.get('videos/v2', Visibility.private), video);
+      expect(await checked.memory.key('videos/v2', visibility: Visibility.private).get(), video);
     });
 
     test('writes a stream no larger than a part in one call', () async {
@@ -586,7 +583,7 @@ void main() {
       expect(result, isA<TooLarge>());
       expect(checked.aborted, 1);
       expect(checked.completed, 0);
-      expect(await _videos().find(['v4']), isNull);
+      expect(await _videos().key(['v4']).get(), isNull);
     });
 
     test('refuses an announced size over the limit before reading', () async {
@@ -628,7 +625,7 @@ void main() {
 
       expect(result, isA<UploadRejected>());
       expect([checked.opened, checked.completed, checked.aborted], [1, 0, 1]);
-      expect(await checked.memory.get('videos/v7', Visibility.private), isNull);
+      expect(await checked.memory.key('videos/v7', visibility: Visibility.private).get(), isNull);
     });
 
     test('abandons the parts sent when the stream fails', () async {
@@ -643,7 +640,7 @@ void main() {
         throwsFormatException,
       );
       expect(checked.aborted, 1);
-      expect(await _videos().find(['v8']), isNull);
+      expect(await _videos().key(['v8']).get(), isNull);
     });
 
     test('removes the place of a video as it streams, its samples '
@@ -668,10 +665,7 @@ void main() {
       );
 
       final object = (result as Stored).object;
-      final stored = (await checked.memory.get(
-        'videos/v10',
-        Visibility.private,
-      ))!;
+      final stored = (await checked.memory.key('videos/v10', visibility: Visibility.private).get())!;
       expect(stored.length, video.length, reason: 'cleaned in place');
       expect(_contains(stored, place), isFalse, reason: 'the place is gone');
       expect(stored.sublist(0, head.length), head, reason: 'samples untouched');
@@ -688,10 +682,7 @@ void main() {
       final whole = await _videos().upload(video, [
         'g1',
       ], filename: 'gopro.mp4');
-      final stored = (await checked.memory.get(
-        'videos/g1',
-        Visibility.private,
-      ))!;
+      final stored = (await checked.memory.key('videos/g1', visibility: Visibility.private).get())!;
       expect(whole, isA<Stored>());
       expect(
         _contains(stored, place),
@@ -712,7 +703,7 @@ void main() {
           contains('metadata'),
         ),
       );
-      expect(await _videos().find(['g2']), isNull);
+      expect(await _videos().key(['g2']).get(), isNull);
     });
 
     test(
@@ -737,7 +728,7 @@ void main() {
 
         expect(result, isA<Stored>());
         expect(
-          await checked.memory.get('originals/o1', Visibility.private),
+          await checked.memory.key('originals/o1', visibility: Visibility.private).get(),
           video,
         );
       },
@@ -762,10 +753,7 @@ void main() {
 
       expect((result as Stored).object.byteSize, lessThan(photo.length));
       expect(checked.opened, 0);
-      final stored = (await checked.memory.get(
-        'photos/p1',
-        Visibility.public,
-      ))!;
+      final stored = (await checked.memory.key('photos/p1', visibility: Visibility.public).get())!;
       expect(stored.sublist(stored.length - jpegFrame.length), jpegFrame);
     });
 
@@ -773,7 +761,7 @@ void main() {
       await BucketCapability.reset();
       Migrations.reset();
       final memory = MemoryObjectStore();
-      await BucketCapability.openWith(memory);
+      await BucketCapability.initializeWith(memory);
       final video = _mp4(uploadPartBytes + 10);
 
       final result = await _videos().uploadStream(
@@ -783,7 +771,7 @@ void main() {
       );
 
       expect(result, isA<Stored>());
-      expect(await memory.get('videos/v9', Visibility.private), video);
+      expect(await memory.key('videos/v9', visibility: Visibility.private).get(), video);
     });
   });
 }

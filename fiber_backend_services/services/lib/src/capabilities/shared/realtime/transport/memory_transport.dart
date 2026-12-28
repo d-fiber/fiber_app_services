@@ -38,7 +38,7 @@ import 'realtime_transport.dart';
 /// in a later microtask, as it would come back from Valkey, and the events
 /// a family keeps stay in its memory, as a stream of Valkey keeps them.
 ///
-/// `RealtimeBus.memory` builds one for a test that runs without Valkey.
+/// `RealtimeBus.initializeMemory` builds one for a test that runs without Valkey.
 ///
 /// ```dart
 /// final transport = MemoryTransport(listener);
@@ -169,5 +169,5 @@ final class MemoryTransport implements RealtimeTransport {
   }
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }

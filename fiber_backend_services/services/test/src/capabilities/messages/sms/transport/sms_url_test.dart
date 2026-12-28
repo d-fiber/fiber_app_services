@@ -42,9 +42,16 @@ Matcher _naming(String variable) => isA<ConfigurationError>().having(
   allOf(contains(variable), isNot(contains('secret-value'))),
 );
 
+/// The sender [raw] names, disposed when the test ends.
+Future<SmsSender> _sender(String raw) async {
+  final sender = await SmsUrl.sender(raw);
+  addTearDown(sender.dispose);
+  return sender;
+}
+
 void main() {
-  test('builds the sender of each provider its scheme names', () {
-    final twilio = SmsUrl.sender(
+  test('builds the sender of each provider its scheme names', () async {
+    final twilio = await _sender(
       'twilio://SK1:secret-value@api.twilio.com?account=AC1&from=+15005550006',
     );
     expect(
@@ -52,33 +59,33 @@ void main() {
       isA<TwilioSender>().having((s) => s.account, 'account', 'AC1').having((s) => s.from, 'from', '+15005550006'),
     );
     expect(
-      SmsUrl.sender('sns://eu-west-3?sender_id=Scribe'),
+      await _sender('sns://eu-west-3?sender_id=Scribe'),
       isA<SnsSender>().having((s) => s.senderId, 'senderId', 'Scribe'),
     );
     expect(
-      SmsUrl.sender('vonage://key:secret-value@rest.nexmo.com?from=Scribe'),
+      await _sender('vonage://key:secret-value@rest.nexmo.com?from=Scribe'),
       isA<VonageSender>().having((s) => s.from, 'from', 'Scribe'),
     );
     expect(
-      SmsUrl.sender('brevo://xkeysib-1@api.brevo.com?sender=Scribe'),
+      await _sender('brevo://xkeysib-1@api.brevo.com?sender=Scribe'),
       isA<BrevoSender>().having((s) => s.sender, 'sender', 'Scribe'),
     );
     expect(
-      SmsUrl.sender(
+      await _sender(
         'ovh://ak:secret-value@eu.api.ovh.com?consumer=ck&service=sms-ab1-1&sender=Scribe',
       ),
       isA<OvhSender>().having((s) => s.service, 'service', 'sms-ab1-1'),
     );
   });
 
-  test('reads a number whose plus was not encoded', () {
-    final sender = SmsUrl.sender(
+  test('reads a number whose plus was not encoded', () async {
+    final sender = await _sender(
       'twilio://SK1:secret-value@?account=AC1&from=%2B15005550006',
     );
     expect((sender as TwilioSender).from, '+15005550006');
   });
 
-  test('refuses an address that misses what its provider needs', () {
+  test('refuses an address that misses what its provider needs', () async {
     for (final raw in [
       'carrier-pigeon://somewhere',
       'twilio://SK1:secret-value@?account=AC1',
@@ -89,7 +96,7 @@ void main() {
       'brevo://xkeysib-1@',
       'ovh://ak:secret-value@?service=sms-1&sender=Scribe',
     ]) {
-      expect(
+      await expectLater(
         () => SmsUrl.sender(raw),
         throwsA(_naming('SMS_URL')),
         reason: raw,
@@ -97,12 +104,12 @@ void main() {
     }
   });
 
-  test('sends credentials in clear to this machine only', () {
+  test('sends credentials in clear to this machine only', () async {
     expect(
-      SmsUrl.sender('brevo://k@?sender=Scribe&endpoint=http://127.0.0.1:9'),
+      await _sender('brevo://k@?sender=Scribe&endpoint=http://127.0.0.1:9'),
       isA<BrevoSender>(),
     );
-    expect(
+    await expectLater(
       () => SmsUrl.sender('brevo://k@?sender=Scribe&endpoint=http://example.com'),
       throwsA(_naming('SMS_URL')),
     );

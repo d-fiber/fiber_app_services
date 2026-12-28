@@ -115,31 +115,28 @@ void main() {
       CacheStore.use(MemoryCacheStore());
       addTearDown(() => CacheStore.use(null));
       SmtpCapability.reset();
-      SmtpCapability.openWith(
-        SmtpMailer(
+      SmtpCapability.initializeWith(
+        await SmtpMailer.initialize(
           MailUrl.parse(smtpTestUrl()),
           timeout: const Duration(seconds: 5),
           acceptAnyCertificate: true,
         ),
         from: MailAddress('accounts@example.com'),
       );
-      await QueueCapability.openWith(
+      await QueueCapability.initializeWith(
         MemoryBroker(),
         queues: [SmtpCapability.queue],
         prefix: 'auth-${Identifier.next()}:',
       );
       addTearDown(QueueCapability.reset);
       final email = freshEmail();
-      final tokens =
-          (await asRequest(
-                    () => user.signUp.password(
-                      email: email,
-                      password: 'a good password',
-                      device: freshDevice(),
-                    ),
-                  )
-                  as SignedIn)
-              .session;
+      final tokens = (await asRequest(
+        () => user.signUp.password(
+          email: email,
+          password: 'a good password',
+          device: freshDevice(),
+        ),
+      ) as SignedIn).session;
       expect(await QueueCapability.drain(), 1);
       final received = await _receivedBy(email);
       expect(received['Subject'], 'Confirm your email');
@@ -148,7 +145,7 @@ void main() {
         contains('https://app.example.com/verify-email#token='),
       );
       expect(
-        await accountTable.find(tokens.accountId),
+        await accountTable.key(tokens.accountId).get(),
         isA<Account>().having((a) => a.emailVerifiedAt, 'verified', isNull),
       );
     },

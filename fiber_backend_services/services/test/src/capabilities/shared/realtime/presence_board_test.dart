@@ -99,14 +99,14 @@ final class _HeldBack implements RealtimeTransport {
   Future<bool> dropPresence(String topicId, String ref) => _inner.dropPresence(topicId, ref);
 
   @override
-  Future<void> close() => _inner.close();
+  Future<void> dispose() => _inner.dispose();
 }
 
 void main() {
   late MemoryTransport transport;
   late PresenceBoard board;
 
-  setUp(() {
+  setUp(() async {
     transport = MemoryTransport(
       TransportListener(
         onMessage: (_, _, _) {},
@@ -114,8 +114,8 @@ void main() {
         onGap: () {},
       ),
     );
-    board = PresenceBoard(transport);
-    addTearDown(board.close);
+    board = await PresenceBoard.initialize(transport);
+    addTearDown(board.dispose);
   });
 
   test('removes a presence that lapsed and tells its departure once', () async {
@@ -166,8 +166,8 @@ void main() {
         ),
       ),
     );
-    final slow = PresenceBoard(held);
-    addTearDown(slow.close);
+    final slow = await PresenceBoard.initialize(held);
+    addTearDown(slow.dispose);
     for (final room in ['1', '2', '3']) {
       await slow.join(Presence(Topic('room', room), key: 'ana'), 'ref-$room');
     }

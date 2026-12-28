@@ -46,7 +46,7 @@ const Logger _log = Logger('cron');
 /// A try is written when it starts, `running`, and again when it ends or is
 /// retried, with how it ended. A skip writes nothing: the last try stays the
 /// last try. A write that fails, whatever it throws, is logged as `state not
-/// written` and the cron goes on: the state is there to watch the crons, and
+/// written` and the cron goes on: the state is there to observe the crons, and
 /// never stops one. An [Exception] of the store is a warning; anything else, such
 /// as the `StateError` of a closed client, is an error with its trace.
 ///

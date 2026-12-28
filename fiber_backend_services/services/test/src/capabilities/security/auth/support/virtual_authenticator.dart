@@ -170,14 +170,12 @@ final class VirtualAuthenticator {
     final clientData = _clientData('webauthn.get', options['challenge']!);
     final signer = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64))
       ..init(true, PrivateKeyParameter<ECPrivateKey>(_private));
-    final signature =
-        signer.generateSignature(
-              Uint8List.fromList([
-                ...data,
-                ...sha256.convert(clientData).bytes,
-              ]),
-            )
-            as ECSignature;
+    final signature = signer.generateSignature(
+      Uint8List.fromList([
+        ...data,
+        ...sha256.convert(clientData).bytes,
+      ]),
+    ) as ECSignature;
     return {
       'id': encodeBase64Url(_credentialId),
       'rawId': encodeBase64Url(_credentialId),

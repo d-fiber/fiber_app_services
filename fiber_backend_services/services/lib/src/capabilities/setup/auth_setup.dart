@@ -34,21 +34,17 @@ import '../security/auth/auth_client.dart';
 import '../security/auth/auth_settings.dart';
 import 'capability.dart';
 
-/// `auth`, which opens when the project declares a role and brings its
+/// `auth`, which is initialized when the project declares a role and brings its
 /// sweep, a cron.
 ///
-/// It opens after the mail, so that `AuthSettings.from` sees `MAIL_URL`
-/// and asks for `PUBLIC_URL`, and before the `init` of the project, which
+/// It is initialized after the mail, so that `AuthSettings.from` sees `MAIL_URL`
+/// and asks for `PUBLIC_URL`, and before the `initialize()` of the services of the project, which
 /// may give the callbacks of `AuthCapability`. Without a role, none of its
 /// variables is read.
-///
-/// ```dart
-/// await AuthOpening(roles: server.roles).open(opening);
-/// ```
 @internal
-final class AuthOpening implements Capability {
-  /// The opening of `auth` for the [roles] of the project.
-  const AuthOpening({this.roles = const []});
+final class AuthSetup implements Capability {
+  /// The setup of `auth` for the [roles] of the project.
+  const AuthSetup({this.roles = const []});
 
   /// The roles of the accounts of the project, none when it declares none.
   final List<AuthClient> roles;
@@ -57,17 +53,17 @@ final class AuthOpening implements Capability {
   String get name => 'auth';
 
   @override
-  Future<void> open(CapabilityOpening opening) async {
-    AuthCapability.open(
-      AuthSettings.from(opening.environment),
+  Future<void> initialize(CapabilitySetup setup) async {
+    await AuthCapability.initialize(
+      AuthSettings.from(setup.environment),
       roles: roles,
     );
-    opening.addCron(AuthCapability.sweep);
+    setup.addCron(AuthCapability.sweep);
   }
 
   @override
   void start() {}
 
   @override
-  Future<void> close() async => AuthCapability.close();
+  Future<void> dispose() => AuthCapability.dispose();
 }

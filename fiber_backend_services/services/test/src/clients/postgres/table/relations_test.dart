@@ -48,7 +48,7 @@ void main() {
         );
         final c = ok(await orderTable.insert(orderDraft(total: 3)));
         ok(
-          await orderLineTable.insertAll([
+          await orderLineTable.all.insert([
             OrderLineDraft(
               id: OrderLineId(Identifier.next()),
               orderId: a.id,
@@ -375,14 +375,14 @@ void main() {
             ),
         ];
         ok(
-          await favoriteTable.insertAll([
+          await favoriteTable.all.insert([
             for (final article in articles) FavoriteDraft(articleId: article.id, label: article.title),
           ]),
         );
         final first = articles.first.id;
-        final found = await favoriteTable.find(FavoriteKey(alice, articleId: first));
+        final found = await favoriteTable.key(FavoriteKey(alice, articleId: first)).get();
         expect(found?.label, 'a');
-        expect(await favoriteTable.find(FavoriteKey(bob, articleId: first)), isNull);
+        expect(await favoriteTable.key(FavoriteKey(bob, articleId: first)).get(), isNull);
         expect(
           refusalKind(
             await favoriteTable.insert(
@@ -393,7 +393,7 @@ void main() {
           reason: 'the pair is the key',
         );
         final replaced = ok(
-          await favoriteTable.upsert(
+          await favoriteTable.save(
             FavoriteDraft(articleId: first, label: 'replaced'),
           ),
         );
@@ -401,14 +401,14 @@ void main() {
         expect(replaced.version, 2);
         expect(
           ok(
-            await favoriteTable.updateEach([
+            await favoriteTable.all.update([
               KeyedUpdate(FavoriteKey(alice, articleId: articles[1].id), values: (o) => o.label('B')),
               KeyedUpdate(FavoriteKey(alice, articleId: articles[2].id), values: (o) => o.label('C')),
             ]),
           ),
           2,
         );
-        final stale = (await favoriteTable.find(FavoriteKey(alice, articleId: first)))!;
+        final stale = (await favoriteTable.key(FavoriteKey(alice, articleId: first)).get())!;
         ok(await favoriteTable.updateIfUnchanged(stale, (o) => o.label('1')));
         expect(
           refusalKind(
@@ -441,7 +441,7 @@ void main() {
             ),
         ];
         ok(
-          await favoriteTable.insertAll([
+          await favoriteTable.all.insert([
             for (final article in articles) FavoriteDraft(articleId: article.id, label: article.title),
           ]),
         );

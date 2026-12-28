@@ -129,11 +129,11 @@ void main() {
         final kept = TeamId(Identifier.next());
         final gone = TeamId(Identifier.next());
         ok(
-          await teamTable.insertAll([TeamDraft(id: kept), TeamDraft(id: gone)]),
+          await teamTable.all.insert([TeamDraft(id: kept), TeamDraft(id: gone)]),
         );
         expect(ok(await teamTable.where((o) => o.id.eq(gone)).delete()), 1);
         expect(await teamTable.all.count(), 1);
-        expect(await teamTable.find(gone), isNull);
+        expect(await teamTable.key(gone).get(), isNull);
         final marked = await teamTable.where((o) => o.id.eq(gone)).withDeleted().one();
         expect(marked?.deletedAt, isNotNull);
         expect(

@@ -77,22 +77,27 @@ final class AppleGrant {
 /// account, so that a dump of the base revokes nobody's authorization.
 ///
 /// ```dart
-/// final apple = AppleTokens(signing, settings.tokenSecret);
+/// final apple = await AppleTokens.initialize(signing, tokenSecret: settings.tokenSecret);
 /// final grant = await apple.exchange(code, clientId: 'com.example.app');
 /// final sealed = apple.seal(accountId, 'com.example.app', grant!);
 /// final revoked = await apple.revokeSealed(accountId, sealed);
 /// ```
 final class AppleTokens {
+  AppleTokens._(this.signing, this._box, this._base, this._client);
+
   /// The calls signed with [signing], sent under [base], Apple's own by
   /// default, through [client], with tokens sealed under [tokenSecret].
-  AppleTokens(
-    this.signing,
-    String tokenSecret, {
+  static Future<AppleTokens> initialize(
+    AppleSigning signing, {
+    required String tokenSecret,
     Uri? base,
     CloudClient? client,
-  }) : _box = SealedBox(tokenSecret, 'apple refresh v1'),
-       _base = base ?? Uri.https('appleid.apple.com', '/auth/'),
-       _client = client ?? CloudClient(timeout: const Duration(seconds: 10));
+  }) async => AppleTokens._(
+    signing,
+    SealedBox(tokenSecret, 'apple refresh v1'),
+    base ?? Uri.https('appleid.apple.com', '/auth/'),
+    client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
+  );
 
   /// The key and identifiers that sign the client secrets.
   final AppleSigning signing;
@@ -209,7 +214,7 @@ final class AppleTokens {
   );
 
   /// Releases the connections of the client.
-  void close() => _client.close();
+  void dispose() => _client.dispose();
 
   /// Posts [fields] as a form to the endpoint [name].
   Future<CloudResponse> _post(String name, Map<String, String> fields) => _client.send(

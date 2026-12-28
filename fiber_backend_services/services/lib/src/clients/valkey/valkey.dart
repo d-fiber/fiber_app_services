@@ -27,14 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/services.dart' show watchValkeyHealth;
+import 'package:engine/services.dart' show followValkeyHealth;
+import 'package:fiber_observable/fiber_observable.dart';
 
 import '../../types/errors/programming_error.dart';
 import 'connection/valkey_client.dart';
 import 'connection/valkey_url.dart';
 import 'pubsub/valkey_subscriber.dart';
 
-/// The connection to Valkey a scribe project shares, opened once per
+/// The connection to Valkey a scribe project shares, initialized once per
 /// process.
 ///
 /// A project that keeps sessions, counters or locks in Valkey wants one
@@ -42,7 +43,8 @@ import 'pubsub/valkey_subscriber.dart';
 /// the number of routes. Valkey is the same protocol on a VPS container, on
 /// Memorystore and on ElastiCache, so only the URL changes between targets.
 ///
-/// `Services.initialize()` calls [open] with `VALKEY_URL` before `init`, and
+/// `Services.initialize()` calls [initialize] with `VALKEY_URL` before the
+/// `initialize` of the services, and
 /// checks that Valkey answers, so a server whose Valkey is unreachable
 /// stops at start-up. [client] is the pool routes send their commands
 /// through, and every `RealtimeClient` family publishes through it; [subscribe]
@@ -52,23 +54,28 @@ import 'pubsub/valkey_subscriber.dart';
 /// await Valkey.client.command(['SET', 'greeting', 'hello']);
 /// ```
 abstract final class Valkey {
-  /// The client of the last [open], or null before it and after [close].
+  /// The client of the last [initialize], or null before it and after
+  /// [dispose].
   static ValkeyClient? _client;
 
-  /// Whether [open] gave a client that [close] has not closed since, for a
-  /// feature that works with Valkey and does without it.
-  static bool get isOpen => _client != null;
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether [initialize] gave a client that [dispose] has not closed since,
+  /// now and as it changes, for a feature that works with Valkey and does
+  /// without it: `Valkey.isInitialized.value`.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// The client routes use.
   ///
-  /// Throws a [StateError] before [open].
-  static ValkeyClient get client => _client ?? (throw StateError('Valkey is not open: call Valkey.open in init.'));
+  /// Throws a [NotInitializedError] before [initialize].
+  static ValkeyClient get client => _client ?? (throw NotInitializedError(name: 'Valkey'));
 
-  /// Opens the client to [url] and checks that Valkey answers.
+  /// Connects the client to [url] and checks that Valkey answers.
   ///
-  /// Once the new client answers, the client of a previous [open] is
-  /// closed. When Valkey does not answer, the previous client stays as it
-  /// was.
+  /// Once the new client answers, the client of a previous [initialize] is
+  /// closed, so that a second call moves to another address. When Valkey
+  /// does not answer, the previous client stays as it was.
   ///
   /// [certificateAuthority], the PEM of `VALKEY_CA_CERT`, is the only
   /// authority trusted for the certificate of Valkey, as Memorystore needs.
@@ -76,13 +83,13 @@ abstract final class Valkey {
   /// which the `pool` of [url] is divided (`ValkeyUrl.parse`); a
   /// production server of several isolates passes its number of isolates.
   ///
-  /// The client opened is the one the readiness probe of the engine
-  /// checks with `PING`.
+  /// The client is the one the readiness probe of the engine checks with
+  /// `PING`.
   ///
   /// Throws a [ConfigurationError] when [url] is not usable, and a
   /// [StateError] with the reason when Valkey does not answer the first
   /// `PING`.
-  static Future<void> open(
+  static Future<void> initialize(
     String url, {
     String? certificateAuthority,
     int sharedBy = 1,
@@ -92,16 +99,17 @@ abstract final class Valkey {
       certificateAuthority: certificateAuthority,
       sharedBy: sharedBy,
     );
-    final client = ValkeyClient(address);
+    final client = await ValkeyClient.initialize(address);
     try {
       await client.command(['PING']);
     } on Object catch (error) {
-      await client.close();
+      await client.dispose();
       throw StateError('Valkey did not answer at start-up: $error');
     }
-    await close();
+    await dispose();
     _client = client;
-    watchValkeyHealth(client);
+    _isInitialized.set(true);
+    followValkeyHealth(client);
   }
 
   /// A subscriber to the channels matching [pattern], on a connection of
@@ -109,16 +117,17 @@ abstract final class Valkey {
   ///
   /// Whoever subscribes closes the subscriber; closing the client does not.
   ///
-  /// Throws a [StateError] before [open].
+  /// Throws a [NotInitializedError] before [initialize].
   static ValkeySubscriber subscribe(
     String pattern,
     void Function(String channel, String payload) onMessage,
   ) => ValkeySubscriber(client.url, pattern, onMessage);
 
-  /// Closes the client; does nothing when none is open.
-  static Future<void> close() async {
+  /// Closes the client; does nothing before [initialize].
+  static Future<void> dispose() async {
     final client = _client;
     _client = null;
-    await client?.close();
+    _isInitialized.set(false);
+    await client?.dispose();
   }
 }

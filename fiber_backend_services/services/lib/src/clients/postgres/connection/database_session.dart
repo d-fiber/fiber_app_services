@@ -44,7 +44,6 @@ import 'package:meta/meta.dart';
 /// final answer = await Postgres.session.execute(r'SELECT $1::int AS n', parameters: [1]);
 /// answer.single.toColumnMap(); // {n: 1}
 /// ```
-// ignore: one_member_abstracts
 abstract interface class DatabaseSession {
   /// What [sql] answers with [parameters], as
   /// [PostgresPoolHandle.execute] says.
@@ -97,5 +96,5 @@ final class DatabasePool implements DatabaseSession {
   PostgresPoolHandle get engine => _handle;
 
   /// Closes the idle connections and refuses every statement after.
-  void close() => _handle.close();
+  void dispose() => _handle.dispose();
 }

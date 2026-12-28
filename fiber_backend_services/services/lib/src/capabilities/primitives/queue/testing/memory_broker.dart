@@ -41,11 +41,11 @@ import '../brokers/broker.dart';
 /// their visibility runs out, with their redelivery count one higher.
 /// [bodies] lets a test look into a queue without receiving from it.
 ///
-/// A test gives it to `QueueCapability.openWith` in `setUp`.
+/// A test gives it to `QueueCapability.initializeWith` in `setUp`.
 ///
 /// ```dart
 /// final broker = MemoryBroker();
-/// await QueueCapability.openWith(broker, queues: [welcomeEmails]);
+/// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// await welcomeEmails.push(email);
 /// expect(broker.bodies('welcome-emails'), hasLength(1));
 /// ```
@@ -111,7 +111,7 @@ final class MemoryBroker implements Broker {
   Future<int?> waiting(String queue) async => _list(queue).length;
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 
   /// The messages of [queue].
   ///

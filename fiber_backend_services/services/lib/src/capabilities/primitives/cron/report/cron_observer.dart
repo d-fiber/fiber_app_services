@@ -71,7 +71,6 @@ import 'cron_news.dart';
 ///   }
 /// }
 /// ```
-// ignore: one_member_abstracts
 abstract interface class CronObserver {
   /// Hears [news] about a try.
   ///

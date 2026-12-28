@@ -47,7 +47,7 @@
 /// code calls at run time, so a route that tried to change a setting would
 /// not compile. The project reaches each declaration by the short name of
 /// its capability. The classes of this library that end with `Capability`
-/// hold what every declaration of a capability shares: its opening, its
+/// hold what every declaration of a capability shares: its setup, its
 /// closing, its fakes for tests, and the members a route calls, which the
 /// generated classes forward.
 
@@ -67,7 +67,7 @@ export 'src/capabilities/messages/sms/address/phone_number.dart' show normalizeP
 export 'src/capabilities/messages/sms/message/sms_message.dart' show SmsMessage;
 export 'src/capabilities/messages/sms/sms_capability.dart' show SmsCapability;
 export 'src/capabilities/messages/sms/sms_client.dart' show SmsClient, SmsClientBuilder;
-export 'src/capabilities/messages/sms/transport/sms_sender.dart' show SmsSender;
+export 'src/capabilities/messages/sms/transport/sms_sender.dart' show SmsSender, SmsSenderRefused;
 export 'src/capabilities/messages/smtp/address/allowed_domains.dart' show AllowedDomains;
 export 'src/capabilities/messages/smtp/address/mail_address.dart' show MailAddress;
 export 'src/capabilities/messages/smtp/delivery/mail_event.dart' show MailEvent;
@@ -91,20 +91,20 @@ export 'src/capabilities/primitives/cron/schedule/schedule.dart' show Calendar, 
 export 'src/capabilities/primitives/cron/schedule/time_of_day.dart' show TimeOfDay;
 export 'src/capabilities/primitives/cron/schedule/time_zone.g.dart' show TimeZone;
 export 'src/capabilities/primitives/cron/schedule/weekday.dart' show Weekday;
-export 'src/capabilities/primitives/cron/scheduler/scheduler.dart' show Scheduler;
+export 'src/capabilities/primitives/cron/scheduler/scheduler.dart' show CronKey, Scheduler;
 export 'src/capabilities/primitives/cron/state/cron_state.dart' show CronState;
 export 'src/capabilities/primitives/queue/addressing/queue_url.dart'
     show PubSubQueueUrl, QueueUrl, SqsQueueUrl, ValkeyQueueUrl;
 export 'src/capabilities/primitives/queue/brokers/broker.dart' show Broker, ReceivedMessage;
 export 'src/capabilities/primitives/queue/brokers/pubsub_broker.dart' show PubSubBroker;
 export 'src/capabilities/primitives/queue/brokers/sqs_broker.dart' show SqsBroker;
-export 'src/capabilities/primitives/queue/dead/dead_letters.dart' show DeadJob, DeadLetters;
+export 'src/capabilities/primitives/queue/dead/dead_letters.dart' show DeadJob, DeadLetterJobs, DeadLetters;
 export 'src/capabilities/primitives/queue/declaration/job_retry.dart' show RetryWait;
 export 'src/capabilities/primitives/queue/job/job_id.dart' show JobId;
 export 'src/capabilities/primitives/queue/job/job_interruption.dart' show JobDiscarded, JobInterruption, JobSnoozed;
 export 'src/capabilities/primitives/queue/job/queue_message.dart' show QueueMessage;
 export 'src/capabilities/primitives/queue/queue_capability.dart' show QueueCapability;
-export 'src/capabilities/primitives/queue/queue_client.dart' show QueueClient, QueueClientBuilder;
+export 'src/capabilities/primitives/queue/queue_client.dart' show QueueClient, QueueClientBuilder, QueueJobs;
 export 'src/capabilities/primitives/rate_limit/rate_bucket.dart' show RateBucket;
 export 'src/capabilities/primitives/rate_limit/rate_decision.dart' show Allowed, Limited, RateDecision;
 export 'src/capabilities/primitives/rate_limit/rate_limit.dart' show RateLimit;
@@ -163,20 +163,23 @@ export 'src/capabilities/shared/realtime/realtime_event.dart' show RealtimeEvent
 export 'src/capabilities/shared/realtime/topic.dart' show Topic;
 export 'src/capabilities/shared/same_secret.dart' show sameSecret;
 export 'src/capabilities/storage/bucket/bucket_capability.dart' show BucketCapability;
-export 'src/capabilities/storage/bucket/bucket_client.dart' show BucketClient, BucketClientBuilder;
+export 'src/capabilities/storage/bucket/bucket_client.dart'
+    show BucketClient, BucketClientBuilder, BucketKey, BucketKeys;
 export 'src/capabilities/storage/bucket/bucket_url.dart' show BucketUrl, GcsBucketUrl, S3BucketUrl;
 export 'src/capabilities/storage/bucket/content/file_type.dart' show FileFamily, FileType;
 export 'src/capabilities/storage/bucket/declaration/key_template.dart' show KeyTemplate;
 export 'src/capabilities/storage/bucket/drivers/gcs_object_store.dart' show GcsObjectStore;
 export 'src/capabilities/storage/bucket/drivers/s3_object_store.dart' show S3ObjectStore;
 export 'src/capabilities/storage/bucket/index/stored_object.dart' show ObjectKey, StoredObject;
-export 'src/capabilities/storage/bucket/object_store.dart' show ObjectStore, ResumableObjectStore;
+export 'src/capabilities/storage/bucket/object_store.dart'
+    show ObjectEntries, ObjectEntry, ObjectStore, ResumableObjectStore;
 export 'src/capabilities/storage/bucket/reconciliation.dart' show Reconciliation;
 export 'src/capabilities/storage/bucket/upload_result.dart' show Stored, TooLarge, UploadRejected, UploadResult;
 export 'src/capabilities/storage/bucket/visibility.dart' show Visibility;
 export 'src/capabilities/storage/cache/cache_capability.dart' show CacheCapability;
 export 'src/capabilities/storage/cache/cache_client.dart' show CacheClient, CacheClientBuilder;
-export 'src/capabilities/storage/cache/cache_store.dart' show CacheStore, CacheWrite;
+export 'src/capabilities/storage/cache/cache_store.dart'
+    show CacheEntries, CacheEntry, CacheStore, CacheWrite, CacheWrites;
 export 'src/capabilities/storage/cache/distributed_lock.dart' show DistributedLock;
 export 'src/capabilities/storage/database/tables.dart';
 export 'src/clients/cloud/http/cloud_exception.dart' show CloudException, CloudRefusal, CloudUnavailable;

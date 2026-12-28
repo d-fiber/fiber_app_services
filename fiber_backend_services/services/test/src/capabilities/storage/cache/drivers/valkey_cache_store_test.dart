@@ -37,11 +37,11 @@ import '../../../primitives/queue/support/environment.dart';
 void main() {
   late ValkeyClient client;
 
-  setUp(() {
-    client = ValkeyClient(ValkeyUrl.parse(valkeyTestUrl()));
+  setUp(() async {
+    client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
   });
 
-  tearDown(() => client.close());
+  tearDown(() => client.dispose());
 
   group('ValkeyCacheStore', () {
     cacheStoreConformity(
@@ -61,18 +61,18 @@ void main() {
       final first = ValkeyCacheStore(client, prefix: 'project-a-');
       final second = ValkeyCacheStore(client, prefix: 'project-b-');
       const hold = Duration(minutes: 1);
-      await first.set(key, 'a', hold);
-      await second.set(key, 'b', hold);
+      await first.key(key).save('a', ttl: hold);
+      await second.key(key).save('b', ttl: hold);
 
-      expect(await first.get(key), 'a');
-      expect(await second.get(key), 'b');
+      expect(await first.key(key).get(), 'a');
+      expect(await second.key(key).get(), 'b');
       expect(await first.claim('$key:lock', 'x', hold), isTrue);
       expect(await second.claim('$key:lock', 'y', hold), isTrue);
-      await second.delete([key]);
-      expect(await first.get(key), 'a');
+      await second.keys([key]).delete();
+      expect(await first.key(key).get(), 'a');
       expect(await client.command(['GET', 'project-a-$key']), 'a');
-      await first.delete([key, '$key:lock']);
-      await second.delete(['$key:lock']);
+      await first.keys([key, '$key:lock']).delete();
+      await second.keys(['$key:lock']).delete();
     });
 
     test('refuses a prefix that is too long or holds another character', () {

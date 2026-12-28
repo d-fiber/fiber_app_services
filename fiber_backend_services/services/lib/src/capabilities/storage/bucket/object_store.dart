@@ -41,35 +41,23 @@ import 'visibility.dart';
 /// differently. Every method may throw a `CloudException` when the bucket
 /// cannot be reached.
 ///
-/// `BucketCapability.open` picks the driver from `BUCKET_URL`: `S3ObjectStore` or
+/// `BucketCapability.initialize` picks the driver from `BUCKET_URL`: `S3ObjectStore` or
 /// `GcsObjectStore`, and `MemoryObjectStore` for tests. Every store passes
 /// `objectStoreConformity`.
 ///
 /// ```dart
-/// await store.put('users/42/avatar', bytes, visibility: Visibility.public, contentType: 'image/png', inline: true);
-/// await store.get('users/42/avatar', Visibility.public); // the same bytes
+/// final avatar = store.key('users/42/avatar', visibility: Visibility.public);
+/// await avatar.save(bytes, contentType: 'image/png', inline: true);
+/// await avatar.get(); // the same bytes
 /// ```
 abstract interface class ObjectStore {
-  /// Writes [bytes] at [key] in the bucket of [visibility], replacing what
-  /// was there.
-  ///
-  /// [inline] says whether a browser shows the object rather than download
-  /// it, through `Content-Disposition`.
-  Future<void> put(
-    String key,
-    Uint8List bytes, {
-    required Visibility visibility,
-    required String contentType,
-    required bool inline,
-  });
+  /// The object at [key] in the bucket of [visibility], which
+  /// [ObjectEntry.get] reads and [ObjectEntry.save] writes.
+  ObjectEntry key(String key, {required Visibility visibility});
 
-  /// The bytes at [key] in the bucket of [visibility], or null when there
-  /// is no object there.
-  Future<Uint8List?> get(String key, Visibility visibility);
-
-  /// Removes [keys] from the bucket of [visibility]; a key with no object
-  /// is not an error.
-  Future<void> remove(Iterable<String> keys, Visibility visibility);
+  /// The objects at [keys] in the bucket of [visibility], which
+  /// [ObjectEntries.delete] removes.
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility});
 
   /// The address anyone reads the public object at [key] from.
   Uri publicUrl(String key);
@@ -79,7 +67,7 @@ abstract interface class ObjectStore {
   Future<Uri> signedUrl(String key, Duration validity);
 
   /// Closes the connections.
-  Future<void> close();
+  Future<void> dispose();
 }
 
 /// The size of every part of an upload sent in parts but the last, 8 MiB.
@@ -98,8 +86,9 @@ const int uploadPartBytes = 8 * 1024 * 1024;
 /// A client knows the largest file it accepts, so a bucket that answers more
 /// than that for one of its keys is not answering with a file the client
 /// wrote: a provider gone wrong, or someone else who wrote to the bucket.
-/// [getAtMost] cuts and refuses such an answer before it fills the memory
-/// of the process, which [ObjectStore.get], bounded only by the limit of
+/// `key(key, visibility:).get(maxBytes:)` cuts and refuses such an answer
+/// before it fills the memory of the process, which a `get()` without
+/// `maxBytes`, bounded only by the limit of
 /// the HTTP client, cannot promise for a large file. A client also hashes
 /// every upload for its index, and S3 signs the hash of every body it
 /// receives: [putHashed] hands the first to the second, which saves a
@@ -112,7 +101,7 @@ const int uploadPartBytes = 8 * 1024 * 1024;
 ///
 /// The cloud stores implement it. It stays apart from [ObjectStore], so
 /// that a store a project wrote still implements the port; a client reads
-/// and writes such a store through [ObjectStore.get] and [ObjectStore.put],
+/// and writes such a store through [ObjectEntry.get] and [ObjectEntry.save],
 /// and reads a stream sent to it whole, within the size it declared.
 ///
 /// [listAfter] walks a bucket in key order, which only the reconciliation
@@ -121,20 +110,10 @@ const int uploadPartBytes = 8 * 1024 * 1024;
 ///
 /// ```dart
 /// await store.putHashed('users/42/avatar', bytes, sha256: checksum, visibility: Visibility.public, contentType: 'image/png', inline: true);
-/// final bytes = await store.getAtMost('users/42/avatar', Visibility.public, 5 * 1024 * 1024);
+/// final bytes = await store.key('users/42/avatar', visibility: Visibility.public).get(maxBytes: 5 * 1024 * 1024);
 /// ```
 abstract interface class CheckedObjectStore implements ObjectStore {
-  /// The bytes at [key] in the bucket of [visibility], or null when there
-  /// is no object there.
-  ///
-  /// Throws a `CloudRefusal` when the object is larger than [maxBytes].
-  Future<Uint8List?> getAtMost(
-    String key,
-    Visibility visibility,
-    int maxBytes,
-  );
-
-  /// Writes [bytes] at [key] as [ObjectStore.put] does, given [sha256],
+  /// Writes [bytes] at [key] as [ObjectEntry.save] does, given [sha256],
   /// the SHA-256 of [bytes] in lower-case hexadecimal.
   ///
   /// A store that signs the hash of its body uses [sha256] instead of
@@ -163,7 +142,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
   );
 
   /// Starts writing the object at [key] in the bucket of [visibility] in
-  /// parts, as [ObjectStore.put] would write it whole.
+  /// parts, as [ObjectEntry.save] would write it whole.
   ///
   /// The object is not readable, and what was at [key] stays, until
   /// [PartUpload.complete].
@@ -186,7 +165,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
 /// resumes: the identifier of an upload in parts of S3, or the session of
 /// Cloud Storage. The parts wait under their own key of the private bucket
 /// until the last one closes the object; the route then reads it back by
-/// [getRange], a part at a time, without holding the file.
+/// `key(key, visibility:).get(start:, end:)`, a part at a time, without holding the file.
 ///
 /// The cloud stores and `MemoryObjectStore` implement it; a store a
 /// project wrote does not need to, and a route `Upload` refuses to start
@@ -195,7 +174,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
 /// ```dart
 /// final handle = await store.openResumable('.uploads/4f2a');
 /// await store.sendResumable('.uploads/4f2a', handle, part, number: 1, offset: 0, total: part.length);
-/// final head = await store.getRange('.uploads/4f2a', Visibility.private, 0, 1024);
+/// final head = await store.key('.uploads/4f2a', visibility: Visibility.private).get(start: 0, end: 1024);
 /// ```
 abstract interface class ResumableObjectStore implements ObjectStore {
   /// Opens an upload of the private object at [key], and answers the text
@@ -225,16 +204,6 @@ abstract interface class ResumableObjectStore implements ObjectStore {
   /// Abandons the upload [handle] of [key], and the parts it holds; one the
   /// store no longer knows is no failure.
   Future<void> abortResumable(String key, String handle);
-
-  /// The bytes at [key] in the bucket of [visibility] from [start] up to
-  /// [end] excluded, at most 16 MiB, or null when there is no object
-  /// there; fewer when the object ends sooner.
-  Future<Uint8List?> getRange(
-    String key,
-    Visibility visibility,
-    int start,
-    int end,
-  );
 }
 
 /// An object being written in parts by [CheckedObjectStore.openUpload].
@@ -292,4 +261,87 @@ final class ListedObject {
 
   /// When the object was last written, by the clock of the provider.
   final DateTime modified;
+}
+
+/// The object of an [ObjectStore] at one key, as [ObjectStore.key] selects
+/// it.
+///
+/// A store builds it from what reads and writes the key, and from what
+/// reads it within a bound or a range when it can:
+///
+/// ```dart
+/// @override
+/// ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
+///   get: () => _read(key, visibility),
+///   save: (bytes, {required contentType, required inline}) =>
+///       _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+/// );
+/// ```
+final class ObjectEntry {
+  /// The object `get` reads and `save` writes; `getAtMost` and `getRange`,
+  /// when given, read it within a bound or a range.
+  ObjectEntry({
+    required this._get,
+    required this._save,
+    this._getAtMost,
+    this._getRange,
+  });
+
+  /// What [get] runs without a bound nor a range.
+  final Future<Uint8List?> Function() _get;
+
+  /// What [save] runs.
+  final Future<void> Function(Uint8List bytes, {required String contentType, required bool inline}) _save;
+
+  /// What [get] runs with `maxBytes`, null for a store that cannot.
+  final Future<Uint8List?> Function(int maxBytes)? _getAtMost;
+
+  /// What [get] runs with `start` and `end`, null for a store that cannot.
+  final Future<Uint8List?> Function(int start, int end)? _getRange;
+
+  /// The bytes of the object, or null when there is no object there.
+  ///
+  /// With [maxBytes], it throws a `CloudRefusal` when the object is larger,
+  /// before it fills the memory of the process; a `CheckedObjectStore` can.
+  /// With [start] and [end], it reads from [start] up to [end] excluded, at
+  /// most 16 MiB, fewer when the object ends sooner; a
+  /// `ResumableObjectStore` can. Throws an [ArgumentError] for a bound and a
+  /// range together, or a range without both ends, and an
+  /// [UnsupportedError] when the store cannot read that way.
+  Future<Uint8List?> get({int? maxBytes, int? start, int? end}) {
+    final isRanged = start != null || end != null;
+    if (maxBytes != null && isRanged) {
+      throw ArgumentError('A read takes maxBytes or a range, not both.');
+    }
+    if (isRanged) {
+      if (start == null || end == null) throw ArgumentError('A range takes both start and end.');
+      final range = _getRange ?? (throw UnsupportedError('This store reads no range.'));
+      return range(start, end);
+    }
+    if (maxBytes != null) {
+      final bounded = _getAtMost ?? (throw UnsupportedError('This store reads within no bound.'));
+      return bounded(maxBytes);
+    }
+    return _get();
+  }
+
+  /// Writes [bytes] in place of the object, replacing what was there.
+  ///
+  /// [inline] says whether a browser shows the object rather than download
+  /// it, through `Content-Disposition`.
+  Future<void> save(Uint8List bytes, {required String contentType, required bool inline}) =>
+      _save(bytes, contentType: contentType, inline: inline);
+}
+
+/// The objects of an [ObjectStore] at several keys, as [ObjectStore.keys]
+/// selects them.
+final class ObjectEntries {
+  /// The objects `delete` removes.
+  ObjectEntries({required this._delete});
+
+  /// What [delete] runs.
+  final Future<void> Function() _delete;
+
+  /// Removes the objects; a key with no object is not an error.
+  Future<void> delete() => _delete();
 }

@@ -36,7 +36,8 @@ part of '../table_session.dart';
 /// erase what the other wrote. These writes name the version the caller
 /// read, so the second one finds no row and is answered a `conflict`
 /// failure; the generated `updateIfUnchanged` and `deleteIfUnchanged` of a
-/// table call them with the version of the row they are given.
+/// table call them, through [GeneratedTableClient] and
+/// [GeneratedTableSession], with the version of the row they are given.
 base mixin _VersionedWrites<
   T extends JsonModel,
   K extends Object,
@@ -50,8 +51,7 @@ base mixin _VersionedWrites<
   ///
   /// A row changed or deleted since it was read is a `conflict` failure:
   /// the write would erase what another wrote in between.
-  @internal
-  Future<WriteResult<T>> updateIfUnchanged(
+  Future<WriteResult<T>> _updateAtVersion(
     K key,
     int version,
     U Function(U o) values,
@@ -67,8 +67,7 @@ base mixin _VersionedWrites<
   /// Deletes the row of key [key], when its version still is [version].
   ///
   /// A row changed or deleted since it was read is a `conflict` failure.
-  @internal
-  Future<WriteResult<void>> deleteIfUnchanged(K key, int version) async {
+  Future<WriteResult<void>> _deleteAtVersion(K key, int version) async {
     final result = await _unchanged(key, version).delete();
     return switch (result) {
       Written(value: 1) => const Written(null),

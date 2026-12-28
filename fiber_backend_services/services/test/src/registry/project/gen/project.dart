@@ -32,7 +32,7 @@
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
 import 'package:fiber_scribe_services/registry.dart' show ProjectCapabilities;
 
-/// What this package declares of its capabilities, which `Services.initialize()` opens them with: its
+/// What this package declares of its capabilities, which `Services.initialize()` initializes them with: its
 /// queues, its crons, its roles, its models, and the migrations of the folder [migrations], if any.
 ProjectCapabilities projectCapabilities({String? migrations}) => ProjectCapabilities(
   registerModels: registerProjectModels,

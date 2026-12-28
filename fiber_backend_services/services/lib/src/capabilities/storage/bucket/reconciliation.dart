@@ -191,7 +191,7 @@ Future<List<String>> removeOrphanKeys(
     );
     return const [];
   }
-  await store.remove(orphans, bucket);
+  await store.keys(orphans, visibility: bucket).delete();
   _log.warning(
     'orphans removed',
     fields: {'bucket': bucket.name, 'removed': orphans.length},

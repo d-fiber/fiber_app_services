@@ -65,7 +65,7 @@ abstract base class _TableAccess<
   final System? system;
 
   /// Every row this session lets the caller reach.
-  Query<T, W, U> get all;
+  AllRows<T, K, W, U, D> get all;
 
   /// Who this session reads and writes for, as the owner filter reads it:
   /// the account of the request, or no account.
@@ -95,7 +95,7 @@ abstract base class _TableAccess<
     WriteDenied(:final message) => Rejected(Refusal.denied(message)),
     WriteError(:final message) => throw StateError(message),
     WriteInvalid(:final message) => throw ArgumentError(message),
-    WriteUnscoped() => throw UnscopedAccessError(table.name),
+    WriteUnscoped() => throw UnscopedAccessError(table.schema.name),
   };
 
   /// Runs [statement] where this session runs, counted and timed for the
@@ -128,7 +128,7 @@ abstract base class _TableAccess<
   /// outbox without waiting for the next turn.
   ///
   /// ```dart
-  /// await orderTable.find(const OrderId('not-a-uuid')); // throws invalid
+  /// await orderTable.key(const OrderId('not-a-uuid')).get(); // throws invalid
   /// ```
   @internal
   Future<PostgresAnswer> execute(
@@ -161,17 +161,17 @@ abstract base class _TableAccess<
   }) async {
     try {
       final result = await Postgres.measured(
-        table.name,
+        table.schema.name,
         sql,
         () => _run(sql, parameters, run, fromReplica: fromReplica),
       );
-      if (!run.isRead) Reactions.written(table.name);
+      if (!run.isRead) Reactions.written(table.schema.name);
       return result;
     } on PostgresServerError catch (error) {
       if (!table.access.isUnreadable(reads: run.isRead, code: error.code)) rethrow;
       _log.warning(
         'read refused for a value its column cannot read',
-        fields: {'table': table.name, 'code': error.code},
+        fields: {'table': table.schema.name, 'code': error.code},
       );
       throw unreadableValueRefusal;
     }
@@ -209,7 +209,7 @@ abstract base class _TableAccess<
     }
     final past = system;
     if (run.isBypass && past != null) {
-      Postgres.recordBypass(past, table.name, sql);
+      Postgres.recordBypass(past, table.schema.name, sql);
     }
     return Postgres.execute(
       sql,
@@ -257,7 +257,7 @@ abstract base class _TableAccess<
       KeptRow() => Written(row),
       FilledRow(:final column, :final owner) => Written({...row, column: owner}),
       RefusedRow(:final message) => Rejected(Refusal.denied(message)),
-      UnscopedClaim() => throw UnscopedAccessError(table.name),
+      UnscopedClaim() => throw UnscopedAccessError(table.schema.name),
     };
   }
 
@@ -277,7 +277,7 @@ abstract base class _TableAccess<
         final statement = SqlStatement();
         writeTemplate(statement, decided!.head, values);
         statement.write(returning);
-        return WriteFailure.capture(table.name, () async => answer(await execute(statement)));
+        return WriteFailure.capture(table.schema.name, () async => answer(await execute(statement)));
     }
   }
 }

@@ -83,7 +83,7 @@ void main() {
       isEmpty,
       reason: 'the right code came after thirty wrong guesses',
     );
-    expect(await pendingTokenTable.find(id), isNull);
+    expect(await pendingTokenTable.key(id).get(), isNull);
   });
 
   test('keeps a code tried from another device, uncounted', () async {
@@ -93,7 +93,7 @@ void main() {
     for (var i = 0; i < OneTimeTokens.maxAttempts; i++) {
       await spend(id, wrongFor(code), 'another-device');
     }
-    expect((await pendingTokenTable.find(id))?.attempts, 0);
+    expect((await pendingTokenTable.key(id).get())?.attempts, 0);
     expect(await spend(id, code, 'device-c'), isNotNull);
   });
 

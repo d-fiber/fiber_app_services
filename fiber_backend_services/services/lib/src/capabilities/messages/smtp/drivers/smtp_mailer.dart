@@ -62,15 +62,17 @@ import '../transport/mime_message.dart';
 /// timeout or a broken connection: the email is tried again and ends in the
 /// dead-letter queue instead of being dropped while the settings are fixed.
 ///
-/// `SmtpCapability.open` builds one for an `smtp://` or `smtps://` address, and
-/// `SmtpCapability.close` closes the sessions it keeps.
+/// `SmtpCapability.initialize` builds one for an `smtp://` or `smtps://` address, and
+/// `SmtpCapability.dispose` closes the sessions it keeps.
 ///
 /// ```dart
-/// final mailer = SmtpMailer(MailUrl.parse('smtp://user:secret@smtp.example.com'));
+/// final mailer = await SmtpMailer.initialize(MailUrl.parse('smtp://user:secret@smtp.example.com'));
 /// await mailer.send(email.sentBy(sender));
-/// await mailer.close();
+/// await mailer.dispose();
 /// ```
 final class SmtpMailer implements Mailer {
+  SmtpMailer._(this._handle);
+
   /// A mailer on the server [url] names, each exchange bounded by
   /// [timeout] and each email by [limit].
   ///
@@ -85,26 +87,28 @@ final class SmtpMailer implements Mailer {
   /// minutes, and fifty seconds leave room for the files read before, and
   /// for the second send the delivery makes to the recipients left after a
   /// refusal of the others.
-  SmtpMailer(
+  static Future<SmtpMailer> initialize(
     MailUrl url, {
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
     @visibleForTesting bool acceptAnyCertificate = false,
-  }) : _handle = SmtpMailerHandle(
-         host: url.host,
-         port: url.port,
-         protection: switch (url.security) {
-           SmtpSecurity.implicitTls => SmtpProtection.implicitTls,
-           SmtpSecurity.startTls => SmtpProtection.startTls,
-           SmtpSecurity.none => SmtpProtection.none,
-         },
-         hostname: Platform.localHostname,
-         user: url.username,
-         password: url.password,
-         timeout: timeout,
-         limit: limit,
-         acceptAnyCertificate: acceptAnyCertificate,
-       );
+  }) async => SmtpMailer._(
+    await SmtpMailerHandle.initialize(
+      host: url.host,
+      port: url.port,
+      protection: switch (url.security) {
+        SmtpSecurity.implicitTls => SmtpProtection.implicitTls,
+        SmtpSecurity.startTls => SmtpProtection.startTls,
+        SmtpSecurity.none => SmtpProtection.none,
+      },
+      hostname: Platform.localHostname,
+      user: url.username,
+      password: url.password,
+      timeout: timeout,
+      limit: limit,
+      acceptAnyCertificate: acceptAnyCertificate,
+    ),
+  );
 
   /// The mailer in Rust.
   final SmtpMailerHandle _handle;
@@ -135,5 +139,5 @@ final class SmtpMailer implements Mailer {
 
   /// Closes the sessions kept; the next [send] opens a new one.
   @override
-  Future<void> close() => _handle.close();
+  Future<void> dispose() => _handle.dispose();
 }

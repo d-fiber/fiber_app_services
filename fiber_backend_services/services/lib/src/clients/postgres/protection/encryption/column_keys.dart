@@ -49,7 +49,7 @@ import '../../../../types/errors/programming_error.dart';
 /// same code for every instance, so a value written by one reads on any
 /// other.
 ///
-/// The variable is set on the server, and `Postgres.open` hands it to
+/// The variable is set on the server, and `Postgres.initialize` hands it to
 /// [use]:
 ///
 /// ```sh

@@ -93,7 +93,7 @@ final class Service {
   /// Use it for a service only a few routes use: the start of the server
   /// then does not wait for it, and a process that never serves those
   /// routes never creates it. A getter cannot wait, so a lazy service
-  /// cannot override [ServiceImpl.init]: `scribe generate` refuses it.
+  /// cannot override [ServiceImpl.initialize]: `scribe generate` refuses it.
   final bool isLazy;
 
   /// When the service starts, among the services that do not need one

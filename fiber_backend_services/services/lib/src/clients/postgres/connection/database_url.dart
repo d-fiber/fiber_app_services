@@ -94,7 +94,7 @@ import 'target_session.dart';
 /// (`DATABASE_CA_CERT`), becomes the only authority trusted, and the
 /// certificate is still checked in full.
 ///
-/// `Postgres.open` parses it, and a test reads what it gives:
+/// `Postgres.initialize` parses it, and a test reads what it gives:
 ///
 /// ```dart
 /// final address = DatabaseUrl.parse(
@@ -224,7 +224,7 @@ final class DatabaseUrl {
   }
 
   /// A pool on this address, none of whose connections is opened yet.
-  PostgresPoolHandle openPool() => PostgresPoolHandle(
+  Future<PostgresPoolHandle> openPool() => PostgresPoolHandle.initialize(
     endpoints: endpoints,
     database: database,
     user: user,

@@ -36,10 +36,10 @@ import 'package:fiber_scribe_services/testing.dart';
 import '../../../../support/clients.dart';
 import '../support/environment.dart';
 
-void main() {
+void main() async {
   brokerConformity(
     'ValkeyBroker',
-    () => ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl())),
+    () => ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl())),
     visibility: const Duration(milliseconds: 300),
   );
 
@@ -50,15 +50,15 @@ void main() {
     const visibility = Duration(milliseconds: 20);
 
     setUp(() async {
-      broker = ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl()));
-      client = ValkeyClient(ValkeyUrl.parse(valkeyTestUrl()));
+      broker = await ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
       queue = 'bodiless-${Identifier.next()}';
       await broker.declare(queue);
     });
     tearDown(() async {
       await client.command(['DEL', 'q:$queue']);
-      await client.close();
-      await broker.close();
+      await client.dispose();
+      await broker.dispose();
     });
 
     Future<List<ReceivedMessage>> receiveAfterVisibility() async {
@@ -101,13 +101,13 @@ void main() {
 
   test('creates its group again when Valkey lost it, and goes on', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final broker = ValkeyBroker(url);
-    final client = ValkeyClient(url);
+    final broker = await ValkeyBroker.initialize(url);
+    final client = await ValkeyClient.initialize(url);
     final queue = 'flushed-${Identifier.next()}';
     addTearDown(() async {
       await client.command(['DEL', 'q:$queue']);
-      await client.close();
-      await broker.close();
+      await client.dispose();
+      await broker.dispose();
     });
     await broker.declare(queue);
     await client.command(['DEL', 'q:$queue']);
@@ -124,13 +124,13 @@ void main() {
   test('hands over an entry whose body is not UTF-8, which the worker '
       'buries as unreadable, and keeps reading the stream', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final broker = ValkeyBroker(url);
-    final client = ValkeyClient(url);
+    final broker = await ValkeyBroker.initialize(url);
+    final client = await ValkeyClient.initialize(url);
     final queue = 'raw-${Identifier.next()}';
     addTearDown(() async {
       await client.command(['DEL', 'q:$queue']);
-      await client.close();
-      await broker.close();
+      await client.dispose();
+      await broker.dispose();
     });
     await broker.declare(queue);
     await client.command([
@@ -164,15 +164,15 @@ void main() {
 
   test('keeps the streams of two prefixes apart', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final staging = ValkeyBroker(url, prefix: 'staging-');
-    final production = ValkeyBroker(url);
-    final client = ValkeyClient(url);
+    final staging = await ValkeyBroker.initialize(url, prefix: 'staging-');
+    final production = await ValkeyBroker.initialize(url);
+    final client = await ValkeyClient.initialize(url);
     final queue = 'prefixed-${Identifier.next()}';
     addTearDown(() async {
       await client.command(['DEL', 'q:$queue', 'staging-q:$queue']);
-      await client.close();
-      await staging.close();
-      await production.close();
+      await client.dispose();
+      await staging.dispose();
+      await production.dispose();
     });
     await staging.declare(queue);
     await production.declare(queue);
@@ -193,12 +193,12 @@ void main() {
   test(
     'keeps a dead-letter stream to its cap',
     () async {
-      final broker = ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl()));
-      final client = ValkeyClient(ValkeyUrl.parse(valkeyTestUrl()));
+      final broker = await ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
       addTearDown(() async {
         await client.command(['DEL', 'q:cap-test-dead']);
-        await client.close();
-        await broker.close();
+        await client.dispose();
+        await broker.dispose();
       });
       await broker.declare('cap-test-dead');
       await client.command(['DEL', 'q:cap-test-dead']);

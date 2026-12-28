@@ -73,8 +73,13 @@ const Logger _log = Logger('realtime');
 /// ```
 @internal
 final class PresenceBoard {
-  /// The board over [transport].
-  PresenceBoard(RealtimeTransport transport) : _host = _Host(transport);
+  PresenceBoard._(this._board);
+
+  /// The board over [transport], ready.
+  static Future<PresenceBoard> initialize(RealtimeTransport transport) async {
+    final host = _Host(transport);
+    return PresenceBoard._(await PresenceBoardHandle.initialize(host));
+  }
 
   /// How long a presence lasts unless held again, forty-five seconds.
   static Duration get lease => Policy.duration('presence.lease_ms');
@@ -83,12 +88,8 @@ final class PresenceBoard {
   /// lapsed ones, fifteen seconds.
   static Duration get renewal => Policy.duration('presence.renewal_ms');
 
-  /// Where presences are held and told, and where lines go.
-  final _Host _host;
-
-  /// The presences of this instance in the engine, opened at their first
-  /// use.
-  late final PresenceBoardHandle _board = PresenceBoardHandle.open(_host);
+  /// The presences of this instance in the engine.
+  final PresenceBoardHandle _board;
 
   /// The listeners of the changes of each topic.
   final Map<String, Set<StreamController<PresenceChange>>> _listeners = {};
@@ -159,10 +160,10 @@ final class PresenceBoard {
 
   /// Stops holding the presences of this instance again; those still held
   /// lapse within [lease].
-  void close() {
+  void dispose() {
     _renewing?.cancel();
     _renewing = null;
-    _board.close();
+    _board.dispose();
   }
 
   /// Holds again every presence of this instance and removes the lapsed

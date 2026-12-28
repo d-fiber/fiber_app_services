@@ -33,13 +33,13 @@ import 'dart:async';
 /// may be asynchronous.
 typedef ServiceDispose = FutureOr<void> Function();
 
-/// Prepares a service once it is created, the `init()` of a service.
-typedef ServiceInit = Future<void> Function();
+/// Prepares a service once it is created, the `initialize()` of a service.
+typedef ServiceInitialize = Future<void> Function();
 
 /// Creates every service that is not lazy, the body `scribe generate` writes
 /// for `Services.initialize()`.
 typedef CreateServices = Future<void> Function();
 
 /// Releases every service that was created and every fake that was
-/// registered, the body `scribe generate` writes for `Services.close()`.
+/// registered, the body `scribe generate` writes for `Services.dispose()`.
 typedef DisposeServices = Future<void> Function();

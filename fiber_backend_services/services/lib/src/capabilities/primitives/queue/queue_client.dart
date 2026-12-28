@@ -65,10 +65,10 @@ import 'sending/outgoing_job.dart';
 /// [QueueClientBuilder.handleBatch], and settings written by cascade: how many
 /// retries and how long between them, how many handlers at once, how long one
 /// may run, a gate that keeps jobs unique or debounces them, and a rate limit.
-/// [push] and [pushAll] add jobs and answer their identifiers, [cancel] removes
+/// [push] and `all.push` add jobs and answer their identifiers, [cancel] removes
 /// one that still waits, and [deadLetters] works the jobs that died. A job is a
 /// model registered in `Models`, by `Services.initialize()` or by the package that
-/// declares it: the queue reads it back by its type, and `QueueCapability.open`
+/// declares it: the queue reads it back by its type, and `QueueCapability.initialize`
 /// refuses a queue whose model is not registered, or that has no handler. A
 /// message may be delivered twice, so a handler must be safe to run twice for
 /// the same [QueueMessage.id]. There is no request when it runs, hence no
@@ -79,7 +79,7 @@ import 'sending/outgoing_job.dart';
 /// kebab case names the queue: the generator of `scribe_cli` writes
 /// `Queue.welcomeEmails` in `lib/gen/capabilities/queue.dart`, a
 /// [QueueClientBuilder] given its settings by cascade and typed as this
-/// class, and `Services.initialize()` opens it and consumes it.
+/// class, and `Services.initialize()` initializes it and consumes it.
 ///
 /// ```dart
 /// final welcomeEmails = QueueClientBuilder<WelcomeEmail>('welcome-emails')
@@ -133,12 +133,12 @@ final class QueueClient<T extends JsonModel> {
   JobRateLimit<T>? _rateLimit;
 
   /// The guard that refuses a setting given twice, or after
-  /// `QueueCapability.open` read this queue.
+  /// `QueueCapability.initialize` read this queue.
   late final DeclarationSeal _seal = DeclarationSeal(
     'queue',
     name,
     sealed: 'is already open',
-    until: 'QueueCapability.open',
+    until: 'QueueCapability.initialize',
   );
 
   /// Refuses any setting written from now on, which the consumer would not
@@ -239,27 +239,15 @@ final class QueueClient<T extends JsonModel> {
   /// across retries; [cancel] takes it.
   ///
   /// Throws an [ArgumentError] when the encoded job is larger than
-  /// [maxMessageBytes], and a [BindingError] when this queue was not given
-  /// to `QueueCapability.open`.
-  Future<JobId<T>> push(T job, {Duration? delay}) async => (await pushAll([job], delay: delay)).single;
+  /// [maxMessageBytes], and a `NotInitializedError` when this queue was not given
+  /// to `QueueCapability.initialize`.
+  Future<JobId<T>> push(T job, {Duration? delay}) async => (await _push([job], delay: delay)).single;
 
-  /// Adds every job of [jobs] to this queue, run after [delay] when one is
-  /// given.
-  ///
-  /// Inside a transaction, the jobs are written to the outbox in one
-  /// statement rather than one each, which is what a loop of [push] would
-  /// cost; outside, they are published sixteen at a time.
-  ///
-  /// ```dart
-  /// await Database.transaction(() async {
-  ///   await reminders.pushAll([for (final id in accountIds) Reminder(id)]);
-  /// });
-  /// ```
-  ///
-  /// Answers the identifiers of the jobs, in their order. Throws as [push]
-  /// does, before any job is sent. While `QueueCapability.fake` is on, the jobs
-  /// are kept by it instead, without the queue being open.
-  Future<List<JobId<T>>> pushAll(Iterable<T> jobs, {Duration? delay}) async {
+  /// Every job of this queue, which [QueueJobs.push] adds several at once.
+  QueueJobs<T> get all => QueueJobs<T>._(this);
+
+  /// Adds every job of [jobs], as [QueueJobs.push] says.
+  Future<List<JobId<T>>> _push(Iterable<T> jobs, {Duration? delay}) async {
     if (delay != null && !(_gate?.acceptsDelay ?? true)) {
       throw ArgumentError.value(
         delay,
@@ -325,7 +313,8 @@ final class QueueClient<T extends JsonModel> {
   /// so that its handler is called with messages of that type even when the
   /// queue is held as a `QueueClient<JsonModel>`.
   @internal
-  Worker<T> worker(Broker broker, DelayedJobs delayed) => Worker<T>(this, broker, delayed);
+  Future<Worker<T>> worker(Broker broker, DelayedJobs delayed) =>
+      Worker.initialize(this, broker: broker, delayed: delayed);
 
   /// The doubling wait before [attempt] is tried again, without what
   /// [QueueClientBuilder.retryWhen] may choose.
@@ -337,7 +326,7 @@ final class QueueClient<T extends JsonModel> {
 }
 
 /// The settings of a queue, which its declaration writes by cascade before
-/// `QueueCapability.open` reads them: the handler, the retries, the
+/// `QueueCapability.initialize` reads them: the handler, the retries, the
 /// handlers at once, the time limit, a gate and a rate limit.
 ///
 /// How a job runs belongs to the declaration of its queue, written once
@@ -351,7 +340,7 @@ final class QueueClient<T extends JsonModel> {
 /// The generated code builds it with the name only; its settings give a
 /// handler with [handle] or [handleBatch], required, then any setting,
 /// each at most once. A setting given twice, or once
-/// `QueueCapability.open` has read the queue, is refused.
+/// `QueueCapability.initialize` has read the queue, is refused.
 ///
 /// ```dart
 /// final welcomeEmails = QueueClientBuilder<WelcomeEmail>('welcome-emails')
@@ -394,7 +383,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///
   /// ```dart
   /// q
-  ///   ..handleBatch((messages) => Database.auditRows.insertAll([
+  ///   ..handleBatch((messages) => Database.auditRows.all.insert([
   ///         for (final m in messages) m.data,
   ///       ]))
   ///   ..batchSize(5);
@@ -557,7 +546,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   /// It protects what the handler calls, a provider that allows a hundred
   /// calls a minute for instance. A job over the limit is not failed: it
   /// waits for the limit to come back, at the same attempt. The count lives
-  /// in Valkey, through the rate limiter of `RateLimiter.open`, so it holds
+  /// in Valkey, through the rate limiter of `RateLimiter.initialize`, so it holds
   /// for the whole fleet, not per instance. A count that cannot be read
   /// does not fail the job either: it waits `JobJudge.limitUnreadable` and
   /// asks again, at the same attempt.
@@ -602,4 +591,31 @@ final class _Backoff {
 
   /// The longest wait.
   final Duration max;
+}
+
+/// Every job of a [QueueClient], as [QueueClient.all] selects them.
+final class QueueJobs<T extends JsonModel> {
+  /// Every job of [_queue].
+  const QueueJobs._(this._queue);
+
+  /// The queue the jobs go to.
+  final QueueClient<T> _queue;
+
+  /// Adds every job of [jobs] to the queue, run after [delay] when one is
+  /// given.
+  ///
+  /// Inside a transaction, the jobs are written to the outbox in one
+  /// statement rather than one each, which is what a loop of `push` would
+  /// cost; outside, they are published sixteen at a time.
+  ///
+  /// ```dart
+  /// await Database.transaction(() async {
+  ///   await reminders.all.push([for (final id in accountIds) Reminder(id)]);
+  /// });
+  /// ```
+  ///
+  /// Answers the identifiers of the jobs, in their order. Throws as `push`
+  /// does, before any job is sent. While `QueueCapability.fake` is on, the jobs
+  /// are kept by it instead, without the queue being open.
+  Future<List<JobId<T>>> push(Iterable<T> jobs, {Duration? delay}) => _queue._push(jobs, delay: delay);
 }

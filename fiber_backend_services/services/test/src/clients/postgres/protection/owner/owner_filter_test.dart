@@ -49,14 +49,14 @@ void main() {
       await asCaller(account(alice), () async {
         expect(
           ok(
-            await orderTable.importAll([
+            await orderTable.all.import([
               for (var i = 0; i < 2500; i++) orderDraft(total: i),
             ]),
           ),
           2500,
         );
         expect(await orderTable.all.count(), 2500);
-        final refused = await orderTable.importAll([
+        final refused = await orderTable.all.import([
           for (var i = 0; i < 1200; i++) orderDraft(total: i),
           orderDraft(total: -1),
         ], batchSize: 500);
@@ -219,7 +219,7 @@ void main() {
           'k1:${base64.encode(List.filled(32, 7))}',
         );
         expect(
-          (await orderTable.unscoped(testSystem).find(order.id))?.apiToken,
+          (await orderTable.unscoped(testSystem).key(order.id).get())?.apiToken,
           'sk_live_123',
           reason: 'an older key still decrypts after a rotation',
         );
@@ -230,7 +230,7 @@ void main() {
           [order.id],
         );
         await expectLater(
-          orderTable.unscoped(testSystem).find(order.id),
+          orderTable.unscoped(testSystem).key(order.id).get(),
           throwsStateError,
           reason: 'an altered value does not decrypt',
         );
@@ -240,7 +240,7 @@ void main() {
           [order.id],
         );
         await expectLater(
-          orderTable.unscoped(testSystem).find(order.id),
+          orderTable.unscoped(testSystem).key(order.id).get(),
           throwsA(
             isA<StateError>().having(
               (error) => error.message,
@@ -274,7 +274,7 @@ void main() {
         final ours = TeamId(Identifier.next());
         final theirs = TeamId(Identifier.next());
         ok(
-          await teamTable.insertAll([
+          await teamTable.all.insert([
             TeamDraft(id: ours),
             TeamDraft(id: theirs),
           ]),
@@ -619,7 +619,7 @@ void main() {
       final old = TeamId(Identifier.next());
       final recent = TeamId(Identifier.next());
       ok(
-        await teamTable.insertAll([TeamDraft(id: old), TeamDraft(id: recent)]),
+        await teamTable.all.insert([TeamDraft(id: old), TeamDraft(id: recent)]),
       );
       ok(await teamTable.where((o) => o.id.isIn([old, recent])).delete());
       await Postgres.unscopedSql(
@@ -958,7 +958,7 @@ void main() {
       () async {
         final stored = await asCaller(account(alice), () async {
           final created = ok(await orderTable.insert(orderDraft(total: 250)));
-          return orderTable.find(created.id);
+          return orderTable.key(created.id).get();
         });
         expect(stored?.ownerId, alice);
         expect(stored?.total, 250);
@@ -1016,12 +1016,12 @@ void main() {
       );
       final takeover = await asCaller(
         account(alice),
-        () => orderTable.upsert(
+        () => orderTable.save(
           OrderDraft(id: bobs.id, status: 'stolen', total: 0),
         ),
       );
       expect(refusalKind(takeover), RefusalKind.denied);
-      final row = await orderTable.unscoped(testSystem).find(bobs.id);
+      final row = await orderTable.unscoped(testSystem).key(bobs.id).get();
       expect(row?.status, 'bob');
       expect(row?.ownerId, bob);
     });
@@ -1029,7 +1029,7 @@ void main() {
     test('an upsert updates the caller own row', () async {
       await asCaller(account(alice), () async {
         final mine = ok(await orderTable.insert(orderDraft()));
-        final updated = await orderTable.upsert(
+        final updated = await orderTable.save(
           OrderDraft(id: mine.id, status: 'paid', total: mine.total),
         );
         expect(ok(updated).status, 'paid');

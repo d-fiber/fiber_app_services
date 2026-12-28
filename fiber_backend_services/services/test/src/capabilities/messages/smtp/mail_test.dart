@@ -58,11 +58,11 @@ void main() {
 
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
-    await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-    CacheCapability.open();
+    await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+    CacheCapability.initialize();
     await Valkey.client.command(['DEL', 'q:delayed']);
     broker = MemoryBroker();
-    await QueueCapability.openWith(broker, queues: [SmtpCapability.queue]);
+    await QueueCapability.initializeWith(broker, queues: [SmtpCapability.queue]);
   });
   tearDown(() async {
     Environment.current = Environment(const {});
@@ -70,7 +70,7 @@ void main() {
     SmtpCapability.reset();
     await QueueCapability.reset();
     await Valkey.client.command(['DEL', 'q:delayed']);
-    await Valkey.close();
+    await Valkey.dispose();
     Logger.reset();
   });
 
@@ -81,7 +81,7 @@ void main() {
 
   test('waits in the queue, then goes out with the default sender', () async {
     final mailer = MemoryMailer();
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       mailer,
       from: MailAddress('no-reply@fiber.dev', name: 'Fiber'),
     );
@@ -97,7 +97,7 @@ void main() {
 
   test('does not try again an email refused for good', () async {
     final mailer = FailingMailer(const MailRefused('550 no such user'));
-    SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     await QueueCapability.drain();
     expect(mailer.attempts, 1);
@@ -108,7 +108,7 @@ void main() {
 
   test('tries again an email the service could not take', () async {
     final mailer = FailingMailer(const MailUnavailable('421 try later'));
-    SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     await QueueCapability.drain();
     expect(mailer.attempts, 1);
@@ -116,7 +116,7 @@ void main() {
   });
 
   test('puts no word, address or file of an email in the broker', () async {
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       MemoryMailer(),
       from: MailAddress('no-reply@fiber.dev'),
     );
@@ -148,12 +148,12 @@ void main() {
 
   test('buries an email altered in the broker without sending it', () async {
     final mailer = MemoryMailer();
-    SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     final altered = _altered(broker.bodies('mail').single);
     await QueueCapability.reset();
     broker = MemoryBroker();
-    await QueueCapability.openWith(broker, queues: [SmtpCapability.queue]);
+    await QueueCapability.initializeWith(broker, queues: [SmtpCapability.queue]);
 
     await broker.publish('mail', altered);
     await QueueCapability.drain();
@@ -165,7 +165,7 @@ void main() {
 
   test('seals with the keys of DATABASE_ENCRYPTION_KEYS once open', () async {
     Environment.current = Environment({'DATABASE_ENCRYPTION_KEYS': _keys});
-    SmtpCapability.open(
+    await SmtpCapability.initialize(
       'smtp://127.0.0.1:1025?tls=none',
       from: 'no-reply@fiber.dev',
     );
@@ -175,9 +175,9 @@ void main() {
     expect(data['sealed'], startsWith('k1.'));
   });
 
-  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () {
-    expect(
-      () => SmtpCapability.open(
+  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () async {
+    await expectLater(
+      () => SmtpCapability.initialize(
         'smtp://127.0.0.1:1025?tls=none',
         from: 'no-reply@fiber.dev',
       ),
@@ -196,8 +196,8 @@ void main() {
     final sealedHello = SmtpClientBuilder<String>('sealed-hello')
       ..subject((name) => subject)
       ..text((name) => 'Hi $name');
-    SmtpCapability.openWith(
-      SmtpMailer(
+    SmtpCapability.initializeWith(
+      await SmtpMailer.initialize(
         MailUrl.parse(smtpTestUrl()),
         timeout: const Duration(seconds: 5),
         acceptAnyCertificate: true,
@@ -212,9 +212,9 @@ void main() {
     expect(received['Text'], contains('Hi Ada'));
   });
 
-  test('refuses a default sender that is not an address', () {
-    expect(
-      () => SmtpCapability.open('smtp://127.0.0.1:1025?tls=none', from: 'nobody'),
+  test('refuses a default sender that is not an address', () async {
+    await expectLater(
+      () => SmtpCapability.initialize('smtp://127.0.0.1:1025?tls=none', from: 'nobody'),
       throwsA(isA<ConfigurationError>()),
     );
   });

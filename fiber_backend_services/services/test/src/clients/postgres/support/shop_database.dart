@@ -141,7 +141,7 @@ const System testSystem = System.trusted('tests');
 void useShopDatabase() {
   setUpAll(() async {
     Logger.configure(sink: LogRecorder().call);
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     ColumnKeys.use('k1:${base64.encode(List.filled(32, 7))}');
     SearchKey.use(base64.encode(List.filled(32, 9)));
     Migrations.register(
@@ -169,7 +169,7 @@ void useShopDatabase() {
   });
 
   tearDownAll(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });
@@ -181,7 +181,7 @@ void useShopDatabase() {
       'documents, articles, announcements, favorites, note_tags, favorite_notes, bookings',
     );
     ok(
-      await customerTable.insertAll([
+      await customerTable.all.insert([
         CustomerDraft(id: alice),
         CustomerDraft(id: bob),
       ]),

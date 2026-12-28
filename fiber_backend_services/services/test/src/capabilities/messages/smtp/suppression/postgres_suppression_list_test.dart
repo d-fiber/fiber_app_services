@@ -39,12 +39,12 @@ void main() {
   final bob = MailAddress('bob@example.com');
 
   setUp(() async {
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     Migrations.registerOwn('mail');
     await Postgres.migrate();
   });
   tearDown(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_scribe_services/capabilities.dart';
-import 'package:fiber_scribe_services/types.dart';
 import 'package:test/test.dart';
 
 import '../support/jobs.dart';
@@ -65,11 +65,11 @@ void main() {
   );
 
   test(
-    'keeps the jobs of pushAll in their order, with their identifiers',
+    'keeps the jobs of all.push in their order, with their identifiers',
     () async {
       final pushed = QueueCapability.fake();
       expect(pushed.isEmpty, isTrue);
-      final ids = await emails.pushAll([const Note('a'), const Note('b')]);
+      final ids = await emails.all.push([const Note('a'), const Note('b')]);
       expect([for (final job in pushed.of(emails)) job.id], ids);
       expect([for (final job in pushed.of(emails)) job.data.text], ['a', 'b']);
       expect(pushed.of(reminders), isEmpty);
@@ -101,7 +101,7 @@ void main() {
     await QueueCapability.reset();
     expect(
       () => emails.push(const Note('sent for real')),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
   });
 }

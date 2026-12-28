@@ -1,5 +1,146 @@
 # Changelog
 
+## 10.0.0
+
+One major for the naming guide of Fiber: a member reads `root.selector.operation()`, the setup is
+`initialize` and the teardown `dispose`, nothing says `watch`, and every capability keeps its
+lifecycle in statics. It takes `fiber_observable` 5.0.0 and `engine` 6.0.0 (core 1.41.0), and needs
+Dart 3.13. No dependency is held back.
+
+- **Breaking**: the lifecycle of every capability is static. `Valkey`, `Postgres`, `SmsCapability`,
+  `SmtpCapability`, `AuthCapability`, `CronCapability`, `QueueCapability`, `BucketCapability`,
+  `CacheCapability`, `DatabaseCapability`, `RateLimiter` and `TestDatabase` have `initialize`
+  (`initializeWith` where a test passes its own driver), `dispose`, and
+  `static Observable<bool> get isInitialized`. `CronCapability.initialize` is now asynchronous.
+- **Breaking**: a member read before its setup throws `NotInitializedError` of `fiber_observable`
+  (`await <name>.initialize() first`). `BindingError` and `ServicesNotInitializedError` are removed.
+- **Breaking**: a service overrides `Future<void> initialize()` instead of `init()`, and the generated
+  `Services` says `initialize`, `dispose` and `isInitializingCapabilities`.
+- **Breaking**: the rows of a table, the entries of a cache, the objects of a bucket, the jobs of a
+  queue and the crons are selected by `key`, `keys`, `all` and `column`, then operated on (table
+  below).
+- **Breaking**: an object that holds a resource (a handle of the engine, a client, a connection) has
+  no public constructor: it is created ready by a static `initialize` (`final x = await
+  X.initialize(...)`), and released by `dispose()` on the instance. An input it refuses throws at
+  `initialize`, never at its first use. This covers `Scheduler`, `ValkeyBroker`, `SqsBroker`,
+  `PubSubBroker`, `S3ObjectStore`, `GcsObjectStore`, `Worker`, `PostgresDelayedJobs`,
+  `ValkeyDelayedJobs`, `QueueOutbox`, `CloudClient`, `AwsApi` (and `AwsApi.initializeS3`),
+  `AwsCredentialChain`, `GoogleApi`, `GoogleServiceAccount`, the SMS senders (`TwilioSender`,
+  `VonageSender`, `BrevoSender`, `OvhSender`, `SnsSender`), `SmtpMailer`, `PresenceBoard`,
+  `RealtimeBus`, `AuthRuntime`, `IdTokenVerifier`, `ProviderKeySet`, `AppleTokens` and
+  `BreachedPasswords`. `Worker.initialize` takes `broker:` and `delayed:` by name.
+  `objectStoreConformity` and `brokerConformity` take a `FutureOr` factory.
+- **Breaking**: the setup that builds those objects is asynchronous too: `SmsCapability.initialize`,
+  `SmtpCapability.initialize`, `AuthCapability.initialize`, `AuthCapability.dispose` and `reset`,
+  `SmsUrl.sender`, `RealtimeCapability.useMemory` and `AuthRuntime.verifier` return a `Future`.
+- **Breaking**: `TwilioSender.initialize` throws the new `SmsSenderRefused` (exported with
+  `SmsSender`) when it is given both or neither of `from` and `messagingService`, where the
+  constructor threw an `ArgumentError`.
+- **Breaking**: the teardown of every long-lived object of this package is `dispose`, where it was
+  `close`: the interfaces `Mailer`, `SmsSender`, `ObjectStore`, `RealtimeTransport`, `Broker` and
+  `DelayedJobs`, their drivers and test doubles (`MemoryMailer`, `MemoryBroker`,
+  `MemoryObjectStore`, `MemoryTransport`, `ValkeyTransport`), `Worker`, `QueueOutbox`, `AuthRuntime`,
+  `RealtimeBus`, `PresenceBoard`, `DatabaseSession` and `DatabasePool`, `BreachedPasswords`,
+  `AppleTokens`, `ProviderKeySet`, `IdTokenVerifier` and the cloud clients. `dispose` returns a
+  `Future` wherever it releases something asynchronously, and every such `Future` is awaited.
+  `ValkeySubscriber.close` stays: it mirrors the subscription it wraps.
+- **Breaking**: `RealtimeBus.current` throws `NotInitializedError` until `await
+  RealtimeBus.initialize()`, which `ValkeySetup` now calls after `Valkey.initialize` (and
+  `RealtimeBus.disposeCurrent()` before `Valkey.dispose`); a test calls `await
+  RealtimeCapability.useMemory()`. It no longer builds a bus over Valkey on its first read.
+- **Breaking**: a `TableRealtime` is a declaration that acquires nothing, so the generated top-level
+  `final todoRealtime = TableRealtime(...)` keeps its shape. The realtime of each table in the engine
+  is state of the process: `ProjectCapabilities` takes the project's `realtimes`, the database setup
+  of `Services.initialize()` starts them (`TableRealtime.initialize(realtimes)`) and its teardown lets
+  go of them (`TableRealtime.dispose()`), with `TableRealtime.isInitialized`. A change announced or an
+  event viewed before throws `NotInitializedError` (`TableRealtime`); a test that announces without
+  `Services` awaits `TableRealtime.initialize([...])`. Two realtimes of one name throw a
+  `DuplicateDeclarationError`.
+- `QueueCapability.fake` and `reset`, `SmtpCapability.fake` and `reset` and `SmsCapability.fake` and
+  `reset` are plain test support, no longer `@visibleForTesting`, so a generated testing file calls
+  them without an ignore.
+- **Breaking**: `Metrics.appended` is a `String? Function()?`: it answers null when there is nothing
+  to append, instead of throwing a `StateError` that was caught.
+- The log event of a capability that is ready is `initialized` (it was `opened`).
+- `CacheClient.key`, the namespace of a cache, is `CacheClient.namespace`.
+- Takes `engine` 6.0.0: its handles are initialized and disposed asynchronously
+  (`await ValkeyClient.initialize(url)`, `dispose()`), and `CacheHandle` and `ServiceMailbox` are
+  statics. Behaviour is the same, except that a presence leave sent right after its join waits for
+  the hold of the join (a core fix).
+- No `// ignore` directive and no analysis exclude is left; `lib/lints.yaml` no longer excludes
+  `build/**` nor turns `close_sinks` off.
+
+| Removed | Replacement |
+|---|---|
+| `TableClient.find(id)`, `TableSession.find(id)` | `key(id).get()` (also `require()`, `exists()`) |
+| `TableClient.rowsWhereIn(pick, values)` / `countsWhereIn` | `column(pick).among(values).get()` / `.counts()` |
+| `TableClient.insertAll(values)` | `all.insert(values)` |
+| `TableClient.upsert(value)` | `save(value)` |
+| `TableClient.upsertAll(values)` | `all.save(values)` |
+| `TableClient.updateEach(changes)` | `all.update(changes)` |
+| `TableClient.insertMissing(values)` | `all.insertMissing(values)` |
+| `TableClient.deleteEach(keys)` | `keys(keys).delete()` |
+| `TableClient.importAll(values, batchSize:)` | `all.import(values, batchSize:)` |
+| generated `findByX(x)` / `upsertByX(value)` | `x(value).get()` / `x(value.x).save(value)` (`UniqueQuery`) |
+| generated `upsertOn(column, value)` | `column(pick).unique(value).save(value)` |
+| generated `updateIfUnchanged` / `deleteIfUnchanged` | `updateAtVersion` / `deleteAtVersion` |
+| generated `transferOwner` | `transferOwnership` |
+| `TableClient(watcher:)`, `TableReactions.watch(watcher)` | `TableClient(announcer:)`, `follow(follower)` |
+| `CacheClient.get(id)` / `set(id, value)` / `delete(id)` | `key(id).get()` / `key(id).save(value)` / `key(id).delete()` |
+| `CacheClient.upsert(id, compute)` | `key(id).getOrSave(compute)` |
+| `CacheClient.getMany(ids)` / `deleteMany(ids)` | `keys(ids).get()` / `keys(ids).delete()` |
+| `CacheClient.setMany(values)` / `clear()` | `all.save(values)` / `all.delete()` |
+| `CacheClient.key` (the namespace) | `CacheClient.namespace` |
+| `CacheStore.get` / `set` / `delete` / `getMany` / `setMany` | `key(k).get()` / `key(k).save(v, ttl:)` / `keys(ks).delete()` / `keys(ks).get()` / `all.save(entries)` |
+| `ObjectStore.put` / `get` / `remove` | `key(k, visibility:).save(bytes, ...)` / `key(k, visibility:).get()` / `keys(ks, visibility:).delete()` |
+| `CheckedObjectStore.getAtMost` / `ResumableObjectStore.getRange` | `key(k, visibility:).get(maxBytes:)` / `get(start:, end:)` |
+| `BucketClient.find(arguments)` / `removeAll(arguments)` | `key(arguments).get()` / `keys(arguments).delete()` |
+| `QueueClient.pushAll(jobs, delay:)` | `all.push(jobs, delay:)` |
+| `DeadLetters.retryAll()` | `all.retry()` |
+| `CronCapability.find(name)`, `Scheduler.find(name)` | `key(name).get()` |
+| `Scheduler(crons)`, `Scheduler.observing(...)` | `await Scheduler.initialize(crons)`, `await Scheduler.initializeObserving(...)` |
+| `StateStore.read(names)` | `keys(names).get()` |
+| `PendingUploads.find(token, ...)` | `key(token).require(path:, account:)` |
+| `RealtimeBus.listen` | `RealtimeBus.events` |
+| `ValkeyBroker(url)`, `S3ObjectStore(url)`, `GcsObjectStore(url)` | `await ValkeyBroker.initialize(url)`, `await S3ObjectStore.initialize(url)`, `await GcsObjectStore.initialize(url)` |
+| `SqsBroker(url, ...)`, `PubSubBroker(url, ...)` | `await SqsBroker.initialize(url, ...)`, `await PubSubBroker.initialize(url, ...)` |
+| `Worker(queue, broker, delayed)` | `await Worker.initialize(queue, broker:, delayed:)` |
+| `PostgresDelayedJobs(broker)`, `ValkeyDelayedJobs(valkey, broker, keys)` | `await PostgresDelayedJobs.initialize(broker)`, `await ValkeyDelayedJobs.initialize(valkey, broker:, keys:)` |
+| `QueueOutbox(departure, turnTimeout:)` | `await QueueOutbox.initialize(departure, turnTimeout:)` |
+| `CloudClient(...)` | `await CloudClient.initialize(...)` |
+| `AwsApi(...)`, `AwsApi.s3(...)`, `AwsCredentialChain(...)` | `await AwsApi.initialize(...)`, `await AwsApi.initializeS3(...)`, `await AwsCredentialChain.initialize(...)` |
+| `GoogleApi(...)`, `GoogleServiceAccount(...)` | `await GoogleApi.initialize(...)`, `await GoogleServiceAccount.initialize(...)` |
+| `TwilioSender(...)`, `VonageSender(...)`, `BrevoSender(...)`, `OvhSender(...)`, `SnsSender(...)` | `await <Sender>.initialize(...)` |
+| the `ArgumentError` of `TwilioSender` | `SmsSenderRefused` thrown by `TwilioSender.initialize` |
+| `SmtpMailer(url, ...)` | `await SmtpMailer.initialize(url, ...)` |
+| `PresenceBoard(transport)` | `await PresenceBoard.initialize(transport)` |
+| `RealtimeBus.memory()`, `RealtimeBus.over(valkey)`, `RealtimeBus.through(connect)` | `await RealtimeBus.initializeMemory()`, `await RealtimeBus.initializeOver(valkey)`, `await RealtimeBus.initializeThrough(connect)` |
+| `RealtimeBus.current` built on its first read | `await RealtimeBus.initialize()` (called by `ValkeySetup`) |
+| `RealtimeBus.closeCurrent()` | `RealtimeBus.disposeCurrent()` |
+| the realtime of a table started at its first use | `TableRealtime.initialize(realtimes)` / `TableRealtime.dispose()`, run by `Services` from `ProjectCapabilities(realtimes:)` |
+| `AuthRuntime(settings, ...)` | `await AuthRuntime.initialize(settings, ...)` |
+| `IdTokenVerifier(provider, ...)`, `ProviderKeySet(provider, ...)` | `await IdTokenVerifier.initialize(provider, ...)`, `await ProviderKeySet.initialize(provider, ...)` |
+| `AppleTokens(signing, tokenSecret, ...)` | `await AppleTokens.initialize(signing, tokenSecret:, ...)` |
+| `BreachedPasswords(...)` | `await BreachedPasswords.initialize(...)` |
+| `close()` of `Mailer`, `SmsSender`, `ObjectStore`, `RealtimeTransport`, `Broker`, `DelayedJobs`, their drivers and doubles, `Worker`, `QueueOutbox`, `AuthRuntime`, `RealtimeBus`, `PresenceBoard`, `DatabaseSession`, `DatabasePool`, `BreachedPasswords`, `AppleTokens`, `ProviderKeySet`, `IdTokenVerifier`, `CloudClient`, `AwsApi`, `AwsCredentialChain`, `GoogleApi`, `GoogleServiceAccount` | `dispose()` |
+| synchronous `SmsCapability.initialize`, `SmtpCapability.initialize`, `AuthCapability.initialize`, `SmsUrl.sender`, `RealtimeCapability.useMemory` | the same names, awaited |
+| `ObjectStore Function()` / `Broker Function()` of the conformity suites | `FutureOr<ObjectStore> Function()` / `FutureOr<Broker> Function()` |
+| `Valkey.open`, `Postgres.open`, `XCapability.open`, `RateLimiter.open` | `initialize` |
+| `SmsCapability.openWith`, `SmtpCapability.openWith`, `QueueCapability.openWith`, `BucketCapability.openWith` | `initializeWith` (as asynchronous as before) |
+| `Valkey.close`, `Postgres.close`, `XCapability.close` | `dispose` |
+| `ServiceImpl.init`, `ServiceInit` | `ServiceImpl.initialize`, `ServiceInitialize` |
+| `ServiceSlot.start(init:)` | `ServiceSlot.start(initialize:)` |
+| `Services.close()` | `Services.dispose()` |
+| `ServicesStartup.close` / `closeCurrent` | `ServicesStartup.dispose` / `disposeCurrent` |
+| `Services.initialize(isOpeningCapabilities:)` | `Services.initialize(isInitializingCapabilities:)` |
+| `startServicesForTest(close:)` | `startServicesForTest(dispose:)` |
+| `OpenPools` | `InitializedPools` |
+| `CapabilityOpening`, `*Opening` | `CapabilitySetup`, `*Setup` |
+| `Capability.open` / `Capability.close` | `Capability.initialize` / `Capability.dispose` |
+| `Environment.isOpen` | `Environment.isCurrentSet` |
+| `BindingError`, `ServicesNotInitializedError` | `NotInitializedError` |
+| `Metrics.appended` throwing `StateError` | `Metrics.appended` answering null |
+
 ## 9.0.0
 
 - **Breaking**: takes `engine` 5.0.0 (core 1.40.0, contract 4.0.0). It fixes the readings of

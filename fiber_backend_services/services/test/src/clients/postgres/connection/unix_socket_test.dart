@@ -52,7 +52,7 @@ void main() {
   });
 
   tearDown(() async {
-    await relay.close();
+    await relay.dispose();
     await directory.delete(recursive: true);
   });
 
@@ -62,12 +62,12 @@ void main() {
       '${url.scheme}://${url.userInfo}@${url.path}'
       '?host=${Uri.encodeQueryComponent(directory.path)}',
     );
-    final pool = DatabasePool(address.openPool());
+    final pool = DatabasePool(await address.openPool());
     try {
       final rows = await pool.execute('SELECT current_database()');
       expect(rows.single[0], url.pathSegments.first);
     } finally {
-      pool.close();
+      pool.dispose();
     }
     expect(relay.accepted, 1, reason: 'the connection went through the socket');
   });

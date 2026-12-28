@@ -79,21 +79,24 @@ const Logger _log = Logger('queue');
 /// entry deleted while pending needs nothing of the kind, since claiming it
 /// removes it from the group.
 ///
-/// `QueueCapability.open` builds it from a `valkey://` address.
+/// `QueueCapability.initialize` builds it from a `valkey://` address.
 ///
 /// ```dart
-/// final broker = ValkeyBroker(ValkeyUrl.parse('valkey://:secret@queue:6379'));
-/// await QueueCapability.openWith(broker, queues: [welcomeEmails]);
+/// final broker = await ValkeyBroker.initialize(ValkeyUrl.parse('valkey://:secret@queue:6379'));
+/// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class ValkeyBroker implements Broker {
+  ValkeyBroker._(this._broker);
+
   /// A broker on the Valkey at [url], whose streams start with [prefix], the
   /// `prefix` of `QUEUE_URL`.
-  ValkeyBroker(ValkeyUrl url, {String prefix = ''})
-    : _broker = ValkeyBrokerHandle(
-        url,
-        prefix: prefix,
-        consumer: '${Platform.localHostname}-$pid-${Identifier.next()}',
-      );
+  static Future<ValkeyBroker> initialize(ValkeyUrl url, {String prefix = ''}) async => ValkeyBroker._(
+    await ValkeyBrokerHandle.initialize(
+      url,
+      prefix: prefix,
+      consumer: '${Platform.localHostname}-$pid-${Identifier.next()}',
+    ),
+  );
 
   /// The consumer group every instance reads in.
   static const String group = 'workers';
@@ -164,5 +167,5 @@ final class ValkeyBroker implements Broker {
   Future<int?> waiting(String queue) => _broker.waiting(queue);
 
   @override
-  Future<void> close() async => _broker.close();
+  Future<void> dispose() async => _broker.dispose();
 }

@@ -48,8 +48,8 @@
 /// await running.settled();
 /// ```
 final class InFlight {
-  /// An empty set of work, calling [onDone] each time a future completes.
-  InFlight({void Function()? onDone}) : _onDone = onDone;
+  /// An empty set of work, calling `onDone` each time a future completes.
+  InFlight({this._onDone});
 
   /// What runs when a future completes, such as waking a loop that waits
   /// for a free slot.

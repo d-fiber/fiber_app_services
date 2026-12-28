@@ -99,7 +99,7 @@ final class FakeValkey {
   }
 
   /// Stops listening and closes every connection.
-  Future<void> close() async {
+  Future<void> dispose() async {
     dropConnections();
     await _server.close();
   }

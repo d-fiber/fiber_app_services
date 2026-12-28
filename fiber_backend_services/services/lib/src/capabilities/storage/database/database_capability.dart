@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:engine/kit.dart' show TableSchema;
+import 'package:fiber_observable/fiber_observable.dart';
 
 import '../../../clients/postgres/database/database.dart';
 import '../../../clients/postgres/protection/audit/audit_entry.dart';
@@ -50,9 +51,10 @@ import '../../../types/scope/system.dart';
 /// `lib/gen/capabilities/database.dart`, a class `Database` that holds one static member
 /// per table the project declares, and forwards here the
 /// members a route or a job calls, [transaction] first. The members that
-/// open, migrate and close the connection are called by the generated
-/// server, in `.scribe/`, and by the setup of a test. A member that reaches
-/// Postgres throws a `BindingError` before [open].
+/// initialize, migrate and dispose of the connection are called by the
+/// generated server, in `.scribe/`, and by the setup of a test. A member
+/// that reaches Postgres throws a `NotInitializedError` before
+/// [initialize].
 ///
 /// ```dart
 /// await Database.transaction(() async {
@@ -61,7 +63,8 @@ import '../../../types/scope/system.dart';
 /// });
 /// ```
 abstract final class DatabaseCapability {
-  /// Opens the pool to the database at [url], and checks that it answers.
+  /// Connects the pool to the database at [url], and checks that it
+  /// answers.
   ///
   /// `Services.initialize()` calls it with `DATABASE_URL` and the variables
   /// that go with it, [certificateAuthority] from `DATABASE_CA_CERT`,
@@ -75,9 +78,9 @@ abstract final class DatabaseCapability {
   /// [StateError] when Postgres does not answer.
   ///
   /// ```dart
-  /// await DatabaseCapability.open(Platform.environment['DATABASE_TEST_URL']!);
+  /// await DatabaseCapability.initialize(Platform.environment['DATABASE_TEST_URL']!);
   /// ```
-  static Future<void> open(
+  static Future<void> initialize(
     String url, {
     String? certificateAuthority,
     String? encryptionKeys,
@@ -85,7 +88,7 @@ abstract final class DatabaseCapability {
     String? readUrl,
     String? directUrl,
     int sharedBy = 1,
-  }) => Postgres.open(
+  }) => Postgres.initialize(
     url,
     certificateAuthority: certificateAuthority,
     encryptionKeys: encryptionKeys,
@@ -107,8 +110,12 @@ abstract final class DatabaseCapability {
   /// once the migrations ran; `Services.initialize()` calls it.
   static void start() => Postgres.start();
 
-  /// Stops the reactions and closes the pools; nothing before [open].
-  static Future<void> close() => Postgres.close();
+  /// Stops the reactions and closes the pools; nothing before [initialize].
+  static Future<void> dispose() => Postgres.dispose();
+
+  /// Whether the database is connected, now and as it changes, as
+  /// `Postgres.isInitialized` says.
+  static Observable<bool> get isInitialized => Postgres.isInitialized;
 
   /// Whether the current zone runs inside [transaction] or [serializable].
   static bool get inTransaction => Postgres.inTransaction;
@@ -181,7 +188,7 @@ abstract final class DatabaseCapability {
   }) => Postgres.history(system, table, key, limit: limit);
 
   /// How many changes of the tables wait for their reactions, and how many
-  /// failed every attempt, for a route that watches them.
+  /// failed every attempt, for a route that reports them.
   static Future<ChangeBacklog> changeBacklog() => Postgres.changeBacklog();
 
   /// Gives every change whose reaction failed every attempt its attempts

@@ -45,16 +45,13 @@ void main() {
   Future<_SignedUp> signedUp(AuthClient role) async {
     final email = freshEmail();
     final device = freshDevice();
-    final session =
-        (await asRequest(
-                  () => role.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => role.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: device,
+      ),
+    ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(email, device: DeviceProof(device.id, token: session.deviceToken));
   }

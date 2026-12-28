@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
+
 import '../../../clients/valkey/valkey.dart';
 import '../../../process/policy/policy.dart';
 import 'cache_store.dart';
@@ -42,15 +44,22 @@ import 'drivers/valkey_cache_store.dart';
 /// entry when the cache does not say, and how long a computation holds the
 /// lock of its key.
 ///
-/// A project calls none of it: `Services.initialize()` calls [open] right
-/// after `Valkey.open`, and a test that runs without Valkey gives a
+/// A project calls none of it: `Services.initialize()` calls [initialize] right
+/// after `Valkey.initialize`, and a test that runs without Valkey gives a
 /// `MemoryCacheStore` to [CacheStore.use].
 ///
 /// ```dart
-/// await Valkey.open(environment.get<String>('VALKEY_URL'));
-/// CacheCapability.open();
+/// await Valkey.initialize(environment.get<String>('VALKEY_URL'));
+/// CacheCapability.initialize();
 /// ```
 abstract final class CacheCapability {
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the cache store of Valkey is in place, now and as it changes:
+  /// `false` before [initialize] and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
   /// Makes a [ValkeyCacheStore] on `Valkey.client`, whose keys all start
   /// with [prefix], the store of every cache, every shared lock and every
   /// mark of the mail.
@@ -58,20 +67,32 @@ abstract final class CacheCapability {
   /// Two projects on one Valkey database each give their own [prefix], so
   /// that neither reads, clears nor locks a key of the other; the queues
   /// take theirs from `QUEUE_URL`, in the same shape. `Services.initialize()`
-  /// calls it right after `Valkey.open`, as it calls `RateLimiter.open`.
+  /// calls it right after `Valkey.initialize`, as it calls `RateLimiter.initialize`.
   /// Valkey does not do it itself, so that the client knows nothing of the
-  /// cache built on it. A test that wants the real store opens Valkey, then
+  /// cache built on it. A test that wants the real store initializes Valkey, then
   /// calls it; one that does not gives a `MemoryCacheStore` to
   /// [CacheStore.use] instead.
   ///
   /// Throws an [ArgumentError] for a [prefix] that is not at most 16
-  /// lowercase letters, digits or dashes, and a [StateError] before
-  /// `Valkey.open`.
+  /// lowercase letters, digits or dashes, and a [NotInitializedError] before
+  /// `Valkey.initialize`.
   ///
   /// ```dart
-  /// CacheCapability.open(prefix: 'staging-');
+  /// CacheCapability.initialize(prefix: 'staging-');
   /// ```
-  static void open({String prefix = ''}) => CacheStore.use(ValkeyCacheStore(Valkey.client, prefix: prefix));
+  static void initialize({String prefix = ''}) {
+    CacheStore.use(ValkeyCacheStore(Valkey.client, prefix: prefix));
+    _isInitialized.set(true);
+  }
+
+  /// Takes the store of Valkey away, so that a cache read throws until
+  /// [initialize] or [CacheStore.use] gives one again; does nothing before
+  /// [initialize].
+  static void dispose() {
+    if (_isInitialized.isFalse) return;
+    CacheStore.use(null);
+    _isInitialized.set(false);
+  }
 
   /// The lifetime of an entry when the cache does not say: long, since a
   /// cache is correct at any lifetime and only its freshness changes.

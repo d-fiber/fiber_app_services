@@ -27,47 +27,38 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:engine/kit.dart' as kit;
 import 'package:meta/meta.dart';
 
-import '../../clients/valkey/valkey.dart';
-import '../primitives/rate_limit/rate_limiter.dart';
-import '../storage/cache/cache_capability.dart';
+import '../messages/sms/sms_capability.dart';
 import 'capability.dart';
 
-/// Valkey, with the rate limiter and the cache built on it: what every
-/// server opens first, since the others lean on it.
+/// The SMS, which are initialized when `SMS_URL` is set and bring their queue.
 ///
-/// It opens Valkey with `VALKEY_URL`, trusting the authority of
-/// `VALKEY_CA_CERT` when set, its pool divided among the isolates, then
-/// the rate limiter and the cache, the keys of the cache under the
-/// `prefix` of `VALKEY_URL`.
-///
-/// ```dart
-/// await const ValkeyOpening().open(opening); // always true
-/// ```
+/// On a staging server they go only to the numbers that start with a
+/// prefix of `SMS_ALLOW`. A project without `SMS_URL` sends no SMS, and
+/// `auth` sends none of its codes that way.
 @internal
-final class ValkeyOpening implements Capability {
-  /// The opening of Valkey, which holds nothing.
-  const ValkeyOpening();
+final class SmsSetup implements Capability {
+  /// The setup of the SMS, which holds nothing.
+  const SmsSetup();
 
   @override
-  String get name => 'valkey';
+  String get name => 'sms';
 
   @override
-  Future<void> open(CapabilityOpening opening) async {
-    final environment = opening.environment;
-    await Valkey.open(
-      environment.get<String>('VALKEY_URL'),
-      certificateAuthority: environment.get<String?>('VALKEY_CA_CERT'),
-      sharedBy: opening.isolates,
-    );
-    RateLimiter.open();
-    CacheCapability.open(prefix: Valkey.client.url.prefix);
+  Future<void> initialize(CapabilitySetup setup) async {
+    final environment = setup.environment;
+    final url = environment.get<String>('SMS_URL');
+    final allow = kit.readSmsAllow(environment.get<List<String>>('SMS_ALLOW', fallback: const []), isTrimmed: true);
+    if (!allow.isValid) throw SmsCapability.invalidAllow();
+    await SmsCapability.initialize(url, allow: allow.prefixes);
+    setup.addQueue(SmsCapability.queue);
   }
 
   @override
   void start() {}
 
   @override
-  Future<void> close() => Valkey.close();
+  Future<void> dispose() async => SmsCapability.dispose();
 }

@@ -46,16 +46,13 @@ void main() {
     await closeAuth();
   });
 
-  Future<SessionTokens> session() async =>
-      (await asRequest(
-                () => user.signUp.password(
-                  email: freshEmail(),
-                  password: 'a good password',
-                  device: freshDevice(),
-                ),
-              )
-              as SignedIn)
-          .session;
+  Future<SessionTokens> session() async => (await asRequest(
+    () => user.signUp.password(
+      email: freshEmail(),
+      password: 'a good password',
+      device: freshDevice(),
+    ),
+  ) as SignedIn).session;
 
   test('turns the refresh token at each use', () async {
     final first = await session();

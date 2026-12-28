@@ -119,12 +119,12 @@ final List<Map<String, Object?>> signUpFields = [];
 /// that [sentMails] reads, and passwords are hashed with cheap parameters
 /// so the suite stays fast.
 Future<void> openAuth(List<AuthClient> roles, {AuthSettings? settings}) async {
-  await TestDatabase.open();
-  await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-  RateLimiter.open();
+  await TestDatabase.initialize();
+  await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+  RateLimiter.initialize();
   _outbox = SmtpCapability.fake();
   _sms = SmsCapability.fake();
-  AuthCapability.open(
+  await AuthCapability.initialize(
     settings ?? testSettings(),
     roles: roles,
     hasher: PasswordHasher(memoryKib: 256, iterations: 1),
@@ -134,7 +134,7 @@ Future<void> openAuth(List<AuthClient> roles, {AuthSettings? settings}) async {
 
 /// Closes what [openAuth] opened.
 Future<void> closeAuth() async {
-  AuthCapability.reset();
+  await AuthCapability.reset();
   SmtpCapability.reset();
   SmsCapability.reset();
   _outbox = null;
@@ -142,8 +142,8 @@ Future<void> closeAuth() async {
   RateLimiter.port = null;
   RateLimiter.peekPort = null;
   RateLimiter.refundPort = null;
-  await Valkey.close();
-  await TestDatabase.close();
+  await Valkey.dispose();
+  await TestDatabase.dispose();
   Migrations.reset();
 }
 
@@ -152,14 +152,14 @@ Future<void> closeAuth() async {
 /// throws.
 ///
 /// ```dart
-/// breakMail();
+/// await breakMail();
 /// expect(await asRequest(() => user.passwords.set(caller, 'a new password')), isA<Changed>());
 /// ```
-void breakMail() {
+Future<void> breakMail() async {
   SmtpCapability.reset();
   _outbox = null;
-  SmtpCapability.openWith(
-    SmtpMailer(MailUrl.parse('smtp://127.0.0.1:1'), timeout: const Duration(seconds: 1)),
+  SmtpCapability.initializeWith(
+    await SmtpMailer.initialize(MailUrl.parse('smtp://127.0.0.1:1'), timeout: const Duration(seconds: 1)),
     from: MailAddress('accounts@example.com'),
   );
 }
@@ -250,14 +250,14 @@ Future<T> asRequest<T>(Future<T> Function() body) => RequestScope.run(
 /// in the `limiterUnavailable` of the refusal.
 ///
 /// ```dart
-/// useUnreachableLimiter();
+/// await useUnreachableLimiter();
 /// final refused = await asRequest(() => user.signIn.password(...));
 /// ```
-void useUnreachableLimiter() {
-  final unreachable = ValkeyClient(
+Future<void> useUnreachableLimiter() async {
+  final unreachable = await ValkeyClient.initialize(
     ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'),
   );
-  addTearDown(unreachable.close);
+  addTearDown(unreachable.dispose);
   final blind = ValkeyRateLimiter(unreachable);
   RateLimiter.port = blind.hit;
   RateLimiter.peekPort = blind.peek;

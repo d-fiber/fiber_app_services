@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/postgres/evolution/migrations/migrations.dart';
@@ -52,7 +53,7 @@ import 'runtime/auth_runtime.dart';
 import 'session/token/session_tokens.dart';
 import 'tables/gen/database.dart';
 
-/// The journal of `auth`, which names the roles opened and what a sweep
+/// The journal of `auth`, which names the roles initialized and what a sweep
 /// removed.
 const Logger _log = Logger('auth');
 
@@ -71,8 +72,8 @@ const Logger _log = Logger('auth');
 /// proves the caller of each request, the [sweep] of expired rows, and the
 /// callbacks that hear what happened to an account.
 ///
-/// A project writes none of the opening: once it declares a role,
-/// `Services.initialize()` calls [open] with every role and the settings of
+/// A project writes none of the setup: once it declares a role,
+/// `Services.initialize()` calls [initialize] with every role and the settings of
 /// the environment, before the migrations, which then create the tables, and
 /// adds [sweep] to the crons. The server of `fiber_scribe_backend` then puts
 /// its authentication, which reads [callerOf], around the routes, so a route
@@ -87,39 +88,44 @@ const Logger _log = Logger('auth');
 /// final result = await Auth.user.signIn.password(email: email, password: password, device: device);
 /// final tokens = await Auth.refresh(refreshToken);
 ///
-/// // in init
+/// // in the initialize() of a service
 /// AuthCapability.onAccountCreated((event) => Queue.welcomeEmails.push(Welcome(event.accountId)));
 /// ```
 abstract final class AuthCapability {
-  /// What [open] built, or null before it runs and after [reset].
-  static AuthRuntime? _runtime;
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether [open] ran, so that the server puts its authentication around
-  /// the routes: a project that declares no role never opens `auth`.
-  static bool get isOpen => _runtime != null;
+  /// Whether `auth` is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose], so that the server
+  /// puts its authentication around the routes only when it is `true`: a
+  /// project that declares no role never initializes `auth`.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// What [initialize] built, or null before it runs and after [reset].
+  static AuthRuntime? _runtime;
 
   /// The key pages that [useProviderKeys] set, by provider name.
   static final Map<String, Uri> _providerKeys = {};
 
   /// The range API of leaked passwords, which tests that serve their own
   /// leaks set, or null for Have I Been Pwned; it applies from the next
-  /// [open], and [reset] puts it back to null.
+  /// [initialize], and [reset] puts it back to null.
   @visibleForTesting
   static Uri? breachRange;
 
   /// The address under which tests that answer for Apple serve its
   /// `token` and `revoke`, or null for Apple's own; it applies from the
-  /// next [open], and [reset] puts it back to null.
+  /// next [initialize], and [reset] puts it back to null.
   @visibleForTesting
   static Uri? appleBase;
 
   /// The callbacks given to [onAccountCreated], [onSignedIn],
   /// [onPasswordChanged], [onBanned], [onContactChanged],
-  /// [onAccountDeleted] and [onRoleChanged], kept across a new [open] and
+  /// [onAccountDeleted] and [onRoleChanged], kept across a new [initialize] and
   /// forgotten by [reset].
   static final AccountCallbacks _callbacks = AccountCallbacks();
 
-  /// Opens `auth` with [settings], for [roles], hashing passwords with
+  /// Initializes `auth` with [settings], for [roles], hashing passwords with
   /// [hasher], those of OWASP by default.
   ///
   /// It seals every role, registers the tables under the owner `auth`
@@ -129,13 +135,13 @@ abstract final class AuthCapability {
   /// Connect provider whose issuer the settings do not give.
   ///
   /// ```dart
-  /// AuthCapability.open(AuthSettings.from(Environment.current), roles: [Auth.user]);
+  /// await AuthCapability.initialize(AuthSettings.from(Environment.current), roles: [Auth.user]);
   /// ```
-  static void open(
+  static Future<void> initialize(
     AuthSettings settings, {
     required List<AuthClient> roles,
     PasswordHasher? hasher,
-  }) {
+  }) async {
     final byName = <String, AuthClient>{};
     for (final role in roles) {
       if (byName.containsKey(role.name)) {
@@ -150,8 +156,7 @@ abstract final class AuthCapability {
       }
       byName[role.name] = role..seal();
     }
-    _runtime?.close();
-    _runtime = AuthRuntime(
+    final runtime = await AuthRuntime.initialize(
       settings,
       roles: byName,
       hasher: hasher ?? PasswordHasher(),
@@ -159,9 +164,12 @@ abstract final class AuthCapability {
       breachRange: breachRange,
       appleBase: appleBase,
     );
+    await _runtime?.dispose();
+    _runtime = runtime;
     Models.register<AccountEvent>(AccountEvent.fromJson);
     registerTables();
-    _log.info('opened', fields: {'roles': byName.keys.toList()});
+    _log.info('initialized', fields: {'roles': byName.keys.toList()});
+    _isInitialized.set(true);
   }
 
   /// Registers the nine tables of the accounts, `__accounts__` and the
@@ -199,7 +207,7 @@ abstract final class AuthCapability {
   ///
   /// None of it is needed for correctness, since an expired row is refused
   /// on its date; it keeps the tables from growing. `Services.initialize()`
-  /// adds it to the crons of the project once `auth` is open.
+  /// adds it to the crons of the project once `auth` is initialized.
   static final CronClient sweep = CronClientBuilder('auth-sweep')
     ..schedule(Schedule.every(const Duration(hours: 1)))
     ..run((_) => _sweep());
@@ -238,11 +246,11 @@ abstract final class AuthCapability {
   static Future<SessionTokens?> refresh(String refreshToken) {
     final runtime = AuthCapability.runtime;
     return runtime.sessions.refresh(refreshToken, (accountId) async {
-      final account = await accountTable.find(accountId);
+      final account = await accountTable.key(accountId).get();
       if (account == null || !runtime.roles.containsKey(account.role)) {
         return null;
       }
-      final ban = await banTable.find(accountId);
+      final ban = await banTable.key(accountId).get();
       return ban != null && banHoldsNow(ban) ? null : account.role;
     });
   }
@@ -252,7 +260,8 @@ abstract final class AuthCapability {
   static Future<void> signOut(SessionId sessionId) => AuthCapability.runtime.sessions.revoke(sessionId);
 
   /// Closes every session of [accountId].
-  static Future<void> signOutEverywhere(AccountId accountId) => AuthCapability.runtime.sessions.revokeAll(accountId);
+  static Future<void> signOutEverywhere(AccountId accountId) =>
+      AuthCapability.runtime.sessions.account(accountId).revoke();
 
   /// Bans [accountId] for [reason], until [until] or for good, and closes
   /// its sessions.
@@ -295,7 +304,7 @@ abstract final class AuthCapability {
   /// at a provider, since each is unique within a role. It asks no proof,
   /// like [ban]: a back office calls it behind its own checks, and the
   /// line `role changed` of the journal, with the account and both roles,
-  /// keeps the trace. Throws an [ArgumentError] for a role [open] was not
+  /// keeps the trace. Throws an [ArgumentError] for a role [initialize] was not
   /// given.
   ///
   /// ```dart
@@ -420,29 +429,34 @@ abstract final class AuthCapability {
   static void useProviderKeys(String name, Uri keys) => _providerKeys[name] = keys;
 
   /// Closes the HTTP clients that fetch the keys of Google and Apple and
-  /// check leaked passwords; nothing before [open].
+  /// check leaked passwords; nothing before [initialize].
   ///
-  /// `Services.close()` calls it with the other services.
-  static void close() => _runtime?.close();
+  /// `Services.dispose()` calls it with the other services.
+  static Future<void> dispose() async {
+    _isInitialized.set(false);
+    await _runtime?.dispose();
+  }
 
-  /// Forgets everything opened, the callbacks, the key pages of
+  /// Forgets everything initialized, the callbacks, the key pages of
   /// [useProviderKeys], the range of [breachRange] and the address of
   /// [appleBase], for tests.
   @visibleForTesting
-  static void reset() {
-    _runtime?.close();
+  static Future<void> reset() async {
+    _isInitialized.set(false);
+    final runtime = _runtime;
     _runtime = null;
+    await runtime?.dispose();
     _providerKeys.clear();
     breachRange = null;
     appleBase = null;
     _callbacks.clear();
   }
 
-  /// The services of the flows, once opened.
+  /// The services of the flows, once initialized.
   ///
-  /// Throws a [BindingError] before [open].
+  /// Throws a [NotInitializedError] before [initialize].
   @internal
-  static AuthRuntime get runtime => _runtime ?? (throw BindingError('auth', 'AuthCapability.open'));
+  static AuthRuntime get runtime => _runtime ?? (throw NotInitializedError(name: 'AuthCapability'));
 
   /// The work of [sweep]: removes the expired tokens, sessions and bans,
   /// and writes how many.

@@ -45,7 +45,7 @@
 /// so an instance that dies in between leaves a duplicate, never a loss.
 /// The engine runs the turns and the loop that publish the due jobs.
 ///
-/// `QueueRuntime.open` builds one; the consumer parks through it, the
+/// `QueueRuntime.initialize` builds one; the consumer parks through it, the
 /// engine parks and debounces the jobs of a push and of the outbox in the
 /// same place, and `QueueClient.cancel` reaches it.
 ///
@@ -79,5 +79,5 @@ abstract interface class DelayedJobs {
 
   /// Lets go of what the engine keeps for these jobs; the loop must be
   /// stopped. A later [promote] or [start] opens it again.
-  void close();
+  void dispose();
 }

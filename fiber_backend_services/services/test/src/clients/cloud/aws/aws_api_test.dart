@@ -43,9 +43,9 @@ void main() {
 
   setUp(() async {
     endpoint = await FakeEndpoint.start((_) async => const FakeAnswer(200));
-    api = AwsApi.s3(
+    api = await AwsApi.initializeS3(
       region: 'us-east-1',
-      credentials: AwsCredentialChain(
+      credentials: await AwsCredentialChain.initialize(
         environment: const {
           'AWS_ACCESS_KEY_ID': 'AKID',
           'AWS_SECRET_ACCESS_KEY': 'secret',
@@ -55,8 +55,8 @@ void main() {
   });
 
   tearDown(() async {
-    api.close();
-    await endpoint.close();
+    api.dispose();
+    await endpoint.dispose();
   });
 
   test('signs the hash of the body it computes', () async {

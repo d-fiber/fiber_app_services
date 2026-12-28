@@ -105,7 +105,7 @@ void main() {
         0,
         reason: 'a materialized view holds every owner, and no security',
       );
-      final counted = await orderCountTable.unscoped(testSystem).find(alice);
+      final counted = await orderCountTable.unscoped(testSystem).key(alice).get();
       expect(counted?.orders, 2);
       await Postgres.verify([orderCountTable.schema]);
     });

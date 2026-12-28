@@ -27,41 +27,27 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
-import '../storage/bucket/bucket_capability.dart';
-import 'capability.dart';
+import '../connection/database_pools.dart';
 
-/// The storage, which opens when `BUCKET_URL` is set and brings its
-/// reconciliation, a cron.
+/// The pools of the database `Postgres.initialize` connected in this
+/// isolate.
 ///
-/// Its public objects are read from `PUBLIC_BUCKET_URL` when given.
-///
-/// ```dart
-/// await const BucketOpening().open(opening); // once the plan opens the storage
-/// ```
+/// The connection is one per isolate and kept static, so that a table, a
+/// statement or a migration reaches it from anywhere. It is held here, in
+/// one place, and not in each library that runs a statement: `Postgres`
+/// sets it up and disposes of it, and the statements read it.
 @internal
-final class BucketOpening implements Capability {
-  /// The opening of the storage, which holds nothing.
-  const BucketOpening();
+abstract final class InitializedPools {
+  /// The pools of the database, null before `Postgres.initialize` and
+  /// after `Postgres.dispose`, which alone set it.
+  static DatabasePools? current;
 
-  @override
-  String get name => 'bucket';
-
-  @override
-  Future<void> open(CapabilityOpening opening) async {
-    final environment = opening.environment;
-    final url = environment.get<String>('BUCKET_URL');
-    await BucketCapability.open(
-      url,
-      publicUrl: environment.get<String?>('PUBLIC_BUCKET_URL'),
-    );
-    opening.addCron(BucketCapability.reconciliation);
-  }
-
-  @override
-  void start() {}
-
-  @override
-  Future<void> close() => BucketCapability.close();
+  /// The pools of the database.
+  ///
+  /// Throws a [NotInitializedError] naming `Postgres` before
+  /// `Postgres.initialize`, which `DatabaseCapability.initialize` calls.
+  static DatabasePools require() => current ?? (throw NotInitializedError(name: 'Postgres'));
 }

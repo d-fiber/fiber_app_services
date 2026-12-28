@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
 import 'package:fiber_scribe_services/src/capabilities/primitives/queue/addressing/queue_keys.dart';
 import 'package:fiber_scribe_services/src/capabilities/primitives/queue/job/envelope.dart';
@@ -42,7 +44,7 @@ const QueueKeys _keys = QueueKeys('');
 String _dead(String id, String text, {int attempt = 6}) =>
     Envelope(id: id, data: {'text': text}, attempt: attempt).encode();
 
-void _deadLetterSuite(String description, Broker Function() create) {
+void _deadLetterSuite(String description, FutureOr<Broker> Function() create) {
   group('$description:', () {
     late Broker broker;
     late QueueClient<Note> emails;
@@ -50,16 +52,16 @@ void _deadLetterSuite(String description, Broker Function() create) {
 
     setUp(() async {
       Models.register<Note>(Note.fromJson);
-      await Valkey.open(valkeyTestUrl());
-      broker = create();
+      await Valkey.initialize(valkeyTestUrl());
+      broker = await create();
       name = 'emails-${Identifier.next().substring(20).toLowerCase()}';
       emails = textQueue(name, (message) async {});
-      await QueueCapability.openWith(broker, queues: [emails]);
+      await QueueCapability.initializeWith(broker, queues: [emails]);
     });
     tearDown(() async {
       await QueueCapability.reset();
       await Valkey.client.command(['DEL', _keys.delayed]);
-      await Valkey.close();
+      await Valkey.dispose();
     });
 
     Future<List<String>> waiting(String queue) async {
@@ -91,7 +93,7 @@ void _deadLetterSuite(String description, Broker Function() create) {
     test('drops a discarded job for good', () async {
       await broker.publish(emails.deadLetterName, _dead('job-2', 'old'));
       await (await emails.deadLetters.take()).single.discard();
-      expect(await emails.deadLetters.retryAll(), 0);
+      expect(await emails.deadLetters.all.retry(), 0);
       expect(await waiting(name), isEmpty);
     });
 
@@ -109,7 +111,7 @@ void _deadLetterSuite(String description, Broker Function() create) {
         await broker.publish(emails.deadLetterName, _dead('job-$index', 'n'));
       }
       await broker.publish(emails.deadLetterName, 'not an envelope');
-      expect(await emails.deadLetters.retryAll(), 12);
+      expect(await emails.deadLetters.all.retry(), 12);
       expect(await waiting(name), hasLength(10));
       expect(await emails.deadLetters.count(), 1);
     });
@@ -174,7 +176,7 @@ base class _DyingAtOnceBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() => inner.close();
+  Future<void> dispose() async => inner.dispose();
 }
 
 /// A broker whose retried jobs die again at once, which hides nothing it
@@ -209,27 +211,27 @@ final class _LateJobBroker extends _DyingAtOnceBroker {
   }) => inner.receive(queue, max: max, visibility: Duration.zero, wait: wait);
 }
 
-void main() {
+void main() async {
   _deadLetterSuite('MemoryBroker', MemoryBroker.new);
 
   test('leaves a new job met after one already taken to the next call, which retries it', () async {
     // Arrange
     Models.register<Note>(Note.fromJson);
-    await Valkey.open(valkeyTestUrl());
+    await Valkey.initialize(valkeyTestUrl());
     addTearDown(() async {
       await QueueCapability.reset();
-      await Valkey.close();
+      await Valkey.dispose();
     });
     final late = _dead('job-3', 'late');
     final broker = _LateJobBroker(MemoryBroker(), late);
     final emails = textQueue('emails-late', (message) async {});
-    await QueueCapability.openWith(broker, queues: [emails]);
+    await QueueCapability.initializeWith(broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
 
     // Act
-    final first = await emails.deadLetters.retryAll();
+    final first = await emails.deadLetters.all.retry();
     final afterFirst = [...broker.retried];
-    final second = await emails.deadLetters.retryAll();
+    final second = await emails.deadLetters.all.retry();
 
     // Assert
     expect(first, 1);
@@ -240,23 +242,23 @@ void main() {
 
   test('retries a job that dies again at once only once per call', () async {
     Models.register<Note>(Note.fromJson);
-    await Valkey.open(valkeyTestUrl());
+    await Valkey.initialize(valkeyTestUrl());
     addTearDown(() async {
       await QueueCapability.reset();
-      await Valkey.close();
+      await Valkey.dispose();
     });
     final broker = _DyingAtOnceBroker(MemoryBroker());
     final emails = textQueue('emails-bouncing', (message) async {});
-    await QueueCapability.openWith(broker, queues: [emails]);
+    await QueueCapability.initializeWith(broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
-    final retried = await emails.deadLetters.retryAll().timeout(
+    final retried = await emails.deadLetters.all.retry().timeout(
       const Duration(seconds: 5),
       onTimeout: () => -1,
     );
-    expect(retried, 1, reason: 'retryAll went round the same job for ever');
+    expect(retried, 1, reason: 'all.retry went round the same job for ever');
   });
   _deadLetterSuite(
     'ValkeyBroker',
-    () => ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl())),
+    () => ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl())),
   );
 }

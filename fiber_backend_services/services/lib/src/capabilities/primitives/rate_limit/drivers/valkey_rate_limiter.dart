@@ -44,7 +44,7 @@ import 'rate_limit_driver.dart';
 /// of the address of the client, so that two projects, or the staging and
 /// the production of one, that share a Valkey database never count each
 /// other's calls.
-/// `RateLimiter.open` builds one on `Valkey.client` and puts [hit], [peek]
+/// `RateLimiter.initialize` builds one on `Valkey.client` and puts [hit], [peek]
 /// and [refund] in `RateLimiter.port`, `RateLimiter.peekPort` and
 /// `RateLimiter.refundPort`.
 ///

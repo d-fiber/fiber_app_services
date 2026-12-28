@@ -54,14 +54,14 @@ Matcher _tooLarge = throwsA(
 void main() {
   late CloudClient client;
 
-  setUp(() => client = CloudClient(timeout: const Duration(milliseconds: 300)));
-  tearDown(() => client.close());
+  setUp(() async => client = await CloudClient.initialize(timeout: const Duration(milliseconds: 300)));
+  tearDown(() => client.dispose());
 
   test('answers any status the server sends', () async {
     final endpoint = await FakeEndpoint.start(
       (_) async => const FakeAnswer(404, body: {'code': 'missing'}),
     );
-    addTearDown(endpoint.close);
+    addTearDown(endpoint.dispose);
     final response = await client.send('GET', endpoint.uri('/x'));
     expect(response.status, 404);
     expect(response.json, {'code': 'missing'});
@@ -110,7 +110,7 @@ void main() {
       await Future<void>.delayed(const Duration(seconds: 1));
       return const FakeAnswer(200);
     });
-    addTearDown(endpoint.close);
+    addTearDown(endpoint.dispose);
     expect(
       client.send('GET', endpoint.uri('/slow')),
       throwsA(isA<CloudTimeout>()),
@@ -175,8 +175,8 @@ void main() {
         open--;
         await request.response.close();
       });
-      final capped = CloudClient(maxConnectionsPerHost: 4);
-      addTearDown(capped.close);
+      final capped = await CloudClient.initialize(maxConnectionsPerHost: 4);
+      addTearDown(capped.dispose);
 
       await Future.wait([
         for (var call = 0; call < 40; call++) capped.send('GET', uri),
@@ -193,8 +193,8 @@ void main() {
           if (request.uri.path == '/poll') await released.future;
           await request.response.close();
         });
-        final capped = CloudClient(maxConnectionsPerHost: 1);
-        addTearDown(capped.close);
+        final capped = await CloudClient.initialize(maxConnectionsPerHost: 1);
+        addTearDown(capped.dispose);
 
         final poll = capped.poll(
           'GET',
@@ -215,7 +215,7 @@ void main() {
       final endpoint = await FakeEndpoint.start(
         (_) async => FakeAnswer(status, body: {'message': 'no'}),
       );
-      addTearDown(endpoint.close);
+      addTearDown(endpoint.dispose);
       return client.send('GET', endpoint.uri('/'));
     }
 

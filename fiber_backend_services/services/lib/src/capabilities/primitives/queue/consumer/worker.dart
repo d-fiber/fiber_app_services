@@ -81,26 +81,31 @@ const Logger _log = Logger('queue');
 /// Dart cannot stop it. A message that cannot be settled at all is left to
 /// the broker, which hands it out again once its visibility runs out.
 ///
-/// `QueueClient.worker` builds one per queue, and `QueueCapability.open`
+/// `QueueClient.worker` builds one per queue, and `QueueCapability.initialize`
 /// starts them with the lifecycle; a test calls [turn] directly.
 ///
 /// ```dart
-/// final worker = Worker<Note>(queue, broker, delayed);
+/// final worker = await Worker.initialize(queue, broker: broker, delayed: delayed);
 /// await worker.turn(wait: Duration.zero);
 /// await worker.settled();
-/// worker.close();
+/// worker.dispose();
 /// ```
 final class Worker<T extends JsonModel> {
+  /// A worker consuming [queue] from [broker], hiding the messages it holds
+  /// for [lease] at a time, once [initialize] gave it its handle.
+  Worker._(this.queue, this.broker, {required this.lease});
+
   /// A worker consuming [queue] from [broker], parking in [delayed], and
   /// hiding the messages it holds for [lease] at a time.
-  Worker(
-    this.queue,
-    this.broker,
-    DelayedJobs delayed, {
-    this.lease = defaultLease,
-  }) {
-    _handle = QueueWorkerHandle(
-      _Hands<T>(this, delayed),
+  static Future<Worker<T>> initialize<T extends JsonModel>(
+    QueueClient<T> queue, {
+    required Broker broker,
+    required DelayedJobs delayed,
+    Duration lease = defaultLease,
+  }) async {
+    final worker = Worker<T>._(queue, broker, lease: lease);
+    worker._handle = await QueueWorkerHandle.initialize(
+      _Hands<T>(worker, delayed),
       queue: queue.name,
       concurrency: queue.maxConcurrency,
       size: queue.handler.size,
@@ -108,6 +113,7 @@ final class Worker<T extends JsonModel> {
       wait: wait,
       timeout: queue.processingTimeout,
     );
+    return worker;
   }
 
   /// The queue consumed.
@@ -175,7 +181,7 @@ final class Worker<T extends JsonModel> {
   Future<void> settled() => _handle.settled();
 
   /// Drops the worker in the engine, once it is stopped.
-  void close() => _handle.close();
+  void dispose() => _handle.dispose();
 }
 
 /// A message the worker holds: as the broker delivered it, and as it was

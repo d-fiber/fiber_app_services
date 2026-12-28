@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:engine/services.dart' show QueueSendingHandle, ValkeyDelayedSet, ValkeyQueueKeys;
 import 'package:meta/meta.dart';
 
@@ -63,7 +65,7 @@ import 'delayed_jobs.dart';
 /// - a member that fails to publish does not stop the others, and a turn
 ///   logs its failures in one line with their count.
 ///
-/// `QueueRuntime.open` builds one on the Valkey of scribe when the queues
+/// `QueueRuntime.initialize` builds one on the Valkey of scribe when the queues
 /// open without a database.
 ///
 /// ```dart
@@ -71,9 +73,23 @@ import 'delayed_jobs.dart';
 /// await delayed.cancel(jobId);
 /// ```
 final class ValkeyDelayedJobs implements DelayedJobs {
-  /// Parked jobs in [valkey] under [keys], published to [_broker].
-  ValkeyDelayedJobs(ValkeyClient valkey, this._broker, this.keys)
-    : _set = ValkeyDelayedSet(valkey, ValkeyQueueKeys(keys.prefix));
+  ValkeyDelayedJobs._(this._set, this._handle, {required this.keys});
+
+  /// Parked jobs in [valkey] under [keys], published to [broker].
+  static Future<ValkeyDelayedJobs> initialize(
+    ValkeyClient valkey, {
+    required Broker broker,
+    required QueueKeys keys,
+  }) async {
+    final set = ValkeyDelayedSet(valkey, ValkeyQueueKeys(keys.prefix));
+    final handle = await QueueSendingHandle.initialize(
+      SendingHost(broker, set: set),
+      isDurable: false,
+      prefix: keys.prefix,
+      turnTimeout: Duration.zero,
+    );
+    return ValkeyDelayedJobs._(set, handle, keys: keys);
+  }
 
   /// The names of the sorted set, its index and the debounce pointers,
   /// all in the slot of `keys.delayed` so that the scripts that touch them
@@ -90,19 +106,8 @@ final class ValkeyDelayedJobs implements DelayedJobs {
   @internal
   ValkeyDelayedSet get set => _set;
 
-  /// The broker a due job is published to.
-  final Broker _broker;
-
-  /// The turns and the loop of the engine, opened at their first use.
-  QueueSendingHandle? _handle;
-
-  /// The handle of the engine, opened now when it is not.
-  QueueSendingHandle get _sending => _handle ??= QueueSendingHandle(
-    SendingHost(_broker, set: _set),
-    isDurable: false,
-    prefix: keys.prefix,
-    turnTimeout: Duration.zero,
-  );
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
 
   @override
   Future<void> park(String queue, String body, Duration delay) =>
@@ -119,17 +124,14 @@ final class ValkeyDelayedJobs implements DelayedJobs {
   /// count, and a member that fails to publish waits for the end of its
   /// lease.
   @override
-  Future<int> promote() => _sending.promote();
+  Future<int> promote() => _handle.promote();
 
   @override
-  void start() => _sending.start(isOutbox: false);
+  void start() => _handle.start(isOutbox: false);
 
   @override
-  Future<void> stop() async => _handle?.stop(isOutbox: false);
+  Future<void> stop() => _handle.stop(isOutbox: false);
 
   @override
-  void close() {
-    _handle?.close();
-    _handle = null;
-  }
+  void dispose() => _handle.dispose();
 }

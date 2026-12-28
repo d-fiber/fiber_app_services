@@ -131,12 +131,7 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   ) async {
     final values = _valuesIn(rows, _local);
     if (values.isEmpty) return const [];
-    return _table.rowsWhereIn(
-      _remote,
-      values,
-      system: system,
-      condition: _condition,
-    );
+    return _table.sessionFor(system).all._amongJson(_remote, values, also: _condition);
   }
 
   /// [_parent] with the condition that a related row meeting [conditions]

@@ -46,7 +46,7 @@ import 'package:engine/services.dart' show ValkeyQueueKeys;
 /// braces and hashes whole, which gives the slot of that tag. An empty
 /// prefix gives `q:delayed`, `{q:delayed}:ids` and so on.
 ///
-/// `QueueCapability.open` builds one from the address of the broker, and the
+/// `QueueCapability.initialize` builds one from the address of the broker, and the
 /// delayed jobs, the unique gate and the Valkey broker name their keys
 /// through it.
 ///

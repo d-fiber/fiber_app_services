@@ -101,11 +101,14 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   /// [keys], each the values of the key in its order.
   ///
   /// A key of one column is written `IN`, a composite key as one `AND` per
-  /// key joined by `OR`; the code `deleteEach` calls.
+  /// key joined by `OR`, and none for an empty list; the selection
+  /// `keys(ids)` of a table.
   @internal
   FilteredQuery<T, W, U> whereKeys(List<List<Object?>> keys) {
-    final columns = _session.table.keys;
-    final condition = columns.length == 1
+    final columns = _session.table.keyColumns;
+    final condition = keys.isEmpty
+        ? const MatchesNothing()
+        : columns.length == 1
         ? Membership(columns.single, [for (final key in keys) key.single])
         : Disjunction([
             for (final key in keys) Conjunction(_keyConditions(key)),
@@ -143,16 +146,16 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   /// One equality per key column, with the value at the same place of
   /// [values].
   List<Condition> _keyConditions(List<Object?> values) => [
-    for (var index = 0; index < _session.table.keys.length; index++)
-      Comparison(_session.table.keys[index], ComparisonOperator.equal, values[index]),
+    for (var index = 0; index < _session.table.keyColumns.length; index++)
+      Comparison(_session.table.keyColumns[index], ComparisonOperator.equal, values[index]),
   ];
 
-  /// The JSON of the rows whose [column] holds one of [values], as
-  /// Postgres writes them, at most [QueryBase.maxRows].
+  /// The JSON of the rows whose [column] holds one of [values], also
+  /// meeting [also], as Postgres writes them, at most [QueryBase.maxRows]:
+  /// the related rows a relation reads for every row of a query at once.
   ///
   /// Throws an [UnsafeQueryError] when more match.
-  @internal
-  Future<List<Map<String, Object?>>> rowsWhereIn(
+  Future<List<Map<String, Object?>>> _amongJson(
     String column,
     List<Object?> values, {
     Condition? also,
@@ -171,18 +174,13 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   ///
   /// One `count(*)` grouped by [column], which [RelatedCount] reads for
   /// every row of a query at once.
-  @internal
-  Future<Map<Object?, int>> countsWhereIn(
+  Future<Map<Object?, int>> _amongCounts(
     String column,
     List<Object?> values, {
     Condition? also,
-  }) async {
+  }) {
     final among = Membership(column, values);
-    final query = FilteredQuery<T, W, U>._(
-      _state.copyWith(condition: also == null ? among : among & also),
-    );
-    final rows = await query._read(QueryCounts(column));
-    return {for (final row in rows) row[0]: row[1]! as int};
+    return AmongQuery<T, W, U>._(_state.copyWith(condition: also == null ? among : among & also), column).counts();
   }
 }
 

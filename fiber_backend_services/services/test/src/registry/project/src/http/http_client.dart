@@ -44,7 +44,7 @@ final class HttpClientImpl extends ServiceImpl implements HttpClient {
   String get agent => 'scribe';
 
   @override
-  Future<void> init() async => Journal.record('http.init');
+  Future<void> initialize() async => Journal.record('http.initialize');
 
   @override
   Future<void> dispose() async => Journal.record('http.dispose');

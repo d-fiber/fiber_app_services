@@ -42,7 +42,7 @@ import '../transport/mailer.dart';
 ///
 /// ```dart
 /// final mailer = MemoryMailer();
-/// SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+/// SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
 /// await SmtpCapability.deliver(email);
 /// expect(mailer.sent.single.subject, 'Welcome');
 /// expect(mailer.sent.single.attachments.single.filename, 'invoice.pdf');
@@ -55,5 +55,5 @@ final class MemoryMailer implements Mailer {
   Future<void> send(Email email) async => sent.add(email);
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }

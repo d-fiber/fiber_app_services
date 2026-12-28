@@ -55,7 +55,7 @@ import '../http/cloud_exception.dart';
 /// token before each call.
 ///
 /// ```dart
-/// final account = GoogleServiceAccount();
+/// final account = await GoogleServiceAccount.initialize();
 /// final response = await client.send(
 ///   'GET',
 ///   Uri.https('pubsub.googleapis.com', '/v1/projects/fiber/topics'),
@@ -63,20 +63,20 @@ import '../http/cloud_exception.dart';
 /// );
 /// ```
 final class GoogleServiceAccount {
+  /// The account of the metadata server at [host], called through
+  /// [_client].
+  GoogleServiceAccount._(String host, this._client) : _account = GoogleMetadataAccount(_client.engine, host: host);
+
   /// The account read from the metadata server, through [client].
   ///
   /// [metadataHost] defaults to `GCE_METADATA_HOST` when set, which is how
   /// the Google libraries are pointed at a local stand-in, and to
   /// `metadata.google.internal` otherwise.
-  GoogleServiceAccount({String? metadataHost, CloudClient? client})
-    : this._(
+  static Future<GoogleServiceAccount> initialize({String? metadataHost, CloudClient? client}) async =>
+      GoogleServiceAccount._(
         metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
-        client ?? CloudClient(),
+        client ?? await CloudClient.initialize(),
       );
-
-  /// The account of the metadata server at [host], called through
-  /// [_client].
-  GoogleServiceAccount._(String host, this._client) : _account = GoogleMetadataAccount(_client.engine, host: host);
 
   /// How long before its expiration the token is renewed.
   static const Duration renewal = Duration(minutes: 1);
@@ -105,5 +105,5 @@ final class GoogleServiceAccount {
   Future<String> email() => cloudCall(_account.email);
 
   /// Releases the connections of the client.
-  void close() => _client.close();
+  void dispose() => _client.dispose();
 }

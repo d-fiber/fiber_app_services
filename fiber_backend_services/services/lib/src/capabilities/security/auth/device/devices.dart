@@ -141,7 +141,7 @@ final class Devices {
       trustedUntil: drawn.trustedUntil,
       lastSeenAt: now,
     );
-    final written = existing == null ? await deviceTable.insert(device) : await deviceTable.upsert(device);
+    final written = existing == null ? await deviceTable.insert(device) : await deviceTable.save(device);
     return switch (written) {
       Written(:final value) => DeviceTrust(value, token: token),
       Rejected(:final refusal) => throw StateError(

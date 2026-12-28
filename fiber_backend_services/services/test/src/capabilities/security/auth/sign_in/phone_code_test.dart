@@ -78,7 +78,7 @@ void main() {
     );
     final created = await confirm(pending, phone, device);
     expect((created as SignedIn).created, isTrue);
-    final account = await accountTable.find(created.session.accountId);
+    final account = await accountTable.key(created.session.accountId).get();
     expect(account?.phone, phone);
     expect(account?.phoneVerifiedAt != null, true);
     expect(account?.email, null);

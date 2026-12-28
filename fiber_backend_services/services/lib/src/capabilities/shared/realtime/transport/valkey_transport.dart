@@ -59,7 +59,7 @@ import 'realtime_transport.dart';
 /// streams and the hashes the same for every binding, so every instance of
 /// the fleet hears and replays what this one publishes.
 ///
-/// `RealtimeBus.over` builds one.
+/// `RealtimeBus.initializeOver` builds one.
 ///
 /// ```dart
 /// final transport = ValkeyTransport(Valkey.client, listener);
@@ -147,7 +147,7 @@ final class ValkeyTransport implements RealtimeTransport {
   Future<bool> dropPresence(String topicId, String ref) => _realtime.dropPresence(topicId, ref);
 
   @override
-  Future<void> close() => _subscriber.close();
+  Future<void> dispose() => _subscriber.close();
 
   /// What [step] gives, or a [Refusal.unavailable] naming [what] when
   /// Valkey does not take it, which a route answers with a 503.

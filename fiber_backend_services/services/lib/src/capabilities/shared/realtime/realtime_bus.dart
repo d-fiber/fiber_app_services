@@ -35,6 +35,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:engine/services.dart' show isRealtimeEvent, realtimeReplayLimit, realtimeRoute;
+import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError;
 import 'package:meta/meta.dart';
 
 import '../../../clients/valkey/connection/valkey_client.dart';
@@ -58,18 +59,17 @@ const Logger _log = Logger('realtime');
 /// [topic] is the one the socket follows, which may carry a condition of
 /// its own; the event on the bus is the same for every socket, and the view
 /// tells each what its caller may read of it.
-typedef TopicView =
-    Future<RealtimeEvent?> Function(
-      RealtimeEvent event,
-      Caller caller,
-      Topic topic,
-    );
+typedef TopicView = Future<RealtimeEvent?> Function(
+  RealtimeEvent event,
+  Caller caller,
+  Topic topic,
+);
 
 /// The one connection of a process to the realtime events of every
 /// instance, which each `RealtimeClient` family publishes through.
 ///
-/// A project never builds one: [current] is built at its first use over
-/// the `Valkey.client` `Services.initialize()` opened, so publishing opens no
+/// A project never builds one: [initialize] builds [current] over the
+/// `Valkey.client` `Services.initialize()` initialized, so publishing opens no
 /// new pool. Only its subscription takes one connection of its own, since
 /// Valkey lets a connection in subscribed mode send nothing else; each
 /// instance holds one subscription to the pattern
@@ -78,57 +78,74 @@ typedef TopicView =
 /// are not stored: a client receives what is published while it is
 /// connected, and reads the current state with an ordinary route when it
 /// connects. A test sets
-/// [current] to [RealtimeBus.memory], which keeps events in the process.
+/// [current] to [RealtimeBus.initializeMemory], which keeps events in the process.
 ///
 /// ```dart
-/// RealtimeBus.current = RealtimeBus.memory(); // in a test
+/// RealtimeBus.current = await RealtimeBus.initializeMemory(); // in a test
 /// ```
 final class RealtimeBus {
+  RealtimeBus._();
+
   /// The bus that sends through the transport [connect] builds, which
   /// tells this bus each event, each change of presence and each gap.
-  RealtimeBus._(RealtimeTransport Function(TransportListener) connect) {
-    _transport = connect(
+  static Future<RealtimeBus> _initialize(RealtimeTransport Function(TransportListener) connect) async {
+    final bus = RealtimeBus._();
+    bus._transport = connect(
       TransportListener(
-        onMessage: _deliver,
-        onPresence: (topicId, payload) => presence.received(topicId, payload),
-        onGap: _endListeners,
+        onMessage: bus._deliver,
+        onPresence: (topicId, payload) => bus.presence.received(topicId, payload),
+        onGap: bus._endListeners,
       ),
     );
-    presence = PresenceBoard(_transport);
+    bus.presence = await PresenceBoard.initialize(bus._transport);
+    return bus;
   }
 
   /// A bus that keeps events in this process.
-  factory RealtimeBus.memory() => RealtimeBus._(MemoryTransport.new);
+  static Future<RealtimeBus> initializeMemory() => _initialize(MemoryTransport.new);
 
   /// A bus that publishes through [client] and subscribes on a connection
   /// of its own to the same Valkey.
   ///
   /// It starts subscribing at once; [ready] says when it is in place. A
-  /// subscription that breaks is opened again, waiting from 100
+  /// subscription that breaks is subscribed again, waiting from 100
   /// milliseconds up to 5 seconds between tries; the events published
-  /// meanwhile are lost for the clients of this instance. [close] closes
-  /// the subscription, not [client], which belongs to whoever opened it.
-  factory RealtimeBus.over(ValkeyClient client) => RealtimeBus._((listener) => ValkeyTransport(client, listener));
+  /// meanwhile are lost for the clients of this instance. [dispose] closes
+  /// the subscription, not [client], which belongs to whoever initialized it.
+  static Future<RealtimeBus> initializeOver(ValkeyClient client) =>
+      _initialize((listener) => ValkeyTransport(client, listener));
 
   /// A bus over the transport [connect] builds, for a test that makes a
   /// transport fail on purpose.
   @visibleForTesting
-  factory RealtimeBus.through(
+  static Future<RealtimeBus> initializeThrough(
     RealtimeTransport Function(TransportListener listener) connect,
-  ) => RealtimeBus._(connect);
+  ) => _initialize(connect);
 
-  /// The bus of this process, built at its first use over the
-  /// `Valkey.client` `Services.initialize()` opened, unless a test set
+  /// Builds the bus of this process over the `Valkey.client`
+  /// `Services.initialize()` initialized, disposing the previous one.
+  ///
+  /// Throws a [NotInitializedError] when Valkey is not initialized.
+  static Future<void> initialize() async {
+    final bus = await initializeOver(Valkey.client);
+    await disposeCurrent();
+    _current = bus;
+  }
+
+  /// The bus of this process, which [initialize] builds, unless a test set
   /// another one.
   ///
-  /// Reading it first throws a [StateError] when Valkey is not open, which
-  /// only happens in a server built by hand.
-  // ignore: prefer_constructors_over_static_methods
-  static RealtimeBus get current => _current ??= RealtimeBus.over(Valkey.client);
+  /// Throws a [NotInitializedError] before [initialize].
+  static RealtimeBus get current =>
+      _current ??
+      (throw NotInitializedError(
+        name: 'RealtimeBus',
+        remedy: 'await RealtimeBus.initialize() first, or in a test call RealtimeCapability.useMemory',
+      ));
 
   static set current(RealtimeBus bus) => _current = bus;
 
-  /// The bus [current] answers, null until its first use.
+  /// The bus [current] answers, null before [initialize].
   static RealtimeBus? _current;
 
   /// The presences the sockets of this instance hold, and the changes of
@@ -140,10 +157,10 @@ final class RealtimeBus {
   /// Closes the bus of this process when one was built, which ends every
   /// stream and closes the sockets of `Subscription` routes with 4503; does
   /// nothing when none was, without building one.
-  static Future<void> closeCurrent() async {
+  static Future<void> disposeCurrent() async {
     final bus = _current;
     _current = null;
-    await bus?.close();
+    await bus?.dispose();
   }
 
   /// Completes once events from the other instances arrive; at once for a
@@ -318,8 +335,7 @@ final class RealtimeBus {
   /// Makes [prepare] what a socket that follows a topic named [name]
   /// waits for before it opens, replacing the one registered before.
   ///
-  /// The realtime of a table registers one, since an operation only it
-  /// watches is captured only while the table is followed: a client that
+  /// The realtime of a table registers one, since an operation only it  /// follows is captured only while the table is followed: a client that
   /// read the state of the table once its socket opened would otherwise
   /// miss a change made in between.
   ///
@@ -349,13 +365,13 @@ final class RealtimeBus {
     }
   }
 
-  /// Whether a stream of [listen] follows a topic named [name], the topic
+  /// Whether a stream of [events] follows a topic named [name], the topic
   /// itself or one of its keys.
   bool follows(String name) => _listeners.keys.any(
     (id) => id == name || id.startsWith('$name:'),
   );
 
-  /// Ends every stream of [listen] that follows a topic named [name], as
+  /// Ends every stream of [events] that follows a topic named [name], as
   /// the streams end when the subscription to the other instances breaks,
   /// so that their sockets close with 4503 and their clients follow the
   /// topics again and read the state.
@@ -382,9 +398,9 @@ final class RealtimeBus {
   /// cancelled.
   ///
   /// ```dart
-  /// bus.listen([Topic('todo', '7')]).listen((event) => print(event.data));
+  /// bus.events([Topic('todo', '7')]).listen((event) => print(event.data));
   /// ```
-  Stream<RealtimeEvent> listen(Iterable<Topic> topics) {
+  Stream<RealtimeEvent> events(Iterable<Topic> topics) {
     final ids = {for (final topic in topics) topic.id};
     late final StreamController<RealtimeEvent> controller;
     controller = StreamController<RealtimeEvent>(
@@ -405,13 +421,13 @@ final class RealtimeBus {
   }
 
   /// Closes the connection to the other instances and ends every stream.
-  Future<void> close() async {
-    presence.close();
-    await _transport.close();
+  Future<void> dispose() async {
+    presence.dispose();
+    await _transport.dispose();
     await Future.wait([for (final c in _takeListeners()) c.close()]);
   }
 
-  /// Ends every stream of [listen], leaving the transport open, once the
+  /// Ends every stream of [events], leaving the transport open, once the
   /// subscription to the other instances broke and came back.
   ///
   /// What was published in between never reached this instance, so a
@@ -425,7 +441,7 @@ final class RealtimeBus {
     }
   }
 
-  /// Every stream of [listen], each once even when it follows several
+  /// Every stream of [events], each once even when it follows several
   /// topics, after forgetting them all.
   Set<StreamController<RealtimeEvent>> _takeListeners() {
     final controllers = {for (final set in _listeners.values) ...set};
@@ -458,3 +474,6 @@ final class RealtimeBus {
     }
   }
 }
+
+/// The bus over the `Valkey.client` of the process, which
+/// [RealtimeBus.current] builds at its first use.

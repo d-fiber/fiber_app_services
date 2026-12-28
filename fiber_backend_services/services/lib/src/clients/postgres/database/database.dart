@@ -32,6 +32,7 @@ import 'dart:async';
 import 'package:engine/kit.dart'
     show TableSchema, postgresEstimatedRowsSql, postgresRefreshSql, serializableRetry, sqlVerb;
 import 'package:engine/services.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../process/logging/logger.dart';
@@ -57,12 +58,12 @@ import '../sql/raw/row.dart';
 import '../sql/sql_identifier.dart';
 import 'database_addresses.dart';
 import 'database_statements.dart';
-import 'open_pools.dart';
+import 'initialized_pools.dart';
 
 /// The logger of the package, whose lines carry the scope `database`.
 const Logger _log = Logger('database');
 
-/// The connection to Postgres, opened once per isolate of the server.
+/// The connection to Postgres, initialized once per isolate of the server.
 ///
 /// Every table, migration, transaction and job of the server goes through
 /// one pool, configured once from `DATABASE_URL`. Kept static, it is
@@ -71,24 +72,23 @@ const Logger _log = Logger('database');
 /// left out of it. Postgres is Postgres on every target, a container on a
 /// VPS, Cloud SQL or RDS: only the address changes.
 ///
-/// [open] connects and checks that Postgres answers. The static [migrate]
+/// [initialize] connects and checks that Postgres answers. The static [migrate]
 /// applies the migrations and refuses to start on a schema the models cannot
 /// use. [transaction] and [serializable] run a body in a transaction. The
 /// members that take a [System] step past the owner filter and write a line
-/// to the journal. A member that reaches Postgres throws a [BindingError]
-/// before [open].
+/// to the journal. A member that reaches Postgres throws a
+/// [NotInitializedError] before [initialize].
 ///
 /// It is internal to scribe: a project reaches the same members through
 /// `DatabaseCapability`, and its tables through the `Database` class that
 /// the generator of `scribe_cli` writes in its `lib/gen/capabilities/database.dart`.
 ///
-/// The `Services.initialize()` opens it before the `init` of the project,
-/// migrates once `init` has registered the migrations, then starts the
+/// The `Services.initialize()` initializes it before the services of the
+/// project, migrates once the migrations are registered, then starts the
 /// delivery of the reactions:
 ///
 /// ```dart
-/// await Postgres.open(environment.get<String>('DATABASE_URL'));
-/// await init();
+/// await Postgres.initialize(environment.get<String>('DATABASE_URL'));
 /// await Postgres.migrate();
 /// Postgres.start();
 /// ```
@@ -226,14 +226,13 @@ abstract final class Postgres {
   /// it listens.
   static void start() => Reactions.start();
 
-  /// Opens the pool to the database at [url], and checks that it answers.
+  /// Connects the pool to the database at [url], and checks that it answers.
   ///
-  /// Every pool is opened and checked before any is used: when one does not
-  /// answer, those already opened are closed and the database stays as it
-  /// was. Once all answer, the pools of a previous [open] are closed, as
-  /// [close] does, and the probes and the closing registered then are
-  /// replaced, so that opening again never leaves a probe asking a closed
-  /// pool.
+  /// Every pool is connected and checked before any is used: when one does
+  /// not answer, those already connected are closed and the database stays
+  /// as it was. Once all answer, the pools of a previous [initialize] are
+  /// closed, as [dispose] does, and the probes registered then are replaced,
+  /// so that a second call never leaves a probe asking a closed pool.
   ///
   /// [certificateAuthority], the PEM of `DATABASE_CA_CERT`, is the only
   /// authority trusted for the certificate of the database, as Cloud SQL and
@@ -248,8 +247,8 @@ abstract final class Postgres {
   /// [readUrl], `DATABASE_READ_URL`, is a read replica, which a query reads
   /// from only when it says `fromReplica()`.
   ///
-  /// [sharedBy] is the number of isolates of this process that each open
-  /// the database, among which the `pool` of each address is divided
+  /// [sharedBy] is the number of isolates of this process that each connect
+  /// to the database, among which the `pool` of each address is divided
   /// (`DatabaseUrl.parse`); a production server of several isolates passes
   /// its number of isolates.
   ///
@@ -262,7 +261,7 @@ abstract final class Postgres {
   /// `pooler=transaction` while [directUrl] is not given or names a pooler
   /// too. Throws a [StateError] when Postgres does not answer: the server
   /// does not start without its database.
-  static Future<void> open(
+  static Future<void> initialize(
     String url, {
     String? certificateAuthority,
     String? encryptionKeys,
@@ -280,15 +279,17 @@ abstract final class Postgres {
       directUrl: directUrl,
       sharedBy: sharedBy,
     );
-    final pools = await DatabasePools.open(
+    final pools = await DatabasePools.initialize(
       addresses.main,
       direct: addresses.direct,
       replica: addresses.replica,
     );
-    await close();
-    OpenPools.current = pools;
+    await dispose();
+    InitializedPools.current = pools;
+    await Reactions.initialize();
+    _isInitialized.set(true);
     _log.info(
-      'opened',
+      'initialized',
       fields: {
         'host': addresses.main.hosts,
         'database': addresses.main.database,
@@ -312,7 +313,7 @@ abstract final class Postgres {
   /// Throws a [SchemaMismatchError] when a table differs from its model, so
   /// that the server does not start on a database its models cannot use.
   static Future<void> migrate() async {
-    await Migrator(OpenPools.require().sessionPool).run(
+    await Migrator(InitializedPools.require().sessionPool).run(
       own: ['database', 'trigger', ...Migrations.own],
       migrations: Migrations.registered,
     );
@@ -367,7 +368,7 @@ abstract final class Postgres {
   /// the text of the next migration.
   static Future<List<String>> differences(List<TableSchema> schemas) async => [
     for (final difference in await differencesOf(
-      OpenPools.require().sessionPool,
+      InitializedPools.require().sessionPool,
       schemas,
     ))
       '$difference',
@@ -410,9 +411,9 @@ abstract final class Postgres {
     final current = ZoneTransaction.current;
     if (current != null) return current.nested(body);
     return ZoneTransaction.open(
-      OpenPools.require().main,
+      InitializedPools.require().main,
       body,
-      settings: OpenPools.require().mainSettings,
+      settings: InitializedPools.require().mainSettings,
     );
   }
 
@@ -451,9 +452,9 @@ abstract final class Postgres {
     for (var attempt = 1; ; attempt++) {
       try {
         return await ZoneTransaction.open(
-          OpenPools.require().main,
+          InitializedPools.require().main,
           body,
-          settings: OpenPools.require().mainSettings,
+          settings: InitializedPools.require().mainSettings,
           serializable: true,
         );
       } on PostgresServerError catch (error) {
@@ -501,7 +502,7 @@ abstract final class Postgres {
   /// account, and the query must restrict the rows itself. Values always go
   /// in [parameters], never in [sql]. A statement that may write wakes the
   /// delivery of the reactions once it commits, since it may have changed a
-  /// table they watch: anything but a read that calls no function that
+  /// table they follow: anything but a read that calls no function that
   /// could write, as `engine_kit` lexes it, so `SELECT f_purge()` wakes
   /// them too.
   ///
@@ -543,13 +544,21 @@ abstract final class Postgres {
   /// Closes the pool, the replica and the direct pool, letting queries in
   /// flight finish.
   ///
-  /// `Services.close()` calls it at shutdown. Once it returns, every member throws
-  /// a [BindingError] until [open] runs again; it does nothing when nothing
-  /// is open.
-  static Future<void> close() async {
-    await Reactions.stop();
-    final pools = OpenPools.current;
-    OpenPools.current = null;
-    await pools?.close();
+  /// `Services.dispose()` calls it at shutdown. Once it returns, every
+  /// member throws a [NotInitializedError] until [initialize] runs again; it
+  /// does nothing before [initialize].
+  static Future<void> dispose() async {
+    await Reactions.dispose();
+    final pools = InitializedPools.current;
+    InitializedPools.current = null;
+    _isInitialized.set(false);
+    await pools?.dispose();
   }
+
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the database is connected, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 }

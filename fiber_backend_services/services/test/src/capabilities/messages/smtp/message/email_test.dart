@@ -29,6 +29,7 @@
 
 import 'dart:convert';
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_scribe_services/capabilities.dart';
 import 'package:fiber_scribe_services/testing.dart';
 import 'package:fiber_scribe_services/types.dart';
@@ -36,7 +37,7 @@ import 'package:fiber_scribe_services/types.dart';
 void main() {
   final ada = MailAddress('ada@example.com', name: 'Ada');
 
-  void openMail() => SmtpCapability.openWith(
+  void openMail() => SmtpCapability.initializeWith(
     MemoryMailer(),
     from: MailAddress('no-reply@fiber.dev'),
   );
@@ -173,7 +174,7 @@ void main() {
   test('cannot be written for the queue before the mail is open', () {
     expect(
       () => Email(to: [ada], subject: 'Hello', text: 'Hi').toJson(),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
   });
 

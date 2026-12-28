@@ -43,40 +43,6 @@ abstract base class ProgrammingError extends Error {
   String toString() => message;
 }
 
-/// A slot read before the code that fills it has run.
-///
-/// The remedy depends on who fills the slot. A package the project opens
-/// itself is opened in `init`; what `Services.initialize()` opens before
-/// `init`, the database and Valkey, is only missing in a test, or in a
-/// program that does not start through it, and the message says what that
-/// test does instead.
-///
-/// ```text
-/// the mailer was never opened.
-/// Call Mailer.open in init, in main.dart.
-///
-/// the database was never opened.
-/// Services.initialize() opens it before init; in a test, call DatabaseCapability.open.
-/// ```
-final class BindingError extends ProgrammingError {
-  /// An error for [subject], which the project fills by calling [remedy] in
-  /// `init`.
-  BindingError(String subject, String remedy)
-    : super('$subject was never opened.\nCall $remedy in init, in main.dart.');
-
-  /// An error for [subject], which `Services.initialize()` fills before
-  /// `init`, and which a test fills as [testing] says.
-  ///
-  /// ```dart
-  /// BindingError.byServer('the database', testing: 'call DatabaseCapability.open');
-  /// ```
-  BindingError.byServer(String subject, {required String testing})
-    : super(
-        '$subject was never opened.\n'
-        'Services.initialize() opens it before init; in a test, $testing.',
-      );
-}
-
 /// Two declarations under a name that must be unique.
 final class DuplicateDeclarationError extends ProgrammingError {
   /// An error for a second [kind] declared under [name].

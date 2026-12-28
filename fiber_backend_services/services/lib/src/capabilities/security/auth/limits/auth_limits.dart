@@ -40,7 +40,7 @@ import '../../../primitives/rate_limit/rate_limiter.dart';
 /// measure them: without a measure, no password is tried.
 ///
 /// They are counted through `RateLimiter.port`, in Valkey once the
-/// `Services.initialize()` opened the limiter, in the memory of the process
+/// `Services.initialize()` initialized the limiter, in the memory of the process
 /// otherwise. A limit of failures only counts each attempt before it is
 /// checked, and `RateLimiter.refundPort` gives the call back once it
 /// succeeded: a peek before the check would let every attempt sent at once

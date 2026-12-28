@@ -27,25 +27,25 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/kit.dart' show OpenCapabilityStep, OpeningCapability, capabilitiesPlan;
+import 'package:engine/kit.dart' show InitializeCapabilityStep, SetupCapability, capabilitiesPlan;
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
-import 'package:fiber_scribe_services/src/capabilities/opening/capability.dart';
-import 'package:fiber_scribe_services/src/capabilities/opening/server_capabilities.dart';
+import 'package:fiber_scribe_services/src/capabilities/setup/capability.dart';
+import 'package:fiber_scribe_services/src/capabilities/setup/server_capabilities.dart';
 import 'package:test/test.dart';
 
 void main() {
-  group('CapabilityOpening', () {
+  group('CapabilitySetup', () {
     test('puts the queues of the capabilities before those of the project', () {
       // Arrange
-      final project = QueueClientBuilder<Never>('opening-project')..handle((message) async {});
-      final opening = CapabilityOpening(
+      final project = QueueClientBuilder<Never>('setup-project')..handle((message) async {});
+      final setup = CapabilitySetup(
         Environment(const {}),
         isolates: 1,
         queues: [project],
       );
 
       // Act
-      final queues = (opening..addQueue(SmtpCapability.queue)).queues;
+      final queues = (setup..addQueue(SmtpCapability.queue)).queues;
 
       // Assert
       expect(queues, [SmtpCapability.queue, project]);
@@ -53,17 +53,17 @@ void main() {
 
     test('puts the crons of the capabilities after those of the project', () {
       // Arrange
-      final project = CronClientBuilder('opening-project')
+      final project = CronClientBuilder('setup-project')
         ..schedule(Schedule.every(const Duration(minutes: 1)))
         ..run((_) async {});
-      final opening = CapabilityOpening(
+      final setup = CapabilitySetup(
         Environment(const {}),
         isolates: 1,
         crons: [project],
       );
 
       // Act
-      final crons = (opening..addCron(AuthCapability.sweep)).crons;
+      final crons = (setup..addCron(AuthCapability.sweep)).crons;
 
       // Assert
       expect(crons, [project, AuthCapability.sweep]);
@@ -81,21 +81,21 @@ void main() {
       }
 
       // Assert
-      expect(names, [for (final capability in OpeningCapability.values) capability.name]);
+      expect(names, [for (final capability in SetupCapability.values) capability.name]);
       expect(names, ['valkey', 'database', 'mail', 'sms', 'bucket', 'auth', 'queue', 'cron']);
     });
 
-    test('closes without having opened', () async {
+    test('disposes without having been initialized', () async {
       // Arrange
       final capabilities = serverCapabilities().reversed.toList();
 
       // Act
-      final closing = Future.wait([
-        for (final capability in capabilities) capability.close(),
+      final disposal = Future.wait([
+        for (final capability in capabilities) capability.dispose(),
       ]);
 
       // Assert
-      await expectLater(closing, completes);
+      await expectLater(disposal, completes);
     });
   });
 
@@ -111,15 +111,15 @@ void main() {
       expect(
         [
           for (final step in steps)
-            if (step case OpenCapabilityStep(:final capability)) capability,
+            if (step case InitializeCapabilityStep(:final capability)) capability,
         ],
         [
-          OpeningCapability.valkey,
-          OpeningCapability.database,
-          OpeningCapability.sms,
-          OpeningCapability.bucket,
-          OpeningCapability.queue,
-          OpeningCapability.cron,
+          SetupCapability.valkey,
+          SetupCapability.database,
+          SetupCapability.sms,
+          SetupCapability.bucket,
+          SetupCapability.queue,
+          SetupCapability.cron,
         ],
       );
     });

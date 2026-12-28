@@ -92,7 +92,7 @@ const System _system = System.trusted('tests');
 void main() {
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     Migrations.register('test', [
       Migration('create_customers', customerTable.schema.createSql),
       Migration('create_everything', everythingTable.schema.createSql),
@@ -101,7 +101,7 @@ void main() {
     await customerTable.insert(const CustomerDraft(id: _owner));
   });
   tearDown(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });
@@ -115,7 +115,7 @@ void main() {
       Written(:final value) => value,
       Rejected(:final refusal) => throw refusal,
     };
-    final read = (await everythingTable.unscoped(_system).find(_id))!;
+    final read = (await everythingTable.unscoped(_system).key(_id).get())!;
     for (final row in [stored, read]) {
       expect(row.toJson(), {
         ...everythingTable.write(_sample())..remove('secret'),
@@ -208,7 +208,7 @@ void main() {
               ..note('moved'),
           );
       expect((changed as Written<int>).value, 1);
-      final read = (await table.find(_id))!;
+      final read = (await table.key(_id).get())!;
       expect(read.mood, Mood.calm);
       expect(read.wait, const Duration(minutes: 5));
       expect(read.day, DateTime.utc(2030, 1, 2));

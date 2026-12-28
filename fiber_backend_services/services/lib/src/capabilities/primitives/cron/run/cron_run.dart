@@ -91,7 +91,7 @@ final class CronRun {
   /// to the next, and a retried try would write a second row.
   ///
   /// ```dart
-  /// await reports.upsert(Report(day: run.occurrence, total: total)); // one row per occurrence
+  /// await reports.save(Report(day: run.occurrence, total: total)); // one row per occurrence
   /// ```
   ///
   /// A cron run by `CronCapability.trigger` gets the instant of the call.

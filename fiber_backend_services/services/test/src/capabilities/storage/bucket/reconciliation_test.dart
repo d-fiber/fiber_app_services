@@ -49,13 +49,8 @@ BucketClientBuilder _contracts() => BucketClientBuilder('contracts')
   ..private('contracts/{id}')
   ..accept(const [FileType.pdf], maxSize: const Size.kilobytes(1));
 
-Future<void> _putStray(String key, Visibility visibility) => BucketCapability.store.put(
-  key,
-  _pdf,
-  visibility: visibility,
-  contentType: 'application/pdf',
-  inline: true,
-);
+Future<void> _putStray(String key, Visibility visibility) =>
+    BucketCapability.store.key(key, visibility: visibility).save(_pdf, contentType: 'application/pdf', inline: true);
 
 Future<List<String>> _keysIn(Visibility visibility) async {
   final store = BucketCapability.store as CheckedObjectStore;
@@ -80,19 +75,16 @@ void _reconciliation(
     tearDownAll(() => drop(url));
 
     setUp(() async {
-      await TestDatabase.open();
-      await BucketCapability.open(url);
+      await TestDatabase.initialize();
+      await BucketCapability.initialize(url);
       await Postgres.migrate();
     });
     tearDown(() async {
       for (final visibility in Visibility.values) {
-        await BucketCapability.store.remove(
-          await _keysIn(visibility),
-          visibility,
-        );
+        await BucketCapability.store.keys(await _keysIn(visibility), visibility: visibility).delete();
       }
       await BucketCapability.reset();
-      await TestDatabase.close();
+      await TestDatabase.dispose();
       Migrations.reset();
     });
 
@@ -166,13 +158,10 @@ void _reconciliation(
         ['.uploads/0123abcd'],
       );
 
-      final kept = await BucketCapability.store.get(
+      final kept = await BucketCapability.store.key('.uploads/0123abcd', visibility: Visibility.private).get();
+      await BucketCapability.store.keys([
         '.uploads/0123abcd',
-        Visibility.private,
-      );
-      await BucketCapability.store.remove([
-        '.uploads/0123abcd',
-      ], Visibility.private);
+      ], visibility: Visibility.private).delete();
 
       expect(removed, isEmpty);
       expect(kept, isNotNull, reason: 'the file of the upload stays');
@@ -193,9 +182,9 @@ void _reconciliation(
     test('reports a row whose object is gone, and keeps the row', () async {
       await _contracts().upload(_pdf, ['lost'], filename: 'c.pdf');
       await _contracts().upload(_pdf, ['here'], filename: 'c.pdf');
-      await BucketCapability.store.remove([
+      await BucketCapability.store.keys([
         'contracts/lost',
-      ], Visibility.private);
+      ], visibility: Visibility.private).delete();
 
       final step = await BucketCapability.reconcile(
         Visibility.private,
@@ -204,7 +193,7 @@ void _reconciliation(
 
       expect(step.missing, ['contracts/lost']);
       expect(step.orphans, isEmpty);
-      expect(await _contracts().find(['lost']), isNotNull);
+      expect(await _contracts().key(['lost']).get(), isNotNull);
     });
 
     test('walks a bucket in bounded steps that chain to its end', () async {
@@ -253,18 +242,14 @@ void _reconciliation(
           Clock.use(clock.now);
           final cache = MemoryCacheStore();
           CacheStore.use(cache);
-          CronCapability.open(crons: [BucketCapability.reconciliation]);
+          await CronCapability.initialize(crons: [BucketCapability.reconciliation]);
           addTearDown(() async {
-            await CronCapability.close();
+            await CronCapability.dispose();
             CronCapability.reset();
             CacheStore.use(null);
             Clock.reset();
           });
-          await cache.set(
-            'bucket:reconcile:private',
-            'contracts/m',
-            const Duration(minutes: 1),
-          );
+          await cache.key('bucket:reconcile:private').save('contracts/m', ttl: const Duration(minutes: 1));
 
           expect(
             await CronCapability.trigger(BucketCapability.reconciliation),
@@ -277,8 +262,8 @@ void _reconciliation(
             'contracts/z',
           ]);
           expect(await _keysIn(Visibility.public), ['contracts/p']);
-          expect(await cache.get('bucket:reconcile:private'), '');
-          expect(await cache.get('bucket:reconcile:public'), '');
+          expect(await cache.key('bucket:reconcile:private').get(), '');
+          expect(await cache.key('bucket:reconcile:public').get(), '');
         },
       );
     }
@@ -326,7 +311,7 @@ void main() {
   );
 
   test('refuses a store that cannot list its buckets', () async {
-    await BucketCapability.openWith(MemoryObjectStore());
+    await BucketCapability.initializeWith(MemoryObjectStore());
     addTearDown(() async {
       await BucketCapability.reset();
       Migrations.reset();

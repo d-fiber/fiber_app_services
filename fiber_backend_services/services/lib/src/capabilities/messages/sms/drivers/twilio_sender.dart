@@ -44,7 +44,7 @@ import '../transport/sms_sender.dart';
 /// anything else is refused for good.
 ///
 /// ```dart
-/// final sender = TwilioSender(
+/// final sender = await TwilioSender.initialize(
 ///   account: 'ACXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
 ///   user: 'SKXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX',
 ///   secret: 'the key secret',
@@ -52,23 +52,35 @@ import '../transport/sms_sender.dart';
 /// );
 /// ```
 final class TwilioSender implements SmsSender {
+  TwilioSender._(
+    this._client,
+    this._driver, {
+    required this.account,
+    required this.from,
+    required this.messagingService,
+  });
+
   /// A sender for the [account] of Twilio, signing in as [user] with
   /// [secret], sending from the number [from] or through the messaging
   /// service [messagingService], at [base].
   ///
-  /// Throws an [ArgumentError] unless exactly one of [from] and
+  /// Throws an [SmsSenderRefused] unless exactly one of [from] and
   /// [messagingService] is given.
-  TwilioSender({
-    required this.account,
+  static Future<TwilioSender> initialize({
+    required String account,
     required String user,
     required String secret,
-    this.from,
-    this.messagingService,
+    String? from,
+    String? messagingService,
     Uri? base,
     CloudClient? client,
-  }) : _client = client ?? CloudClient(timeout: providerTimeout) {
-    _driver = SmsDriverHandle.twilio(
-      _client.engine,
+  }) async {
+    if ((from == null) == (messagingService == null)) {
+      throw const SmsSenderRefused('Give exactly one of from and messagingService.');
+    }
+    final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
+    final driver = await SmsDriverHandle.initializeTwilio(
+      cloud.engine,
       base: base ?? Uri.https('api.twilio.com'),
       account: account,
       user: user,
@@ -76,6 +88,7 @@ final class TwilioSender implements SmsSender {
       from: from,
       messagingService: messagingService,
     );
+    return TwilioSender._(cloud, driver, account: account, from: from, messagingService: messagingService);
   }
 
   /// The identifier of the account, `AC` and 32 hexadecimal digits.
@@ -91,7 +104,7 @@ final class TwilioSender implements SmsSender {
   final CloudClient _client;
 
   /// The driver in Rust that writes, sends and reads each call.
-  late final SmsDriverHandle _driver;
+  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(
@@ -104,5 +117,8 @@ final class TwilioSender implements SmsSender {
   );
 
   @override
-  void close() => _client.close();
+  void dispose() {
+    _driver.dispose();
+    _client.dispose();
+  }
 }

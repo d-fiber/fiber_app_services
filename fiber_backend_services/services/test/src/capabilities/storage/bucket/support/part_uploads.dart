@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -42,20 +43,20 @@ Uint8List patterned(int length, {int seed = 0}) => Uint8List.fromList([
 ]);
 
 /// The tests every store that writes in parts passes, against the store
-/// [open] builds, under [name].
+/// [initialize] builds, under [name].
 ///
 /// They write an object in two parts and in one, read it back whole, and
 /// abandon an upload over an object that must stay as it was.
-void partUploadTests(String name, CheckedObjectStore Function() open) {
+void partUploadTests(String name, FutureOr<CheckedObjectStore> Function() initialize) {
   group('$name, in parts,', () {
     late CheckedObjectStore store;
     final keys = <String>[];
 
-    setUp(() => store = open());
+    setUp(() async => store = await initialize());
     tearDown(() async {
-      await store.remove(keys, Visibility.private);
+      await store.keys(keys, visibility: Visibility.private).delete();
       keys.clear();
-      await store.close();
+      await store.dispose();
     });
 
     String keyOf(String label) {
@@ -78,12 +79,12 @@ void partUploadTests(String name, CheckedObjectStore Function() open) {
         );
         await upload.send(first, sha256: sha256.convert(first).toString());
 
-        expect(await store.get(key, Visibility.private), isNull);
+        expect(await store.key(key, visibility: Visibility.private).get(), isNull);
 
         await upload.complete(last, sha256: sha256.convert(last).toString());
 
         expect(
-          await store.getAtMost(key, Visibility.private, uploadPartBytes * 2),
+          await store.key(key, visibility: Visibility.private).get(maxBytes: uploadPartBytes * 2),
           [...first, ...last],
         );
       },
@@ -100,19 +101,13 @@ void partUploadTests(String name, CheckedObjectStore Function() open) {
       );
       await upload.complete(only, sha256: sha256.convert(only).toString());
 
-      expect(await store.get(key, Visibility.private), only);
+      expect(await store.key(key, visibility: Visibility.private).get(), only);
     });
 
     test('keeps what was at the key when an upload is abandoned', () async {
       final key = keyOf('abandoned');
       final before = Uint8List.fromList(utf8.encode('the object before'));
-      await store.put(
-        key,
-        before,
-        visibility: Visibility.private,
-        contentType: 'text/plain',
-        inline: false,
-      );
+      await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', inline: false);
       final first = patterned(uploadPartBytes);
       final upload = await store.openUpload(
         key,
@@ -124,7 +119,7 @@ void partUploadTests(String name, CheckedObjectStore Function() open) {
       await upload.abort();
       await upload.abort();
 
-      expect(await store.get(key, Visibility.private), before);
+      expect(await store.key(key, visibility: Visibility.private).get(), before);
     });
   });
 }

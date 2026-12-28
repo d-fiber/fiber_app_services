@@ -74,16 +74,13 @@ void main() {
   Future<_SignedUp> signedUp() async {
     final email = freshEmail();
     final device = freshDevice();
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: _password,
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: _password,
+        device: device,
+      ),
+    ) as SignedIn).session;
     return _SignedUp(
       email,
       device: DeviceProof(device.id, token: session.deviceToken),
@@ -236,15 +233,13 @@ void main() {
         totpCodeOf(started.secret, clock.now()),
       ),
     );
-    final pending =
-        await asRequest(
-              () => user.signIn.password(
-                email: email,
-                password: _password,
-                device: device,
-              ),
-            )
-            as MfaRequired;
+    final pending = await asRequest(
+      () => user.signIn.password(
+        email: email,
+        password: _password,
+        device: device,
+      ),
+    ) as MfaRequired;
     final results = await Future.wait([
       for (var attempt = 0; attempt < 15; attempt++)
         asRequest(

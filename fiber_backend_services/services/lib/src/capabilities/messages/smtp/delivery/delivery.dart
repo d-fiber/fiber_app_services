@@ -63,19 +63,16 @@ const Logger _log = Logger('mail');
 /// await delivery.deliver(email);
 /// ```
 final class Delivery {
-  /// Delivers through [mailer], from [from] when an email names no sender,
-  /// to the domains of [allow] only unless null, through [suppressions]
-  /// unless null, telling [callbacks] each outcome.
+  /// Delivers through [mailer], from `from` when an email names no sender,
+  /// to the domains of `allow` only unless null, through `suppressions`
+  /// unless null, telling `callbacks` each outcome.
   Delivery(
     this._mailer, {
-    required MailAddress from,
-    required DeliveryCallbacks callbacks,
-    AllowedDomains? allow,
-    SuppressionList? suppressions,
-  }) : _from = from,
-       _callbacks = callbacks,
-       _allow = allow,
-       _suppressions = suppressions;
+    required this._from,
+    required this._callbacks,
+    this._allow,
+    this._suppressions,
+  });
 
   /// The service that sends.
   final Mailer _mailer;
@@ -162,7 +159,7 @@ final class Delivery {
             answer = kit.MailDeliveryAnswer.unavailable(unavailable.message);
           }
         case kit.MailDeliveryWriteMarker(:final key, :final lifetime):
-          answer = await _attempt(() => CacheStore.current.set(key, '1', lifetime));
+          answer = await _attempt(() => CacheStore.current.key(key).save('1', ttl: lifetime));
         case kit.MailDeliverySuppress(:final refused, :final reason):
           final address = refusal!.recipients[refused];
           answer = await _attempt(() => _suppressions!.suppress(address, reason));
@@ -179,7 +176,7 @@ final class Delivery {
   /// Whether the marker [key] of a sent email is in the cache.
   Future<kit.MailDeliveryAnswer> _readMarker(String key) async {
     try {
-      return await CacheStore.current.get(key) == null
+      return await CacheStore.current.key(key).get() == null
           ? const kit.MailDeliveryAnswer.missing()
           : const kit.MailDeliveryAnswer.found();
     } on Exception catch (error) {

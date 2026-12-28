@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:engine/services.dart' show QueueSendingHandle, QueueStatement;
 
 import '../../../../../clients/postgres/database/database.dart';
@@ -69,17 +71,21 @@ import 'delayed_jobs.dart';
 /// is written in that transaction: the outbox row and this one change
 /// hands together, exactly once.
 ///
-/// `QueueRuntime.open` builds one when the queues open with a database,
+/// `QueueRuntime.initialize` builds one when the queues open with a database,
 /// which `Services.initialize()` always opens.
 ///
 /// ```dart
-/// final delayed = PostgresDelayedJobs(broker);
+/// final delayed = await PostgresDelayedJobs.initialize(broker);
 /// await delayed.park('reminders', body, const Duration(days: 30));
 /// await delayed.promote(); // 0 until the thirty days have passed
 /// ```
 final class PostgresDelayedJobs implements DelayedJobs {
-  /// Jobs waiting in `__queue_delayed__`, published to [_broker].
-  PostgresDelayedJobs(this._broker);
+  PostgresDelayedJobs._(this._handle);
+
+  /// Jobs waiting in `__queue_delayed__`, published to [broker].
+  static Future<PostgresDelayedJobs> initialize(Broker broker) async => PostgresDelayedJobs._(
+    await QueueSendingHandle.initialize(SendingHost(broker), isDurable: true, prefix: '', turnTimeout: Duration.zero),
+  );
 
   /// How many times a job fails to publish before its next failure buries
   /// it in the dead-letter queue of its queue, ten.
@@ -90,19 +96,8 @@ final class PostgresDelayedJobs implements DelayedJobs {
   /// refuses it as well.
   static int get maxFailures => Policy.count('queue.delayed_max_failures');
 
-  /// The broker a due job is published to.
-  final Broker _broker;
-
-  /// The turns and the loop of the engine, opened at their first use.
-  QueueSendingHandle? _handle;
-
-  /// The handle of the engine, opened now when it is not.
-  QueueSendingHandle get _sending => _handle ??= QueueSendingHandle(
-    SendingHost(_broker),
-    isDurable: true,
-    prefix: '',
-    turnTimeout: Duration.zero,
-  );
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
 
   /// Writes [body] for [queue], due after [delay] on the clock of Postgres,
   /// in the transaction of the current zone when there is one.
@@ -133,17 +128,14 @@ final class PostgresDelayedJobs implements DelayedJobs {
   /// once. It runs on the pool of the database, outside any transaction of
   /// the caller.
   @override
-  Future<int> promote() => _sending.promote();
+  Future<int> promote() => _handle.promote();
 
   @override
-  void start() => _sending.start(isOutbox: false);
+  void start() => _handle.start(isOutbox: false);
 
   @override
-  Future<void> stop() async => _handle?.stop(isOutbox: false);
+  Future<void> stop() => _handle.stop(isOutbox: false);
 
   @override
-  void close() {
-    _handle?.close();
-    _handle = null;
-  }
+  void dispose() => _handle.dispose();
 }

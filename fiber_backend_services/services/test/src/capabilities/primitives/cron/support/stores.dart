@@ -47,14 +47,19 @@ final class BrokenStore implements CacheStore {
   /// What every call throws.
   final Object failure;
 
-  @override
-  Future<String?> get(String key) async => _fail(failure);
+  Future<String?> _read(String key) async => _fail(failure);
 
   @override
   Future<bool> claim(String key, String token, Duration hold) async => _fail(failure);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (_, _) => throw UnimplementedError('save'),
+  );
 }
 
 /// A cache store whose locks work and whose reads fail with [failure], so
@@ -70,8 +75,7 @@ final class PauselessStore implements CacheStore {
   /// The store in memory that holds the locks.
   final MemoryCacheStore _locks = MemoryCacheStore();
 
-  @override
-  Future<String?> get(String key) async => _fail(failure);
+  Future<String?> _read(String key) async => _fail(failure);
 
   @override
   Future<bool> claim(String key, String token, Duration hold) => _locks.claim(key, token, hold);
@@ -81,6 +85,12 @@ final class PauselessStore implements CacheStore {
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (_, _) => throw UnimplementedError('save'),
+  );
 }
 
 /// A cache store whose reads answer and whose locks fail with [failure], so
@@ -95,14 +105,19 @@ final class LocklessStore implements CacheStore {
   /// The store in memory that answers the reads.
   final MemoryCacheStore _memory = MemoryCacheStore();
 
-  @override
-  Future<String?> get(String key) => _memory.get(key);
+  Future<String?> _read(String key) => _memory.key(key).get();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) async => _fail(failure);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (_, _) => throw UnimplementedError('save'),
+  );
 }
 
 /// A cache store whose locks work and whose writes fail with [failure], so
@@ -117,8 +132,7 @@ final class StatelessStore implements CacheStore {
   /// The store in memory that holds the locks.
   final MemoryCacheStore _locks = MemoryCacheStore();
 
-  @override
-  Future<String?> get(String key) => _locks.get(key);
+  Future<String?> _read(String key) => _locks.key(key).get();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) => _locks.claim(key, token, hold);
@@ -126,14 +140,21 @@ final class StatelessStore implements CacheStore {
   @override
   Future<bool> release(String key, String token) => _locks.release(key, token);
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) async => _fail(failure);
+  Future<void> _write(String key, String value, Duration ttl) async => _fail(failure);
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) async => _fail(failure);
+  Future<void> _writeEntries(List<CacheWrite> entries) async => _fail(failure);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 /// A cache store whose locks are taken and never given back, the release
@@ -148,8 +169,7 @@ final class UnreleasableStore implements CacheStore {
   /// The store in memory that holds the locks and the states.
   final MemoryCacheStore _memory = MemoryCacheStore();
 
-  @override
-  Future<String?> get(String key) => _memory.get(key);
+  Future<String?> _read(String key) => _memory.key(key).get();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) => _memory.claim(key, token, hold);
@@ -157,14 +177,21 @@ final class UnreleasableStore implements CacheStore {
   @override
   Future<bool> release(String key, String token) async => _fail(failure);
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) => _memory.set(key, value, ttl);
+  Future<void> _write(String key, String value, Duration ttl) => _memory.key(key).save(value, ttl: ttl);
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) => _memory.setMany(entries);
+  Future<void> _writeEntries(List<CacheWrite> entries) => _memory.all.save(entries);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 /// Throws [failure], an [Exception] or an [Error] chosen by the test, with

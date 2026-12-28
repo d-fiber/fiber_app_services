@@ -31,7 +31,7 @@ import 'dart:async';
 
 /// The base of every class marked `@Service()`.
 ///
-/// It gives a service two moments to override: [init], to get ready before
+/// It gives a service two moments to override: [initialize], to get ready before
 /// anything reads it, and [dispose], to release what it holds when the
 /// server stops.
 ///
@@ -44,7 +44,7 @@ import 'dart:async';
 ///   Timer? _refresh;
 ///
 ///   @override
-///   Future<void> init() async {
+///   Future<void> initialize() async {
 ///     await _load();
 ///     _refresh = Timer.periodic(const Duration(hours: 1), (_) => _load());
 ///   }
@@ -55,21 +55,23 @@ import 'dart:async';
 /// ```
 ///
 /// A value that has to be awaited, such as a key read from a vault, is read
-/// in [init] into a `late final` field. Nothing reads the service before its
-/// [init] completes, so the routes read that value without `await`.
+/// in [initialize] into a `late final` field. Nothing reads the service
+/// before its [initialize] completes, so the routes read that value without `await`.
 abstract class ServiceImpl {
   /// A service with nothing to prepare nor to release, until a subclass
-  /// overrides [init] or [dispose].
+  /// overrides [initialize] or [dispose].
   const ServiceImpl();
 
   /// Prepares this service, once, before anything reads it: loads its data,
-  /// opens its connections, starts its timers.
+  /// connects its clients, starts its timers.
+  ///
+  /// The framework calls it; nothing else does.
   ///
   /// The services that need this one are created only once it completes.
-  /// Services that do not need one another run their [init] at the same
+  /// Services that do not need one another run their [initialize] at the same
   /// time, so one must not count on another having run; `@Service(order:)`
   /// sets that order when it matters. A lazy service cannot override it.
-  Future<void> init() async {}
+  Future<void> initialize() async {}
 
   /// Releases what this service holds, once, when the server or the test
   /// stops the services.

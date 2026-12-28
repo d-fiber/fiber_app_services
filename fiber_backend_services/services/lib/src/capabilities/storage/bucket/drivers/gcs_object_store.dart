@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import 'package:engine/services.dart' show ObjectStoreHandle;
+import 'package:engine/services.dart' show GoogleSignedApi, ObjectStoreHandle;
 
 import '../../../../clients/cloud/google/google_api.dart';
 import '../../../../clients/cloud/google/google_service_account.dart';
@@ -51,42 +51,42 @@ import 'service_resumable.dart';
 /// carry no token, and a signed address is the plain download address,
 /// since the emulator checks no signature.
 ///
-/// `BucketCapability.open` builds one for a `gs://` address.
+/// `BucketCapability.initialize` builds one for a `gs://` address.
 ///
 /// ```dart
-/// final store = GcsObjectStore(BucketUrl.parse('gs://files') as GcsBucketUrl);
+/// final store = await GcsObjectStore.initialize(BucketUrl.parse('gs://files') as GcsBucketUrl);
 /// await store.signedUrl('users/42/contract', const Duration(minutes: 10));
 /// ```
 final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, ResumableObjectStore {
-  /// A store on the buckets [url] names.
-  ///
-  /// [account] gives the token of the container, unless the address names
-  /// an emulator; [client] gives up after two minutes by default.
-  GcsObjectStore(
-    GcsBucketUrl url, {
-    GoogleServiceAccount? account,
-    CloudClient? client,
-  }) : this._(
-         url,
-         GoogleApi(
-           host: 'storage.googleapis.com',
-           path: '/',
-           emulator: url.emulator,
-           account: account,
-           client: client ?? CloudClient(timeout: const Duration(minutes: 2)),
-         ),
-       );
-
-  /// The store of [url] over [_api].
-  GcsObjectStore._(GcsBucketUrl url, this._api)
+  /// The store of [url] over [_api], whose client in Rust is [engine].
+  GcsObjectStore._(GcsBucketUrl url, this._api, GoogleSignedApi engine)
     : _store = ObjectStoreHandle.gcs(
-        _api.engine,
+        engine,
         emulator: url.emulator,
         public: url.publicBucket,
         private: url.privateBucket,
       );
 
-  /// The calls to Cloud Storage, which [close] releases.
+  /// A store on the buckets [url] names.
+  ///
+  /// [account] gives the token of the container, unless the address names
+  /// an emulator; [client] gives up after two minutes by default.
+  static Future<GcsObjectStore> initialize(
+    GcsBucketUrl url, {
+    GoogleServiceAccount? account,
+    CloudClient? client,
+  }) async {
+    final api = await GoogleApi.initialize(
+      host: 'storage.googleapis.com',
+      path: '/',
+      emulator: url.emulator,
+      account: account,
+      client: client ?? await CloudClient.initialize(timeout: const Duration(minutes: 2)),
+    );
+    return GcsObjectStore._(url, api, api.engine);
+  }
+
+  /// The calls to Cloud Storage, which [dispose] releases.
   final GoogleApi _api;
 
   /// The store in Rust.
@@ -100,8 +100,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
 
   /// Stores [bytes] under [key], its metadata and its bytes in one
   /// multipart call.
-  @override
-  Future<void> put(
+  Future<void> _write(
     String key,
     Uint8List bytes, {
     required Visibility visibility,
@@ -118,7 +117,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     ),
   );
 
-  /// Stores [bytes] as [put] does: Cloud Storage computes its own checksum,
+  /// Stores [bytes] as `key(key, visibility:).save` does: Cloud Storage computes its own checksum,
   /// so [sha256] is not sent.
   @override
   Future<void> putHashed(
@@ -128,16 +127,9 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     required Visibility visibility,
     required String contentType,
     required bool inline,
-  }) => put(
-    key,
-    bytes,
-    visibility: visibility,
-    contentType: contentType,
-    inline: inline,
-  );
+  }) => _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline);
 
-  @override
-  Future<Uint8List?> get(String key, Visibility visibility) => cloudCall(
+  Future<Uint8List?> _read(String key, Visibility visibility) => cloudCall(
     () => _store.get(
       key,
       now: Clock.now(),
@@ -145,8 +137,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     ),
   );
 
-  @override
-  Future<Uint8List?> getAtMost(
+  Future<Uint8List?> _readAtMost(
     String key,
     Visibility visibility,
     int maxBytes,
@@ -161,8 +152,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
 
   /// Removes each of [keys], one after the other; a key already gone is
   /// no failure.
-  @override
-  Future<void> remove(Iterable<String> keys, Visibility visibility) => cloudCall(
+  Future<void> _remove(Iterable<String> keys, Visibility visibility) => cloudCall(
     () => _store.remove(
       keys.toList(),
       now: Clock.now(),
@@ -220,7 +210,20 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   );
 
   @override
-  Future<void> close() async {
-    _api.close();
+  Future<void> dispose() async {
+    _api.dispose();
   }
+
+  @override
+  ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
+    get: () => _read(key, visibility),
+    save: (bytes, {required contentType, required inline}) =>
+        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
+    getRange: (start, end) => rangeOf(key, visibility, start, end),
+  );
+
+  @override
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
+      ObjectEntries(delete: () => _remove(keys, visibility));
 }

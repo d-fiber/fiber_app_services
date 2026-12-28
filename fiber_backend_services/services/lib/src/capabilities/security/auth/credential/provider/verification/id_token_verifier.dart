@@ -63,23 +63,29 @@ import 'provider_key_set.dart';
 /// The keys are fetched by a [ProviderKeySet], and kept and checked by
 /// the `KeyCache` of the engine.
 ///
-/// `AuthRuntime.verifier` builds one per provider the project has client
+/// `AuthRuntime.verifier` initializes one per provider the project has client
 /// identifiers for, and keeps it with its keys.
 ///
 /// ```dart
-/// final verifier = IdTokenVerifier(
+/// final verifier = await IdTokenVerifier.initialize(
 ///   IdentityProvider.google,
 ///   audiences: {'1234.apps.googleusercontent.com'},
 /// );
 /// final identity = await verifier.verify(idToken, nonce: nonce);
 /// ```
 final class IdTokenVerifier {
+  IdTokenVerifier._(this.provider, this._keys, {required this.audiences});
+
   /// A verifier for [provider], accepting tokens meant for [audiences].
   ///
   /// [client] fetches the keys; by default, one that gives up after ten
   /// seconds.
-  IdTokenVerifier(this.provider, {required this.audiences, CloudClient? client})
-    : _keys = ProviderKeySet(provider, client: client);
+  static Future<IdTokenVerifier> initialize(
+    IdentityProvider provider, {
+    required Set<String> audiences,
+    CloudClient? client,
+  }) async =>
+      IdTokenVerifier._(provider, await ProviderKeySet.initialize(provider, client: client), audiences: audiences);
 
   /// The provider whose tokens are checked.
   final IdentityProvider provider;
@@ -124,5 +130,5 @@ final class IdTokenVerifier {
   }
 
   /// Releases the connections of the client.
-  void close() => _keys.close();
+  void dispose() => _keys.dispose();
 }

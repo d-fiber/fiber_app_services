@@ -41,8 +41,8 @@ import '../../types/errors/programming_error.dart';
 /// Every value that changes between deployments comes from here, so the
 /// code is the same on every target and only the variables change. The
 /// generated server builds the environment when it starts, sets it as
-/// [current], then opens Valkey with `VALKEY_URL`, so `init` and every
-/// route read the same values. A required variable that is missing stops
+/// [current], then initializes Valkey with `VALKEY_URL`, so every service
+/// and every route read the same values. A required variable that is missing stops
 /// the server at start-up, naming the variable, instead of failing on a
 /// user request.
 ///
@@ -82,31 +82,31 @@ final class Environment {
     Map<String, String> sealed = const {},
   }) => Environment({...sealed, ...file, ...Platform.environment});
 
-  /// The environment the generated server opened, or null before.
+  /// The environment the generated server set, or null before.
   static Environment? _current;
 
   /// The environment of the running server, which the generated server
-  /// sets before `init`.
+  /// sets before the services are initialized.
   ///
   /// Reading it throws a [StateError] before it is set.
   static Environment get current =>
       _current ??
       (throw StateError(
-        'No environment is open: the generated server sets it before init.',
+        'No environment is set: the generated server sets it before the services are initialized.',
       ));
 
   static set current(Environment environment) => _current = environment;
 
   /// Whether [current] is set, which is false in a test that serves routes
   /// without the generated server.
-  static bool get isOpen => _current != null;
+  static bool get isCurrentSet => _current != null;
 
   /// The value of [name] in [current] read as a [T], or null when no
-  /// environment is open or the variable is unset or blank.
+  /// environment is set or the variable is unset or blank.
   ///
   /// Code that runs both under the generated server and in a test that
   /// serves routes without it reads an optional setting this way, rather
-  /// than checking [isOpen] first. Throws what [get] throws for a value
+  /// than checking [isCurrentSet] first. Throws what [get] throws for a value
   /// that does not read as a [T].
   ///
   /// ```dart

@@ -50,16 +50,13 @@ void main() {
 
   Future<_SignedUp> signedUp() async {
     final email = freshEmail();
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: freshDevice(),
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: freshDevice(),
+      ),
+    ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
       email,
@@ -126,21 +123,16 @@ void main() {
   test('sends a proof by SMS within the limits of the number', () async {
     final phone = freshPhone();
     final device = freshDevice();
-    final pending =
-        await asRequest(
-              () => user.signIn.phoneCode(phone: phone, device: device),
-            )
-            as ChallengeRequired;
-    final session =
-        (await asRequest(
-                  () => user.signIn.confirm(
-                    challenge: pending.challenge,
-                    code: lastSmsCode(phone),
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final pending = await asRequest(
+      () => user.signIn.phoneCode(phone: phone, device: device),
+    ) as ChallengeRequired;
+    final session = (await asRequest(
+      () => user.signIn.confirm(
+        challenge: pending.challenge,
+        code: lastSmsCode(phone),
+        device: device,
+      ),
+    ) as SignedIn).session;
     final caller = AuthenticatedCaller(
       id: session.accountId,
       role: 'user',
@@ -167,26 +159,20 @@ void main() {
     () async {
       final email = freshEmail();
       final device = freshDevice();
-      final mine =
-          (await asRequest(
-                    () => user.signUp.password(
-                      email: email,
-                      password: 'a good password',
-                      device: device,
-                    ),
-                  )
-                  as SignedIn)
-              .session;
-      final other =
-          (await asRequest(
-                    () => user.signIn.password(
-                      email: email,
-                      password: 'a good password',
-                      device: DeviceProof(device.id, token: mine.deviceToken),
-                    ),
-                  )
-                  as SignedIn)
-              .session;
+      final mine = (await asRequest(
+        () => user.signUp.password(
+          email: email,
+          password: 'a good password',
+          device: device,
+        ),
+      ) as SignedIn).session;
+      final other = (await asRequest(
+        () => user.signIn.password(
+          email: email,
+          password: 'a good password',
+          device: DeviceProof(device.id, token: mine.deviceToken),
+        ),
+      ) as SignedIn).session;
       forgetSentMails();
       final caller = AuthenticatedCaller(
         id: mine.accountId,
@@ -206,7 +192,7 @@ void main() {
         ),
         isA<Changed>(),
       );
-      final account = await accountTable.find(mine.accountId);
+      final account = await accountTable.key(mine.accountId).get();
       expect(account?.email, next);
       expect(account?.emailVerifiedAt != null, true);
       expect(sentNotices().map((n) => [n.kind, n.email]), [
@@ -254,7 +240,7 @@ void main() {
     () async {
       final made = await signedUp();
       final caller = made.caller;
-      useUnreachableLimiter();
+      await useUnreachableLimiter();
 
       final result = await asRequest(
         () => user.account.requestEmailChange(caller, freshEmail()),
@@ -303,7 +289,7 @@ void main() {
       ),
       isA<Changed>(),
     );
-    final account = await accountTable.find(AccountId(caller.id));
+    final account = await accountTable.key(AccountId(caller.id)).get();
     expect(account?.phone, phone);
     expect(account?.phoneVerifiedAt != null, true);
     expect(sentNotices().single.email, email);
@@ -316,7 +302,7 @@ void main() {
     final caller = made.caller;
     final phone = freshPhone();
     final sent = await asRequest(() => user.account.requestPhoneChange(caller, phone)) as CodeSent;
-    breakMail();
+    await breakMail();
 
     // Act
     final changed = await asRequest(
@@ -324,7 +310,7 @@ void main() {
     );
 
     // Assert
-    final account = await accountTable.find(AccountId(caller.id));
+    final account = await accountTable.key(AccountId(caller.id)).get();
     expect(changed, isA<Changed>());
     expect(account?.phone, phone);
   });
@@ -338,7 +324,7 @@ void main() {
       (event) async => deleted.add(event.accountId),
     );
     expect(await asRequest(() => user.account.delete(caller)), isA<Changed>());
-    expect(await accountTable.find(AccountId(caller.id)), isNull);
+    expect(await accountTable.key(AccountId(caller.id)).get(), isNull);
     expect(deleted, [caller.id]);
     expect(await AuthCapability.refresh(session.refreshToken), isNull);
     expect(await AuthCapability.callerOf(session.accessToken), isNull);
@@ -347,21 +333,16 @@ void main() {
   test('sets a password on an account made by a code', () async {
     final email = freshEmail();
     final device = freshDevice();
-    final pending =
-        await asRequest(
-              () => user.signIn.emailCode(email: email, device: device),
-            )
-            as ChallengeRequired;
-    final session =
-        (await asRequest(
-                  () => user.signIn.confirm(
-                    challenge: pending.challenge,
-                    code: lastCodeTo(email),
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final pending = await asRequest(
+      () => user.signIn.emailCode(email: email, device: device),
+    ) as ChallengeRequired;
+    final session = (await asRequest(
+      () => user.signIn.confirm(
+        challenge: pending.challenge,
+        code: lastCodeTo(email),
+        device: device,
+      ),
+    ) as SignedIn).session;
     final caller = AuthenticatedCaller(
       id: session.accountId,
       role: 'user',
@@ -401,7 +382,7 @@ void main() {
         reason: '${stranger.role} ${stranger.sessionId}',
       );
     }
-    expect(await accountTable.find(AccountId(caller.id)), isNotNull);
+    expect(await accountTable.key(AccountId(caller.id)).get(), isNotNull);
   });
 }
 

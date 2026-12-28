@@ -49,13 +49,13 @@ void main() {
           'CREATE TABLE scribe_test_notes (id text PRIMARY KEY, body text NOT NULL)',
         ),
       ]);
-      await Postgres.open(_databaseUrl);
+      await Postgres.initialize(_databaseUrl);
       await Postgres.migrate();
     });
 
     tearDownAll(() async {
       await Postgres.unscopedSql(_system, 'DELETE FROM scribe_test_notes');
-      await Postgres.close();
+      await Postgres.dispose();
       Migrations.reset();
     });
 
@@ -103,7 +103,7 @@ void main() {
 
     test('refuses to open a database that does not answer', () async {
       await expectLater(
-        Postgres.open(
+        Postgres.initialize(
           'postgres://nobody:x@127.0.0.1:1/none?sslmode=disable',
         ),
         throwsA(anything),

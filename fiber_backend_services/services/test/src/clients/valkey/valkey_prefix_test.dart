@@ -78,27 +78,27 @@ void main() {
     () async {
       final marker = 'sweep${Random.secure().nextInt(1 << 30)}';
       final prefix = 'p${Random.secure().nextInt(1 << 30)}-';
-      final raw = ValkeyClient(ValkeyUrl.parse(_valkeyUrl));
-      addTearDown(raw.close);
+      final raw = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      addTearDown(raw.dispose);
       final heard = <String>[];
       final listening = ValkeySubscriber(raw.url, '*', (channel, _) {
         if (channel.contains(marker)) heard.add(channel);
       });
       addTearDown(listening.close);
-      await Valkey.open(_withPrefix(prefix));
-      addTearDown(Valkey.close);
+      await Valkey.initialize(_withPrefix(prefix));
+      addTearDown(Valkey.dispose);
       await listening.ready;
       final before = await _keys(raw);
 
       Models.register<_Note>(_Note.fromJson);
-      CacheCapability.open(prefix: Valkey.client.url.prefix);
+      CacheCapability.initialize(prefix: Valkey.client.url.prefix);
       addTearDown(() => CacheStore.use(null));
       final cache = CacheClientBuilder<_Note>(marker)..lifetime(const Duration(minutes: 1));
-      await cache.set('a', const _Note('a'));
-      await cache.upsert('b', () async => const _Note('b'));
-      await cache.getMany(['a', 'b', 'c']);
-      await cache.delete('a');
-      await cache.clear();
+      await cache.key('a').save(const _Note('a'));
+      await cache.key('b').getOrSave(() async => const _Note('b'));
+      await cache.keys(['a', 'b', 'c']).get();
+      await cache.key('a').delete();
+      await cache.all.delete();
       final lock = DistributedLock(
         'cron:$marker',
         hold: const Duration(minutes: 1),
@@ -118,11 +118,11 @@ void main() {
 
       final kept = '$marker-kept';
       RealtimeBus.keepFor(kept, const Duration(minutes: 1));
-      final bus = RealtimeBus.over(Valkey.client);
-      addTearDown(bus.close);
+      final bus = await RealtimeBus.initializeOver(Valkey.client);
+      addTearDown(bus.dispose);
       await bus.ready;
       final received = Completer<RealtimeEvent>();
-      bus.listen([Topic(kept, marker)]).listen(received.complete);
+      bus.events([Topic(kept, marker)]).listen(received.complete);
       await bus.publish(Topic(marker), {'live': true});
       await bus.publish(Topic(kept, marker), {'kept': true});
       final event = await received.future.timeout(const Duration(seconds: 5));

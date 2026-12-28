@@ -61,9 +61,9 @@ final class CronHarness {
   /// await harness.eventually(() => runs == 2);
   /// ```
   Future<void> eventually(bool Function() isMet, {Duration within = const Duration(seconds: 5)}) async {
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     while (!isMet()) {
-      if (watch.elapsed > within) fail('not met within $within');
+      if (stopwatch.elapsed > within) fail('not met within $within');
       await Future<void>.delayed(const Duration(milliseconds: 2));
     }
   }
@@ -76,20 +76,15 @@ final class CountingCacheStore implements CacheStore {
   /// How many leases were renewed, held or not.
   int extended = 0;
 
-  @override
-  Future<String?> get(String key) => _store.get(key);
+  Future<String?> _read(String key) => _store.key(key).get();
 
-  @override
-  Future<List<String?>> getMany(List<String> keys) => _store.getMany(keys);
+  Future<List<String?>> _readKeys(List<String> keys) => _store.keys(keys).get();
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) => _store.set(key, value, ttl);
+  Future<void> _write(String key, String value, Duration ttl) => _store.key(key).save(value, ttl: ttl);
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) => _store.setMany(entries);
+  Future<void> _writeEntries(List<CacheWrite> entries) => _store.all.save(entries);
 
-  @override
-  Future<void> delete(List<String> keys) => _store.delete(keys);
+  Future<void> _remove(List<String> keys) => _store.keys(keys).delete();
 
   @override
   Future<bool> claim(String key, String token, Duration hold) => _store.claim(key, token, hold);
@@ -106,6 +101,21 @@ final class CountingCacheStore implements CacheStore {
 
   @override
   Future<bool> releaseAfter(CacheWrite write, String key, String token) => _store.releaseAfter(write, key, token);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheEntries keys(List<String> keys) => CacheEntries(
+    get: () => _readKeys(keys),
+    delete: () => _remove(keys),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }
 
 /// A [CronHarness] set up before each test of the calling file, and put

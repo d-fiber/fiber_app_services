@@ -76,7 +76,7 @@ String get stagingPrefix => uploadStagingPrefix;
 /// of 32 random bytes the kit draws from the system; the row is keyed by
 /// its SHA-256, so a copy of the database lets nobody resume an upload.
 ///
-/// [start] opens an upload, [find] reads it back from its token, [receive]
+/// [start] opens an upload, [key] reads it back from its token, [receive]
 /// takes one part, [bytesOf] reads the whole file once its last part
 /// arrived, and [finish] or [cancel] remove what it left. An upload
 /// nobody touches for [lifetime] is swept by the next [start] of any
@@ -85,7 +85,7 @@ String get stagingPrefix => uploadStagingPrefix;
 /// ```dart
 /// final uploads = PendingUploads.current;
 /// final started = await uploads.start(path: '/videos', account: null, name: 'clip.mp4', size: 20 << 20, data: null, maxFileBytes: 1 << 30);
-/// final upload = await uploads.find(started.token, path: '/videos', account: null);
+/// final upload = await uploads.key(started.token).require(path: '/videos', account: null);
 /// final outcome = await uploads.receive(upload, offset: 0, part: firstPart);
 /// ```
 final class PendingUploads {
@@ -165,18 +165,18 @@ final class PendingUploads {
     return StartedUpload(session.token, expiresAt: expiresAt);
   }
 
-  /// The upload [token] names, sent to [path] by [account].
-  ///
-  /// Throws a [Refusal.missing] when no upload has that token, when it
-  /// expired, or when it belongs to another path or another account, the
-  /// same refusal for all, so that a guess learns nothing.
-  Future<PendingUpload> find(
+  /// The upload [token] names, which [PendingUploadKey.require] reads.
+  PendingUploadKey key(String token) => PendingUploadKey._(token);
+
+  /// The upload [token] names, sent to [path] by [account], for
+  /// [PendingUploadKey.require].
+  static Future<PendingUpload> _require(
     String token, {
     required String path,
     required String? account,
   }) async {
     final session = uploadSessionOf(token);
-    final upload = session == null ? null : await pendingUploadTable.find(PendingUploadId(session.id));
+    final upload = session == null ? null : await pendingUploadTable.key(PendingUploadId(session.id)).get();
     if (upload == null || upload.path != path || upload.account != account || !upload.expiresAt.isAfter(Clock.now())) {
       throw const Refusal.missing(
         'No upload under way has this token; start the upload again.',
@@ -243,7 +243,7 @@ final class PendingUploads {
     final size = upload.byteSize;
     Future<Uint8List> read(int start) async {
       final end = min(start + uploadChunkBytes, size);
-      final bytes = await _store.getRange(key, Visibility.private, start, end);
+      final bytes = await _store.key(key, visibility: Visibility.private).get(start: start, end: end);
       if (bytes == null || bytes.length != end - start) {
         throw StateError('The store holds less of the upload than it sent.');
       }
@@ -266,7 +266,7 @@ final class PendingUploads {
   /// Removes what [upload] left once its route answered for good: the file
   /// its parts made, then its row.
   Future<void> finish(PendingUpload upload) async {
-    await _store.remove([_stagingKeyOf(upload)], Visibility.private);
+    await _store.keys([_stagingKeyOf(upload)], visibility: Visibility.private).delete();
     await _forget(upload.id);
   }
 
@@ -275,7 +275,7 @@ final class PendingUploads {
   Future<void> cancel(PendingUpload upload) async {
     final key = _stagingKeyOf(upload);
     await _store.abortResumable(key, upload.handle);
-    await _store.remove([key], Visibility.private);
+    await _store.keys([key], visibility: Visibility.private).delete();
     await _forget(upload.id);
   }
 
@@ -292,7 +292,7 @@ final class PendingUploads {
         final key = _stagingKeyOf(upload);
         try {
           await _store.abortResumable(key, upload.handle);
-          await _store.remove([key], Visibility.private);
+          await _store.keys([key], visibility: Visibility.private).delete();
         } on Object catch (error) {
           _log.warning(
             'expired upload not abandoned',
@@ -315,6 +315,23 @@ final class PendingUploads {
     'conflict' => Refusal.conflict(refusal.message),
     _ => Refusal.invalid(refusal.message, field: refusal.field),
   };
+}
+
+/// The upload a token names, as [PendingUploads.key] selects it.
+final class PendingUploadKey {
+  /// The upload [_token] names.
+  const PendingUploadKey._(this._token);
+
+  /// The token the client sent back.
+  final String _token;
+
+  /// The upload, sent to [path] by [account].
+  ///
+  /// Throws a [Refusal.missing] when no upload has the token, when it
+  /// expired, or when it belongs to another path or another account, the
+  /// same refusal for all, so that a guess learns nothing.
+  Future<PendingUpload> require({required String path, required String? account}) =>
+      PendingUploads._require(_token, path: path, account: account);
 }
 
 /// An upload [PendingUploads.start] opened: the token its client sends with

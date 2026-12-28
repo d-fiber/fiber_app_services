@@ -38,7 +38,7 @@ void main() {
   group('overdue', () {
     test('flags a cron whose next occurrence never started', () async {
       final heartbeat = everyMinute('heartbeat', () async {});
-      final scheduler = Scheduler([heartbeat]);
+      final scheduler = await Scheduler.initialize([heartbeat]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
       await scheduler.settled();
@@ -57,7 +57,7 @@ void main() {
     });
 
     test('does not flag a cron no try was ever recorded for', () async {
-      final scheduler = Scheduler([everyMinute('newcomer', () async {})]);
+      final scheduler = await Scheduler.initialize([everyMinute('newcomer', () async {})]);
       harness.clock.advance(const Duration(days: 3));
       expect((await scheduler.states()).single.overdue, isFalse);
     });

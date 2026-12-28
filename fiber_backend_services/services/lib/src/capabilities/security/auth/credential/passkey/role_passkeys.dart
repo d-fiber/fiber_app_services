@@ -101,9 +101,9 @@ final class RolePasskeys {
   /// scribe writes, such as a path segment a route passes as it came.
   Future<List<Passkey>> of(AccountId accountId) async {
     if (!Identifier.isValid(accountId)) return const [];
-    final account = await accountTable.find(accountId);
+    final account = await accountTable.key(accountId).get();
     if (account?.role != role.name) return const [];
-    return AuthCapability.runtime.passkeys.of(accountId);
+    return AuthCapability.runtime.passkeys.account(accountId).get();
   }
 
   /// Removes the passkey [passkeyId] of the account of [caller].

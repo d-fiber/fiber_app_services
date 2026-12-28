@@ -99,11 +99,11 @@ final class _ScriptedValkey {
   final List<Socket> _connections = [];
   int commands = 0;
 
-  ValkeyClient client() => ValkeyClient(
+  Future<ValkeyClient> client() => ValkeyClient.initialize(
     ValkeyUrl.parse('valkey://127.0.0.1:${_socket.port}?timeout_ms=500'),
   );
 
-  Future<void> close() async {
+  Future<void> dispose() async {
     for (final connection in _connections) {
       connection.destroy();
     }
@@ -119,26 +119,26 @@ void main() {
   late ValkeyClient client;
   late ValkeyRateLimiter limiter;
 
-  setUp(() {
-    client = ValkeyClient(ValkeyUrl.parse(_url()));
+  setUp(() async {
+    client = await ValkeyClient.initialize(ValkeyUrl.parse(_url()));
     limiter = ValkeyRateLimiter(client);
   });
-  tearDown(() => client.close());
+  tearDown(() => client.dispose());
 
   test('keeps the buckets of two prefixes on one database apart', () async {
-    ValkeyClient prefixed(String prefix) {
+    Future<ValkeyClient> prefixed(String prefix) async {
       final url = Uri.parse(_url());
-      final client = ValkeyClient(
+      final client = await ValkeyClient.initialize(
         ValkeyUrl.parse(
           '${url.replace(queryParameters: {...url.queryParameters, 'prefix': prefix})}',
         ),
       );
-      addTearDown(client.close);
+      addTearDown(client.dispose);
       return client;
     }
 
-    final staging = ValkeyRateLimiter(prefixed('staging-'));
-    final production = ValkeyRateLimiter(prefixed('production-'));
+    final staging = ValkeyRateLimiter(await prefixed('staging-'));
+    final production = ValkeyRateLimiter(await prefixed('production-'));
     final limit = _limit(limit: 1);
 
     expect(await staging.hit(limit, 'bucket'), isA<Allowed>());
@@ -339,12 +339,12 @@ void main() {
 
     test('gives back on the bucket under the prefix of its client', () async {
       final url = Uri.parse(_url());
-      final prefixed = ValkeyClient(
+      final prefixed = await ValkeyClient.initialize(
         ValkeyUrl.parse(
           '${url.replace(queryParameters: {...url.queryParameters, 'prefix': 'refund-'})}',
         ),
       );
-      addTearDown(prefixed.close);
+      addTearDown(prefixed.dispose);
       final scoped = ValkeyRateLimiter(prefixed);
       final limit = _limit(limit: 1);
       await scoped.hit(limit, 'bucket');
@@ -373,13 +373,13 @@ void main() {
     late ValkeyClient unreachable;
     late ValkeyRateLimiter blind;
 
-    setUp(() {
-      unreachable = ValkeyClient(
+    setUp(() async {
+      unreachable = await ValkeyClient.initialize(
         ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'),
       );
       blind = ValkeyRateLimiter(unreachable);
     });
-    tearDown(() => unreachable.close());
+    tearDown(() => unreachable.dispose());
 
     test('counts on this instance when the limit fails open', () async {
       final limit = _limit(limit: 2);
@@ -426,7 +426,7 @@ void main() {
     setUp(() async {
       connections = [];
       silent = (await ServerSocket.bind(InternetAddress.loopbackIPv4, 0))..listen(connections.add);
-      stalled = ValkeyClient(
+      stalled = await ValkeyClient.initialize(
         ValkeyUrl.parse(
           'valkey://127.0.0.1:${silent.port}?pool=16&timeout_ms=100',
         ),
@@ -434,7 +434,7 @@ void main() {
       paused = ValkeyRateLimiter(stalled);
     });
     tearDown(() async {
-      await stalled.close();
+      await stalled.dispose();
       for (final connection in connections) {
         connection.destroy();
       }
@@ -444,11 +444,11 @@ void main() {
     test('leaves Valkey alone for the pause after a failure', () async {
       final limit = _limit(limit: 100);
       await paused.hit(limit, 'bucket');
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
       for (var call = 0; call < 20; call++) {
         await paused.hit(limit, 'bucket');
       }
-      expect(watch.elapsed, lessThan(const Duration(milliseconds: 50)));
+      expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 50)));
       expect(connections, hasLength(1));
     });
 
@@ -477,10 +477,10 @@ void main() {
         '+OK\r\n',
         allowedSeven,
       ]);
-      final client = valkey.client();
+      final client = await valkey.client();
       addTearDown(() async {
-        await client.close();
-        await valkey.close();
+        await client.dispose();
+        await valkey.dispose();
       });
       final limiter = ValkeyRateLimiter(client);
       final limit = _limit(limit: 100);
@@ -504,10 +504,10 @@ void main() {
     }.entries) {
       test('treats $name as an outage', () async {
         final valkey = await _ScriptedValkey.start([reply, reply]);
-        final client = valkey.client();
+        final client = await valkey.client();
         addTearDown(() async {
-          await client.close();
-          await valkey.close();
+          await client.dispose();
+          await valkey.dispose();
         });
         final closed = _limit(failOpen: false);
         final limiter = ValkeyRateLimiter(client);
@@ -552,7 +552,7 @@ void main() {
           }
         });
       });
-      final client = ValkeyClient(
+      final client = await ValkeyClient.initialize(
         ValkeyUrl.parse(
           'valkey://127.0.0.1:${server.port}?pool=16&timeout_ms=5000',
         ),
@@ -578,7 +578,7 @@ void main() {
       ];
       await Future<void>.delayed(const Duration(milliseconds: 200));
       final sent = [...received];
-      await client.close();
+      await client.dispose();
       await Future.wait([probe, ...late]);
 
       expect(

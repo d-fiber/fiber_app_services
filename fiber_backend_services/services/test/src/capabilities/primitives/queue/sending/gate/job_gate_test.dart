@@ -87,7 +87,7 @@ final class _FlakyBroker implements Broker {
   Future<int?> waiting(String queue) => inner.waiting(queue);
 
   @override
-  Future<void> close() => inner.close();
+  Future<void> dispose() => inner.dispose();
 }
 
 Future<void> _clearValkey() async {
@@ -105,7 +105,7 @@ void main() {
   final handled = <String>[];
 
   Future<void> open(QueueClient<Note> queue) async {
-    await QueueCapability.openWith(broker, queues: [queue]);
+    await QueueCapability.initializeWith(broker, queues: [queue]);
     await Postgres.migrate();
   }
 
@@ -119,16 +119,16 @@ void main() {
   setUp(() async {
     handled.clear();
     Models.register<Note>(Note.fromJson);
-    await TestDatabase.open();
-    await Valkey.open(valkeyTestUrl());
+    await TestDatabase.initialize();
+    await Valkey.initialize(valkeyTestUrl());
     await _clearValkey();
     broker = MemoryBroker();
   });
   tearDown(() async {
     await QueueCapability.reset();
     await _clearValkey();
-    await Valkey.close();
-    await TestDatabase.close();
+    await Valkey.dispose();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 
@@ -230,7 +230,7 @@ void main() {
   test('frees the key of a job whose departure failed', () async {
     final flaky = _FlakyBroker(MemoryBroker())..failures = 1;
     final queue = notes('unique-failed')..unique((job) => job.text, within: const Duration(hours: 1));
-    await QueueCapability.openWith(flaky, queues: [queue]);
+    await QueueCapability.initializeWith(flaky, queues: [queue]);
     await Postgres.migrate();
     await expectLater(
       queue.push(const Note('account 1')),
@@ -248,7 +248,7 @@ void main() {
     'lets a job through again under the key it took, and drops another',
     () async {
       const gate = UniqueGate('account 1', Duration(hours: 1));
-      final departure = Departure(broker, PostgresDelayedJobs(broker), _keys);
+      final departure = Departure(broker, await PostgresDelayedJobs.initialize(broker), _keys);
       OutgoingJob job(String id) => OutgoingJob(
         id,
         Envelope(
@@ -259,9 +259,9 @@ void main() {
         gate,
       );
       await broker.declare('unique-again');
-      await departure.send('unique-again', job('job-1'), Duration.zero);
-      await departure.send('unique-again', job('job-1'), Duration.zero);
-      await departure.send('unique-again', job('job-2'), Duration.zero);
+      await departure.send('unique-again', [job('job-1')], Duration.zero);
+      await departure.send('unique-again', [job('job-1')], Duration.zero);
+      await departure.send('unique-again', [job('job-2')], Duration.zero);
       expect(
         broker.bodies('unique-again'),
         hasLength(2),
@@ -280,7 +280,7 @@ void main() {
         'SELECT count(*)::int AS n FROM $table',
       )).single.get(const Column<int>('n'));
       final queue = notes('unique-later')..unique((job) => job.text, within: const Duration(hours: 2));
-      await QueueCapability.openWith(broker, queues: [queue], durable: true);
+      await QueueCapability.initializeWith(broker, queues: [queue], durable: true);
       await Postgres.migrate();
       await Postgres.transaction(
         () => queue.push(
@@ -288,8 +288,8 @@ void main() {
           delay: const Duration(hours: 1),
         ),
       );
-      final outbox = QueueOutbox(
-        Departure(broker, PostgresDelayedJobs(broker), _keys),
+      final outbox = await QueueOutbox.initialize(
+        Departure(broker, await PostgresDelayedJobs.initialize(broker), _keys),
       );
       await Postgres.unscopedSql(
         system,

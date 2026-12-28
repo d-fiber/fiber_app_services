@@ -47,10 +47,10 @@ import 'suppression_list.dart';
 /// read and written past the owner filter under the proof `mail`, each
 /// statement logging its bypass.
 ///
-/// `SmtpCapability.open` uses it; nothing else needs to build one.
+/// `SmtpCapability.initialize` uses it; nothing else needs to build one.
 ///
 /// ```dart
-/// SmtpCapability.openWith(mailer, from: sender, suppressions: const PostgresSuppressionList());
+/// SmtpCapability.initializeWith(mailer, from: sender, suppressions: const PostgresSuppressionList());
 /// ```
 final class PostgresSuppressionList implements SuppressionList {
   /// The list in `__mail_suppressions__`.

@@ -105,7 +105,7 @@ Future<List<List<Object>>> _outboxFailures() async {
   ];
 }
 
-void main() {
+void main() async {
   late MemoryBroker broker;
   late QueueClient<Note> receipts;
   final handled = <String>[];
@@ -113,21 +113,21 @@ void main() {
   setUp(() async {
     handled.clear();
     Models.register<Note>(Note.fromJson);
-    await TestDatabase.open();
-    await Valkey.open(valkeyTestUrl());
+    await TestDatabase.initialize();
+    await Valkey.initialize(valkeyTestUrl());
     await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
     broker = MemoryBroker();
     receipts = textQueue('receipts', (message) async {
       handled.add(message.data.text);
     });
-    await QueueCapability.openWith(broker, queues: [receipts]);
+    await QueueCapability.initializeWith(broker, queues: [receipts]);
     await Postgres.migrate();
   });
   tearDown(() async {
     await QueueCapability.reset();
     await Valkey.client.command(['DEL', _keys.delayed]);
-    await Valkey.close();
-    await TestDatabase.close();
+    await Valkey.dispose();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 
@@ -135,8 +135,8 @@ void main() {
     final log = LogRecorder();
     Logger.configure(sink: log.call);
     addTearDown(Logger.reset);
-    final outbox = QueueOutbox(
-      Departure(broker, ValkeyDelayedJobs(Valkey.client, broker, _keys), _keys),
+    final outbox = await QueueOutbox.initialize(
+      Departure(broker, await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys), _keys),
     );
     await outbox.relay();
     await outbox.relay();
@@ -236,10 +236,10 @@ void main() {
       }
       final relays = [
         for (var index = 0; index < 4; index++)
-          QueueOutbox(
+          await QueueOutbox.initialize(
             Departure(
               broker,
-              ValkeyDelayedJobs(Valkey.client, broker, _keys),
+              await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
               _keys,
             ),
           ),
@@ -253,8 +253,8 @@ void main() {
     },
   );
 
-  QueueOutbox outboxOn(Broker on) => QueueOutbox(
-    Departure(on, ValkeyDelayedJobs(Valkey.client, on, _keys), _keys),
+  Future<QueueOutbox> outboxOn(Broker on) async => QueueOutbox.initialize(
+    Departure(on, await ValkeyDelayedJobs.initialize(Valkey.client, broker: on, keys: _keys), _keys),
   );
 
   test(
@@ -264,7 +264,7 @@ void main() {
         await receipts.push(const Note('refused'));
         await receipts.push(const Note('fine'));
       });
-      final outbox = outboxOn(_RefusingBroker(broker));
+      final outbox = await outboxOn(_RefusingBroker(broker));
       expect(await outbox.relay(), 1);
       expect(broker.bodies('receipts').single, contains('fine'));
       expect(await _outboxFailures(), [
@@ -284,7 +284,7 @@ void main() {
       r'UPDATE __queue_outbox__ SET failures = $1::int',
       [QueueOutbox.maxFailures],
     );
-    expect(await outboxOn(_RefusingBroker(broker)).relay(), 1);
+    expect(await (await outboxOn(_RefusingBroker(broker))).relay(), 1);
     expect(broker.bodies('receipts'), isEmpty);
     expect(broker.bodies('receipts-dead').single, contains('refused'));
     expect(await _outboxRows(), 0);
@@ -300,7 +300,7 @@ void main() {
         [QueueOutbox.maxFailures],
       );
       await expectLater(
-        outboxOn(_RefusingBroker(broker, refuseDead: true)).relay(),
+        (await outboxOn(_RefusingBroker(broker, refuseDead: true))).relay(),
         throwsFormatException,
       );
       expect(await _outboxFailures(), [
@@ -312,8 +312,8 @@ void main() {
   test('keeps the row of a turn longer than its timeout, and throws', () async {
     await Postgres.transaction(() => receipts.push(const Note('slow')));
     final slow = _SlowBroker(broker, const Duration(milliseconds: 600));
-    final outbox = QueueOutbox(
-      Departure(slow, ValkeyDelayedJobs(Valkey.client, slow, _keys), _keys),
+    final outbox = await QueueOutbox.initialize(
+      Departure(slow, await ValkeyDelayedJobs.initialize(Valkey.client, broker: slow, keys: _keys), _keys),
       turnTimeout: const Duration(milliseconds: 200),
     );
     await expectLater(outbox.relay(), throwsA(isA<TimeoutException>()));
@@ -362,7 +362,7 @@ void main() {
         "VALUES ('receipts', 'not a job', now())",
       );
       await Postgres.transaction(() => receipts.push(const Note('order 6')));
-      expect(await outboxOn(broker).relay(), 1);
+      expect(await (await outboxOn(broker)).relay(), 1);
       expect(handled, isEmpty);
       expect(broker.bodies('receipts').single, contains('order 6'));
       expect(await _outboxFailures(), [
@@ -373,7 +373,7 @@ void main() {
         r'UPDATE __queue_outbox__ SET failures = $1::int, retry_at = NULL',
         [QueueOutbox.maxFailures],
       );
-      expect(await outboxOn(broker).relay(), 1);
+      expect(await (await outboxOn(broker)).relay(), 1);
       expect(broker.bodies('receipts-dead'), ['not a job']);
       expect(await _outboxRows(), 0);
     },

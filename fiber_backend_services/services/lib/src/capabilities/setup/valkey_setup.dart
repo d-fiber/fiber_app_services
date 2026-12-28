@@ -29,45 +29,46 @@
 
 import 'package:meta/meta.dart';
 
-import '../storage/database/database_capability.dart';
+import '../../clients/valkey/valkey.dart';
+import '../primitives/rate_limit/rate_limiter.dart';
+import '../shared/realtime/realtime_bus.dart';
+import '../storage/cache/cache_capability.dart';
 import 'capability.dart';
 
-/// The database, which every server opens, and whose reactions start once
-/// it has migrated.
+/// Valkey, with the rate limiter and the cache built on it: what every
+/// server initializes first, since the others lean on it.
 ///
-/// It opens Postgres with `DATABASE_URL` and the variables that go with
-/// it, each optional: `DATABASE_CA_CERT`, `DATABASE_ENCRYPTION_KEYS`,
-/// `DATABASE_SEARCH_KEY`, `DATABASE_READ_URL` and `DATABASE_DIRECT_URL`,
-/// its pool divided among the isolates.
-///
-/// ```dart
-/// await const DatabaseOpening().open(opening); // always true
-/// ```
+/// It initializes Valkey with `VALKEY_URL`, trusting the authority of
+/// `VALKEY_CA_CERT` when set, its pool divided among the isolates, then
+/// the realtime bus, the rate limiter and the cache, the keys of the cache under the
+/// `prefix` of `VALKEY_URL`.
 @internal
-final class DatabaseOpening implements Capability {
-  /// The opening of the database, which holds nothing.
-  const DatabaseOpening();
+final class ValkeySetup implements Capability {
+  /// The setup of Valkey, which holds nothing.
+  const ValkeySetup();
 
   @override
-  String get name => 'database';
+  String get name => 'valkey';
 
   @override
-  Future<void> open(CapabilityOpening opening) async {
-    final environment = opening.environment;
-    await DatabaseCapability.open(
-      environment.get<String>('DATABASE_URL'),
-      certificateAuthority: environment.get<String?>('DATABASE_CA_CERT'),
-      encryptionKeys: environment.get<String?>('DATABASE_ENCRYPTION_KEYS'),
-      searchKey: environment.get<String?>('DATABASE_SEARCH_KEY'),
-      readUrl: environment.get<String?>('DATABASE_READ_URL'),
-      directUrl: environment.get<String?>('DATABASE_DIRECT_URL'),
-      sharedBy: opening.isolates,
+  Future<void> initialize(CapabilitySetup setup) async {
+    final environment = setup.environment;
+    await Valkey.initialize(
+      environment.get<String>('VALKEY_URL'),
+      certificateAuthority: environment.get<String?>('VALKEY_CA_CERT'),
+      sharedBy: setup.isolates,
     );
+    await RealtimeBus.initialize();
+    RateLimiter.initialize();
+    CacheCapability.initialize(prefix: Valkey.client.url.prefix);
   }
 
   @override
-  void start() => DatabaseCapability.start();
+  void start() {}
 
   @override
-  Future<void> close() => DatabaseCapability.close();
+  Future<void> dispose() async {
+    await RealtimeBus.disposeCurrent();
+    await Valkey.dispose();
+  }
 }

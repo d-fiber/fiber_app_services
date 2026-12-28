@@ -114,5 +114,5 @@ final class RoleMfa {
   /// An [accountId] that is not an identifier scribe writes, such as a path
   /// segment a route passes as it came, names none, without a query.
   Future<bool> _ofRole(AccountId accountId) async =>
-      Identifier.isValid(accountId) && (await accountTable.find(accountId))?.role == role.name;
+      Identifier.isValid(accountId) && (await accountTable.key(accountId).get())?.role == role.name;
 }

@@ -62,9 +62,11 @@ void main() {
             .having((caller) => caller.role, 'role', 'user'),
         reason: 'onSignUp runs as the new account, so its owned rows are its',
       );
-      final account = await accountTable.find(
-        signedIn.session.accountId,
-      );
+      final account = await accountTable
+          .key(
+            signedIn.session.accountId,
+          )
+          .get();
       expect(account?.email, email);
       expect(account?.role, 'user');
       expect(account?.emailVerifiedAt != null, false);
@@ -72,9 +74,12 @@ void main() {
       expect(proof.purpose, TokenPurpose.emailVerification);
       expect(await AuthCapability.verifyEmail(proof.secret), isTrue);
       expect(
-        (await accountTable.find(
-              signedIn.session.accountId,
-            ))?.emailVerifiedAt !=
+        (await accountTable
+                    .key(
+                      signedIn.session.accountId,
+                    )
+                    .get())
+                ?.emailVerifiedAt !=
             null,
         isTrue,
       );
@@ -239,7 +244,7 @@ void main() {
     final moved = freshEmail();
     await accountTable.where((o) => o.id.eq(accountId)).update((o) => o.email(moved));
     expect(await AuthCapability.verifyEmail(link), isFalse);
-    expect((await accountTable.find(accountId))?.emailVerifiedAt, isNull);
+    expect((await accountTable.key(accountId).get())?.emailVerifiedAt, isNull);
   });
 
   test('sends three email proofs a quarter of an hour at most', () async {
@@ -296,7 +301,7 @@ void main() {
         );
         expect((created as SignedIn).created, isTrue);
         expect(signUpFields.last, {'first_name': 'Ada'});
-        final account = await accountTable.find(created.session.accountId);
+        final account = await accountTable.key(created.session.accountId).get();
         expect(account?.emailVerifiedAt, isNotNull);
         expect(
           await asRequest(

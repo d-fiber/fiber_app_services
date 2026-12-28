@@ -50,5 +50,5 @@ abstract final class RealtimeCapability {
 
   /// Keeps the events of every family in this process from now on, for a
   /// test that runs without Valkey.
-  static void useMemory() => RealtimeBus.current = RealtimeBus.memory();
+  static Future<void> useMemory() async => RealtimeBus.current = await RealtimeBus.initializeMemory();
 }

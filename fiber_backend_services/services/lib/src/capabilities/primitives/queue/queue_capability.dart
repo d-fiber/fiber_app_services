@@ -29,6 +29,7 @@
 
 import 'dart:async';
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/postgres/evolution/migrations/migrations.dart';
@@ -53,23 +54,23 @@ import 'testing/pushed_jobs.dart';
 /// the consumers with the process, and lets the code that pushes reach the
 /// broker without holding it.
 ///
-/// [open] binds the queues of the project to the broker, [send] and
+/// [initialize] binds the queues of the project to the broker, [send] and
 /// [cancel] serve `QueueClient.push` and `QueueClient.cancel`, [status] and [drain]
 /// look at and empty the queues, and [fake] keeps pushed jobs for the tests
 /// of a project. The consumers, the publisher of delayed jobs and the relay
-/// of the outbox run from [start] to [close], and [close] hands back what
+/// of the outbox run from [start] to [dispose], and [dispose] hands back what
 /// they had not started.
 ///
-/// A project writes none of the opening: `Services.initialize()` gives [open]
+/// A project writes none of the setup: `Services.initialize()` gives [initialize]
 /// every [QueueClient] the project declares, on `QUEUE_URL`,
-/// once Valkey and Postgres are open, calls [start] once the migrations
-/// ran, and `Services.close()` calls [close] on `SIGTERM`. A route reaches
+/// once Valkey and Postgres are initialized, calls [start] once the migrations
+/// ran, and `Services.dispose()` calls [dispose] on `SIGTERM`. A route reaches
 /// [status] through the class `Queue` of the project's `lib/gen/capabilities/queue.dart`,
 /// and a test reaches [fake] and [drain] through the classes of its
 /// `test/gen/`.
 ///
 /// ```dart
-/// await QueueCapability.open(
+/// await QueueCapability.initialize(
 ///   environment.get<String>('QUEUE_URL'),
 ///   queues: [Queue.welcomeEmails],
 /// );
@@ -77,74 +78,82 @@ import 'testing/pushed_jobs.dart';
 /// QueueCapability.start();
 /// ```
 abstract final class QueueCapability {
-  /// The queues open on their broker, from [open] until [reset].
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the queue runtime is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// The queues initialized on their broker, from [initialize] until [reset].
   static QueueRuntime? _runtime;
 
   /// The jobs [fake] keeps, or `null` when it is off.
   static PushedJobs? _pushed;
 
-  /// Opens the broker at [url], for [queues].
+  /// Initializes the broker at [url], for [queues].
   ///
   /// Each queue and its dead-letter queue is declared at the broker, which
   /// checks that the broker answers before the server accepts anything.
   /// Delayed jobs, retries and debounced jobs wait in `__queue_delayed__`,
   /// so that they leave with a dump of the database: `Services.initialize()`
-  /// always opens Postgres first, and migrates once the queues are open.
+  /// always initializes Postgres first, and migrates once the queues are initialized.
   /// The unique gates take their keys in the Valkey of scribe, so
-  /// `Valkey.open` comes first too.
+  /// `Valkey.initialize` comes first too.
   ///
   /// Throws a [ConfigurationError] when [url] is not usable, a
   /// [DuplicateDeclarationError] when two queues share a name, and an
   /// [UnregisteredModelError] when the model of a queue is not registered.
-  static Future<void> open(
+  static Future<void> initialize(
     String url, {
     required List<QueueClient<JsonModel>> queues,
-  }) {
+  }) async {
     final parsed = QueueUrl.parse(url);
-    return openWith(
-      brokerFor(parsed),
+    return initializeWith(
+      await brokerFor(parsed),
       queues: queues,
       prefix: parsed.prefix,
       durable: true,
     );
   }
 
-  /// Opens [queues] on [broker], which tests pass directly, with the keys
+  /// Initializes [queues] on [broker], which tests pass directly, with the keys
   /// of Valkey under [prefix], the jobs that wait for their time in
   /// Postgres when [durable] and in Valkey otherwise.
   ///
-  /// It does what [open] does once the broker is built: checks the queues,
+  /// It does what [initialize] does once the broker is built: checks the queues,
   /// seals their settings, declares them and their dead-letter queues, and
   /// registers the migrations of the outbox and the delayed jobs once per
-  /// process, since tests open the queues again and again. [prefix] is the
-  /// `prefix` of `QUEUE_URL`, which [open] passes: the jobs parked in
+  /// process, since tests initialize the queues again and again. [prefix] is the
+  /// `prefix` of `QUEUE_URL`, which [initialize] passes: the jobs parked in
   /// Valkey and the unique keys of another prefix on the same Valkey are
-  /// never seen (`QueueKeys`). An open that throws leaves the queues opened
+  /// never seen (`QueueKeys`). An initialize that throws leaves the queues initialized
   /// before it in place.
   ///
-  /// [open] is always [durable], since a server always has a database. A
+  /// [initialize] is always [durable], since a server always has a database. A
   /// test without a database leaves it false, and its delayed jobs wait in
   /// Valkey, where a Valkey that restarts empty loses them; a test with a
   /// database sets it, then runs `DatabaseCapability.migrate()`, which
   /// creates the table.
   ///
   /// ```dart
-  /// await QueueCapability.openWith(MemoryBroker(), queues: [Queue.welcomeEmails]);
-  /// await QueueCapability.openWith(broker, queues: queues, durable: true);
+  /// await QueueCapability.initializeWith(MemoryBroker(), queues: [Queue.welcomeEmails]);
+  /// await QueueCapability.initializeWith(broker, queues: queues, durable: true);
   /// ```
-  static Future<void> openWith(
+  static Future<void> initializeWith(
     Broker broker, {
     required List<QueueClient<JsonModel>> queues,
     String prefix = '',
     bool durable = false,
   }) async {
-    _runtime = await QueueRuntime.open(
+    _runtime = await QueueRuntime.initialize(
       broker,
-      queues,
+      queues: queues,
       prefix: prefix,
       durable: durable,
     );
     registerTables();
+    _isInitialized.set(true);
   }
 
   /// Registers the tables of the outbox and the delayed jobs kept in Postgres under the owner `queue`, once.
@@ -162,23 +171,23 @@ abstract final class QueueCapability {
 
   /// The broker [url] names: Valkey on a server of its own, Pub/Sub on
   /// Google Cloud, SQS on AWS.
-  static Broker brokerFor(QueueUrl url) => switch (url) {
-    ValkeyQueueUrl(:final valkey, :final prefix) => ValkeyBroker(
+  static Future<Broker> brokerFor(QueueUrl url) async => switch (url) {
+    ValkeyQueueUrl(:final valkey, :final prefix) => await ValkeyBroker.initialize(
       valkey,
       prefix: prefix,
     ),
-    PubSubQueueUrl() => PubSubBroker(url),
-    SqsQueueUrl() => SqsBroker(url),
+    PubSubQueueUrl() => await PubSubBroker.initialize(url),
+    SqsQueueUrl() => await SqsBroker.initialize(url),
   };
 
-  /// The broker, once opened, for the code of the package that reaches it
+  /// The broker, once initialized, for the code of the package that reaches it
   /// directly, like the dead-letter queue.
   ///
-  /// Throws a [BindingError] before [open].
-  static Broker get broker => _runtime?.broker ?? (throw BindingError('queue', 'QueueCapability.open'));
+  /// Throws a [NotInitializedError] before [initialize].
+  static Broker get broker => _runtime?.broker ?? (throw NotInitializedError(name: 'QueueCapability'));
 
   /// How many messages wait in each queue, `null` where the broker cannot
-  /// tell, for an `Internal` route of the project; empty before [open].
+  /// tell, for an `Internal` route of the project; empty before [initialize].
   ///
   /// ```dart
   /// final waiting = await QueueCapability.status(); // {'welcome-emails': 3, ...}
@@ -187,7 +196,7 @@ abstract final class QueueCapability {
 
   /// Runs every queue until it is empty, delayed jobs that are due
   /// included, and answers how many messages were handled; zero before
-  /// [open].
+  /// [initialize].
   ///
   /// For tests and debugging: the consumers do the same on their own once
   /// started. It relays the outbox only when this process wrote to it, so a
@@ -207,33 +216,34 @@ abstract final class QueueCapability {
   /// commits; outside, each passes its gate and is published or parked,
   /// sixteen at a time.
   ///
-  /// Throws a [BindingError] when [queue] is not the one given to [open]
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
   /// under its name.
   @internal
   static Future<void> send(
     QueueClient<JsonModel> queue,
     List<OutgoingJob> jobs,
     Duration delay,
-  ) => _opened(queue).send(queue, jobs, delay);
+  ) => _initialized(queue).send(queue, jobs, delay);
 
   /// Cancels the job [id] of [queue] while it waits in the outbox or among
   /// the delayed jobs, and answers whether it did; `QueueClient.cancel` calls it.
   ///
-  /// Throws a [BindingError] when [queue] is not the one given to [open]
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
   /// under its name.
   @internal
-  static Future<bool> cancel(QueueClient<JsonModel> queue, String id) => _opened(queue).cancel(queue, id);
+  static Future<bool> cancel(QueueClient<JsonModel> queue, String id) => _initialized(queue).cancel(queue, id);
 
   /// The runtime [queue] is pushed through.
   ///
-  /// Throws a [BindingError] before [open]; the runtime throws the same
-  /// when [queue] is not one it opened.
-  static QueueRuntime _opened(QueueClient<JsonModel> queue) => _runtime ?? (throw QueueRuntime.unopened(queue));
+  /// Throws a [NotInitializedError] before [initialize]; the runtime throws the same
+  /// when [queue] is not one it initialized.
+  static QueueRuntime _initialized(QueueClient<JsonModel> queue) =>
+      _runtime ?? (throw QueueRuntime.uninitialized(queue));
 
   /// Keeps every job pushed from now on instead of sending it, and answers
   /// where they are kept.
   ///
-  /// The queues need not be open, and no broker, Valkey or database is
+  /// The queues need not be initialized, and no broker, Valkey or database is
   /// called; [reset] turns it off.
   ///
   /// ```dart
@@ -241,7 +251,6 @@ abstract final class QueueCapability {
   /// await signUp(account);
   /// expect(pushed.of(Queue.welcomeEmails), hasLength(1));
   /// ```
-  @visibleForTesting
   static PushedJobs fake() => _pushed = PushedJobs();
 
   /// The jobs [fake] keeps, or `null` when it is off; `QueueClient.push` reads
@@ -250,7 +259,7 @@ abstract final class QueueCapability {
   static PushedJobs? get pushed => _pushed;
 
   /// Starts the consumers, the delayed jobs and the outbox relay; nothing
-  /// before [open].
+  /// before [initialize].
   ///
   /// `Services.initialize()` calls it once the migrations ran, since the
   /// outbox is a table they create, and never in a test, which runs the
@@ -258,11 +267,14 @@ abstract final class QueueCapability {
   static void start() => _runtime?.start();
 
   /// Stops the consumers, the delayed jobs and the outbox relay, waiting
-  /// for the jobs that run, then closes the broker; nothing before [open].
+  /// for the jobs that run, then closes the broker; nothing before [initialize].
   ///
-  /// `Services.close()` calls it on `SIGTERM`, after the HTTP connections and
+  /// `Services.dispose()` calls it on `SIGTERM`, after the HTTP connections and
   /// before Postgres and Valkey, which a running job may still write.
-  static Future<void> close() async => _runtime?.stop();
+  static Future<void> dispose() async {
+    _isInitialized.set(false);
+    await _runtime?.stop();
+  }
 
   /// Stops the consumers and the loops, closes the broker, forgets the
   /// queues, and turns [fake] off, for tests.
@@ -270,8 +282,8 @@ abstract final class QueueCapability {
   /// ```dart
   /// tearDown(QueueCapability.reset);
   /// ```
-  @visibleForTesting
   static Future<void> reset() async {
+    _isInitialized.set(false);
     _pushed = null;
     await _runtime?.stop();
     _runtime = null;

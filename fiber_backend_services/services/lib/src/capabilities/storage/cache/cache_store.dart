@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
-import '../../../types/errors/programming_error.dart';
-
-/// One entry [CacheStore.setMany] writes: its key, its text and how long
+/// One entry [CacheWrites.save] writes: its key, its text and how long
 /// it lives.
 ///
 /// Two writes of the same key, text and life are equal, so that a test
@@ -75,15 +74,15 @@ abstract interface class CacheStore {
   static CacheStore? _current;
 
   /// The store the cache uses, the one given to [use]: Valkey once
-  /// `CacheCapability.open` ran, or a test's in-memory store.
+  /// `CacheCapability.initialize` ran, or a test's in-memory store.
   ///
-  /// Throws a [BindingError] before either, which says that the server
-  /// opens Valkey and that a test gives its own store.
+  /// Throws a [NotInitializedError] before either, which says that the
+  /// server initializes the cache and that a test gives its own store.
   static CacheStore get current =>
       _current ??
-      (throw BindingError.byServer(
-        'the cache',
-        testing: 'call CacheStore.use with a MemoryCacheStore',
+      (throw NotInitializedError(
+        name: 'CacheStore',
+        remedy: 'await CacheCapability.initialize() first, or in a test call CacheStore.use with a MemoryCacheStore',
       ));
 
   /// Makes [store] the store of every cache, and answers the previous one.
@@ -100,21 +99,17 @@ abstract interface class CacheStore {
     return previous;
   }
 
-  /// The value under [key], or `null` when there is none or it expired.
-  Future<String?> get(String key);
+  /// The entry under [key], which [CacheEntry.get] reads and
+  /// [CacheEntry.save] writes.
+  CacheEntry key(String key);
 
-  /// The values under [keys], in the same order, in one round trip.
-  Future<List<String?>> getMany(List<String> keys);
+  /// The entries under [keys], which [CacheEntries.get] reads and
+  /// [CacheEntries.delete] removes, each in one round trip.
+  CacheEntries keys(List<String> keys);
 
-  /// Writes [value] under [key], to expire after [ttl].
-  Future<void> set(String key, String value, Duration ttl);
-
-  /// Writes every entry of [entries], each with its own lifetime, in one
-  /// round trip.
-  Future<void> setMany(List<CacheWrite> entries);
-
-  /// Removes [keys]; a key that does not exist is not an error.
-  Future<void> delete(List<String> keys);
+  /// Every entry of the store, which [CacheWrites.save] writes several at
+  /// once.
+  CacheWrites get all;
 
   /// Writes [token] under [key] only if nothing is there, for [hold], and
   /// answers whether it did.
@@ -147,4 +142,66 @@ abstract interface class CacheStore {
   /// );
   /// ```
   Future<bool> releaseAfter(CacheWrite write, String key, String token);
+}
+
+/// The entry of a [CacheStore] under one key, as [CacheStore.key] selects
+/// it.
+///
+/// A store builds it from what reads and writes the key:
+///
+/// ```dart
+/// @override
+/// CacheEntry key(String key) => CacheEntry(
+///   get: () => _read(key),
+///   save: (value, ttl) => _write(key, value, ttl),
+/// );
+/// ```
+final class CacheEntry {
+  /// The entry `get` reads and `save` writes.
+  CacheEntry({required this._get, required this._save});
+
+  /// What [get] runs.
+  final Future<String?> Function() _get;
+
+  /// What [save] runs.
+  final Future<void> Function(String value, Duration ttl) _save;
+
+  /// The value of the entry, or `null` when there is none or it expired.
+  Future<String?> get() => _get();
+
+  /// Writes [value] in the entry, to expire after [ttl].
+  Future<void> save(String value, {required Duration ttl}) => _save(value, ttl);
+}
+
+/// The entries of a [CacheStore] under several keys, as [CacheStore.keys]
+/// selects them.
+final class CacheEntries {
+  /// The entries `get` reads and `delete` removes.
+  CacheEntries({required this._get, required this._delete});
+
+  /// What [get] runs.
+  final Future<List<String?>> Function() _get;
+
+  /// What [delete] runs.
+  final Future<void> Function() _delete;
+
+  /// The values of the entries, in the order of their keys, in one round
+  /// trip; `null` for one that is not there or expired.
+  Future<List<String?>> get() => _get();
+
+  /// Removes the entries; a key that does not exist is not an error.
+  Future<void> delete() => _delete();
+}
+
+/// Every entry of a [CacheStore], as [CacheStore.all] selects them.
+final class CacheWrites {
+  /// The entries `save` writes.
+  CacheWrites({required this._save});
+
+  /// What [save] runs.
+  final Future<void> Function(List<CacheWrite> entries) _save;
+
+  /// Writes every entry of [entries], each with its own lifetime, in one
+  /// round trip.
+  Future<void> save(List<CacheWrite> entries) => _save(entries);
 }

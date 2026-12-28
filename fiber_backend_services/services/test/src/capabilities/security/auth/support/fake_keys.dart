@@ -67,5 +67,5 @@ final class FakeKeys {
   Uri get uri => Uri.parse('http://127.0.0.1:${_server.port}/keys');
 
   /// Stops the server.
-  Future<void> close() => _server.close(force: true);
+  Future<void> dispose() => _server.close(force: true);
 }

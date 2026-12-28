@@ -68,7 +68,7 @@ void main() {
     // Arrange
     final mailer = MemoryMailer();
     final email = h.hello.render('Ada', to: h.ada);
-    await CacheStore.current.set('mail:sent:${email.id}', '1', const Duration(minutes: 1));
+    await CacheStore.current.key('mail:sent:${email.id}').save('1', ttl: const Duration(minutes: 1));
 
     // Act
     await Delivery(mailer, from: h.sender, callbacks: DeliveryCallbacks()).deliver(email);
@@ -86,7 +86,7 @@ void main() {
 
     // Act
     await Delivery(MemoryMailer(), from: h.sender, callbacks: callbacks).deliver(email);
-    await CacheStore.current.delete(['mail:sent:${email.id}']);
+    await CacheStore.current.keys(['mail:sent:${email.id}']).delete();
     await Delivery(
       FailingMailer(const MailRefused('550 [redacted] unknown')),
       from: h.sender,
@@ -175,5 +175,5 @@ final class _RefusingOnce implements Mailer {
   }
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }

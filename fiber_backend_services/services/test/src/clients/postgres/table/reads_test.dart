@@ -81,13 +81,13 @@ void main() {
               isNot(contains('not-a-uuid')),
             );
         await expectLater(
-          noteTable.find(const NoteId('not-a-uuid')),
+          noteTable.key(const NoteId('not-a-uuid')).get(),
           throwsA(invalidWithoutValue),
           reason: 'a find on a table without row-level security',
         );
         await asCaller(account(alice), () async {
           await expectLater(
-            orderTable.find(const OrderId('not-a-uuid')),
+            orderTable.key(const OrderId('not-a-uuid')).get(),
             throwsA(invalidWithoutValue),
             reason: 'a find under row-level security',
           );
@@ -98,7 +98,7 @@ void main() {
           );
         });
         expect(
-          await noteTable.find(NoteId(Identifier.next())),
+          await noteTable.key(NoteId(Identifier.next())).get(),
           isNull,
           reason: 'a well formed key that matches nothing is still null',
         );
@@ -145,7 +145,7 @@ void main() {
       'finds a text anywhere, with or without its case, taken literally',
       () async {
         ok(
-          await noteTable.insertAll([
+          await noteTable.all.insert([
             noteDraft('Buy MILK'),
             noteDraft('milk_shake 100%'),
             noteDraft('bread'),
@@ -170,7 +170,7 @@ void main() {
 
     test('reads every row in batches, each by its own statement', () async {
       ok(
-        await noteTable.insertAll([
+        await noteTable.all.insert([
           for (var i = 0; i < 7; i++) noteDraft('n$i'),
         ]),
       );
@@ -575,7 +575,7 @@ void main() {
     test('a read without limit refuses more than the bound', () async {
       for (var batch = 0; batch < 2; batch++) {
         ok(
-          await noteTable.insertAll([
+          await noteTable.all.insert([
             for (var i = 0; i < 501; i++) noteDraft('note-$batch-$i'),
           ]),
         );
@@ -586,7 +586,7 @@ void main() {
 
     test('a page says whether another follows', () async {
       ok(
-        await noteTable.insertAll([
+        await noteTable.all.insert([
           noteDraft('c'),
           noteDraft('a'),
           noteDraft('b'),
@@ -600,7 +600,7 @@ void main() {
 
     test('one refuses two matching rows', () async {
       ok(
-        await noteTable.insertAll([
+        await noteTable.all.insert([
           noteDraft('prefix-1'),
           noteDraft('prefix-2'),
         ]),

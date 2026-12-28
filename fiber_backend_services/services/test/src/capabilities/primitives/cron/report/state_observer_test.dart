@@ -40,7 +40,7 @@ void main() {
 
   group('states', () {
     test('knows only the next occurrence of a cron that never ran', () async {
-      final scheduler = Scheduler([everyMinute('fresh', () async {})]);
+      final scheduler = await Scheduler.initialize([everyMinute('fresh', () async {})]);
       final state = (await scheduler.states()).single;
       expect(state.name, 'fresh');
       expect(state.next, DateTime.utc(2026, 10, 1, 9, 1));
@@ -51,12 +51,12 @@ void main() {
     test('shows a try running, then how it ended, to any instance', () async {
       final release = Completer<void>();
       final started = Completer<void>();
-      final cron = everyMinute('watched', () async {
+      final cron = everyMinute('followed', () async {
         started.complete();
         await release.future;
       });
-      final runner = Scheduler([cron]);
-      final observer = Scheduler([cron]);
+      final runner = await Scheduler.initialize([cron]);
+      final observer = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
       runner.tick();
       await started.future;
@@ -76,7 +76,7 @@ void main() {
     test(
       'reads the states of the other crons past one that cannot be decoded',
       () async {
-        final scheduler = Scheduler([
+        final scheduler = await Scheduler.initialize([
           everyMinute('healthy', () async {}),
           everyMinute('garbled', () async {}),
           everyMinute('renamed', () async {}),
@@ -85,13 +85,9 @@ void main() {
         scheduler.tick();
         await scheduler.settled();
         const keep = Duration(days: 1);
-        await CacheStore.current.set('cron:state:garbled', '{not json', keep);
-        await CacheStore.current.set(
-          'cron:state:renamed',
-          '{"status":"exploded","attempt":"one"}',
-          keep,
-        );
-        await CacheStore.current.set('cron:paused:renamed', '1', keep);
+        await CacheStore.current.key('cron:state:garbled').save('{not json', ttl: keep);
+        await CacheStore.current.key('cron:state:renamed').save('{"status":"exploded","attempt":"one"}', ttl: keep);
+        await CacheStore.current.key('cron:paused:renamed').save('1', ttl: keep);
         final states = await scheduler.states();
         expect(states.map((state) => state.name), [
           'healthy',
@@ -115,7 +111,7 @@ void main() {
       'keeps the last success past a failure, and only the error type',
       () async {
         var runs = 0;
-        final scheduler = Scheduler([
+        final scheduler = await Scheduler.initialize([
           everyMinute('wobbly', () async {
             if (++runs == 2) throw StateError('secret token abc');
           }),
@@ -139,7 +135,7 @@ void main() {
       () async {
         CacheStore.use(StatelessStore(clientClosed));
         var runs = 0;
-        final scheduler = Scheduler([
+        final scheduler = await Scheduler.initialize([
           everyMinute('unrecorded', () async => runs++),
         ]);
         harness.clock.advance(const Duration(seconds: 30));
@@ -161,7 +157,7 @@ void main() {
     test('runs the work when the state cannot be written', () async {
       CacheStore.use(StatelessStore());
       var runs = 0;
-      final scheduler = Scheduler([
+      final scheduler = await Scheduler.initialize([
         everyMinute('unrecorded', () async => runs++),
       ]);
       harness.clock.advance(const Duration(seconds: 30));

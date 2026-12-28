@@ -29,8 +29,11 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
+import 'package:fiber_scribe_services/src/capabilities/setup/capability.dart';
+import 'package:fiber_scribe_services/src/capabilities/setup/database_setup.dart';
 import 'package:fiber_scribe_services/src/capabilities/shared/realtime/realtime_bus.dart';
 import 'package:fiber_scribe_services/src/capabilities/shared/realtime/transport/realtime_transport.dart';
 import 'package:fiber_scribe_services/src/clients/postgres/reaction/reactions.dart';
@@ -57,24 +60,35 @@ Parcel _parcel({String id = _first, String status = 'new', String? notes}) => Pa
   placedAt: _placedAt,
 );
 
-TableRealtime<Parcel, ParcelWhere> _byId() => TableRealtime<Parcel, ParcelWhere>(
-  'parcels',
-  table: 'parcels',
-  key: 'id',
-  primaryKey: const ['id'],
-  read: (filter) => parcelTable.where(filter).one(),
-  columns: ParcelWhere.new,
-  wholeTable: true,
+Future<TableRealtime<Parcel, ParcelWhere>> _byId() => _initialized(
+  TableRealtime<Parcel, ParcelWhere>(
+    'parcels',
+    table: 'parcels',
+    key: 'id',
+    primaryKey: const ['id'],
+    read: (filter) => parcelTable.where(filter).one(),
+    columns: ParcelWhere.new,
+    wholeTable: true,
+  ),
 );
 
-TableRealtime<Parcel, ParcelWhere> _byStatus() => TableRealtime<Parcel, ParcelWhere>(
-  'parcels',
-  table: 'parcels',
-  key: 'status',
-  primaryKey: const ['id'],
-  read: (filter) => parcelTable.where(filter).one(),
-  columns: ParcelWhere.new,
+Future<TableRealtime<Parcel, ParcelWhere>> _byStatus() => _initialized(
+  TableRealtime<Parcel, ParcelWhere>(
+    'parcels',
+    table: 'parcels',
+    key: 'status',
+    primaryKey: const ['id'],
+    read: (filter) => parcelTable.where(filter).one(),
+    columns: ParcelWhere.new,
+  ),
 );
+
+/// [realtime], started in the engine until the test ends.
+Future<TableRealtime<Parcel, ParcelWhere>> _initialized(TableRealtime<Parcel, ParcelWhere> realtime) async {
+  await TableRealtime.initialize([realtime]);
+  addTearDown(TableRealtime.dispose);
+  return realtime;
+}
 
 Map<String, Object?> _decoded(RealtimeEvent event) => jsonDecode(event.data) as Map<String, Object?>;
 
@@ -132,30 +146,30 @@ final class _Refusing implements RealtimeTransport {
   Future<bool> dropPresence(String topicId, String ref) => throw UnimplementedError();
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }
 
 void main() {
   late LogRecorder log;
 
-  setUp(() {
+  setUp(() async {
     log = LogRecorder();
     Logger.configure(sink: log.call);
-    RealtimeCapability.useMemory();
+    await RealtimeCapability.useMemory();
   });
 
   tearDown(Logger.reset);
 
   group('topics', () {
-    test('names the whole table and each value of its key', () {
-      final realtime = _byId();
+    test('names the whole table and each value of its key', () async {
+      final realtime = await _byId();
       expect(realtime.topic().id, 'parcels');
       expect(realtime.topic(const ParcelId(_first)).id, 'parcels:$_first');
     });
 
-    test('refuses the whole topic of a table sent by key alone', () {
-      expect(_byStatus().topic, throwsArgumentError);
-      expect(_byStatus().topic('paid').id, 'parcels:paid');
+    test('refuses the whole topic of a table sent by key alone', () async {
+      expect((await _byStatus()).topic, throwsArgumentError);
+      expect((await _byStatus()).topic('paid').id, 'parcels:paid');
     });
 
     test('refuses a name no topic can hold', () {
@@ -173,11 +187,75 @@ void main() {
     });
   });
 
+  group('lifecycle', () {
+    TableRealtime<Parcel, ParcelWhere> declared() => TableRealtime<Parcel, ParcelWhere>(
+      'parcels',
+      table: 'parcels',
+      key: 'id',
+      primaryKey: const ['id'],
+      read: (filter) => parcelTable.where(filter).one(),
+      columns: ParcelWhere.new,
+      wholeTable: true,
+    );
+
+    test('refuses a change announced before its realtime is initialized', () async {
+      // Arrange
+      TableRealtime.dispose();
+      final realtime = declared();
+
+      // Act
+      final announced = realtime.announce(CreatedRow(id: 1, at: _placedAt, row: _parcel()));
+
+      // Assert
+      await expectLater(
+        announced,
+        throwsA(isA<NotInitializedError>().having((error) => error.name, 'name', 'TableRealtime')),
+      );
+      expect(TableRealtime.isInitialized.value, isFalse);
+    });
+
+    test('starts the realtimes with the database, and lets go of them at its teardown', () async {
+      // Arrange
+      final realtime = declared();
+      final database = DatabaseSetup(realtimes: [realtime]);
+      final setup = CapabilitySetup(
+        Environment({'DATABASE_URL': Platform.environment['DATABASE_TEST_URL'] ?? ''}),
+        isolates: 1,
+      );
+      await database.initialize(setup);
+      final initialized = TableRealtime.initializedCount;
+
+      // Act
+      await database.dispose();
+
+      // Assert
+      expect(initialized, 1);
+      expect(TableRealtime.initializedCount, 0);
+      expect(TableRealtime.isInitialized.value, isFalse);
+      await expectLater(
+        realtime.announce(CreatedRow(id: 2, at: _placedAt, row: _parcel())),
+        throwsA(isA<NotInitializedError>()),
+      );
+    });
+
+    test('refuses two realtimes of one name', () async {
+      // Arrange
+      final realtimes = [declared(), declared()];
+
+      // Act
+      final initialized = TableRealtime.initialize(realtimes);
+
+      // Assert
+      await expectLater(initialized, throwsA(isA<DuplicateDeclarationError>()));
+      expect(TableRealtime.initializedCount, 0);
+    });
+  });
+
   group('announce', () {
     test(
       'sends a created row on the whole topic and on its key, encoded once',
       () async {
-        final realtime = _byId();
+        final realtime = await _byId();
         final whole = (await realtime.events()).first;
         final keyed = (await realtime.events(const ParcelId(_first))).first;
         await realtime.announce(
@@ -198,7 +276,7 @@ void main() {
     test(
       'sends an update on the topics of the value before and after',
       () async {
-        final realtime = _byStatus();
+        final realtime = await _byStatus();
         final left = (await realtime.events('new')).first;
         final joined = (await realtime.events('paid')).first;
         await realtime.announce(
@@ -221,7 +299,7 @@ void main() {
     );
 
     test('sends a deleted row as it was', () async {
-      final realtime = _byId();
+      final realtime = await _byId();
       final keyed = (await realtime.events(const ParcelId(_first))).first;
       await realtime.announce(
         DeletedRow(
@@ -236,7 +314,7 @@ void main() {
     });
 
     test('sends a row too large for an event without it', () async {
-      final realtime = _byId();
+      final realtime = await _byId();
       final whole = (await realtime.events()).first;
       final notes = 'x' * RealtimeCapability.maxEventBytes;
       await realtime.announce(
@@ -254,9 +332,9 @@ void main() {
     });
 
     test('skips and logs a value no topic key can hold', () async {
-      final realtime = _byStatus();
+      final realtime = await _byStatus();
       final sent = <RealtimeEvent>[];
-      final subscription = RealtimeBus.current.listen([Topic('parcels')]).listen(sent.add);
+      final subscription = RealtimeBus.current.events([Topic('parcels')]).listen(sent.add);
       addTearDown(subscription.cancel);
       await realtime.announce(
         CreatedRow(
@@ -272,12 +350,12 @@ void main() {
 
     test('logs, counts and drops an event Valkey never takes', () async {
       Metrics.reset();
-      final client = ValkeyClient(ValkeyUrl.parse('valkey://127.0.0.1:1'));
-      addTearDown(client.close);
-      final bus = RealtimeBus.over(client);
-      addTearDown(bus.close);
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1'));
+      addTearDown(client.dispose);
+      final bus = await RealtimeBus.initializeOver(client);
+      addTearDown(bus.dispose);
       RealtimeBus.current = bus;
-      await _byId().announce(
+      await (await _byId()).announce(
         CreatedRow(id: 7, at: _placedAt, row: _parcel()),
       );
       final lost = [
@@ -306,10 +384,10 @@ void main() {
     test('tries again an event Valkey refused, and sends it once', () async {
       Metrics.reset();
       late _Refusing transport;
-      RealtimeBus.current = RealtimeBus.through(
+      RealtimeBus.current = await RealtimeBus.initializeThrough(
         (listener) => transport = _Refusing(listener, refusals: 2),
       );
-      final realtime = _byStatus();
+      final realtime = await _byStatus();
       final sent = <RealtimeEvent>[];
       final subscription = (await realtime.events('new')).listen(sent.add);
       addTearDown(subscription.cancel);
@@ -336,7 +414,7 @@ void main() {
 
   group('over Postgres', () {
     setUp(() async {
-      await TestDatabase.open();
+      await TestDatabase.initialize();
       Migrations.register('test', [
         Migration('create_parcels', parcelTable.schema.createSql),
       ]);
@@ -344,19 +422,19 @@ void main() {
 
     tearDown(() async {
       await Reactions.reset();
-      await TestDatabase.close();
+      await TestDatabase.dispose();
       Migrations.reset();
     });
 
-    TableRealtime<Parcel, ParcelWhere> watched() {
-      final realtime = _byId();
+    Future<TableRealtime<Parcel, ParcelWhere>> followedRealtime() async {
+      final realtime = await _byId();
       TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
         parcelTable.schema,
         read: parcelTable.read,
         write: parcelTable.write,
         columns: parcelTable.columns,
         updates: parcelTable.updates,
-        watcher: realtime.announce,
+        announcer: realtime.announce,
       );
       return realtime;
     }
@@ -370,14 +448,14 @@ void main() {
     test(
       'announces each committed write, and none that rolled back',
       () async {
-        final realtime = _byId();
+        final realtime = await _byId();
         TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
           parcelTable.schema,
           read: parcelTable.read,
           write: parcelTable.write,
           columns: parcelTable.columns,
           updates: parcelTable.updates,
-          watcher: realtime.announce,
+          announcer: realtime.announce,
         );
         await DatabaseCapability.migrate();
         final sent = <Map<String, Object?>>[];
@@ -420,9 +498,9 @@ void main() {
     );
 
     test(
-      'captures no change only it watches while nobody follows the table',
+      'captures no change only it follows while nobody follows the table',
       () async {
-        final realtime = watched();
+        final realtime = await followedRealtime();
         await DatabaseCapability.migrate();
         await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
         await sql("UPDATE parcels SET status = 'paid'");
@@ -440,7 +518,7 @@ void main() {
       'captures a change a reaction waits for while nobody follows the table',
       () async {
         final created = <CreatedRow<Parcel>>[];
-        watched();
+        await followedRealtime();
         parcelTable.onCreated(created.add);
         await DatabaseCapability.migrate();
         await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
@@ -454,7 +532,7 @@ void main() {
     test(
       'follows a table once the writes in flight when it started ended',
       () async {
-        final realtime = watched();
+        final realtime = await followedRealtime();
         await DatabaseCapability.migrate();
         final inserted = Completer<void>();
         final release = Completer<void>();
@@ -488,7 +566,7 @@ void main() {
           const Duration(seconds: 2),
           renewal: const Duration(milliseconds: 300),
         );
-        final realtime = watched();
+        final realtime = await followedRealtime();
         await DatabaseCapability.migrate();
         final subscription = (await realtime.events()).listen((_) {});
         await Future<void>.delayed(const Duration(seconds: 3));
@@ -510,7 +588,7 @@ void main() {
           const Duration(seconds: 2),
           renewal: const Duration(milliseconds: 300),
         );
-        final realtime = watched();
+        final realtime = await followedRealtime();
         await DatabaseCapability.migrate();
         final ended = Completer<void>();
         final subscription = (await realtime.events()).listen(
@@ -548,17 +626,19 @@ void main() {
       'sends a narrowed topic the rows its condition keeps, and left to one leaving it',
       () async {
         var reads = 0;
-        final realtime = TableRealtime<Parcel, ParcelWhere>(
-          'parcels',
-          table: 'parcels',
-          key: 'id',
-          primaryKey: const ['id'],
-          read: (filter) {
-            reads++;
-            return parcelTable.where(filter).one();
-          },
-          columns: ParcelWhere.new,
-          wholeTable: true,
+        final realtime = await _initialized(
+          TableRealtime<Parcel, ParcelWhere>(
+            'parcels',
+            table: 'parcels',
+            key: 'id',
+            primaryKey: const ['id'],
+            read: (filter) async {
+              reads++;
+              return parcelTable.where(filter).one();
+            },
+            columns: ParcelWhere.new,
+            wholeTable: true,
+          ),
         );
         await DatabaseCapability.migrate();
         await sql(
@@ -603,15 +683,17 @@ void main() {
     test(
       'marks a gap among the kept events when the table starts being followed again',
       () async {
-        final realtime = TableRealtime<Parcel, ParcelWhere>(
-          'kept-parcels',
-          table: 'parcels',
-          key: 'id',
-          primaryKey: const ['id'],
-          read: (filter) => parcelTable.where(filter).one(),
-          columns: ParcelWhere.new,
-          wholeTable: true,
-          replay: const Duration(minutes: 1),
+        final realtime = await _initialized(
+          TableRealtime<Parcel, ParcelWhere>(
+            'kept-parcels',
+            table: 'parcels',
+            key: 'id',
+            primaryKey: const ['id'],
+            read: (filter) => parcelTable.where(filter).one(),
+            columns: ParcelWhere.new,
+            wholeTable: true,
+            replay: const Duration(minutes: 1),
+          ),
         );
         TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
           parcelTable.schema,
@@ -619,11 +701,11 @@ void main() {
           write: parcelTable.write,
           columns: parcelTable.columns,
           updates: parcelTable.updates,
-          watcher: realtime.announce,
+          announcer: realtime.announce,
         );
         await DatabaseCapability.migrate();
         final kept = <String>[];
-        final subscription = RealtimeBus.current.listen([realtime.topic()]).listen((event) => kept.add(event.id!));
+        final subscription = RealtimeBus.current.events([realtime.topic()]).listen((event) => kept.add(event.id!));
         addTearDown(subscription.cancel);
         await realtime.announce(
           CreatedRow(id: 1, at: _placedAt, row: _parcel()),
@@ -660,12 +742,13 @@ void main() {
       },
     );
 
-    test('refuses a where that holds no condition', () {
-      expect(() => _byId().topic().where((o) => o), throwsArgumentError);
+    test('refuses a where that holds no condition', () async {
+      final topic = (await _byId()).topic();
+      expect(() => topic.where((o) => o), throwsArgumentError);
     });
 
     test('follows a table already followed at once', () async {
-      final realtime = watched();
+      final realtime = await followedRealtime();
       await DatabaseCapability.migrate();
       final subscription = (await realtime.events()).listen((_) {});
       addTearDown(subscription.cancel);

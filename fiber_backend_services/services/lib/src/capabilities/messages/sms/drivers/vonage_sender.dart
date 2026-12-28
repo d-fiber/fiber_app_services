@@ -45,25 +45,29 @@ import '../transport/sms_sender.dart';
 /// good.
 ///
 /// ```dart
-/// final sender = VonageSender(key: 'abcd1234', secret: 'the secret', from: 'Scribe');
+/// final sender = await VonageSender.initialize(key: 'abcd1234', secret: 'the secret', from: 'Scribe');
 /// ```
 final class VonageSender implements SmsSender {
+  VonageSender._(this._client, this._driver, {required this.from});
+
   /// A sender signing in with [key] and [secret], sending from [from], a
   /// number or a name, at [base].
-  VonageSender({
+  static Future<VonageSender> initialize({
     required String key,
     required String secret,
-    required this.from,
+    required String from,
     Uri? base,
     CloudClient? client,
-  }) : _client = client ?? CloudClient(timeout: providerTimeout) {
-    _driver = SmsDriverHandle.vonage(
-      _client.engine,
+  }) async {
+    final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
+    final driver = await SmsDriverHandle.initializeVonage(
+      cloud.engine,
       base: base ?? Uri.https('rest.nexmo.com'),
       key: key,
       secret: secret,
       from: from,
     );
+    return VonageSender._(cloud, driver, from: from);
   }
 
   /// The number or the name the messages come from.
@@ -73,7 +77,7 @@ final class VonageSender implements SmsSender {
   final CloudClient _client;
 
   /// The driver in Rust that writes, sends and reads each call.
-  late final SmsDriverHandle _driver;
+  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(
@@ -86,5 +90,8 @@ final class VonageSender implements SmsSender {
   );
 
   @override
-  void close() => _client.close();
+  void dispose() {
+    _driver.dispose();
+    _client.dispose();
+  }
 }

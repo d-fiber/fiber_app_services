@@ -39,21 +39,21 @@ const System _system = System.trusted('tests');
 void main() {
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
-    await TestDatabase.open();
+    await TestDatabase.initialize();
   });
 
   tearDown(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });
 
   test('runs a migration past the time limit of the queries', () async {
     final schema = TestDatabase.schema;
-    await Postgres.close();
+    await Postgres.dispose();
     final url = Platform.environment['DATABASE_TEST_URL']!;
     final direct = Platform.environment['DATABASE_TEST_DIRECT_URL'];
-    await Postgres.open(
+    await Postgres.initialize(
       '$url&schema=$schema&query_timeout_ms=300',
       directUrl: direct == null ? null : '$direct&schema=$schema&query_timeout_ms=300',
     );
@@ -79,10 +79,10 @@ void main() {
 
   test('leaves no setting of a migration on a pooled connection', () async {
     final schema = TestDatabase.schema;
-    await Postgres.close();
+    await Postgres.dispose();
     final url = Platform.environment['DATABASE_TEST_URL']!;
     final direct = Platform.environment['DATABASE_TEST_DIRECT_URL'];
-    await Postgres.open(
+    await Postgres.initialize(
       '$url&schema=$schema&pool=2',
       directUrl: direct == null ? null : '$direct&schema=$schema&pool=2',
     );
@@ -137,10 +137,10 @@ void main() {
   test('leaves no lifted time limit on a pooled connection after a failed '
       'migration', () async {
     final schema = TestDatabase.schema;
-    await Postgres.close();
+    await Postgres.dispose();
     final url = Platform.environment['DATABASE_TEST_URL']!;
     final direct = Platform.environment['DATABASE_TEST_DIRECT_URL'];
-    await Postgres.open(
+    await Postgres.initialize(
       '$url&schema=$schema&pool=2&query_timeout_ms=300',
       directUrl: direct == null ? null : '$direct&schema=$schema&pool=2&query_timeout_ms=300',
     );

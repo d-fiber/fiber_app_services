@@ -43,7 +43,7 @@ void main() {
   });
 
   test('refuses to hand out the limiter before it is opened', () {
-    expect(() => RateLimiter.current, throwsA(isA<BindingError>()));
+    expect(() => RateLimiter.current, throwsA(isA<NotInitializedError>()));
   });
 
   test('counts in memory before it is opened', () async {
@@ -112,9 +112,9 @@ void main() {
   });
 
   test('fills its ports with the Valkey limiter when opened', () async {
-    await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-    addTearDown(Valkey.close);
-    RateLimiter.open();
+    await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+    addTearDown(Valkey.dispose);
+    RateLimiter.initialize();
     const limit = RateLimit(
       key: 'test:port',
       limit: 1000,

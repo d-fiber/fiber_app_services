@@ -60,7 +60,7 @@ sealed class WriteResult<T> {
   /// refusal.
   ///
   /// ```dart
-  /// final names = (await orderTable.insertAll(drafts)).map(
+  /// final names = (await orderTable.all.insert(drafts)).map(
   ///   (orders) => [for (final order in orders) order.name],
   /// );
   /// ```

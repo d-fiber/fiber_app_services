@@ -66,13 +66,13 @@ void main() {
             'REVOKE INSERT ON scribe_test_locked FROM CURRENT_USER',
       ),
     ]);
-    await Postgres.open(_databaseUrl);
+    await Postgres.initialize(_databaseUrl);
     await Postgres.migrate();
   });
 
   tearDownAll(() async {
     await Postgres.unscopedSql(_system, 'DELETE FROM scribe_test_failures');
-    await Postgres.close();
+    await Postgres.dispose();
     Migrations.reset();
   });
 

@@ -36,7 +36,7 @@ import 'package:fiber_scribe_services/types.dart';
 
 import '../support/environment.dart';
 
-PubSubBroker _broker(String url) => PubSubBroker(QueueUrl.parse(url) as PubSubQueueUrl);
+Future<PubSubBroker> _broker(String url) => PubSubBroker.initialize(QueueUrl.parse(url) as PubSubQueueUrl);
 
 Future<void> _publishRaw(String topic, String data) async {
   final url = QueueUrl.parse(pubSubTestUrl()) as PubSubQueueUrl;
@@ -67,10 +67,10 @@ void main() {
   brokerConformity('PubSubBroker', () => _broker(pubSubTestUrl()));
 
   test('names the subscription to create when it does not exist', () async {
-    final broker = _broker(
+    final broker = await _broker(
       pubSubTestUrl().replaceFirst('create=true', 'create=false'),
     );
-    addTearDown(broker.close);
+    addTearDown(broker.dispose);
     expect(
       () => broker.declare('missing-queue'),
       throwsA(
@@ -84,8 +84,8 @@ void main() {
   });
 
   test('hands out a message that is not UTF-8 with the others', () async {
-    final broker = _broker(pubSubTestUrl());
-    addTearDown(broker.close);
+    final broker = await _broker(pubSubTestUrl());
+    addTearDown(broker.dispose);
     final queue = 'poison-${Identifier.next().substring(24)}';
     await broker.declare(queue);
     await _publishRaw(queue, base64.encode([0xff, 0xfe, 0xfd]));

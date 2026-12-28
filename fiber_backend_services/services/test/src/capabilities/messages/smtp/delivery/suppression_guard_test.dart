@@ -39,7 +39,7 @@ void main() {
   test('holds back an address refused for good, until it is lifted', () async {
     final suppressions = MemorySuppressionList();
     final eve = MailAddress('eve@example.com');
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       FailingMailer(MailRefused('550 [redacted] unknown', recipients: [eve])),
       from: h.sender,
       suppressions: suppressions,
@@ -47,7 +47,7 @@ void main() {
     await SmtpCapability.deliver(h.hello.render('Eve', to: eve));
     expect(suppressions.reasons.values, ['550 [redacted] unknown']);
     final mailer = MemoryMailer();
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       mailer,
       from: h.sender,
       suppressions: suppressions,
@@ -61,7 +61,7 @@ void main() {
 
   test('holds back no one for a refusal of the message as a whole', () async {
     final suppressions = MemorySuppressionList();
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       FailingMailer(const MailRefused('554 message rejected')),
       from: h.sender,
       suppressions: suppressions,
@@ -79,11 +79,11 @@ void main() {
       server = await FakeSmtpServer.start(
         answer: (line) => line == 'RCPT TO:<eve@example.com>' ? reply : null,
       );
-      addTearDown(server.close);
+      addTearDown(server.dispose);
       suppressions = MemorySuppressionList();
-      final mailer = SmtpMailer(MailUrl.parse(server.url));
-      addTearDown(mailer.close);
-      SmtpCapability.openWith(
+      final mailer = await SmtpMailer.initialize(MailUrl.parse(server.url));
+      addTearDown(mailer.dispose);
+      SmtpCapability.initializeWith(
         mailer,
         from: h.sender,
         suppressions: suppressions,

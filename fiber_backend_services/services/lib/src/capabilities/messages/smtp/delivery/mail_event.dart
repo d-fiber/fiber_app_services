@@ -43,7 +43,7 @@ import '../../../../types/models/json_model.dart';
 /// recipients, and for a refusal or a failure the answer of the service with
 /// every address masked. It is what the callbacks of `SmtpCapability.onSent`,
 /// `onRefused` and `onFailed` receive. It is a `JsonModel`, registered with
-/// `Models` by `SmtpCapability.open`, so a callback whose work must survive a
+/// `Models` by `SmtpCapability.initialize`, so a callback whose work must survive a
 /// restart or be retried pushes it as is to a queue of the project.
 ///
 /// ```dart

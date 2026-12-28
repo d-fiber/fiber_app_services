@@ -40,12 +40,10 @@ void main() {
 
     test('hands a Sentinel or a cluster of Valkey to Valkey Streams, with its '
         'prefix', () {
-      final sentinel =
-          QueueUrl.parse(
-                'valkey+sentinel://:pw@s1:26379,s2:26379/2'
-                '?master=main&prefix=dev-',
-              )
-              as ValkeyQueueUrl;
+      final sentinel = QueueUrl.parse(
+        'valkey+sentinel://:pw@s1:26379,s2:26379/2'
+        '?master=main&prefix=dev-',
+      ) as ValkeyQueueUrl;
       final cluster = QueueUrl.parse('valkeys+cluster://:pw@n1:6379,n2:6379?prefix=ci') as ValkeyQueueUrl;
 
       expect(sentinel.valkey.master, 'main');
@@ -63,11 +61,9 @@ void main() {
     });
 
     test('reads a Pub/Sub project and its options', () {
-      final url =
-          QueueUrl.parse(
-                'pubsub://my-project-1?emulator=127.0.0.1:8085&create=true&prefix=dev-',
-              )
-              as PubSubQueueUrl;
+      final url = QueueUrl.parse(
+        'pubsub://my-project-1?emulator=127.0.0.1:8085&create=true&prefix=dev-',
+      ) as PubSubQueueUrl;
       expect(url.project, 'my-project-1');
       expect(url.emulator, '127.0.0.1:8085');
       expect(url.create, true);

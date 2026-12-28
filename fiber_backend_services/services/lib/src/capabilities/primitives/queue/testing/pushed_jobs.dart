@@ -40,7 +40,7 @@ import '../queue_client.dart';
 /// with the right data, without a broker, a Valkey or a consumer loop, and
 /// without waiting for a handler to run.
 ///
-/// Every `push` and `pushAll` of every queue lands here, typed by the model
+/// Every `push` and `all.push` of every queue lands here, typed by the model
 /// of its queue, with its identifier and its delay; [PushedJob.run] calls
 /// the handler of its queue when the test wants to go one step further.
 /// Gates, transactions and rate limits are not applied: the test sees what

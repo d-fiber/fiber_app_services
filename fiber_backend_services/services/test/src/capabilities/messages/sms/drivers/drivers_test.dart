@@ -47,12 +47,12 @@ void main() {
   final message = SmsMessage(to: '+33612345678', text: 'Your code is 123456');
 
   setUp(() async => provider = await FakeProvider.start());
-  tearDown(() => provider.close());
+  tearDown(() => provider.dispose());
 
   String basic(String user, String secret) => 'Basic ${base64.encode(utf8.encode('$user:$secret'))}';
 
   group('Twilio', () {
-    TwilioSender sender() => TwilioSender(
+    Future<TwilioSender> sender() => TwilioSender.initialize(
       account: 'AC1',
       user: 'SK1',
       secret: 'key-secret',
@@ -60,9 +60,30 @@ void main() {
       base: provider.uri,
     );
 
+    test('refuses at initialize both a number and a messaging service, or neither', () async {
+      // Arrange
+      Future<TwilioSender> initialize({String? from, String? messagingService}) => TwilioSender.initialize(
+        account: 'AC1',
+        user: 'SK1',
+        secret: 'key-secret',
+        from: from,
+        messagingService: messagingService,
+        base: provider.uri,
+      );
+
+      // Act
+      final both = initialize(from: '+15005550006', messagingService: 'MG1');
+      final neither = initialize();
+
+      // Assert
+      await expectLater(both, throwsA(isA<SmsSenderRefused>()));
+      await expectLater(neither, throwsA(isA<SmsSenderRefused>()));
+      expect(provider.received, isEmpty);
+    });
+
     test('posts the message as a form, signed in with the key', () async {
       provider.answers['/2010-04-01/Accounts/AC1/Messages.json'] = const ProviderAnswer(201, body: '{}');
-      await sender().send(message);
+      await (await sender()).send(message);
       final request = provider.received.single;
       expect(request.headers['authorization'], basic('SK1', 'key-secret'));
       expect(request.form, {
@@ -76,11 +97,11 @@ void main() {
       const path = '/2010-04-01/Accounts/AC1/Messages.json';
       provider.answers[path] = const ProviderAnswer(429, body: '{"code":20429}');
       await expectLater(
-        sender().send(message),
+        (await sender()).send(message),
         throwsA(isA<CloudUnavailable>()),
       );
       provider.answers[path] = const ProviderAnswer(400, body: '{"code":21211}');
-      await expectLater(sender().send(message), throwsA(isA<CloudRefusal>()));
+      await expectLater((await sender()).send(message), throwsA(isA<CloudRefusal>()));
     });
   });
 
@@ -88,11 +109,11 @@ void main() {
     test(
       'publishes to the number as a transactional message, signed',
       () async {
-        final sender = SnsSender(
-          AwsApi(
+        final sender = await SnsSender.initialize(
+          await AwsApi.initialize(
             region: 'eu-west-3',
             service: 'sns',
-            credentials: AwsCredentialChain(
+            credentials: await AwsCredentialChain.initialize(
               environment: {
                 'AWS_ACCESS_KEY_ID': 'AKIDEXAMPLE',
                 'AWS_SECRET_ACCESS_KEY': 'secret',
@@ -129,11 +150,11 @@ void main() {
         400,
         body: '<ErrorResponse><Error><Code>Throttling</Code></Error></ErrorResponse>',
       );
-      final sender = SnsSender(
-        AwsApi(
+      final sender = await SnsSender.initialize(
+        await AwsApi.initialize(
           region: 'eu-west-3',
           service: 'sns',
-          credentials: AwsCredentialChain(
+          credentials: await AwsCredentialChain.initialize(
             environment: {
               'AWS_ACCESS_KEY_ID': 'AKIDEXAMPLE',
               'AWS_SECRET_ACCESS_KEY': 'secret',
@@ -148,7 +169,7 @@ void main() {
   });
 
   group('Vonage', () {
-    VonageSender sender() => VonageSender(
+    Future<VonageSender> sender() => VonageSender.initialize(
       key: 'key',
       secret: 'secret',
       from: 'Scribe',
@@ -159,7 +180,7 @@ void main() {
       'posts the number without its plus, and unicode when needed',
       () async {
         provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"0"}]}');
-        await sender().send(SmsMessage(to: '+33612345678', text: 'Code : é'));
+        await (await sender()).send(SmsMessage(to: '+33612345678', text: 'Code : é'));
         final request = provider.received.single;
         expect(request.headers['authorization'], basic('key', 'secret'));
         expect(request.form, {
@@ -174,22 +195,22 @@ void main() {
     test('reads the status of the message in a 200', () async {
       provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"1"}]}');
       await expectLater(
-        sender().send(message),
+        (await sender()).send(message),
         throwsA(isA<CloudUnavailable>()),
       );
       provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"7"}]}');
-      await expectLater(sender().send(message), throwsA(isA<CloudRefusal>()));
+      await expectLater((await sender()).send(message), throwsA(isA<CloudRefusal>()));
     });
   });
 
   group('Brevo', () {
     test('posts a transactional message with the key in a header', () async {
       provider.answers['/v3/transactionalSMS/send'] = const ProviderAnswer(201, body: '{}');
-      await BrevoSender(
+      await (await BrevoSender.initialize(
         key: 'xkeysib-1',
         sender: 'Scribe',
         base: provider.uri,
-      ).send(message);
+      )).send(message);
       final request = provider.received.single;
       expect(request.headers['api-key'], 'xkeysib-1');
       expect(request.json, {
@@ -208,14 +229,14 @@ void main() {
         200,
         body: '{"ids":[1],"invalidReceivers":[]}',
       );
-      await OvhSender(
+      await (await OvhSender.initialize(
         applicationKey: 'ak',
         applicationSecret: 'as',
         consumerKey: 'ck',
         service: 'sms-ab1-1',
         sender: 'Scribe',
         base: provider.uri,
-      ).send(message);
+      )).send(message);
       final job = provider.received.last;
       final timestamp = job.headers['x-ovh-timestamp']!;
       final expected = sha1.convert(
@@ -239,7 +260,7 @@ void main() {
           200,
           body: '{"ids":[],"invalidReceivers":["+33612345678"]}',
         );
-        final sender = OvhSender(
+        final sender = await OvhSender.initialize(
           applicationKey: 'ak',
           applicationSecret: 'as',
           consumerKey: 'ck',

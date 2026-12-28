@@ -101,14 +101,14 @@ void main() {
       ok(
         await noteTable.where((o) => o.id.eq(read.id)).update((o) => o.body('again')),
       );
-      expect((await noteTable.find(read.id))?.version, 3);
+      expect((await noteTable.key(read.id).get())?.version, 3);
       expect(
         refusalKind(await noteTable.deleteIfUnchanged(saved)),
         RefusalKind.conflict,
       );
-      final current = (await noteTable.find(read.id))!;
+      final current = (await noteTable.key(read.id).get())!;
       ok(await noteTable.deleteIfUnchanged(current));
-      expect(await noteTable.find(read.id), isNull);
+      expect(await noteTable.key(read.id).get(), isNull);
     });
 
     test('a locked row waits for its transaction, or is skipped', () async {
@@ -249,7 +249,7 @@ void main() {
     );
 
     test(
-      'importAll and upsertAll inside a transaction write all or none',
+      'all.import and all.save inside a transaction write all or none',
       () async {
         final theirs = await asCaller(
           account(bob),
@@ -259,7 +259,7 @@ void main() {
           await Postgres.transaction(() async {
             ok(await orderTable.insert(orderDraft(status: 'kept')));
             expect(
-              await orderTable.importAll([
+              await orderTable.all.import([
                 orderDraft(total: 1),
                 orderDraft(total: 2),
                 orderDraft(total: -1),
@@ -269,7 +269,7 @@ void main() {
             );
             expect(
               refusalKind(
-                await orderTable.upsertAll([
+                await orderTable.all.save([
                   orderDraft(total: 3),
                   OrderDraft(id: theirs.id, status: 'taken', total: 4),
                 ]),

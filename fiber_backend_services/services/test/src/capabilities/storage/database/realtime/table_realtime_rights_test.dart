@@ -42,25 +42,30 @@ void main() {
   late int reads;
   late LogRecorder log;
 
-  setUp(() {
+  setUp(() async {
     reads = 0;
     log = LogRecorder();
     Logger.configure(sink: log.call);
-    RealtimeCapability.useMemory();
+    await RealtimeCapability.useMemory();
   });
 
-  TableRealtime<Order, OrderWhere> byOwner() => TableRealtime(
-    'orders',
-    table: 'orders',
-    key: 'owner_id',
-    primaryKey: const ['id'],
-    read: (filter) {
-      reads++;
-      return orderTable.where(filter).one();
-    },
-    columns: OrderWhere.new,
-    perCaller: true,
-  );
+  Future<TableRealtime<Order, OrderWhere>> byOwner() async {
+    final realtime = TableRealtime<Order, OrderWhere>(
+      'orders',
+      table: 'orders',
+      key: 'owner_id',
+      primaryKey: const ['id'],
+      read: (filter) {
+        reads++;
+        return orderTable.where(filter).one();
+      },
+      columns: OrderWhere.new,
+      perCaller: true,
+    );
+    await TableRealtime.initialize([realtime]);
+    addTearDown(TableRealtime.dispose);
+    return realtime;
+  }
 
   RealtimeEvent change(int number, String kind, Order order) => RealtimeEvent(
     'orders:${order.ownerId}',
@@ -80,7 +85,7 @@ void main() {
     'shows the row to the caller who reads it, and left to one who does not',
     () async {
       final order = await aliceOrder();
-      final realtime = byOwner();
+      final realtime = await byOwner();
       final topic = realtime.topic(alice);
       final updated = change(5, 'updated', order);
 
@@ -125,7 +130,7 @@ void main() {
         r'UPDATE orders SET owner_id = $1 WHERE id = $2',
         [bob, order.id],
       );
-      final realtime = byOwner();
+      final realtime = await byOwner();
       final updated = change(8, 'updated', order);
 
       final before = decoded(
@@ -145,7 +150,7 @@ void main() {
     'reads the row once per caller and event, whatever its sockets',
     () async {
       final order = await aliceOrder();
-      final realtime = byOwner();
+      final realtime = await byOwner();
       final topic = realtime.topic(alice);
       final updated = change(5, 'updated', order);
 
@@ -161,7 +166,7 @@ void main() {
   );
 
   test('drops and logs an event that is not a change of the table', () async {
-    final realtime = byOwner();
+    final realtime = await byOwner();
     final forged = RealtimeEvent('orders:$alice', '{"kind":"updated"}');
 
     expect(
@@ -177,8 +182,8 @@ void main() {
 
   test('sends no row through the bus for a table read per caller', () async {
     final order = await aliceOrder();
-    final realtime = byOwner();
-    final published = RealtimeBus.current.listen([realtime.topic(alice)]).first;
+    final realtime = await byOwner();
+    final published = RealtimeBus.current.events([realtime.topic(alice)]).first;
 
     await realtime.announce(CreatedRow(id: 9, at: DateTime.now(), row: order));
 

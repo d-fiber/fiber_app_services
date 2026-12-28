@@ -56,9 +56,9 @@ import '../../types/models/json_model.dart';
 /// keeps the old one until the queues and their dead letters hold nothing
 /// it sealed.
 ///
-/// `SmtpCapability.open` and `SmsCapability.open` build theirs with
+/// `SmtpCapability.initialize` and `SmsCapability.initialize` build theirs with
 /// [JobSeal.fromEnvironment], which refuses to start without the variable;
-/// their `openWith`, which tests call, takes a [JobSeal.ephemeral] unless
+/// their `initializeWith`, which tests call, takes a [JobSeal.ephemeral] unless
 /// given one. `Email` and `SmsMessage` write their JSON through
 /// [sealJson] and read it back through [openJson], so the queue only ever
 /// carries `{"sealed": "<key>.<ciphertext>"}`, and a job that does not

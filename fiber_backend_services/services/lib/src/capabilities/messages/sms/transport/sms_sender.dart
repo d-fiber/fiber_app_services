@@ -43,7 +43,7 @@ import '../message/sms_message.dart';
 /// with the refusal in the body; their driver reads it and throws.
 ///
 /// ```dart
-/// final sender = SmsUrl.sender(environment.get<String>('SMS_URL'));
+/// final sender = await SmsUrl.sender(environment.get<String>('SMS_URL'));
 /// await sender.send(SmsMessage(to: '+33612345678', text: 'Your code is 123456'));
 /// ```
 abstract interface class SmsSender {
@@ -54,7 +54,28 @@ abstract interface class SmsSender {
   Future<void> send(SmsMessage message);
 
   /// Releases the connections to the provider.
-  void close();
+  void dispose();
+}
+
+/// What a driver of [SmsSender] refuses at its `initialize`, such as a
+/// Twilio sender given both a number and a messaging service, or neither.
+///
+/// ```dart
+/// try {
+///   await TwilioSender.initialize(account: account, user: user, secret: secret);
+/// } on SmsSenderRefused catch (refusal) {
+///   print(refusal.reason);
+/// }
+/// ```
+final class SmsSenderRefused implements Exception {
+  /// A refusal for [reason].
+  const SmsSenderRefused(this.reason);
+
+  /// Why the sender was refused, in a sentence.
+  final String reason;
+
+  @override
+  String toString() => 'SmsSenderRefused: $reason';
 }
 
 /// The longest a driver waits for one answer of its provider, ten seconds.
@@ -67,6 +88,6 @@ abstract interface class SmsSender {
 /// under a second when it is up.
 ///
 /// ```dart
-/// CloudClient(timeout: providerTimeout);
+/// await CloudClient.initialize(timeout: providerTimeout);
 /// ```
 Duration get providerTimeout => Policy.duration('sms.provider_timeout_ms');

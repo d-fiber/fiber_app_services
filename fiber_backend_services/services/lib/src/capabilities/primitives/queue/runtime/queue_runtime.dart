@@ -30,6 +30,7 @@
 import 'dart:async';
 
 import 'package:engine/services.dart' show queueDrainNext;
+import 'package:fiber_observable/fiber_observable.dart';
 
 import '../../../../clients/postgres/database/database.dart';
 import '../../../../clients/valkey/valkey.dart';
@@ -51,17 +52,17 @@ import '../sending/outgoing_job.dart';
 /// subject.
 const Logger _log = Logger('queue');
 
-/// The queues of the server once open: their broker, the way out of their
+/// The queues of the server once initialized: their broker, the way out of their
 /// jobs, and their consumers.
 ///
-/// Opening the queues builds six things that live and die together, the
+/// Initializing the queues builds six things that live and die together, the
 /// broker, the delayed jobs, the outbox, the departure they
 /// share, the queues by name and one worker per queue. Held as one value,
 /// they are replaced, started and stopped as one, and nothing can be read
-/// while half of them belong to a previous open.
+/// while half of them belong to a previous initialize.
 ///
-/// [open] checks and declares the queues and answers the runtime; [send]
-/// and [cancel] serve a queue it opened and refuse any other, [status] and
+/// [initialize] checks and declares the queues and answers the runtime; [send]
+/// and [cancel] serve a queue it initialized and refuse any other, [status] and
 /// [drain] look at and empty the queues, and [start] and [stop] run and end
 /// the consumers and the loops of the delayed jobs and the outbox.
 ///
@@ -69,20 +70,23 @@ const Logger _log = Logger('queue');
 /// builds one.
 ///
 /// ```dart
-/// final runtime = await QueueRuntime.open(MemoryBroker(), [welcomeEmails]);
+/// final runtime = await QueueRuntime.initialize(MemoryBroker(), queues: [welcomeEmails]);
 /// runtime.start();
 /// await runtime.stop();
 /// ```
 final class QueueRuntime {
-  /// A runtime of [_queues] on [broker], parking in [_delayed], whose jobs
-  /// leave by [_departure].
-  QueueRuntime._(this.broker, this._delayed, this._queues, this._departure)
-    : _outbox = QueueOutbox(_departure),
-      _workers = [
-        for (final queue in _queues.values) queue.worker(broker, _delayed),
-      ];
+  /// A runtime of `queues` on [broker], parking in `delayed`, whose jobs
+  /// leave by `departure` through `outbox`, consumed by `workers`.
+  QueueRuntime._({
+    required this.broker,
+    required this._delayed,
+    required this._queues,
+    required this._departure,
+    required this._outbox,
+    required this._workers,
+  });
 
-  /// Opens [queues] on [broker], with the keys of Valkey under [prefix],
+  /// Initializes [queues] on [broker], with the keys of Valkey under [prefix],
   /// parking the jobs that wait for their time in Postgres when [durable]
   /// and in Valkey otherwise.
   ///
@@ -96,9 +100,9 @@ final class QueueRuntime {
   /// [UnregisteredModelError] when the model of a queue is not registered,
   /// and a [StateError] when a queue has no handler or when the broker does
   /// not answer, after closing it.
-  static Future<QueueRuntime> open(
-    Broker broker,
-    List<QueueClient<JsonModel>> queues, {
+  static Future<QueueRuntime> initialize(
+    Broker broker, {
+    required List<QueueClient<JsonModel>> queues,
     required bool durable,
     String prefix = '',
   }) async {
@@ -119,20 +123,25 @@ final class QueueRuntime {
         await broker.declare(queue.deadLetterName);
       }
     } on Object catch (error) {
-      await broker.close();
+      await broker.dispose();
       throw StateError('The queue broker did not answer at start-up: $error');
     }
     final keys = QueueKeys(prefix);
-    final delayed = durable ? PostgresDelayedJobs(broker) : ValkeyDelayedJobs(Valkey.client, broker, keys);
+    final delayed = durable
+        ? await PostgresDelayedJobs.initialize(broker)
+        : await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: keys);
     _log.info(
-      'opened',
+      'initialized',
       fields: {'queues': queues.length, 'durable': durable},
     );
+    final departure = Departure(broker, delayed, keys);
     return QueueRuntime._(
-      broker,
-      delayed,
-      byName,
-      Departure(broker, delayed, keys),
+      broker: broker,
+      delayed: delayed,
+      queues: byName,
+      departure: departure,
+      outbox: await QueueOutbox.initialize(departure),
+      workers: [for (final queue in byName.values) await queue.worker(broker, delayed)],
     );
   }
 
@@ -142,7 +151,7 @@ final class QueueRuntime {
   /// The jobs waiting for their delay or their retry, in Postgres or Valkey.
   final DelayedJobs _delayed;
 
-  /// The queues given to [open], by name: what [send] and [cancel] check a
+  /// The queues given to [initialize], by name: what [send] and [cancel] check a
   /// queue against, so that a queue the server did not open cannot be
   /// pushed to.
   final Map<String, QueueClient<JsonModel>> _queues;
@@ -153,7 +162,7 @@ final class QueueRuntime {
   /// The jobs pushed inside a transaction, waiting for it to commit.
   final QueueOutbox _outbox;
 
-  /// One consumer per queue given to [open].
+  /// One consumer per queue given to [initialize].
   final List<Worker<JsonModel>> _workers;
 
   /// How many messages wait in each queue, `null` where the broker cannot
@@ -191,27 +200,27 @@ final class QueueRuntime {
   /// commits; outside, each passes its gate and is published or parked,
   /// `queue.runtime_send_concurrency` at a time, by the engine.
   ///
-  /// Throws a [BindingError] when [queue] is not the one given to [open]
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
   /// under its name.
   Future<void> send(
     QueueClient<JsonModel> queue,
     List<OutgoingJob> jobs,
     Duration delay,
   ) async {
-    _requireOpened(queue);
+    _requireInitialized(queue);
     if (Postgres.inTransaction) {
       return _outbox.write(queue.name, jobs, delay);
     }
-    await _departure.sendAll(queue.name, jobs, delay);
+    await _departure.send(queue.name, jobs, delay);
   }
 
   /// Cancels the job [id] of [queue] while it waits in the outbox or
   /// among the delayed jobs, and answers whether it did.
   ///
-  /// Throws a [BindingError] when [queue] is not the one given to [open]
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
   /// under its name.
   Future<bool> cancel(QueueClient<JsonModel> queue, String id) async {
-    _requireOpened(queue);
+    _requireInitialized(queue);
     final fromOutbox = await _outbox.cancel(queue.name, id);
     final fromDelayed = await _delayed.cancel(id);
     return fromOutbox || fromDelayed;
@@ -231,24 +240,27 @@ final class QueueRuntime {
   Future<void> stop() async {
     await Future.wait([for (final worker in _workers) worker.stop()]);
     for (final worker in _workers) {
-      worker.close();
+      worker.dispose();
     }
     await _outbox.stop();
     await _delayed.stop();
-    _outbox.close();
-    _delayed.close();
-    await broker.close();
+    _outbox.dispose();
+    _delayed.dispose();
+    await broker.dispose();
   }
 
-  /// Throws a [BindingError] unless [queue] is the one given to [open]
+  /// Throws a [NotInitializedError] unless [queue] is the one given to [initialize]
   /// under its name, not merely a queue of the same name.
-  void _requireOpened(QueueClient<JsonModel> queue) {
+  void _requireInitialized(QueueClient<JsonModel> queue) {
     if (!identical(_queues[queue.name], queue)) {
-      throw unopened(queue);
+      throw uninitialized(queue);
     }
   }
 
-  /// The error of a push or a cancel on [queue] while it is not open.
-  static BindingError unopened(QueueClient<JsonModel> queue) =>
-      BindingError('the queue ${queue.name}', 'QueueCapability.open with it');
+  /// The error of a push or a cancel on [queue] while it was not given to
+  /// `QueueCapability.initialize`.
+  static NotInitializedError uninitialized(QueueClient<JsonModel> queue) => NotInitializedError(
+    name: 'The queue ${queue.name}',
+    remedy: 'give it to QueueCapability.initialize first',
+  );
 }

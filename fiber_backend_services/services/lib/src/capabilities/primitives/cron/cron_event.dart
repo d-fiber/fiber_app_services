@@ -73,7 +73,7 @@ enum CronSkip {
 /// It is what the four callbacks of `CronCapability` receive, `onStarted`,
 /// `onSucceeded`, `onFailed` and `onSkipped`, so a project reacts to its crons,
 /// with an alert, a metric or an audit, without touching them. It is a
-/// `JsonModel`, registered with `Models` by `CronCapability.open`, so a
+/// `JsonModel`, registered with `Models` by `CronCapability.initialize`, so a
 /// callback whose work must survive a restart or be retried pushes it as is
 /// to a queue of the project.
 ///

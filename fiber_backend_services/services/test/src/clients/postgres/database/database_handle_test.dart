@@ -42,14 +42,14 @@ void main() {
   setUp(() => Logger.configure(sink: LogRecorder().call));
 
   tearDown(() async {
-    await Postgres.close();
+    await Postgres.dispose();
     Logger.reset();
   });
 
   test('stays ready after a close and an open without the replica', () async {
-    await Postgres.open(_url, readUrl: _url);
-    await Postgres.close();
-    await Postgres.open(_url);
+    await Postgres.initialize(_url, readUrl: _url);
+    await Postgres.dispose();
+    await Postgres.initialize(_url);
     final rows = await Postgres.unscopedSql(
       const System.trusted('test:handle'),
       'SELECT 1 AS one',
@@ -59,7 +59,7 @@ void main() {
 
   test('closes the pools it opened when the replica does not answer', () async {
     await expectLater(
-      Postgres.open(
+      Postgres.initialize(
         '$_url&pooler=transaction',
         directUrl: _url,
         readUrl: _deadReplica,
@@ -68,7 +68,7 @@ void main() {
     );
     await expectLater(
       () => Postgres.differences(const []),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
       reason: 'the direct pool opened before the replica failed is closed',
     );
   });
@@ -76,14 +76,14 @@ void main() {
   test('refuses its members before it opens and after it closes', () async {
     await expectLater(
       () => Postgres.differences(const []),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     expect(await Postgres.differences(const []), isEmpty);
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     await expectLater(
       () => Postgres.differences(const []),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
   });
 }

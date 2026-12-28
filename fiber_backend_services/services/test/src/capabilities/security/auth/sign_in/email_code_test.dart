@@ -43,15 +43,13 @@ void main() {
     String email,
     DeviceProof device, {
     Map<String, Object?> fields = const {},
-  }) async =>
-      await asRequest(
-            () => user.signIn.emailCode(
-              email: email,
-              device: device,
-              fields: fields,
-            ),
-          )
-          as ChallengeRequired;
+  }) async => await asRequest(
+    () => user.signIn.emailCode(
+      email: email,
+      device: device,
+      fields: fields,
+    ),
+  ) as ChallengeRequired;
 
   Future<SignInResult> confirm(
     ChallengeRequired pending,
@@ -66,15 +64,13 @@ void main() {
 
   test('signs an account in with a code, and proves its address', () async {
     final email = freshEmail();
-    final signedUp =
-        await asRequest(
-              () => user.signUp.password(
-                email: email,
-                password: 'a good password',
-                device: freshDevice(),
-              ),
-            )
-            as SignedIn;
+    final signedUp = await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: freshDevice(),
+      ),
+    ) as SignedIn;
     final device = freshDevice();
     final pending = await askCode(email, device);
     expect(sentMails().last.purpose, TokenPurpose.emailSignIn);
@@ -82,7 +78,7 @@ void main() {
     expect((result as SignedIn).created, false);
     expect(result.session.accountId, signedUp.session.accountId);
     expect(
-      (await accountTable.find(signedUp.session.accountId))?.emailVerifiedAt,
+      (await accountTable.key(signedUp.session.accountId).get())?.emailVerifiedAt,
       isNotNull,
     );
   });
@@ -101,7 +97,7 @@ void main() {
       final result = await confirm(pending, device);
       expect((result as SignedIn).created, isTrue);
       expect(signUpFields.last, {'first_name': 'Ada'});
-      final account = await accountTable.find(result.session.accountId);
+      final account = await accountTable.key(result.session.accountId).get();
       expect(account?.email, email);
       expect(account?.emailVerifiedAt != null, true);
       expect(

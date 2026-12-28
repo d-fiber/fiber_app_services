@@ -29,7 +29,7 @@
 
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
 import 'package:fiber_scribe_services/registry.dart';
-import 'package:fiber_scribe_services/src/service/scope/release_all.dart';
+import 'package:fiber_scribe_services/src/service/scope/release.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -51,7 +51,7 @@ void main() {
 
       expect(
         read,
-        throwsA(isA<ServicesNotInitializedError>().having((error) => error.message, 'message', contains('No String'))),
+        throwsA(isA<NotInitializedError>().having((error) => error.message, 'message', contains('The service String'))),
       );
     });
   });
@@ -90,18 +90,18 @@ void main() {
     });
   });
 
-  group('releaseAll', () {
+  group('release', () {
     test('runs every release in order and throws the first error once they all ran', () async {
       final ran = <int>[];
 
-      final release = releaseAll([
+      final releasing = release([
         () => ran.add(1),
         () => throw StateError('first'),
         () => throw ArgumentError('second'),
         () => ran.add(4),
       ]);
 
-      await expectLater(release, throwsA(isA<StateError>()));
+      await expectLater(releasing, throwsA(isA<StateError>()));
       expect(ran, [1, 4]);
     });
   });

@@ -27,31 +27,20 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import '../../../types/errors/programming_error.dart';
-import '../connection/database_pools.dart';
-
-/// The pools of the database `Postgres.open` opened in this isolate.
+/// The members the code that `scribe generate` writes calls on the tables,
+/// their sessions and their queries, past what a route reads.
 ///
-/// The connection is one per isolate and kept static, so that a table, a
-/// statement or a migration reaches it from anywhere. It is held here, in
-/// one place, and not in each library that runs a statement: `Postgres`
-/// opens and closes it, and the statements read it.
-@internal
-abstract final class OpenPools {
-  /// The pools of the open database, null before `Postgres.open` and after
-  /// `Postgres.close`, which alone set it.
-  static DatabasePools? current;
+/// It is for generated code: the generated `gen/database.dart` of a project
+/// imports it beside `fiber_scribe_services.dart`, and writes over its
+/// members the typed `unscoped(system)`, `transferTo(owner, system)`,
+/// `updateIfUnchanged(row, values)` and `deleteIfUnchanged(row)` that a
+/// route calls. A route does not import it.
+///
+/// ```dart
+/// import 'package:fiber_scribe_services/fiber_scribe_services.dart';
+/// import 'package:fiber_scribe_services/generated.dart';
+/// ```
+library;
 
-  /// The pools of the open database.
-  ///
-  /// Throws a [BindingError] before `Postgres.open`, naming
-  /// `DatabaseCapability.open`.
-  static DatabasePools require() =>
-      current ??
-      (throw BindingError.byServer(
-        'the database',
-        testing: 'call DatabaseCapability.open',
-      ));
-}
+export 'src/clients/postgres/table/query/query.dart' show GeneratedFilteredQuery;
+export 'src/clients/postgres/table/session/table_session.dart' show GeneratedTableClient, GeneratedTableSession;

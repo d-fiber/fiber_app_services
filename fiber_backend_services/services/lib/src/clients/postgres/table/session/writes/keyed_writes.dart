@@ -29,10 +29,10 @@
 
 part of '../table_session.dart';
 
-/// The writes of a [TableSession] on rows named by their keys: a delete of
-/// several keys, and an update that sets other values on each row.
+/// The writes of a [TableSession] on rows named by their keys: an update
+/// that sets other values on each row, `all.update`.
 ///
-/// Each one takes at most [TableSession.maxBatch] rows and runs as one
+/// It takes at most [TableSession.maxBatch] rows and runs as one
 /// statement, so the rows change together; the owner filter keeps the rows
 /// of others out, and a key that names no row it lets through is passed
 /// over rather than refused.
@@ -44,38 +44,13 @@ base mixin _KeyedWrites<
   D extends Object
 >
     on _TableAccess<T, K, W, U, D> {
-  /// Deletes the rows whose keys are [keys], and answers how many it
-  /// deleted; a key that names no row the caller may write is passed over.
-  ///
-  /// On a table with a `deletedAt` column, the rows are marked deleted.
-  ///
-  /// Throws an [ArgumentError] past [TableSession.maxBatch] keys.
-  Future<WriteResult<int>> deleteEach(List<K> keys) async {
-    if (keys.isEmpty) return const Written(0);
-    _requireBatch(keys.length, 'keys');
-    return all.whereKeys([
-      for (final key in keys) table.keyValues(key),
-    ]).delete();
-  }
-
   /// Sets on each row of key `K` the values its function writes, every row
-  /// in one statement, and answers how many rows changed.
-  ///
-  /// ```dart
-  /// await orderTable.updateEach([
-  ///   (first.id, (o) => o.status('shipped')),
-  ///   (second.id, (o) => o.status('cancelled')),
-  /// ]);
-  /// ```
-  ///
-  /// Every function sets the same columns, and none adds to one: the rows
-  /// travel as one list. The owner filter keeps the rows of others out, and
-  /// a key that names no row it lets through is passed over.
+  /// in one statement, and answers how many rows changed: `all.update`.
   ///
   /// Throws an [ArgumentError] past [TableSession.maxBatch] rows, for
   /// functions that set different columns, or for one that sets none or adds
   /// to one.
-  Future<WriteResult<int>> updateEach(
+  Future<WriteResult<int>> _updateKeyed(
     List<KeyedUpdate<K, U>> changes,
   ) async {
     if (changes.isEmpty) return const Written(0);
@@ -88,13 +63,13 @@ base mixin _KeyedWrites<
       return Rejected(TableSession.refusalOf(error));
     }
     return _runWritten(
-      table.access.updateEach(caller, unscoped: system != null, columns: _set(rows)),
+      table.access.keys.update(caller, unscoped: system != null, columns: _set(rows)),
       [TableSession.encodeJson(rows)],
       (result) => result.affectedRows,
     );
   }
 
-  /// The row [updateEach] sends for the row of key [key]: the values
+  /// The row [_updateKeyed] sends for the row of key [key]: the values
   /// [values] sets, with the key columns that match it.
   ///
   /// Throws a [ColumnValueError] for a value its column cannot hold, and an
@@ -102,12 +77,12 @@ base mixin _KeyedWrites<
   Map<String, Object?> _keyedUpdate(K key, U Function(U o) values) {
     final updates = values(table.updates());
     if (updates.increments.isNotEmpty) {
-      throw ArgumentError('An updateEach sets values, it adds to none.');
+      throw ArgumentError('An all.update sets values, it adds to none.');
     }
     final keyValues = table.keyValues(key);
     return {
       ...updates.values,
-      for (var index = 0; index < table.keys.length; index++) table.keys[index]: keyValues[index],
+      for (var index = 0; index < table.keyColumns.length; index++) table.keyColumns[index]: keyValues[index],
     };
   }
 }

@@ -47,25 +47,33 @@ import '../transport/sms_sender.dart';
 /// 429 or a 5xx.
 ///
 /// ```dart
-/// final sender = SnsSender(AwsApi(region: 'eu-west-3', service: 'sns'), region: 'eu-west-3', senderId: 'Scribe');
+/// final api = await AwsApi.initialize(region: 'eu-west-3', service: 'sns');
+/// final sender = await SnsSender.initialize(api, region: 'eu-west-3', senderId: 'Scribe');
 /// ```
 final class SnsSender implements SmsSender {
+  SnsSender._(this._api, this._driver, {required this.senderId, required this.origination});
+
   /// A sender through the signed API it is given, SNS in [region], naming
   /// itself [senderId] and sending from [origination] when given, at
   /// [base].
-  SnsSender(
-    this._api, {
+  static Future<SnsSender> initialize(
+    AwsApi api, {
     required String region,
-    this.senderId,
-    this.origination,
+    String? senderId,
+    String? origination,
     Uri? base,
-  }) : _driver = SmsDriverHandle.sns(
-         _api.engine,
-         base: base ?? Uri.https('sns.$region.amazonaws.com', '/'),
-         timeout: providerTimeout,
-         senderId: senderId,
-         origination: origination,
-       );
+  }) async => SnsSender._(
+    api,
+    await SmsDriverHandle.initializeSns(
+      api.engine,
+      base: base ?? Uri.https('sns.$region.amazonaws.com', '/'),
+      timeout: providerTimeout,
+      senderId: senderId,
+      origination: origination,
+    ),
+    senderId: senderId,
+    origination: origination,
+  );
 
   /// The alphanumeric name shown as the sender where the country allows
   /// it, 3 to 11 letters, digits or dashes, or null.
@@ -91,5 +99,8 @@ final class SnsSender implements SmsSender {
   );
 
   @override
-  void close() => _api.close();
+  void dispose() {
+    _driver.dispose();
+    _api.dispose();
+  }
 }

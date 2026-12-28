@@ -29,7 +29,6 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../../types/errors/programming_error.dart';
 import '../../../../types/models/json_model.dart';
 import '../../../../types/values/identifier.dart';
 import '../address/mail_address.dart';
@@ -67,7 +66,7 @@ final class Email extends JsonModel {
   /// about [subject], saying [text].
   ///
   /// [to] may be empty when [cc] or [bcc] is not. [from] defaults to the
-  /// address `SmtpCapability.open` was given, and [id] to a new
+  /// address `SmtpCapability.initialize` was given, and [id] to a new
   /// identifier. Throws an [ArgumentError] for an [id] that is not a UUID
   /// version 7 in lower case, since it goes into the `Message-ID` header
   /// and a line break there would add a header, for no recipient or more than
@@ -139,7 +138,7 @@ final class Email extends JsonModel {
   /// The email written in [json] by [toJson], once `SmtpCapability.seal`
   /// opens it.
   ///
-  /// Throws a [BindingError] before `SmtpCapability.open`, an
+  /// Throws a `NotInitializedError` before `SmtpCapability.initialize`, an
   /// `UnknownSealKey` for a JSON sealed under a key the seal does not hold,
   /// and a [FormatException] for one that does not open otherwise.
   factory Email.fromJson(Map<String, Object?> json) => Email._read(SmtpCapability.seal.openJson(json, _queue));
@@ -325,7 +324,7 @@ final class Email extends JsonModel {
   /// `{"sealed": "<key>.<ciphertext>"}`, which says nothing of its
   /// recipients, its words or its files.
   ///
-  /// Throws a [BindingError] before `SmtpCapability.open`.
+  /// Throws a `NotInitializedError` before `SmtpCapability.initialize`.
   @override
   Map<String, Object?> toJson() => SmtpCapability.seal.sealJson(_plainJson(), _queue);
 

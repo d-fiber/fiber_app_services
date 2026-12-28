@@ -27,41 +27,26 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
+part of 'query.dart';
 
-import '../primitives/queue/queue_capability.dart';
-import 'capability.dart';
-
-/// The queues, which open on the broker of `QUEUE_URL` when there is one
-/// to consume: a queue of the project, or the queue of the mail or of the
-/// SMS.
+/// What the generated transfer of the rows of a table calls on a query.
 ///
-/// `QUEUE_URL` is required then, and never read otherwise, since nothing
-/// would be consumed. Their consumers start once the database has
-/// migrated.
+/// `scribe generate` writes `transferTo(owner, system)` for each table that
+/// has an owner, typed with the key of the owner table, over this member;
+/// a route calls `transferTo`, never this.
 ///
 /// ```dart
-/// await const QueueOpening().open(opening); // once the plan opens the queues
+/// Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 /// ```
-@internal
-final class QueueOpening implements Capability {
-  /// The opening of the queues, which holds nothing.
-  const QueueOpening();
-
-  @override
-  String get name => 'queue';
-
-  @override
-  Future<void> open(CapabilityOpening opening) async {
-    await QueueCapability.open(
-      opening.environment.get<String>('QUEUE_URL'),
-      queues: opening.queues,
-    );
-  }
-
-  @override
-  void start() => QueueCapability.start();
-
-  @override
-  Future<void> close() => QueueCapability.close();
+extension GeneratedFilteredQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
+    on FilteredQuery<T, W, U> {
+  /// Gives the rows of this query to the account [owner], and answers how
+  /// many changed hands.
+  ///
+  /// The rows are those the query reaches to write: the caller's own, or
+  /// every row on an unscoped session. The update itself runs past the
+  /// owner filter, proved by [system], since the row-level security would
+  /// refuse the caller a row that is no longer its own; it is journaled as
+  /// a bypass.
+  Future<WriteResult<int>> transferOwnership(System system, Object owner) => _transferOwner(system, owner);
 }

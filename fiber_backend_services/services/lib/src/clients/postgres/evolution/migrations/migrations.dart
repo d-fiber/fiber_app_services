@@ -39,7 +39,7 @@ import 'migration.dart';
 /// tables of scribe that a capability uses.
 ///
 /// A project numbers its migrations in its `migrations/` folder and
-/// registers them in `init`, before `Postgres.migrate`; they are applied in
+/// registers them in the `initialize()` of a service, before `Postgres.migrate`; they are applied in
 /// the order owners registered, then in the order of their list. An owner
 /// numbers its migrations on its own, so a package may still register a
 /// list of its own beside the project's without either renumbering.

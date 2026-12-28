@@ -38,7 +38,7 @@ import '../../tables/gen/database.dart';
 /// The second factors of the accounts: an authenticator app each, and its
 /// recovery codes.
 ///
-/// `AuthCapability.open` builds one for the server. The kit of the engine
+/// `AuthCapability.initialize` builds one for the server. The kit of the engine
 /// draws the secret of an app and seals it under a key derived from the
 /// token secret, bound to its account, and draws the recovery codes, kept
 /// as an HMAC under the same secret, so a copy of the tables gives neither.
@@ -61,7 +61,7 @@ final class Factors {
   static int get recoveryCodeCount => Policy.count('mfa.recovery_codes');
 
   /// Whether [accountId] has a confirmed authenticator app.
-  Future<bool> enabled(AccountId accountId) async => (await accountTotpTable.find(accountId))?.confirmedAt != null;
+  Future<bool> enabled(AccountId accountId) async => (await accountTotpTable.key(accountId).get())?.confirmedAt != null;
 
   /// Starts a new authenticator app for [account], named by [issuer], in
   /// place of an unconfirmed one, and answers its secret in base32 and the
@@ -72,7 +72,7 @@ final class Factors {
   /// Throws a [StateError] when the row cannot be written.
   Future<NewTotpApp> start(Account account, {required String issuer}) async {
     final app = _kit.newApp(account.id, email: account.email, phone: account.phone, issuer: issuer);
-    final written = await accountTotpTable.upsert(
+    final written = await accountTotpTable.save(
       AccountTotpDraft(accountId: account.id, secret: app.sealed, lastStep: 0, createdAt: Clock.now()),
     );
     if (written case Rejected(:final refusal)) {
@@ -96,7 +96,7 @@ final class Factors {
   Future<List<String>> newRecoveryCodes(AccountId accountId) async {
     final codes = _kit.newRecoveryCodes();
     await recoveryCodeTable.where((o) => o.accountId.eq(accountId)).delete();
-    final written = await recoveryCodeTable.insertAll([
+    final written = await recoveryCodeTable.all.insert([
       for (final code in codes)
         RecoveryCodeDraft(id: RecoveryCodeId(Identifier.next()), accountId: accountId, codeHash: code.digest),
     ]);
@@ -143,7 +143,7 @@ final class Factors {
   /// in the same statement, so a code is accepted once even when presented
   /// twice at once.
   Future<bool> _accept(AccountId accountId, String code, {required bool isConfirming}) async {
-    final factor = await accountTotpTable.find(accountId);
+    final factor = await accountTotpTable.key(accountId).get();
     final now = Clock.now();
     final step = _kit.accept(
       accountId,

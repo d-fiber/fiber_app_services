@@ -28,7 +28,13 @@
 // in legal action.
 
 import 'package:engine/kit.dart'
-    show MigrateStep, OpenCapabilityStep, OpenedCapabilities, RegisterModelsStep, RegisterTablesStep, capabilitiesPlan;
+    show
+        InitializeCapabilityStep,
+        InitializedCapabilities,
+        MigrateStep,
+        RegisterModelsStep,
+        RegisterTablesStep,
+        capabilitiesPlan;
 import 'package:meta/meta.dart';
 
 import '../../process/config/environment.dart';
@@ -38,60 +44,61 @@ import 'capability_migrations.dart';
 import 'project_capabilities.dart';
 import 'server_capabilities.dart';
 
-/// The opening of the capabilities of a project, before its services, and
-/// their closing, after them.
+/// The setup of the capabilities of a project, before its services, and
+/// their disposal, after them.
 ///
 /// The services read the database, the cache, the queues and the files
-/// from their first `init()`, so the capabilities open first, from the
-/// variables of the environment, and close last. `Services.initialize()`
-/// and `Services.close()` run them through `ServicesStartup`; a server or a
-/// test never calls them alone.
+/// from their first `initialize()`, so the capabilities are initialized
+/// first, from the variables of the environment, and disposed of last.
+/// `Services.initialize()` and `Services.dispose()` run them through
+/// `ServicesStartup`; a server or a test never calls them alone.
 ///
-/// The engine decides the opening from what the environment turns on and
-/// what the project declares (`capabilitiesPlan`), and keeps what opened
-/// (`OpenedCapabilities`), so that their work starts in the order they
-/// opened and they close in the reverse one; this class runs each step.
+/// The engine decides the setup from what the environment turns on and
+/// what the project declares (`capabilitiesPlan`), and keeps what was
+/// initialized, so that their work starts in the order they were
+/// initialized and they are disposed of in the reverse one; this class runs
+/// each step.
 ///
 /// ```dart
-/// await CapabilitiesStartup.open(const ProjectCapabilities(), isolates: 1);
+/// await CapabilitiesStartup.initialize(const ProjectCapabilities(), isolates: 1);
 /// // create the services
 /// CapabilitiesStartup.start();
 /// // serve
-/// await CapabilitiesStartup.close();
+/// await CapabilitiesStartup.dispose();
 /// ```
 @internal
 abstract final class CapabilitiesStartup {
-  /// What [open] opened, kept by the engine.
-  static final OpenedCapabilities _opened = OpenedCapabilities();
+  /// What [initialize] initialized, kept by the engine.
+  static final InitializedCapabilities _opened = InitializedCapabilities();
 
-  /// The capabilities [open] opened from, by the capability the engine
-  /// names.
+  /// The capabilities [initialize] initialized from, by the capability the
+  /// engine names.
   static List<Capability> _capabilities = serverCapabilities();
 
-  /// Opens the capabilities the environment configures, with what [project]
+  /// Initializes the capabilities the environment configures, with what [project]
   /// declares, for a process of [isolates] isolates that share the pools.
   ///
   /// It reads `Environment.current`, which the server sets; a test or a
   /// script that set none reads the variables of the process.
   ///
-  /// It opens Valkey, the database, the mail, the SMS, the storage and
+  /// It initializes Valkey, the database, the mail, the SMS, the storage and
   /// `auth`, registers the models, the tables of the capabilities and the
-  /// migrations of the project, opens the queues and the crons, then
+  /// migrations of the project, initializes the queues and the crons, then
   /// migrates the database. The work of the capabilities waits for [start],
   /// so that no job nor cron runs before the services it reads exist.
   ///
   /// Throws a `ConfigurationError` that names the variable when a variable
   /// a capability needs is missing or unusable.
-  static Future<void> open(ProjectCapabilities project, {required int isolates}) async {
-    if (!Environment.isOpen) Environment.current = Environment.withFile(const {});
+  static Future<void> initialize(ProjectCapabilities project, {required int isolates}) async {
+    if (!Environment.isCurrentSet) Environment.current = Environment.withFile(const {});
     final environment = Environment.current;
-    final opening = CapabilityOpening(
+    final setup = CapabilitySetup(
       environment,
       isolates: isolates,
       queues: project.queues,
       crons: project.crons,
     );
-    final capabilities = _capabilities = serverCapabilities(roles: project.roles);
+    final capabilities = _capabilities = serverCapabilities(roles: project.roles, realtimes: project.realtimes);
     final steps = capabilitiesPlan(
       isMailOn: environment.get<String?>('MAIL_URL') != null,
       isSmsOn: environment.get<String?>('SMS_URL') != null,
@@ -104,8 +111,8 @@ abstract final class CapabilitiesStartup {
     );
     for (final step in steps) {
       switch (step) {
-        case OpenCapabilityStep(:final capability):
-          await capabilities[capability.index].open(opening);
+        case InitializeCapabilityStep(:final capability):
+          await capabilities[capability.index].initialize(setup);
           _opened.record(capability);
         case RegisterModelsStep():
           project.registerModels?.call();
@@ -117,8 +124,8 @@ abstract final class CapabilitiesStartup {
     }
   }
 
-  /// Starts the work of each capability [open] opened, in the order they
-  /// opened: the listening of the database, the consumers of the queues
+  /// Starts the work of each capability [initialize] initialized, in the
+  /// order they were initialized: the listening of the database, the consumers of the queues
   /// and the crons.
   static void start() {
     for (final capability in _opened.starts()) {
@@ -126,15 +133,16 @@ abstract final class CapabilitiesStartup {
     }
   }
 
-  /// Closes every capability [open] opened, the last opened first, so that
-  /// each closes once what uses it has: the crons, then the queues, whose
-  /// last jobs may still send an email, and Valkey last.
+  /// Disposes of every capability [initialize] initialized, the last
+  /// initialized first, so that each is disposed of once what uses it is:
+  /// the crons, then the queues, whose last jobs may still send an email,
+  /// and Valkey last.
   ///
-  /// A capability a test opened by hand stays open; nothing happens when
-  /// [open] opened nothing.
-  static Future<void> close() async {
-    for (final capability in _opened.closes()) {
-      await _capabilities[capability.index].close();
+  /// A capability a test initialized by hand stays initialized; nothing
+  /// happens when [initialize] initialized nothing.
+  static Future<void> dispose() async {
+    for (final capability in _opened.disposals()) {
+      await _capabilities[capability.index].dispose();
     }
   }
 }

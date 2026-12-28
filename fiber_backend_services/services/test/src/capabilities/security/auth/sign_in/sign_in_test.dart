@@ -205,7 +205,7 @@ void main() {
       final made = await signedUp();
       final email = made.email;
       final device = made.device;
-      useUnreachableLimiter();
+      await useUnreachableLimiter();
 
       final result = await asRequest(
         () => user.signIn.password(
@@ -231,16 +231,13 @@ void main() {
       final made = await signedUp();
       final email = made.email;
       final device = made.device;
-      final session =
-          (await asRequest(
-                    () => user.signIn.password(
-                      email: email,
-                      password: 'a good password',
-                      device: device,
-                    ),
-                  )
-                  as SignedIn)
-              .session;
+      final session = (await asRequest(
+        () => user.signIn.password(
+          email: email,
+          password: 'a good password',
+          device: device,
+        ),
+      ) as SignedIn).session;
       await AuthCapability.ban(session.accountId, reason: 'fraud');
       final result = await asRequest(
         () => user.signIn.password(
@@ -272,7 +269,7 @@ void main() {
     'refuses a sign-in banned while under way, and leaves it no session',
     () async {
       var banning = false;
-      final watched = AuthClientBuilder('watched')
+      final followed = AuthClientBuilder('followed')
         ..admits((account) async {
           if (banning) {
             banning = false;
@@ -281,14 +278,14 @@ void main() {
           return const Admitted();
         });
       await closeAuth();
-      await openAuth([watched]);
-      final made = await signedUp(role: watched);
+      await openAuth([followed]);
+      final made = await signedUp(role: followed);
       final email = made.email;
       final device = made.device;
-      final account = (await accountTable.where((o) => o.role.eq('watched')..email.eq(email)).one())!;
+      final account = (await accountTable.where((o) => o.role.eq('followed')..email.eq(email)).one())!;
       banning = true;
       final result = await asRequest(
-        () => watched.signIn.password(
+        () => followed.signIn.password(
           email: email,
           password: 'a good password',
           device: device,
@@ -297,7 +294,7 @@ void main() {
       expect((result as SignInRefused).reason, SignInRefusal.banned);
       expect(result.detail, 'fraud');
       expect(
-        await watched.sessions.of(account.id),
+        await followed.sessions.of(account.id),
         isEmpty,
         reason: 'a ban written during a sign-in must not miss its session',
       );

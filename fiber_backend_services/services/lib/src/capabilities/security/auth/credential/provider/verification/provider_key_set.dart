@@ -57,18 +57,15 @@ const Logger _log = Logger('auth');
 /// out of reach.
 ///
 /// ```dart
-/// final keys = ProviderKeySet(IdentityProvider.google);
+/// final keys = await ProviderKeySet.initialize(IdentityProvider.google);
 /// var verdict = keys.check(token, nonce: nonce, audiences: clients, skew: skew);
 /// if (verdict is UnknownIdTokenKey && await keys.refresh()) {
 ///   verdict = keys.check(token, nonce: nonce, audiences: clients, skew: skew, isFresh: true);
 /// }
 /// ```
 final class ProviderKeySet {
-  /// The keys of [provider], fetched through [client], by default one that
-  /// gives up after ten seconds.
-  ProviderKeySet(this.provider, {CloudClient? client})
-    : _client = client ?? CloudClient(timeout: const Duration(seconds: 10)),
-      _cache = KeyCache(
+  ProviderKeySet._(this.provider, this._client)
+    : _cache = KeyCache(
         ProviderProfile(
           name: provider.name,
           keys: provider.keys?.toString(),
@@ -77,6 +74,11 @@ final class ProviderKeySet {
           algorithms: provider.profile.algorithms,
         ),
       );
+
+  /// The keys of [provider], fetched through [client], by default one that
+  /// gives up after ten seconds.
+  static Future<ProviderKeySet> initialize(IdentityProvider provider, {CloudClient? client}) async =>
+      ProviderKeySet._(provider, client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)));
 
   /// The provider whose keys these are.
   final IdentityProvider provider;
@@ -96,7 +98,7 @@ final class ProviderKeySet {
   Future<void>? _fetching;
 
   /// Releases the connections of the client.
-  void close() => _client.close();
+  void dispose() => _client.dispose();
 
   /// What [token] proves for the sign-in of [nonce], for a project whose
   /// client identifiers are [audiences], allowing [skew] between the

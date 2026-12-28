@@ -44,7 +44,7 @@ import '../run/cron_status.dart';
 /// and the type of its error), the last success, which a later failure does not
 /// erase, the pause, and [overdue]. It lives in Valkey, written by whichever
 /// instance ran the try, and is lost with Valkey when the server changes target:
-/// it is there to watch the crons, not to decide anything.
+/// it is there to observe the crons, not to decide anything.
 ///
 /// `CronCapability.states()` reads it for every cron in one round trip. A project
 /// exposes it on a service route that a monitor polls:
@@ -100,7 +100,7 @@ final class CronState {
   /// more than two minutes ago (`ScheduledCron.lateAfter`): no instance ran it,
   /// or every one skipped it because the previous one still ran.
   ///
-  /// It is the signal a monitor watches for: what did not happen calls no
+  /// It is the signal a monitor looks for: what did not happen calls no
   /// callback, so it can only be read. It is false while the cron is paused, and
   /// before any try is recorded, when nothing says whether one is late.
   final bool overdue;

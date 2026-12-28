@@ -42,12 +42,12 @@ import 'package:meta/meta.dart';
 /// Every method may throw a `ValkeyException` or a `CloudException` when the
 /// broker cannot be reached.
 ///
-/// `QueueCapability.open` picks one from `QUEUE_URL`; a test passes a
-/// `MemoryBroker` to `QueueCapability.openWith`. A new broker passes
+/// `QueueCapability.initialize` picks one from `QUEUE_URL`; a test passes a
+/// `MemoryBroker` to `QueueCapability.initializeWith`. A new broker passes
 /// `brokerConformity`.
 ///
 /// ```dart
-/// final broker = ValkeyBroker(ValkeyUrl.parse('valkey://:secret@localhost:6379'));
+/// final broker = await ValkeyBroker.initialize(ValkeyUrl.parse('valkey://:secret@localhost:6379'));
 /// await broker.declare('emails');
 /// await broker.publish('emails', body);
 /// final messages = await broker.receive(
@@ -103,7 +103,7 @@ abstract interface class Broker {
   Future<int?> waiting(String queue);
 
   /// Closes the connections, failing the calls still waiting.
-  Future<void> close();
+  Future<void> dispose();
 }
 
 /// A message handed out by a [Broker], held until it is acknowledged or

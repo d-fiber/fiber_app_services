@@ -50,9 +50,9 @@ import 'schedule/schedule.dart';
 /// It holds a name, and the schedule, the work and the settings its
 /// [CronClientBuilder] was given by cascade.
 ///
-/// A cron only runs once it is given to `CronCapability.open`, which
+/// A cron only runs once it is given to `CronCapability.initialize`, which
 /// `Services.initialize()` does for every cron the project declares. Its settings are
-/// refused once `CronCapability.open` has read it, since the loop would not
+/// refused once `CronCapability.initialize` has read it, since the loop would not
 /// read them again. There is no request when it runs, hence no caller: the
 /// [CronRun] its work receives carries the `System` that lets it read and write
 /// an owned table past its owner filter,
@@ -66,7 +66,7 @@ import 'schedule/schedule.dart';
 /// `Cron.dailyDigest` in `lib/gen/capabilities/cron.dart`, a
 /// [CronClientBuilder] given its settings by cascade and typed as this
 /// class, and `Services.initialize()` gives it to
-/// `CronCapability.open`.
+/// `CronCapability.initialize`.
 ///
 /// ```dart
 /// final cleanupExpiredTokens = CronClientBuilder('cleanup-expired-tokens')
@@ -112,7 +112,7 @@ final class CronClient {
   /// When this task fires, as [CronClientBuilder.schedule] gave it.
   ///
   /// Throws a [StateError] for a cron without a schedule, which
-  /// `CronCapability.open` checks before the loop reads it.
+  /// `CronCapability.initialize` checks before the loop reads it.
   @internal
   Schedule get scheduled => _schedule ?? (throw _missing('schedule'));
 
@@ -151,12 +151,12 @@ final class CronClient {
   Future<void> Function(CronEvent failure)? _onFailure;
 
   /// The guard that refuses a setting given twice, or after
-  /// `CronCapability.open` read this cron.
+  /// `CronCapability.initialize` read this cron.
   late final DeclarationSeal _seal = DeclarationSeal(
     'cron',
     name,
     sealed: 'is already open',
-    until: 'CronCapability.open',
+    until: 'CronCapability.initialize',
   );
 
   /// The timeout of one try when [CronClientBuilder.timeout] is not called: ten
@@ -203,7 +203,7 @@ final class CronClient {
 }
 
 /// The settings of a cron, which its declaration writes by cascade before
-/// `CronCapability.open` reads them: the schedule and the work, both
+/// `CronCapability.initialize` reads them: the schedule and the work, both
 /// required, then the timeout, the retries, the catch-up, the jitter and
 /// the reaction to a failure.
 ///
@@ -218,7 +218,7 @@ final class CronClient {
 /// none of the settings.
 ///
 /// The generated code builds it with the name only; each setting is given
-/// at most once, and refused once `CronCapability.open` has read the cron.
+/// at most once, and refused once `CronCapability.initialize` has read the cron.
 ///
 /// | Setting | Default | Does |
 /// | --- | --- | --- |
@@ -246,7 +246,7 @@ final class CronClientBuilder extends CronClient {
 
   /// Fires this task at the instants of [schedule]; see [Schedule].
   ///
-  /// It is required: `CronCapability.open` refuses a cron without one.
+  /// It is required: `CronCapability.initialize` refuses a cron without one.
   ///
   /// ```dart
   /// c..schedule(Schedule.daily(const [TimeOfDay(3)]));
@@ -261,7 +261,7 @@ final class CronClientBuilder extends CronClient {
 
   /// Runs [work] at each occurrence, given the [CronRun] of its try.
   ///
-  /// It is required: `CronCapability.open` refuses a cron without one. The
+  /// It is required: `CronCapability.initialize` refuses a cron without one. The
   /// work may be a tear-off of a function that takes a [CronRun], or a
   /// closure that ignores it:
   ///

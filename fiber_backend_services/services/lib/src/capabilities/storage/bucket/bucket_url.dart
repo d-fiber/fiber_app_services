@@ -46,7 +46,7 @@ import 'visibility.dart';
 /// `files-private`. Credentials are written in the address only where no
 /// role exists, on the VPS; a secret holding `/` or `+` is percent-encoded.
 ///
-/// `BucketCapability.open` parses it, and `BucketCapability.storeFor` turns it into a store.
+/// `BucketCapability.initialize` parses it, and `BucketCapability.storeFor` turns it into a store.
 ///
 /// ```dart
 /// final url = BucketUrl.parse('gs://files');

@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
+
 import 'package:engine/services.dart' show QueueSendingHandle, QueueStatement;
 
 import '../../../../../clients/postgres/database/database.dart';
@@ -61,11 +63,22 @@ import '../outgoing_job.dart';
 /// });
 /// ```
 final class QueueOutbox {
-  /// An outbox whose jobs leave by [_departure], one turn giving up
-  /// after [turnTimeout].
-  QueueOutbox(this._departure, {this.turnTimeout = defaultTurnTimeout});
+  QueueOutbox._(this._handle, {required this.turnTimeout});
 
-  /// The [turnTimeout] of the outbox `QueueCapability.open` builds, thirty seconds.
+  /// An outbox whose jobs leave by [departure], one turn giving up
+  /// after [turnTimeout].
+  static Future<QueueOutbox> initialize(Departure departure, {Duration turnTimeout = defaultTurnTimeout}) async =>
+      QueueOutbox._(
+        await QueueSendingHandle.initialize(
+          departure.host,
+          isDurable: departure.delayed is PostgresDelayedJobs,
+          prefix: departure.keys.prefix,
+          turnTimeout: turnTimeout,
+        ),
+        turnTimeout: turnTimeout,
+      );
+
+  /// The [turnTimeout] of the outbox `QueueCapability.initialize` builds, thirty seconds.
   static const Duration defaultTurnTimeout = Duration(seconds: 30);
 
   /// How many times a job fails to leave before its next failure buries it
@@ -79,20 +92,8 @@ final class QueueOutbox {
   /// did not send to the next turn.
   final Duration turnTimeout;
 
-  /// The way out of a relayed job: its gate, then the broker or the delayed
-  /// jobs.
-  final Departure _departure;
-
-  /// The turns and the loop of the engine, opened at their first use.
-  QueueSendingHandle? _handle;
-
-  /// The handle of the engine, opened now when it is not.
-  QueueSendingHandle get _sending => _handle ??= QueueSendingHandle(
-    _departure.host,
-    isDurable: _departure.delayed is PostgresDelayedJobs,
-    prefix: _departure.keys.prefix,
-    turnTimeout: turnTimeout,
-  );
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
 
   /// Whether this instance wrote to the outbox since its last relay.
   ///
@@ -172,19 +173,16 @@ final class QueueOutbox {
   /// and logs the outage once.
   Future<int> relay() {
     _written = false;
-    return _sending.relay();
+    return _handle.relay();
   }
 
   /// Starts the loop that relays committed jobs.
-  void start() => _sending.start(isOutbox: true);
+  void start() => _handle.start(isOutbox: true);
 
   /// Stops the loop, once its current turn is over.
-  Future<void> stop() async => _handle?.stop(isOutbox: true);
+  Future<void> stop() => _handle.stop(isOutbox: true);
 
   /// Lets go of what the engine keeps for the relay; the loop must be
-  /// stopped. A later [relay] or [start] opens it again.
-  void close() {
-    _handle?.close();
-    _handle = null;
-  }
+  /// stopped. Nothing runs after it.
+  void dispose() => _handle.dispose();
 }

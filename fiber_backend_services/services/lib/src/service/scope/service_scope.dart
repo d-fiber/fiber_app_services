@@ -32,7 +32,7 @@ import 'package:fiber_observable/fiber_observable.dart';
 
 import '../errors/service_setup_error.dart';
 import 'lifecycle_callbacks.dart';
-import 'release_all.dart';
+import 'release.dart';
 import 'service_slot.dart';
 
 /// The services of a project, one [ServiceSlot] each, for the code
@@ -80,7 +80,7 @@ final class ServiceScope {
   /// Throws a [ServiceAlreadyRegisteredError], before [create] runs, when a
   /// slot is already filled.
   Future<void> initialize(CreateServices create) async {
-    switch (_lifecycle.initialize(isFilled: _slots.any((slot) => slot.isFilled))) {
+    switch (_lifecycle.decideInitialize(isFilled: _slots.any((slot) => slot.isFilled))) {
       case ScopeJoin():
         return _initializing;
       case ScopeRefused():
@@ -141,6 +141,6 @@ final class ServiceScope {
     for (final slot in _slots) {
       slot.empty();
     }
-    return releaseAll(disposes);
+    return release(disposes);
   }
 }

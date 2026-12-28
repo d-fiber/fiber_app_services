@@ -63,7 +63,7 @@ Future<void> liftBan(AccountId accountId) async {
 /// The reason of the ban that holds on [account] now, or null when it is
 /// not banned or its ban has ended.
 Future<String?> banReasonOf(Account account) async {
-  final ban = await banTable.find(account.id);
+  final ban = await banTable.key(account.id).get();
   return ban != null && banHoldsNow(ban) ? ban.reason : null;
 }
 

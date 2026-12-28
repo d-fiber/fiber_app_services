@@ -50,29 +50,13 @@ import 'broker.dart';
 /// pushes with `ChangeMessageVisibility`. A queue that does not exist stops the start
 /// unless the address says `create=true`.
 ///
-/// `QueueCapability.open` builds it from an `sqs://` address.
+/// `QueueCapability.initialize` builds it from an `sqs://` address.
 ///
 /// ```dart
-/// final broker = SqsBroker(QueueUrl.parse('sqs://eu-west-3') as SqsQueueUrl);
-/// await QueueCapability.openWith(broker, queues: [welcomeEmails]);
+/// final broker = await SqsBroker.initialize(QueueUrl.parse('sqs://eu-west-3') as SqsQueueUrl);
+/// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class SqsBroker implements Broker {
-  /// A broker of the queues [url] names, signing with [credentials] and
-  /// calling through [client], new ones by default.
-  SqsBroker(
-    SqsQueueUrl url, {
-    AwsCredentialChain? credentials,
-    CloudClient? client,
-  }) : this._(
-         url,
-         AwsApi(
-           region: url.region,
-           service: 'sqs',
-           credentials: credentials,
-           client: client,
-         ),
-       );
-
   /// The broker of [url] over [_api].
   SqsBroker._(SqsQueueUrl url, this._api)
     : _broker = QueueBrokerHandle.sqs(
@@ -83,7 +67,18 @@ final class SqsBroker implements Broker {
         create: url.create,
       );
 
-  /// The signed calls to SQS, which [close] releases.
+  /// A broker of the queues [url] names, signing with [credentials] and
+  /// calling through [client], new ones by default.
+  static Future<SqsBroker> initialize(
+    SqsQueueUrl url, {
+    AwsCredentialChain? credentials,
+    CloudClient? client,
+  }) async => SqsBroker._(
+    url,
+    await AwsApi.initialize(region: url.region, service: 'sqs', credentials: credentials, client: client),
+  );
+
+  /// The signed calls to SQS, which [dispose] releases.
   final AwsApi _api;
 
   /// The broker in Rust, which speaks the JSON protocol of SQS and keeps
@@ -149,7 +144,7 @@ final class SqsBroker implements Broker {
   Future<int?> waiting(String queue) => cloudCall(() => _broker.waiting(queue, now: Clock.now()));
 
   @override
-  Future<void> close() async {
-    _api.close();
+  Future<void> dispose() async {
+    _api.dispose();
   }
 }

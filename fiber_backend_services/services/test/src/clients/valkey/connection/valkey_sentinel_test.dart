@@ -62,9 +62,9 @@ String _sentinelUrl(List<int> ports, {String extra = ''}) =>
     '${ports.map((port) => '127.0.0.1:$port').join(',')}'
     '/$_database?master=main&connect_timeout_ms=500$extra';
 
-ValkeyClient _client(String url) {
-  final client = ValkeyClient(ValkeyUrl.parse(url));
-  addTearDown(client.close);
+Future<ValkeyClient> _client(String url) async {
+  final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+  addTearDown(client.dispose);
   return client;
 }
 
@@ -146,16 +146,16 @@ void main() {
       final sentinel = await _sentinel(
         () => _master(_valkey.host, _valkey.port),
       );
-      addTearDown(sentinel.close);
-      final client = _client(
-        _sentinelUrl([sentinel.port], extra: '&sentinel_password=watch&pool=1'),
+      addTearDown(sentinel.dispose);
+      final client = await _client(
+        _sentinelUrl([sentinel.port], extra: '&sentinel_password=sentinel-secret&pool=1'),
       );
 
       await client.command(['SET', 'scribe-test:sentinel', 'reached']);
 
       expect(await client.command(['GET', 'scribe-test:sentinel']), 'reached');
       expect(sentinel.commands, [
-        ['AUTH', 'watch'],
+        ['AUTH', 'sentinel-secret'],
         ['SENTINEL', 'get-master-addr-by-name', 'main'],
       ]);
       await client.command(['DEL', 'scribe-test:sentinel']);
@@ -168,12 +168,12 @@ void main() {
         final downPort = down.port;
         await down.close();
         final unaware = await _sentinel(() => null);
-        addTearDown(unaware.close);
+        addTearDown(unaware.dispose);
         final aware = await _sentinel(
           () => _master(_valkey.host, _valkey.port),
         );
-        addTearDown(aware.close);
-        final client = _client(
+        addTearDown(aware.dispose);
+        final client = await _client(
           _sentinelUrl([downPort, unaware.port, aware.port]),
         );
 
@@ -184,8 +184,8 @@ void main() {
 
     test('fails with the reason when no Sentinel names the master', () async {
       final unaware = await FakeValkey.start((command) => null);
-      addTearDown(unaware.close);
-      final client = _client(_sentinelUrl([unaware.port]));
+      addTearDown(unaware.dispose);
+      final client = await _client(_sentinelUrl([unaware.port]));
 
       await expectLater(
         client.command(['PING']),
@@ -206,8 +206,8 @@ void main() {
       final sentinel = await _sentinel(
         () => _master('127.0.0.1', promoted.port),
       );
-      addTearDown(sentinel.close);
-      final client = _client('${_sentinelUrl([sentinel.port])}&pool=1');
+      addTearDown(sentinel.dispose);
+      final client = await _client('${_sentinelUrl([sentinel.port])}&pool=1');
       expect(await client.command(['PING']), 'PONG');
 
       promoted = second;
@@ -225,11 +225,11 @@ void main() {
           "READONLY You can't write against a read only replica.",
         ),
       );
-      addTearDown(replica.close);
+      addTearDown(replica.dispose);
       var named = _master('127.0.0.1', replica.port);
       final sentinel = await _sentinel(() => named);
-      addTearDown(sentinel.close);
-      final client = _client('${_sentinelUrl([sentinel.port])}&pool=1');
+      addTearDown(sentinel.dispose);
+      final client = await _client('${_sentinelUrl([sentinel.port])}&pool=1');
 
       await expectLater(
         client.command(['SET', 'scribe-test:sentinel', 'x']),
@@ -249,12 +249,12 @@ void main() {
           _ => 'OK',
         },
       );
-      addTearDown(replica.close);
+      addTearDown(replica.dispose);
       final sentinel = await _sentinel(
         () => _master('127.0.0.1', replica.port),
       );
-      addTearDown(sentinel.close);
-      final client = _client(_sentinelUrl([sentinel.port]));
+      addTearDown(sentinel.dispose);
+      final client = await _client(_sentinelUrl([sentinel.port]));
 
       await expectLater(
         client.command(['PING']),
@@ -264,8 +264,8 @@ void main() {
 
     test('follows no Sentinel to a master outside the network', () async {
       final sentinel = await _sentinel(() => _master('203.0.113.7', 6379));
-      addTearDown(sentinel.close);
-      final client = _client(_sentinelUrl([sentinel.port]));
+      addTearDown(sentinel.dispose);
+      final client = await _client(_sentinelUrl([sentinel.port]));
 
       await expectLater(
         client.command(['PING']),
@@ -283,7 +283,7 @@ void main() {
       final sentinel = await _sentinel(
         () => _master(_valkey.host, _valkey.port),
       );
-      addTearDown(sentinel.close);
+      addTearDown(sentinel.dispose);
       final received = Completer<String>();
       final subscriber = ValkeySubscriber(
         ValkeyUrl.parse(_sentinelUrl([sentinel.port])),
@@ -293,9 +293,7 @@ void main() {
       addTearDown(subscriber.close);
       await subscriber.ready;
 
-      await _client(
-        _sentinelUrl([sentinel.port]),
-      ).command(['PUBLISH', 'scribe-test:sentinel:news', 'hello']);
+      await (await _client(_sentinelUrl([sentinel.port]))).command(['PUBLISH', 'scribe-test:sentinel:news', 'hello']);
 
       expect(
         await received.future.timeout(const Duration(seconds: 5)),

@@ -58,17 +58,17 @@ void main() {
       onRequest: (request) => request.respond(500),
     );
     addTearDown(() => server.shutdown(grace: const Duration(seconds: 1)));
-    addTearDown(Postgres.close);
-    addTearDown(Valkey.close);
-    await Postgres.open(_required('DATABASE_TEST_URL'));
-    await Valkey.open(_required('VALKEY_TEST_URL'));
+    addTearDown(Postgres.dispose);
+    addTearDown(Valkey.dispose);
+    await Postgres.initialize(_required('DATABASE_TEST_URL'));
+    await Valkey.initialize(_required('VALKEY_TEST_URL'));
     await Future<void>.delayed(const Duration(milliseconds: 1100));
 
     final opened = await _ready(server);
-    await Postgres.close();
-    await Postgres.open(_required('DATABASE_TEST_URL'));
-    await Valkey.close();
-    await Valkey.open(_required('VALKEY_TEST_URL'));
+    await Postgres.dispose();
+    await Postgres.initialize(_required('DATABASE_TEST_URL'));
+    await Valkey.dispose();
+    await Valkey.initialize(_required('VALKEY_TEST_URL'));
     await Future<void>.delayed(const Duration(milliseconds: 1100));
     final reopened = await _ready(server);
 

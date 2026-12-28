@@ -52,15 +52,15 @@ void main() {
     'tells each outcome to its callbacks, its template and tag, never an address',
     () async {
       final heard = recordEveryOutcome();
-      SmtpCapability.openWith(MemoryMailer(), from: h.sender);
+      SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
       final sent = tagged.render('Ada', to: h.ada);
       await SmtpCapability.deliver(sent);
-      SmtpCapability.openWith(
+      SmtpCapability.initializeWith(
         FailingMailer(const MailRefused('550 [redacted] unknown')),
         from: h.sender,
       );
       await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
-      SmtpCapability.openWith(
+      SmtpCapability.initializeWith(
         FailingMailer(const MailUnavailable('421 try later')),
         from: h.sender,
       );
@@ -88,7 +88,7 @@ void main() {
         order.add('logged');
       }
     });
-    SmtpCapability.openWith(
+    SmtpCapability.initializeWith(
       FailingMailer(const MailRefused('550 unknown')),
       from: h.sender,
     );
@@ -108,7 +108,7 @@ void main() {
       SmtpCapability.onSent((event) async => throw StateError('callback'));
       SmtpCapability.onSent((event) async => order.add(3));
       final mailer = MemoryMailer();
-      SmtpCapability.openWith(mailer, from: h.sender);
+      SmtpCapability.initializeWith(mailer, from: h.sender);
       final email = tagged.render('Ada', to: h.ada);
       await SmtpCapability.deliver(email);
       expect(order, [1, 3]);
@@ -123,8 +123,8 @@ void main() {
 
   test('keeps the callbacks across a new opening of the mail', () async {
     final heard = recordEveryOutcome();
-    SmtpCapability.openWith(MemoryMailer(), from: h.sender);
-    SmtpCapability.openWith(MemoryMailer(), from: h.sender);
+    SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
+    SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
     await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
     expect(heard.map((e) => e.outcome), ['sent']);
   });
@@ -132,7 +132,7 @@ void main() {
   test('forgets every callback on reset', () async {
     final heard = recordEveryOutcome();
     SmtpCapability.reset();
-    SmtpCapability.openWith(MemoryMailer(), from: h.sender);
+    SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
     await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
     expect(heard, isEmpty);
   });

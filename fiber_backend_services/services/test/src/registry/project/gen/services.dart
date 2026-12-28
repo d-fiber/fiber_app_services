@@ -32,6 +32,7 @@
 import 'package:fiber_scribe_services/fiber_scribe_services.dart' show Observable, ServiceNotRegistrableError;
 import 'package:fiber_scribe_services/registry.dart'
     show CreatedService, ServiceDispose, ServiceScope, ServiceSlot, ServicesStartup;
+
 import '../gen/project.dart' show projectCapabilities;
 import '../src/billing/invoice_service.dart';
 import '../src/billing/payment_service.dart';
@@ -57,34 +58,34 @@ abstract final class Services {
   static final ServiceSlot<HttpClient> _httpHttpClient = _scope.slot();
   static final ServiceSlot<ReportService> _reportReport = _scope.slot();
 
-  /// Opens the capabilities of the project, then creates every service, so that each getter is ready to read, and
-  /// completes once each `init()` completed and the queues and the crons started.
+  /// Initializes the capabilities of the project, then creates every service, so that each getter is ready to read,
+  /// and completes once each `initialize()` completed and the queues and the crons started.
   ///
-  /// The server awaits it before it serves, in each of its [isolates], and [close] once it stopped serving:
+  /// The server awaits it before it serves, in each of its [isolates], and [dispose] once it stopped serving:
   ///
   /// ```dart
   /// await Services.initialize();
   /// // serve
-  /// await Services.close();
+  /// await Services.dispose();
   /// ```
   ///
-  /// The capabilities open from the environment of the process: Valkey and Postgres, then the mail, the SMS, the
+  /// The capabilities are initialized from the environment of the process: Valkey and Postgres, then the mail, the SMS, the
   /// storage and the accounts it configures, with the queues, the crons, the roles and the models this package
   /// declares, and the migrations of the folder [migrations], if any. A test that reads only fakes, or services that
-  /// read no capability, passes [isOpeningCapabilities] `false`, and needs no variable.
+  /// read no capability, passes [isInitializingCapabilities] `false`, and needs no variable.
   ///
-  /// A service is created after the services it needs, and its `init()` completes before anything reads it; the
+  /// A service is created after the services it needs, and its `initialize()` completes before anything reads it; the
   /// services that do not need one another start together. A lazy service is created the first time its getter is
   /// read.
   ///
   /// Calling it again gives the future of the first call. When a service throws, from its constructor or its
-  /// `init()`, the services already started are released and the error is thrown, so that a later call starts again.
+  /// `initialize()`, the services already started are released and the error is thrown, so that a later call starts again.
   /// Throws a `ServiceAlreadyRegisteredError` when a fake of [register] is already in place of a service.
-  static Future<void> initialize({int isolates = 1, String? migrations, bool isOpeningCapabilities = true}) =>
+  static Future<void> initialize({int isolates = 1, String? migrations, bool isInitializingCapabilities = true}) =>
       ServicesStartup.initialize(
         createServices: () => _scope.initialize(_create),
         disposeServices: _scope.dispose,
-        capabilities: isOpeningCapabilities ? projectCapabilities(migrations: migrations) : null,
+        capabilities: isInitializingCapabilities ? projectCapabilities(migrations: migrations) : null,
         isolates: isolates,
       );
 
@@ -98,15 +99,23 @@ abstract final class Services {
       return CreatedService(service: service, dispose: service.dispose);
     });
     final $clockClock = ClockServiceImpl();
-    await _clockClock.start(service: $clockClock, init: $clockClock.init, dispose: $clockClock.dispose);
+    await _clockClock.start(service: $clockClock, initialize: $clockClock.initialize, dispose: $clockClock.dispose);
     final $httpHttpClient = HttpClientImpl();
     final $billingTaxTax = TaxServiceImpl();
     _billingTaxTax.set(service: $billingTaxTax);
-    await _httpHttpClient.start(service: $httpHttpClient, init: $httpHttpClient.init, dispose: $httpHttpClient.dispose);
+    await _httpHttpClient.start(
+      service: $httpHttpClient,
+      initialize: $httpHttpClient.initialize,
+      dispose: $httpHttpClient.dispose,
+    );
     final $billingPayment = PaymentServiceImpl(_httpHttpClient.service, _clockClock.service);
-    await _billingPayment.start(service: $billingPayment, init: $billingPayment.init, dispose: $billingPayment.dispose);
+    await _billingPayment.start(
+      service: $billingPayment,
+      initialize: $billingPayment.initialize,
+      dispose: $billingPayment.dispose,
+    );
     final $billingInvoices = InvoiceServiceImpl(payments: _billingPayment.service, greeting: _greeting.service);
-    await _billingInvoices.start(service: $billingInvoices, init: $billingInvoices.init);
+    await _billingInvoices.start(service: $billingInvoices, initialize: $billingInvoices.initialize);
   }
 
   /// Releases every service, the last created first, so that a service can still use the services it needs in its
@@ -115,18 +124,18 @@ abstract final class Services {
   /// It waits for an [initialize] still running, and calling it again while it runs gives the future of the first
   /// call. When a service throws while it releases, the others are still released and the first error is thrown at
   /// the end.
-  static Future<void> close() => ServicesStartup.close(_scope.dispose);
+  static Future<void> dispose() => ServicesStartup.dispose(_scope.dispose);
 
   /// Whether the services are started and ready to read, now and as it changes: `false` before [initialize]
-  /// completes, after a failed one, after [close], and when only fakes of [register] are there.
+  /// completes, after a failed one, after [dispose], and when only fakes of [register] are there.
   static Observable<bool> get isInitialized => ServicesStartup.isInitialized;
 
   /// Puts [service] in place of the service read as [T], so that a test reads a fake through the same
-  /// getter as the server; [dispose], when given, runs on [Services.close].
+  /// getter as the server; [dispose], when given, runs on [Services.dispose].
   ///
   /// ```dart
   /// Services.register<InvoiceService>(service: FakeInvoiceService());
-  /// addTearDown(Services.close);
+  /// addTearDown(Services.dispose);
   /// ```
   ///
   /// Throws a [ServiceNotRegistrableError] when no service is read as [T], and a
@@ -174,7 +183,7 @@ abstract final class Services {
 
   /// The [GreetingService] of this package, an instance of [GreetingServiceImpl] created on its first read.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   static GreetingService get greeting => _greeting.service;
 }
 
@@ -187,12 +196,12 @@ final class BillingServices {
 
   /// The [PaymentService] of this package, an instance of [PaymentServiceImpl] created by `Services.initialize()`.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   PaymentService get payment => Services._billingPayment.service;
 
   /// The [InvoiceService] of this package, an instance of [InvoiceServiceImpl] created by `Services.initialize()`.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   InvoiceService get invoices => Services._billingInvoices.service;
 }
 
@@ -202,7 +211,7 @@ final class BillingTaxServices {
 
   /// The [TaxService] of this package, an instance of [TaxServiceImpl] created by `Services.initialize()`.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   TaxService get tax => Services._billingTaxTax.service;
 }
 
@@ -212,7 +221,7 @@ final class ClockServices {
 
   /// The [ClockService] of this package, an instance of [ClockServiceImpl] created by `Services.initialize()`.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   ClockService get clock => Services._clockClock.service;
 }
 
@@ -222,6 +231,6 @@ final class ReportServices {
 
   /// The [ReportService] of this package, an instance of [ReportServiceImpl] created on its first read.
   ///
-  /// Throws a `ServicesNotInitializedError` when read before `Services.initialize()`.
+  /// Throws a `NotInitializedError` when read before `Services.initialize()`.
   ReportService get report => Services._reportReport.service;
 }

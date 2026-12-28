@@ -70,15 +70,22 @@ import 'cloud_exception.dart';
 /// when it shuts down.
 ///
 /// ```dart
-/// final client = CloudClient();
+/// final client = await CloudClient.initialize();
 /// final response = await client.send(
 ///   'GET',
 ///   Uri.parse('https://oauth2.googleapis.com/tokeninfo'),
 /// );
 /// response.ensureSuccess('the token endpoint');
-/// client.close();
+/// client.dispose();
 /// ```
 final class CloudClient {
+  CloudClient._(
+    this._http, {
+    required this.timeout,
+    required this.maxConnectionsPerHost,
+    required this.maxResponseBytes,
+  });
+
   /// A client that waits [connectTimeout] for a connection and [timeout] for
   /// a whole answer, opens at most [maxConnectionsPerHost] connections to
   /// one host for [send], and reads at most [maxResponseBytes] of an answer
@@ -86,27 +93,27 @@ final class CloudClient {
   ///
   /// Throws a [RangeError] when [maxConnectionsPerHost] or
   /// [maxResponseBytes] is under one.
-  CloudClient({
+  static Future<CloudClient> initialize({
     Duration connectTimeout = const Duration(seconds: 5),
-    this.timeout = const Duration(seconds: 30),
-    this.maxConnectionsPerHost = defaultMaxConnectionsPerHost,
-    this.maxResponseBytes = defaultMaxResponseBytes,
-  }) : _http = CloudHttpClient(
-         connectTimeout: connectTimeout,
-         timeout: timeout,
-         maxPerHost: RangeError.checkValueInInterval(
-           maxConnectionsPerHost,
-           1,
-           1 << 16,
-           'maxConnectionsPerHost',
-         ),
-         maxBytes: RangeError.checkValueInInterval(
-           maxResponseBytes,
-           1,
-           1 << 40,
-           'maxResponseBytes',
-         ),
-       );
+    Duration timeout = const Duration(seconds: 30),
+    int maxConnectionsPerHost = defaultMaxConnectionsPerHost,
+    int maxResponseBytes = defaultMaxResponseBytes,
+  }) async {
+    RangeError.checkValueInInterval(maxConnectionsPerHost, 1, 1 << 16, 'maxConnectionsPerHost');
+    RangeError.checkValueInInterval(maxResponseBytes, 1, 1 << 40, 'maxResponseBytes');
+    final http = await CloudHttpClient.initialize(
+      connectTimeout: connectTimeout,
+      timeout: timeout,
+      maxPerHost: maxConnectionsPerHost,
+      maxBytes: maxResponseBytes,
+    );
+    return CloudClient._(
+      http,
+      timeout: timeout,
+      maxConnectionsPerHost: maxConnectionsPerHost,
+      maxResponseBytes: maxResponseBytes,
+    );
+  }
 
   /// The connections to one host [send] opens by default, 32.
   ///
@@ -196,8 +203,11 @@ final class CloudClient {
     int? maxBytes,
   }) => _call(method, uri, headers, body, timeout, maxBytes, poll: true);
 
+  /// Whether [dispose] ran, after which every call throws.
+  bool get isDisposed => _http.isDisposed;
+
   /// Closes every connection, and fails the calls still waiting.
-  void close() => _http.close();
+  void dispose() => _http.dispose();
 
   /// Sends [method] to [uri], through the connections of [poll] when
   /// [poll] is true, as [send] describes.

@@ -87,8 +87,8 @@ final class KeptEvents {
 ///
 /// The bus keeps the clients of this instance and their topics; the
 /// transport only carries payloads between instances and reports, through
-/// its [TransportListener], what arrives. `RealtimeBus.over` builds a
-/// `ValkeyTransport`, and `RealtimeBus.memory` a `MemoryTransport`.
+/// its [TransportListener], what arrives. `RealtimeBus.initializeOver` builds a
+/// `ValkeyTransport`, and `RealtimeBus.initializeMemory` a `MemoryTransport`.
 ///
 /// ```dart
 /// await transport.ready;
@@ -152,5 +152,5 @@ abstract interface class RealtimeTransport {
   Future<bool> dropPresence(String topicId, String ref);
 
   /// Stops sending and receiving.
-  Future<void> close();
+  Future<void> dispose();
 }

@@ -63,7 +63,6 @@ library;
 ///       Ok(context.body, status: 201);
 /// }
 /// ```
-// ignore: one_member_abstracts
 abstract class JsonModel {
   /// A model, for the subclasses.
   ///

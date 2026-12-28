@@ -61,7 +61,7 @@ import '../tables/gen/database.dart';
 /// ```
 Future<void> claimAccount(AccountId accountId) async {
   final runtime = AuthCapability.runtime;
-  await runtime.sessions.revokeAll(accountId);
+  await runtime.sessions.account(accountId).revoke();
   await pendingTokenTable.where((o) => o.accountId.eq(accountId)).delete();
   await credentialTable.where((o) => o.accountId.eq(accountId)).delete();
   await passkeyTable.where((o) => o.accountId.eq(accountId)).delete();

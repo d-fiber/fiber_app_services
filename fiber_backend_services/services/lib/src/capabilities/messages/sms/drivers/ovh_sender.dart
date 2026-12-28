@@ -51,26 +51,29 @@ import '../transport/sms_sender.dart';
 /// again.
 ///
 /// ```dart
-/// final sender = OvhSender(
+/// final sender = await OvhSender.initialize(
 ///   applicationKey: 'ak', applicationSecret: 'as', consumerKey: 'ck',
 ///   service: 'sms-ab12345-1', sender: 'Scribe',
 /// );
 /// ```
 final class OvhSender implements SmsSender {
+  OvhSender._(this._client, this._driver, {required this.service, required this.sender});
+
   /// A sender of the SMS [service], signing with [applicationKey],
   /// [applicationSecret] and [consumerKey], naming itself [sender], at
   /// [base], the European API by default.
-  OvhSender({
+  static Future<OvhSender> initialize({
     required String applicationKey,
     required String applicationSecret,
     required String consumerKey,
-    required this.service,
-    required this.sender,
+    required String service,
+    required String sender,
     Uri? base,
     CloudClient? client,
-  }) : _client = client ?? CloudClient(timeout: providerTimeout) {
-    _driver = SmsDriverHandle.ovh(
-      _client.engine,
+  }) async {
+    final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
+    final driver = await SmsDriverHandle.initializeOvh(
+      cloud.engine,
       base: base ?? Uri.https('eu.api.ovh.com'),
       applicationKey: applicationKey,
       applicationSecret: applicationSecret,
@@ -78,6 +81,7 @@ final class OvhSender implements SmsSender {
       service: service,
       sender: sender,
     );
+    return OvhSender._(cloud, driver, service: service, sender: sender);
   }
 
   /// The SMS service of the account, such as `sms-ab12345-1`.
@@ -90,7 +94,7 @@ final class OvhSender implements SmsSender {
   final CloudClient _client;
 
   /// The driver in Rust that writes, sends and reads each call.
-  late final SmsDriverHandle _driver;
+  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(
@@ -103,5 +107,8 @@ final class OvhSender implements SmsSender {
   );
 
   @override
-  void close() => _client.close();
+  void dispose() {
+    _driver.dispose();
+    _client.dispose();
+  }
 }

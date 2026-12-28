@@ -43,26 +43,26 @@ import 'google_service_account.dart';
 /// and whether they carry a token, so a driver only builds its requests.
 ///
 /// ```dart
-/// final api = GoogleApi(host: 'pubsub.googleapis.com', path: '/v1/projects/p');
+/// final api = await GoogleApi.initialize(host: 'pubsub.googleapis.com', path: '/v1/projects/p');
 /// final response = await api.send('GET', api.at('topics'));
 /// ```
 final class GoogleApi {
+  /// The API at [root], with the token of [account], through [client].
+  GoogleApi._(this.root, this.account, this.client) : _api = GoogleSignedApi(client.engine, account?.engine);
+
   /// The API at [host] under [path], or at [emulator] under the same path,
   /// with the token of [account] unless it is an emulator.
-  GoogleApi({
+  static Future<GoogleApi> initialize({
     required String host,
     required String path,
     String? emulator,
     GoogleServiceAccount? account,
     CloudClient? client,
-  }) : this._(
-         emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
-         emulator == null ? account ?? GoogleServiceAccount() : null,
-         client ?? CloudClient(),
-       );
-
-  /// The API at [root], with the token of [account], through [client].
-  GoogleApi._(this.root, this.account, this.client) : _api = GoogleSignedApi(client.engine, account?.engine);
+  }) async => GoogleApi._(
+    emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
+    emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
+    client ?? await CloudClient.initialize(),
+  );
 
   /// Where the calls go, such as `https://pubsub.googleapis.com/v1/projects/p`.
   final Uri root;
@@ -115,8 +115,8 @@ final class GoogleApi {
   }
 
   /// Releases the connections of the client and of the account.
-  void close() {
-    client.close();
-    account?.close();
+  void dispose() {
+    client.dispose();
+    account?.dispose();
   }
 }

@@ -123,7 +123,7 @@ final class FakeApple {
   Uri get base => Uri.parse('http://127.0.0.1:${_server.port}/auth/');
 
   /// Stops the server.
-  Future<void> close() => _server.close(force: true);
+  Future<void> dispose() => _server.close(force: true);
 
   /// Records [request] and answers it as Apple would.
   Future<void> _answer(HttpRequest request) async {

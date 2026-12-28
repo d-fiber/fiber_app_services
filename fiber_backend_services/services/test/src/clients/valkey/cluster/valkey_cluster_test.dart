@@ -56,7 +56,7 @@ final class _Node {
       },
     );
     node = _Node._(fake);
-    addTearDown(fake.close);
+    addTearDown(fake.dispose);
     return node;
   }
 
@@ -101,14 +101,14 @@ Object? Function(List<Object?> command) _movedUnlessOwned(
   return self()._store(command);
 };
 
-ValkeyClient _cluster(List<int> ports, {String extra = ''}) {
-  final cluster = ValkeyClient(
+Future<ValkeyClient> _cluster(List<int> ports, {String extra = ''}) async {
+  final cluster = await ValkeyClient.initialize(
     ValkeyUrl.parse(
       'valkey+cluster://:secret@'
       '${ports.map((port) => '127.0.0.1:$port').join(',')}?pool=1$extra',
     ),
   );
-  addTearDown(cluster.close);
+  addTearDown(cluster.dispose);
   return cluster;
 }
 
@@ -137,7 +137,7 @@ void main() {
     });
 
     test('sends each command to the node that owns its slot', () async {
-      final cluster = _cluster([low.port]);
+      final cluster = await _cluster([low.port]);
 
       await cluster.command(['SET', 'bar', 'low']);
       await cluster.command(['SET', 'foo', 'high']);
@@ -150,7 +150,7 @@ void main() {
     test(
       'splits a pipeline by node and answers in the order of the list',
       () async {
-        final cluster = _cluster([low.port]);
+        final cluster = await _cluster([low.port]);
 
         final replies = await cluster.pipeline([
           ['SET', 'bar', '1'],
@@ -168,7 +168,7 @@ void main() {
     );
 
     test('refuses keys that hash apart without sending anything', () async {
-      final cluster = _cluster([low.port]);
+      final cluster = await _cluster([low.port]);
 
       await expectLater(
         cluster.command(['MGET', 'foo', 'bar']),
@@ -196,7 +196,7 @@ void main() {
           () => fresh.port,
         ),
       );
-      final cluster = _cluster([old.port]);
+      final cluster = await _cluster([old.port]);
       await cluster.command(['PING']);
       split = true;
 
@@ -228,7 +228,7 @@ void main() {
         },
       );
       target.values['foo'] = 'migrating';
-      final cluster = _cluster([source.port]);
+      final cluster = await _cluster([source.port]);
 
       expect(await cluster.command(['GET', 'foo']), 'migrating');
       expect(await cluster.command(['GET', 'foo']), 'migrating');
@@ -257,7 +257,7 @@ void main() {
         slots,
         answer: (command) => FakeError('MOVED 1 127.0.0.1:${pong.port}'),
       );
-      final cluster = _cluster([ping.port]);
+      final cluster = await _cluster([ping.port]);
 
       await expectLater(
         cluster.command(['GET', 'foo']),
@@ -286,7 +286,7 @@ void main() {
         ],
       );
       announcer.values['foo'] = 'kept';
-      final cluster = _cluster([announcer.port]);
+      final cluster = await _cluster([announcer.port]);
 
       expect(
         await cluster.command(['GET', 'foo']),
@@ -305,7 +305,7 @@ void main() {
           () => [_range(0, valkeySlotCount - 1, liar.port)],
           answer: (command) => FakeError('$kind 1 203.0.113.7:6379'),
         );
-        final cluster = _cluster([liar.port]);
+        final cluster = await _cluster([liar.port]);
 
         await expectLater(
           cluster.command(['GET', 'foo']),
@@ -324,7 +324,7 @@ void main() {
       final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
       final port = down.port;
       await down.close();
-      final cluster = _cluster([port], extra: '&connect_timeout_ms=200');
+      final cluster = await _cluster([port], extra: '&connect_timeout_ms=200');
 
       await expectLater(
         cluster.command(['PING']),
@@ -348,8 +348,8 @@ void main() {
       );
       addTearDown(subscriber.close);
       await subscriber.ready;
-      final publisher = ValkeyClient(ValkeyUrl.parse(valkey.toString()));
-      addTearDown(publisher.close);
+      final publisher = await ValkeyClient.initialize(ValkeyUrl.parse(valkey.toString()));
+      addTearDown(publisher.dispose);
 
       await publisher.command(['PUBLISH', 'scribe-test:cluster:news', 'hi']);
 

@@ -215,7 +215,7 @@ final class _Presented implements ProviderWay {
   @override
   Future<kit.SignInAnswer> identify() async {
     final found = provider;
-    final verifier = found == null ? null : AuthCapability.runtime.verifier(found);
+    final verifier = found == null ? null : await AuthCapability.runtime.verifier(found);
     try {
       identity = await verifier?.verify(idToken, nonce: nonce);
     } on CloudUnavailable {

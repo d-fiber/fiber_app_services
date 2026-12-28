@@ -274,7 +274,7 @@ final class _SignInRun {
           deviceToken: token,
         );
       case kit.SignInRereadStep():
-        final reading = accountTable.find(held.id);
+        final reading = accountTable.key(held.id).get();
         final banning = banReasonOf(held);
         await Future.wait<Object?>([reading, banning]);
         return kit.SignInAnswer.reread(signInAccount(await reading), banned: await banning);
@@ -305,7 +305,7 @@ final class _SignInRun {
         );
         return kit.SignInAnswer.token(_token(token));
       case kit.SignInFindStep(account: final id):
-        account = await accountTable.find(AccountId(id));
+        account = await accountTable.key(AccountId(id)).get();
         return kit.SignInAnswer.account(signInAccount(account));
       case kit.SignInClaimStep():
         await claimAccount(held.id);
@@ -317,7 +317,7 @@ final class _SignInRun {
         if (written != null) account = written;
         return kit.SignInAnswer.account(signInAccount(written));
       case kit.SignInRevokeAllStep():
-        await runtime.sessions.revokeAll(held.id);
+        await runtime.sessions.account(held.id).revoke();
       case kit.SignInAdmitNewStep(:final contact, :final address):
         pending = jsonDecode(token?.payload ?? '{}');
         final created = _contact(contact).newAccount(AccountId(Identifier.next()), role.name, address, Clock.now());
@@ -361,7 +361,7 @@ final class _SignInRun {
         );
         return kit.SignInAnswer.whether(isTrue: spent != null);
       case kit.SignInFindPasskeyStep(:final credential):
-        final passkey = await runtime.passkeys.byCredential(credential);
+        final passkey = await runtime.passkeys.credentialId(credential).get();
         return kit.SignInAnswer.passkey(
           passkey == null
               ? null

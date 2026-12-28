@@ -58,7 +58,7 @@
 /// realtime families and the accounts (`capabilities.dart`), the process,
 /// `Environment`, `Logger` and `Metrics` (`process.dart`), and the values
 /// every family shares, such as `Refusal` and `Clock` (`types.dart`).
-/// `Services.initialize()` opens the capabilities the environment
+/// `Services.initialize()` initializes the capabilities the environment
 /// configures before it creates the first service.
 ///
 /// The observables (`Observable`, `ObservableBoolean`...) come with it, for

@@ -60,7 +60,7 @@ import '../../../../types/errors/programming_error.dart';
 /// and `endpoint` (SQS, a full address) point the driver at a local
 /// stand-in.
 ///
-/// `QueueCapability.open` parses it; a test parses one to build a broker.
+/// `QueueCapability.initialize` parses it; a test parses one to build a broker.
 ///
 /// ```dart
 /// final url = QueueUrl.parse(

@@ -132,7 +132,7 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
     final asked = recorder._asked;
     final rows = await _groups(asked, limit: QueryBase.maxRows + 1);
     if (rows.length > QueryBase.maxRows) {
-      throw UnsafeQueryError.tooManyRows(session.table.name, QueryBase.maxRows);
+      throw UnsafeQueryError.tooManyRows(session.table.schema.name, QueryBase.maxRows);
     }
     return [
       for (final row in rows)

@@ -30,7 +30,6 @@
 import 'package:engine/kit.dart' as kit;
 import 'package:meta/meta.dart';
 
-import '../../../../types/errors/programming_error.dart';
 import '../../../../types/models/json_model.dart';
 import '../../../../types/values/identifier.dart';
 import '../address/phone_number.dart';
@@ -73,7 +72,7 @@ final class SmsMessage implements JsonModel {
   /// The message written in [json] by [toJson], once `SmsCapability.seal`
   /// opens it.
   ///
-  /// Throws a [BindingError] before `SmsCapability.open`, an
+  /// Throws a `NotInitializedError` before `SmsCapability.initialize`, an
   /// `UnknownSealKey` for a JSON sealed under a key the seal does not hold,
   /// and a [FormatException] for one that does not open otherwise.
   factory SmsMessage.fromJson(Map<String, Object?> json) => SmsMessage._read(SmsCapability.seal.openJson(json, _queue));
@@ -117,7 +116,7 @@ final class SmsMessage implements JsonModel {
   /// `{"sealed": "<key>.<ciphertext>"}`, which says nothing of its number
   /// or its text.
   ///
-  /// Throws a [BindingError] before `SmsCapability.open`.
+  /// Throws a `NotInitializedError` before `SmsCapability.initialize`.
   @override
   Map<String, Object?> toJson() => SmsCapability.seal.sealJson({
     'id': id,

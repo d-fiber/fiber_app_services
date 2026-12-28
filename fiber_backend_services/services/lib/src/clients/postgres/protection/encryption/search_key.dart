@@ -45,7 +45,7 @@ import '../../../../types/errors/programming_error.dart';
 /// There is one key of 32 bytes, or none, and [pgBlindIndex] throws without
 /// it. The kit of the engine keeps it and computes the index.
 ///
-/// The variable is set on the server, and `Postgres.open` hands it to
+/// The variable is set on the server, and `Postgres.initialize` hands it to
 /// [use]:
 ///
 /// ```dart

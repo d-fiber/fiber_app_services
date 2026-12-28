@@ -30,17 +30,17 @@
 /// What the services of the fixture did, in the order they did it, which
 /// the tests read to check the order of the start and of the release.
 abstract final class Journal {
-  /// Each step, such as `clock.init`, the first first.
+  /// Each step, such as `clock.initialize`, the first first.
   static final List<String> entries = [];
 
-  /// The service whose `init()` throws, such as `payment`, `null` when none
+  /// The service whose `initialize()` throws, such as `payment`, `null` when none
   /// does.
   static String? failing;
 
-  /// Writes [entry] down, and throws when it is the `init()` of [failing].
+  /// Writes [entry] down, and throws when it is the `initialize()` of [failing].
   static void record(String entry) {
     entries.add(entry);
-    if (entry == '$failing.init') {
+    if (entry == '$failing.initialize') {
       throw StateError('$failing failed to start');
     }
   }

@@ -59,7 +59,7 @@ void main() {
       (message) async => handled.add(message.data.text),
     );
     if (unique != null) queue.unique((job) => job.text, within: unique);
-    await QueueCapability.openWith(
+    await QueueCapability.initializeWith(
       MemoryBroker(),
       queues: [queue],
       prefix: prefix,
@@ -70,13 +70,13 @@ void main() {
   setUp(() async {
     handled.clear();
     Models.register<Note>(Note.fromJson);
-    await Valkey.open(valkeyTestUrl());
+    await Valkey.initialize(valkeyTestUrl());
     await _clearValkey();
   });
   tearDown(() async {
     await QueueCapability.reset();
     await _clearValkey();
-    await Valkey.close();
+    await Valkey.dispose();
     Migrations.reset();
   });
 

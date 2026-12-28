@@ -70,10 +70,10 @@ void main() {
   setUp(() async {
     recorder = LogRecorder();
     Logger.configure(sink: recorder.call);
-    await TestDatabase.open();
+    await TestDatabase.initialize();
   });
   tearDown(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });

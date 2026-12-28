@@ -59,23 +59,19 @@ const Logger _log = Logger('bucket');
 /// first part sent.
 @internal
 final class StreamedUpload {
-  /// A run that writes at [_path] in the bucket of [visibility], through
-  /// [_store], a file of [type] of at most [maxSize], announced as [length]
+  /// A run that writes at [_path] in the bucket of `visibility`, through
+  /// [_store], a file of `type` of at most `maxSize`, announced as `length`
   /// bytes, or of a size not announced when it is null, its metadata
-  /// removed when [isCleaned].
+  /// removed when `isCleaned`.
   StreamedUpload(
     this._store,
     this._path, {
-    required FileType type,
-    required Visibility visibility,
-    required Size maxSize,
-    required int? length,
-    required bool isCleaned,
-  }) : _type = type,
-       _visibility = visibility,
-       _maxSize = maxSize,
-       _length = length,
-       _isCleaned = isCleaned;
+    required this._type,
+    required this._visibility,
+    required this._maxSize,
+    required this._length,
+    required this._isCleaned,
+  });
 
   /// The bucket the file goes to.
   final Visibility _visibility;

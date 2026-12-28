@@ -61,18 +61,18 @@ import 'aws_credentials.dart';
 /// until the set is about to expire.
 ///
 /// ```dart
-/// final chain = AwsCredentialChain();
+/// final chain = await AwsCredentialChain.initialize();
 /// final credentials = await chain.current();
 /// final isTemporary = credentials.sessionToken != null;
 /// ```
 final class AwsCredentialChain {
-  /// A chain reading [environment], calling endpoints through [client].
-  AwsCredentialChain({Map<String, String>? environment, CloudClient? client})
-    : this._(environment ?? Platform.environment, client ?? CloudClient());
-
   /// A chain over [environment] that calls through [_client].
   AwsCredentialChain._(Map<String, String> environment, this._client)
     : _chain = AwsCredentialChainHandle(environment, _client.engine);
+
+  /// A chain reading [environment], calling endpoints through [client].
+  static Future<AwsCredentialChain> initialize({Map<String, String>? environment, CloudClient? client}) async =>
+      AwsCredentialChain._(environment ?? Platform.environment, client ?? await CloudClient.initialize());
 
   /// How long before their expiration credentials are renewed.
   ///
@@ -108,5 +108,5 @@ final class AwsCredentialChain {
   }
 
   /// Releases the connections of the client.
-  void close() => _client.close();
+  void dispose() => _client.dispose();
 }

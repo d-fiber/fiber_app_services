@@ -139,7 +139,7 @@ void main() {
     test('reads the Sentinels, the master and each credential', () {
       final url = ValkeyUrl.parse(
         'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
-        '?master=main&sentinel_user=watcher&sentinel_password=watch',
+        '?master=main&sentinel_user=sentinel-user&sentinel_password=sentinel-secret',
       );
 
       expect(url.topology, ValkeyTopology.sentinel);
@@ -151,8 +151,8 @@ void main() {
       expect(url.master, 'main');
       expect(url.database, 2);
       expect(url.password, 'secret');
-      expect(url.sentinelUsername, 'watcher');
-      expect(url.sentinelPassword, 'watch');
+      expect(url.sentinelUsername, 'sentinel-user');
+      expect(url.sentinelPassword, 'sentinel-secret');
       expect(url.secure, isFalse);
     });
 
@@ -185,7 +185,7 @@ void main() {
 
     test('derives the address of the master and of each Sentinel', () {
       final url = ValkeyUrl.parse(
-        'valkey+sentinel://:secret@s1/3?master=main&sentinel_password=watch',
+        'valkey+sentinel://:secret@s1/3?master=main&sentinel_password=sentinel-secret',
       );
 
       final master = url.at(const ValkeyNode('10.0.0.9', port: 6380));
@@ -196,7 +196,7 @@ void main() {
       expect(master.port, 6380);
       expect(master.database, 3);
       expect(master.password, 'secret');
-      expect(sentinel.password, 'watch');
+      expect(sentinel.password, 'sentinel-secret');
       expect(sentinel.database, 0);
     });
 

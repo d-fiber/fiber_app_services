@@ -50,7 +50,7 @@ import 'sms/auth_sms.dart';
 /// closed, and says so to the flows that can do without, through
 /// [canSend] and [canSendSms].
 ///
-/// `AuthRuntime.messages` holds the one of the settings `auth` opened
+/// `AuthRuntime.messages` holds the one of the settings `auth` was initialized with
 /// with.
 ///
 /// ```dart
@@ -100,7 +100,7 @@ final class AuthMessages {
     return true;
   }
 
-  /// Whether an SMS can carry a code now: the SMS are open, or a test
+  /// Whether an SMS can carry a code now: the SMS are initialized, or a test
   /// called `SmsCapability.fake`.
   bool get canSendSms => SmsCapability.sends;
 

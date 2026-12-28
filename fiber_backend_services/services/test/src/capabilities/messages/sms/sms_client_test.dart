@@ -48,7 +48,7 @@ final class _Sender implements SmsSender {
   Future<void> send(SmsMessage message) async => sent.add(message);
 
   @override
-  void close() {}
+  void dispose() {}
 }
 
 const _ada = _Account('Ada', '+33 6 12 34 56 78');
@@ -183,7 +183,7 @@ void main() {
   test('refuses to send while SMS_URL is not set', () async {
     await expectLater(
       _loginAlert().send(_ada),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
   });
 
@@ -192,15 +192,15 @@ void main() {
 
     setUp(() async {
       Logger.configure(sink: LogRecorder().call);
-      await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
+      await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
       await Valkey.client.command(['DEL', 'q:delayed']);
       broker = MemoryBroker();
-      await QueueCapability.openWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
     });
     tearDown(() async {
       await QueueCapability.reset();
       await Valkey.client.command(['DEL', 'q:delayed']);
-      await Valkey.close();
+      await Valkey.dispose();
       Logger.reset();
     });
 
@@ -210,7 +210,7 @@ void main() {
         final lines = <String>[];
         Logger.configure(sink: lines.add);
         final sender = _Sender();
-        SmsCapability.openWith(sender);
+        SmsCapability.initializeWith(sender);
 
         await _loginAlert().send(_ada);
         expect(await QueueCapability.drain(), 1);

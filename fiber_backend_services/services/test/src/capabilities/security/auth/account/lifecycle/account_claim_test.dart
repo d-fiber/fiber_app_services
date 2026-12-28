@@ -56,16 +56,13 @@ void main() {
   }) async {
     final email = freshEmail();
     final device = freshDevice();
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: _makerPassword,
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: _makerPassword,
+        device: device,
+      ),
+    ) as SignedIn).session;
     if (proven) {
       await accountTable.where((o) => o.id.eq(session.accountId)).update((o) => o.emailVerifiedAt(Clock.now()));
     }
@@ -126,11 +123,9 @@ void main() {
       final device = made.device;
       final session = made.session;
       final ownerDevice = freshDevice();
-      final pending =
-          await asRequest(
-                () => user.signIn.emailCode(email: email, device: ownerDevice),
-              )
-              as ChallengeRequired;
+      final pending = await asRequest(
+        () => user.signIn.emailCode(email: email, device: ownerDevice),
+      ) as ChallengeRequired;
       expect(
         await asRequest(
           () => user.signIn.confirm(
@@ -183,16 +178,13 @@ void main() {
       await closeAuth();
       await openAuth([open]);
       final email = freshEmail();
-      final made =
-          (await asRequest(
-                    () => open.signUp.password(
-                      email: email,
-                      password: _makerPassword,
-                      device: freshDevice(),
-                    ),
-                  )
-                  as SignedIn)
-              .session;
+      final made = (await asRequest(
+        () => open.signUp.password(
+          email: email,
+          password: _makerPassword,
+          device: freshDevice(),
+        ),
+      ) as SignedIn).session;
       await asRequest(() => open.passwords.requestReset(email));
       final link = await lastResetLink();
       duringAdmission = () async {

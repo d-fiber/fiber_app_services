@@ -42,8 +42,7 @@
 /// ```
 library;
 
-export 'src/types/errors/programming_error.dart'
-    show BindingError, ConfigurationError, DuplicateDeclarationError, ProgrammingError;
+export 'src/types/errors/programming_error.dart' show ConfigurationError, DuplicateDeclarationError, ProgrammingError;
 export 'src/types/errors/refusal.dart' show Refusal, RefusalKind;
 export 'src/types/models/gen_model.dart' show GenModel;
 export 'src/types/models/json_model.dart' show JsonModel, Models, UnregisteredModelError;

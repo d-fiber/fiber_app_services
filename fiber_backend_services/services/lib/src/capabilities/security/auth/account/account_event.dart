@@ -39,7 +39,7 @@ import '../../../../types/models/json_model.dart';
 /// gives a callback to `AuthCapability.onAccountCreated`, `onSignedIn`,
 /// `onPasswordChanged`, `onBanned`, `onContactChanged`,
 /// `onAccountDeleted` or `onRoleChanged`, which receives this event. It is a
-/// `JsonModel`, registered with `Models` by `AuthCapability.open`, so a
+/// `JsonModel`, registered with `Models` by `AuthCapability.initialize`, so a
 /// callback whose work must survive a restart or be retried pushes it as
 /// is to a queue of the project.
 ///

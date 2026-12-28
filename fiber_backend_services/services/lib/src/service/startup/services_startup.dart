@@ -28,26 +28,33 @@
 // in legal action.
 
 import 'package:engine/kit.dart'
-    show ServerStartup, StartupCloseAlone, StartupCloseJoin, StartupCloseRun, StartupJoin, StartupRun, StartupStep;
+    show
+        ServerStartup,
+        StartupDisposeAlone,
+        StartupDisposeJoin,
+        StartupDisposeRun,
+        StartupJoin,
+        StartupRun,
+        StartupStep;
 import 'package:fiber_observable/fiber_observable.dart';
 
-import '../../capabilities/opening/capabilities_startup.dart';
-import '../../capabilities/opening/project_capabilities.dart';
+import '../../capabilities/setup/capabilities_startup.dart';
+import '../../capabilities/setup/project_capabilities.dart';
 import '../scope/lifecycle_callbacks.dart';
 
-/// What the generated `Services.initialize()` and `Services.close()` run:
-/// the opening of the capabilities, the start of the services, and their
+/// What the generated `Services.initialize()` and `Services.dispose()` run:
+/// the setup of the capabilities, the start of the services, and their
 /// release.
 ///
 /// The start is one place so that what a project needs before its first
 /// service, and releases after its last one, starts here, around the
 /// services, without a change to the code `scribe generate` writes: the
-/// capabilities the environment configures open before the first service
-/// is created, their work starts once the last one is, and they close after
-/// the services are released.
+/// capabilities the environment configures are initialized before the
+/// first service is created, their work starts once the last one is, and
+/// they are disposed of after the services are released.
 ///
 /// The engine decides each call as calls overlap (`ServerStartup`): what
-/// a start or a close runs, which future it joins and which it waits for.
+/// a start or a disposal runs, which future it joins and which it waits for.
 /// This class keeps the futures and the callbacks, and runs the steps.
 abstract final class ServicesStartup {
   /// The decisions of the engine.
@@ -56,32 +63,32 @@ abstract final class ServicesStartup {
   /// The last start, by its run.
   static _Run? _started;
 
-  /// The last close, by its run.
-  static _Run? _closed;
+  /// The last disposal, by its run.
+  static _Run? _disposed;
 
-  /// Releases the services [initialize] started, for [closeCurrent].
-  static DisposeServices? _dispose;
+  /// Releases the services [initialize] started, for [disposeCurrent].
+  static DisposeServices? _disposeServices;
 
   /// What [isInitialized] shows.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether [initialize] completed and [close] was not called since, now and
+  /// Whether [initialize] completed and [dispose] was not called since, now and
   /// as it changes; a failed [initialize] leaves it `false`.
   static final Observable<bool> isInitialized = _isInitialized.observable();
 
-  /// Opens the capabilities [capabilities] declares, then runs
+  /// Initializes the capabilities [capabilities] declares, then runs
   /// [createServices], which creates the services of the generated
   /// `Services`, then starts the work of the capabilities.
   ///
-  /// The capabilities open from `Environment.current`, for a process of
-  /// [isolates] isolates. Without [capabilities], none opens: a test that
+  /// The capabilities are initialized from `Environment.current`, for a
+  /// process of [isolates] isolates. Without [capabilities], none is: a test that
   /// only reads fakes, or services that need no capability, need no
   /// variable.
   ///
   /// Calling it again while it runs or once it ran gives the future of the
-  /// first call. Called while a [close] runs, it starts once that [close]
+  /// first call. Called while a [dispose] runs, it starts once that [dispose]
   /// completed. When it throws, what it started is released with
-  /// [disposeServices], the capabilities closed, and a later call tries
+  /// [disposeServices], the capabilities disposed of, and a later call tries
   /// again.
   static Future<void> initialize({
     required CreateServices createServices,
@@ -89,16 +96,16 @@ abstract final class ServicesStartup {
     ProjectCapabilities? capabilities,
     int isolates = 1,
   }) {
-    switch (_startup.initialize(isWithCapabilities: capabilities != null)) {
+    switch (_startup.decideInitialize(isWithCapabilities: capabilities != null)) {
       case StartupJoin(:final run):
         return _future(_started, run);
       case StartupRun(:final run, :final after, :final steps):
-        _dispose = disposeServices;
+        _disposeServices = disposeServices;
         late final Future<void> started;
         started =
             _start(
               steps,
-              after: after == null ? null : _future(_closed, after),
+              after: after == null ? null : _future(_disposed, after),
               createServices: createServices,
               capabilities: capabilities,
               isolates: isolates,
@@ -119,46 +126,46 @@ abstract final class ServicesStartup {
     }
   }
 
-  /// Releases the services the last [initialize] started and closes the
-  /// capabilities, as [close] does, without the generated `Services`: the
+  /// Releases the services the last [initialize] started and disposes of
+  /// the capabilities, as [dispose] does, without the generated `Services`: the
   /// server of `fiber_scribe_backend` calls it once it stopped serving.
   ///
-  /// It only closes the capabilities when [initialize] never ran.
-  static Future<void> closeCurrent() => _close(isServer: true, disposeServices: _dispose);
+  /// It only disposes of the capabilities when [initialize] never ran.
+  static Future<void> disposeCurrent() => _disposeAs(isServer: true, disposeServices: _disposeServices);
 
   /// Releases the services with [disposeServices], which also releases the
-  /// fakes a test registered, then closes the capabilities.
+  /// fakes a test registered, then disposes of the capabilities.
   ///
   /// Before [initialize], it releases only those fakes. Calling it again
   /// while it runs gives the future of the first call. It waits for an
   /// [initialize] still running, and does nothing more when that one failed,
   /// since it released what it started itself.
-  static Future<void> close(DisposeServices disposeServices) =>
-      _close(isServer: false, disposeServices: disposeServices);
+  static Future<void> dispose(DisposeServices disposeServices) =>
+      _disposeAs(isServer: false, disposeServices: disposeServices);
 
-  /// Closes as the engine decides, [isServer] for [closeCurrent].
-  static Future<void> _close({required bool isServer, required DisposeServices? disposeServices}) {
-    switch (_startup.close(isServer: isServer)) {
-      case StartupCloseJoin(:final run):
-        return _future(_closed, run);
-      case StartupCloseAlone(:final steps):
+  /// Disposes as the engine decides, [isServer] for [disposeCurrent].
+  static Future<void> _disposeAs({required bool isServer, required DisposeServices? disposeServices}) {
+    switch (_startup.decideDispose(isServer: isServer)) {
+      case StartupDisposeJoin(:final run):
+        return _future(_disposed, run);
+      case StartupDisposeAlone(:final steps):
         return _undo(steps.single, disposeServices: disposeServices);
-      case StartupCloseRun(:final run, :final after, :final steps):
-        late final Future<void> closing;
-        closing =
-            _closeRun(
+      case StartupDisposeRun(:final run, :final after, :final steps):
+        late final Future<void> disposal;
+        disposal =
+            _disposeSteps(
               steps,
               after: after == null ? null : _future(_started, after),
               disposeServices: disposeServices!,
             ).whenComplete(() {
-              if (_startup.closed(run) && identical(_closed?.future, closing)) _closed = null;
+              if (_startup.disposed(run) && identical(_disposed?.future, disposal)) _disposed = null;
             });
-        _closed = _Run(run: run, future: closing);
-        return closing;
+        _disposed = _Run(run: run, future: disposal);
+        return disposal;
     }
   }
 
-  /// Runs the [steps] of a start, after [after] when a close runs.
+  /// Runs the [steps] of a start, after [after] when a disposal runs.
   static Future<void> _start(
     List<StartupStep> steps, {
     required Future<void>? after,
@@ -170,23 +177,24 @@ abstract final class ServicesStartup {
       switch (step) {
         case StartupStep.wait:
           await after?.then<void>((_) {}, onError: (Object _) {});
-        case StartupStep.open:
-          await CapabilitiesStartup.open(capabilities!, isolates: isolates);
+        case StartupStep.initializeCapabilities:
+          await CapabilitiesStartup.initialize(capabilities!, isolates: isolates);
         case StartupStep.create:
           await createServices();
         case StartupStep.start:
           CapabilitiesStartup.start();
         case StartupStep.ready:
           _mark(isReady: true);
-        case StartupStep.unready || StartupStep.dispose || StartupStep.close:
+        case StartupStep.unready || StartupStep.dispose || StartupStep.disposeCapabilities:
           throw StateError('$step is not a step of a start');
       }
     }
   }
 
-  /// Runs the [steps] of a close, after [after] when the start is not
-  /// ready yet; the capabilities close even when the release throws.
-  static Future<void> _closeRun(
+  /// Runs the [steps] of a disposal, after [after] when the start is not
+  /// ready yet; the capabilities are disposed of even when the release
+  /// throws.
+  static Future<void> _disposeSteps(
     List<StartupStep> steps, {
     required Future<void>? after,
     required DisposeServices disposeServices,
@@ -210,20 +218,20 @@ abstract final class ServicesStartup {
             failure = error;
             failureTrace = stackTrace;
           }
-        case StartupStep.close:
-          await CapabilitiesStartup.close();
-        case StartupStep.open || StartupStep.create || StartupStep.start || StartupStep.ready:
-          throw StateError('$step is not a step of a close');
+        case StartupStep.disposeCapabilities:
+          await CapabilitiesStartup.dispose();
+        case StartupStep.initializeCapabilities || StartupStep.create || StartupStep.start || StartupStep.ready:
+          throw StateError('$step is not a step of a disposal');
       }
     }
     if (failure != null) Error.throwWithStackTrace(failure, failureTrace!);
   }
 
-  /// Runs [step], the release of the services or the closing of the
+  /// Runs [step], the release of the services or the disposal of the
   /// capabilities.
   static Future<void> _undo(StartupStep step, {required DisposeServices? disposeServices}) => switch (step) {
     StartupStep.dispose => disposeServices!(),
-    StartupStep.close => CapabilitiesStartup.close(),
+    StartupStep.disposeCapabilities => CapabilitiesStartup.dispose(),
     _ => throw StateError('$step does not undo a start'),
   };
 
@@ -245,7 +253,7 @@ abstract final class ServicesStartup {
   }
 }
 
-/// A start or a close, by the run the engine gave it.
+/// A start or a disposal, by the run the engine gave it.
 final class _Run {
   /// The [future] of [run].
   const _Run({required this.run, required this.future});

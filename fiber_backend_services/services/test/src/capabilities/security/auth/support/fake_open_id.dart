@@ -142,5 +142,5 @@ final class FakeOpenId {
   }
 
   /// Stops the provider.
-  Future<void> close() => _server.close(force: true);
+  Future<void> dispose() => _server.close(force: true);
 }

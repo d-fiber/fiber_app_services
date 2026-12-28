@@ -27,6 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
+
 import '../errors/service_setup_error.dart';
 import 'created_service.dart';
 import 'lifecycle_callbacks.dart';
@@ -61,8 +63,8 @@ final class ServiceSlot<T extends Object> {
 
   /// The service, created now when it is lazy and never read.
   ///
-  /// Throws a [ServicesNotInitializedError] when the slot is empty, which
-  /// means `Services.initialize()` has not run, and a [ServiceCycleError]
+  /// Throws a [NotInitializedError] naming [T] when the slot is empty,
+  /// which means `Services.initialize()` has not run, and a [ServiceCycleError]
   /// when creating a lazy service reads it again through the services it
   /// needs.
   @pragma('vm:prefer-inline')
@@ -84,14 +86,14 @@ final class ServiceSlot<T extends Object> {
     _hold(service: service, dispose: dispose);
   }
 
-  /// Awaits [init], then fills the slot with [service], released by
+  /// Awaits [initialize], then fills the slot with [service], released by
   /// [dispose], so that the slot is only read once the service is ready.
   ///
-  /// When [init] throws, the slot stays empty and [service] is not released.
+  /// When [initialize] throws, the slot stays empty and [service] is not released.
   /// Throws a [ServiceAlreadyRegisteredError] when the slot was filled
   /// meanwhile.
-  Future<void> start({required T service, required ServiceInit init, ServiceDispose? dispose}) async {
-    await init();
+  Future<void> start({required T service, required ServiceInitialize initialize, ServiceDispose? dispose}) async {
+    await initialize();
     set(service: service, dispose: dispose);
   }
 
@@ -126,7 +128,7 @@ final class ServiceSlot<T extends Object> {
   T _createService() {
     final create = _create;
     if (create == null) {
-      throw ServicesNotInitializedError(T);
+      throw NotInitializedError(name: 'The service $T', remedy: 'await Services.initialize() first');
     }
     if (_isCreating) {
       throw ServiceCycleError(T);

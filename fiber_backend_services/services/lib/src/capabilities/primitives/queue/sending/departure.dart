@@ -47,11 +47,11 @@ import 'outgoing_job.dart';
 /// pushed from: the engine applies it for both, and this hands it the jobs
 /// of a push.
 ///
-/// `QueueRuntime.open` builds one, and the outbox reads its [broker],
+/// `QueueRuntime.initialize` builds one, and the outbox reads its [broker],
 /// [delayed] and [keys].
 ///
 /// ```dart
-/// await departure.sendAll('receipts', [OutgoingJob(id, body, gate)], Duration.zero);
+/// await departure.send('receipts', [OutgoingJob(id, body, gate)], Duration.zero);
 /// ```
 final class Departure {
   /// The way out to [broker], parking delayed jobs in [delayed], with the
@@ -91,15 +91,11 @@ final class Departure {
     },
   );
 
-  /// Sends [job] to [queue] after [delay], through its gate, or straight
-  /// on when it has none.
-  Future<void> send(String queue, OutgoingJob job, Duration delay) => sendAll(queue, [job], delay);
-
-  /// Sends [jobs] to [queue] after [delay], each through its gate, sixteen
-  /// at a time.
+  /// Sends [jobs] to [queue] after [delay], each through its gate, or
+  /// straight on when it has none, sixteen at a time.
   ///
   /// A group in which a job fails throws the failure that came first, once
   /// the group is over, and the groups after it do not leave.
-  Future<void> sendAll(String queue, List<OutgoingJob> jobs, Duration delay) =>
+  Future<void> send(String queue, List<OutgoingJob> jobs, Duration delay) =>
       _departure.send(queue, [for (final job in jobs) job.departing], delay: delay);
 }

@@ -34,17 +34,17 @@ import 'row_change.dart';
 import 'row_operation.dart';
 
 /// The reactions declared on one table, one at most per operation, and the
-/// watchers told of every change.
+/// followers told of every change.
 ///
-/// A table creates it at its first reaction or watcher, and `Reactions`
+/// A table creates it at its first reaction or follower, and `Reactions`
 /// installs it at `Postgres.migrate`, after which it refuses any reaction
-/// or watcher added: the Postgres trigger is written for the operations
+/// or follower added: the Postgres trigger is written for the operations
 /// declared then.
 final class TableReactions<T> {
   /// The reactions of the table [table], whose rows [read] reads.
   TableReactions(this.table, this.read);
 
-  /// The name of the table watched.
+  /// The name of the table followed.
   final String table;
 
   /// What reads a row of the table, as `to_jsonb` writes it, into its
@@ -55,9 +55,9 @@ final class TableReactions<T> {
   /// that operation's own type.
   final Map<RowOperation, FutureOr<void> Function(RowChange<T> change)> _reactions = {};
 
-  /// The watchers, told of every change whatever its operation, beside the
+  /// The followers, told of every change whatever its operation, beside the
   /// reaction declared to it.
-  final List<FutureOr<void> Function(RowChange<T> change)> _watchers = [];
+  final List<FutureOr<void> Function(RowChange<T> change)> _followers = [];
 
   /// Whether the reactions were installed, after which none is added.
   bool _sealed = false;
@@ -89,48 +89,48 @@ final class TableReactions<T> {
     (change) => reaction(change as DeletedRow<T>),
   );
 
-  /// Tells [watcher] of every row inserted, updated or deleted, beside the
+  /// Tells [follower] of every row inserted, updated or deleted, beside the
   /// reaction declared to each, so that the Postgres trigger records all
   /// three operations.
   ///
-  /// A reaction belongs to the project, one per operation, while a watcher
+  /// A reaction belongs to the project, one per operation, while a follower
   /// belongs to scribe: the realtime of a table announces each change
-  /// through one, and leaves the three reactions free. A watcher that
+  /// through one, and leaves the three reactions free. A follower that
   /// throws fails the change as a reaction does, so the realtime catches
   /// its own failures.
   ///
   /// Throws a [StateError] once installed.
-  void watch(FutureOr<void> Function(RowChange<T> change) watcher) {
-    _checkOpen();
-    _watchers.add(watcher);
+  void follow(FutureOr<void> Function(RowChange<T> change) follower) {
+    _checkInitialized();
+    _followers.add(follower);
   }
 
-  /// The operations reacted to or watched, which the Postgres trigger
+  /// The operations reacted to or followed, which the Postgres trigger
   /// records, in the order of [RowOperation.values].
   Set<RowOperation> get operations => {
     for (final operation in RowOperation.values)
-      if (_watchers.isNotEmpty || _reactions.containsKey(operation)) operation,
+      if (_followers.isNotEmpty || _reactions.containsKey(operation)) operation,
   };
 
   /// The operations a reaction of the project is declared to, a part of
-  /// [operations]: a change of any other is only watched.
+  /// [operations]: a change of any other is only followed.
   ///
-  /// A watched change is told once and dropped, never tried again, so the
+  /// A followed change is told once and dropped, never tried again, so the
   /// delivery deletes it in the statement that claims it.
   Set<RowOperation> get reacted => {
     for (final operation in RowOperation.values)
       if (_reactions.containsKey(operation)) operation,
   };
 
-  /// Refuses any reaction or watcher added from now on, which Postgres
+  /// Refuses any reaction or follower added from now on, which Postgres
   /// would not record.
   void seal() => _sealed = true;
 
-  /// Runs the reaction to [operation] and every watcher, together, for the
+  /// Runs the reaction to [operation] and every follower, together, for the
   /// change numbered [id], made at [at], to the row [before] and [after] as
   /// the outbox holds them.
   ///
-  /// Throws the first error of a reaction or a watcher once all of them
+  /// Throws the first error of a reaction or a follower once all of them
   /// finished, and a [StateError] when nothing reacts to [operation].
   Future<void> react(
     RowOperation operation, {
@@ -140,7 +140,7 @@ final class TableReactions<T> {
     Map<String, Object?>? after,
   }) async {
     final reaction = _reactions[operation];
-    if (reaction == null && _watchers.isEmpty) {
+    if (reaction == null && _followers.isEmpty) {
       throw StateError(
         'No reaction to ${operation.sql} is declared on $table.',
       );
@@ -157,7 +157,7 @@ final class TableReactions<T> {
     };
     await Future.wait([
       if (reaction != null) Future.sync(() => reaction(change)),
-      for (final watcher in _watchers) Future.sync(() => watcher(change)),
+      for (final follower in _followers) Future.sync(() => follower(change)),
     ]);
   }
 
@@ -170,7 +170,7 @@ final class TableReactions<T> {
     RowOperation operation,
     FutureOr<void> Function(RowChange<T> change) reaction,
   ) {
-    _checkOpen();
+    _checkInitialized();
     if (_reactions.containsKey(operation)) {
       throw DuplicateDeclarationError(
         'reaction to ${operation.sql} on',
@@ -181,7 +181,7 @@ final class TableReactions<T> {
   }
 
   /// Throws a [StateError] once the reactions are installed.
-  void _checkOpen() {
+  void _checkInitialized() {
     if (_sealed) {
       throw StateError(
         'The reactions on $table are installed: declare them before '

@@ -62,7 +62,7 @@ extension type const SqlState(String code) {
   static const SqlState numericOutOfRange = SqlState('22003');
 
   /// One statement reached a row twice where it may reach it once, as an
-  /// upsert of a list that holds one key twice does.
+  /// save of a list that holds one key twice does.
   static const SqlState cardinalityViolation = SqlState('21000');
 
   /// Row-level security, or a missing grant, refuses the statement.

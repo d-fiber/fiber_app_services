@@ -49,20 +49,24 @@ final class FailingMailer implements Mailer {
   }
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
 }
 
 /// A cache store that fails every read and write, as Valkey does when it is
 /// down.
 final class BrokenCacheStore implements CacheStore {
-  @override
-  Future<String?> get(String key) async => throw const FormatException('store down');
+  Future<String?> _read(String key) async => throw const FormatException('store down');
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) async => throw const FormatException('store down');
+  Future<void> _write(String key, String value, Duration ttl) async => throw const FormatException('store down');
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
 }
 
 /// The recorded log and the sender every delivery test runs with.

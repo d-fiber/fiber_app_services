@@ -40,7 +40,7 @@ import '../../types/errors/programming_error.dart';
 ///
 /// ```dart
 /// final seal = DeclarationSeal('queue', 'emails',
-///     sealed: 'is already open', until: 'QueueCapability.open');
+///     sealed: 'is already open', until: 'QueueCapability.initialize');
 /// seal.check('timeout', null); // passes
 /// seal.seal();
 /// seal.check('timeout', null); // throws a StateError
@@ -59,7 +59,7 @@ final class DeclarationSeal {
   /// Why no setting is taken any more, such as `is already open`.
   final String sealed;
 
-  /// What reads the declaration, such as `QueueCapability.open`, or null.
+  /// What reads the declaration, such as `QueueCapability.initialize`, or null.
   final String? until;
 
   /// Whether the declaration is in use, after which no setting is taken.

@@ -128,12 +128,12 @@ void main() {
       '?sslmode=$sslmode&connect_timeout_ms=3000',
       certificateAuthority: authority,
     );
-    final pool = DatabasePool(address.openPool());
+    final pool = DatabasePool(await address.openPool());
     try {
       final rows = await pool.execute('SELECT current_database()');
       return rows.single[0]! as String;
     } finally {
-      pool.close();
+      pool.dispose();
     }
   }
 
@@ -154,7 +154,7 @@ void main() {
     relay = await PostgresRelay.withTls(url.host, url.port, certificate);
   });
 
-  tearDown(() => relay.close());
+  tearDown(() => relay.dispose());
 
   test(
     'verifies the certificate against the authority given, and reads',

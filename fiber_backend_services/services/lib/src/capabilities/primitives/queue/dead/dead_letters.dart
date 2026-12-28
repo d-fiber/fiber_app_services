@@ -53,7 +53,7 @@ const Logger _log = Logger('queue');
 ///
 /// [take] hands out dead jobs, hidden from other readers for [take]'s
 /// `hold`; each is retried or discarded, and one left alone comes back
-/// once its hold runs out. [retryAll] and [purge] do it for every job.
+/// once its hold runs out. `all.retry()` and [purge] do it for every job.
 /// The three brokers cannot all list a queue without receiving it, so
 /// reading is receiving, the same way on each.
 ///
@@ -65,7 +65,7 @@ const Logger _log = Logger('queue');
 ///     await dead.retry();
 ///   }
 /// }
-/// await welcomeEmails.deadLetters.retryAll();
+/// await welcomeEmails.deadLetters.all.retry();
 /// ```
 final class DeadLetters<T extends JsonModel> {
   /// The dead-letter queue of [_queue].
@@ -98,8 +98,11 @@ final class DeadLetters<T extends JsonModel> {
     return [for (final message in messages) DeadJob._read(_queue, message)];
   }
 
+  /// Every dead job of the queue, which [DeadLetterJobs.retry] runs again.
+  DeadLetterJobs<T> get all => DeadLetterJobs<T>._(this);
+
   /// Runs every dead job again from its first attempt, and answers how
-  /// many.
+  /// many, for [DeadLetterJobs.retry].
   ///
   /// A job that cannot be read is left in the dead-letter queue. A call
   /// handles each dead job once at most: it stops at the first job it
@@ -107,7 +110,7 @@ final class DeadLetters<T extends JsonModel> {
   /// one it left whose hold ran out, rather than going round for ever.
   /// Pub/Sub may answer an empty pull while jobs remain, so a call that
   /// answers a number can be followed by another until it answers zero.
-  Future<int> retryAll() => _each((dead) async {
+  Future<int> _retry() => _each((dead) async {
     if (dead.data == null) return false;
     await dead.retry();
     return true;
@@ -154,6 +157,30 @@ final class DeadLetters<T extends JsonModel> {
     }
     return acted;
   }
+}
+
+/// Every dead job of a queue, as [DeadLetters.all] selects them.
+final class DeadLetterJobs<T extends JsonModel> {
+  /// Every dead job of [_letters].
+  const DeadLetterJobs._(this._letters);
+
+  /// The dead letters of the queue.
+  final DeadLetters<T> _letters;
+
+  /// Runs every dead job again from its first attempt, and answers how
+  /// many.
+  ///
+  /// A job that cannot be read is left in the dead-letter queue. A call
+  /// handles each dead job once at most: it stops at the first job it
+  /// already handled, one that died again as soon as it was retried, or
+  /// one it left whose hold ran out, rather than going round for ever.
+  /// Pub/Sub may answer an empty pull while jobs remain, so a call that
+  /// answers a number can be followed by another until it answers zero.
+  ///
+  /// ```dart
+  /// final retried = await welcomeEmails.deadLetters.all.retry();
+  /// ```
+  Future<int> retry() => _letters._retry();
 }
 
 /// A job in a dead-letter queue, held by [DeadLetters.take].

@@ -47,6 +47,7 @@ import 'package:engine/services.dart'
         TableRealtimeRead,
         TableRealtimeSame,
         TableRealtimeSettings;
+import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError, Observable, ObservableBoolean;
 import 'package:meta/meta.dart';
 
 import '../../../../clients/postgres/reaction/reactions.dart';
@@ -55,6 +56,7 @@ import '../../../../clients/postgres/table/condition/condition.dart';
 import '../../../../clients/postgres/table/field/field.dart';
 import '../../../../process/logging/logger.dart';
 import '../../../../process/metrics/metrics.dart';
+import '../../../../types/errors/programming_error.dart';
 import '../../../../types/models/json_model.dart';
 import '../../../../types/scope/caller.dart';
 import '../../../shared/realtime/realtime_bus.dart';
@@ -122,10 +124,19 @@ const Logger _log = Logger('realtime');
 /// ([follow]), and the capture stops two minutes after the last follower
 /// left.
 ///
+/// A [TableRealtime] is a declaration: it acquires nothing when it is
+/// created, so the generator writes it as a top-level `final`. The
+/// realtime of each table in the engine is state of the process, which
+/// [initialize] starts for every realtime the project declares and
+/// [dispose] lets go of; `Services.initialize()` and `Services.dispose()`
+/// run them, from the `realtimes` of the generated `ProjectCapabilities`.
+/// A change announced or an event viewed before [initialize] throws a
+/// [NotInitializedError].
+///
 /// The generator of `scribe_cli` writes one for each table declared
-/// `..realtime()`, passes [announce] to its `TableClient`, and gives the
-/// table `topic` and `events`, which a `Subscription` returns and a test
-/// listens to:
+/// `..realtime()`, passes [announce] to its `TableClient`, lists it in the
+/// `realtimes` of `ProjectCapabilities`, and gives the table `topic` and
+/// `events`, which a `Subscription` returns and a test listens to:
 ///
 /// ```dart
 /// final todoRealtime = TableRealtime<Todo, TodoWhere>(
@@ -215,19 +226,74 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// sockets of one caller.
   final Expando<Map<String, Future<RealtimeEvent?>>> _seen = Expando();
 
-  /// The realtime of this table in the engine, which decides the topics
-  /// and the event of a change and what each follower sees of it.
-  late final TableRealtimeHandle _engine = TableRealtimeHandle.open(
-    TableRealtimeSettings(
-      name: name,
-      key: key,
-      primaryKey: primaryKey,
-      isWholeTable: wholeTable,
-      isPerCaller: perCaller,
-      retryWaits: retryWaits,
-    ),
-    _Host(name),
+  /// The settings of the realtime of this table in the engine.
+  TableRealtimeSettings get _settings => TableRealtimeSettings(
+    name: name,
+    key: key,
+    primaryKey: primaryKey,
+    isWholeTable: wholeTable,
+    isPerCaller: perCaller,
+    retryWaits: retryWaits,
   );
+
+  /// The realtime of each table in the engine, by the name of its topics,
+  /// from [initialize] until [dispose].
+  static final Map<String, TableRealtimeHandle> _handles = {};
+
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the realtimes of the tables are initialized, now and as it
+  /// changes.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// How many realtimes [initialize] started and [dispose] has not let go
+  /// of.
+  static int get initializedCount => _handles.length;
+
+  /// Starts the realtime of each table of [realtimes] in the engine, which
+  /// decides the topics and the event of a change and what each follower
+  /// sees of it, after letting go of those of a previous call.
+  ///
+  /// `Services.initialize()` calls it with the `realtimes` of the project;
+  /// a test that announces through a realtime of its own calls it with it.
+  ///
+  /// Throws a [DuplicateDeclarationError] when two realtimes share a name.
+  static Future<void> initialize(List<TableRealtime<JsonModel, Where<Object?>>> realtimes) async {
+    final names = <String>[];
+    for (final realtime in realtimes) {
+      if (names.contains(realtime.name)) throw DuplicateDeclarationError('realtime', realtime.name);
+      names.add(realtime.name);
+    }
+    final handles = <String, TableRealtimeHandle>{
+      for (final realtime in realtimes)
+        realtime.name: await TableRealtimeHandle.initialize(realtime._settings, _Host(realtime.name)),
+    };
+    dispose();
+    _handles.addAll(handles);
+    _isInitialized.set(true);
+  }
+
+  /// Lets go of the realtime of every table; does nothing before
+  /// [initialize].
+  ///
+  /// An announcement in flight ends first, since it holds its realtime;
+  /// the engine frees each one once nothing holds it.
+  static void dispose() {
+    _handles.clear();
+    _isInitialized.set(false);
+  }
+
+  /// The realtime of this table in the engine.
+  ///
+  /// Throws a [NotInitializedError] before [initialize], or when this
+  /// table was not among its realtimes.
+  TableRealtimeHandle get _engine =>
+      _handles[name] ??
+      (throw NotInitializedError(
+        name: 'TableRealtime',
+        remedy: 'await Services.initialize() first, or in a test await TableRealtime.initialize([$name])',
+      ));
 
   /// The waits before each new try of an event Valkey did not take: 50,
   /// 200 and 800 milliseconds, a little over a second in all.
@@ -274,7 +340,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// final announced = (await Database.todos.events(todo.id)).first;
   /// ```
   Future<Stream<RealtimeEvent>> events([Object? value]) async {
-    final followed = RealtimeBus.current.listen([topic(value)]);
+    final followed = RealtimeBus.current.events([topic(value)]);
     await follow();
     return followed;
   }
@@ -346,7 +412,8 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     Filter<W>? filter,
     List<Condition> conditions,
   ) async {
-    switch (_engine.view(event.data, isNarrowed: conditions.isNotEmpty)) {
+    final engine = _engine;
+    switch (engine.view(event.data, isNarrowed: conditions.isNotEmpty)) {
       case TableRealtimeDropped():
         _log.warning(
           'event dropped, it is not a change of the table',
@@ -362,7 +429,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
           perCaller ? caller : Caller.anonymous,
           () => this.read((o) => _matchingKey(filter?.call(o) ?? o, key)),
         );
-        final view = _engine.viewed(
+        final view = engine.viewed(
           event.data,
           row: read == null ? null : jsonEncode(read.toJson()),
           columns: read != null || perCaller ? const [] : columnsRead(Conjunction(conditions))?.toList(),
@@ -417,11 +484,11 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// Sends [change] on the topics of its row, the row before it as well
   /// for an update.
   ///
-  /// The generated `TableClient` runs it as the watcher of its table, from
+  /// The generated `TableClient` runs it as the follower of its table, from
   /// the delivery of its reactions. It never throws: an event Valkey does
   /// not take after [retryWaits] is logged, counted and dropped.
   @internal
-  Future<void> announce(RowChange<T> change) {
+  Future<void> announce(RowChange<T> change) async {
     final TableChangeKind kind;
     final T row;
     T? before;
@@ -437,7 +504,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
         kind = TableChangeKind.deleted;
         row = deleted;
     }
-    return _engine.announce(
+    await _engine.announce(
       id: change.id,
       kind: kind,
       at: change.at,

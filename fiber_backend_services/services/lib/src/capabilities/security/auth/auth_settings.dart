@@ -61,7 +61,7 @@ import 'credential/provider/open_id_settings.dart';
 /// `<NAME>` is the name a role gives the provider with
 /// `AuthClientBuilder.openId`, in upper case with underscores for dashes:
 /// `..openId('azure-ad')` reads `OPENID_AZURE_AD_ISSUER`. The two are read
-/// when `AuthCapability.open` meets a role that names the provider, since
+/// when `AuthCapability.initialize` meets a role that names the provider, since
 /// only the roles know which providers exist.
 ///
 /// ```dart

@@ -77,7 +77,7 @@ final class FakeEndpoint {
   String get authority => '127.0.0.1:${_server.port}';
 
   /// Stops the server.
-  Future<void> close() => _server.close(force: true);
+  Future<void> dispose() => _server.close(force: true);
 }
 
 /// The status and the body a [FakeEndpoint] answers a request with.

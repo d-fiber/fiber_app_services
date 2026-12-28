@@ -54,7 +54,7 @@ import '../../../../../types/errors/refusal.dart';
 /// parameters: raising them later rehashes each password at its next sign-in
 /// ([needsRehash]) without breaking the others.
 ///
-/// `AuthCapability.open` builds one with the parameters of OWASP unless the project,
+/// `AuthCapability.initialize` builds one with the parameters of OWASP unless the project,
 /// or a test that wants fast hashes, passes its own.
 ///
 /// ```dart

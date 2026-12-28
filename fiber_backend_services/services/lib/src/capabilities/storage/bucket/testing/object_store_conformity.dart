@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -56,7 +57,7 @@ import '../visibility.dart';
 /// ```
 void objectStoreConformity(
   String description,
-  ObjectStore Function() create, {
+  FutureOr<ObjectStore> Function() create, {
   bool overHttp = false,
   bool enforcesAccess = false,
   bool takesPartsAgain = true,
@@ -66,42 +67,37 @@ void objectStoreConformity(
     late String key;
     final bytes = Uint8List.fromList(List.generate(4096, (i) => i % 251));
 
-    setUp(() {
-      store = create();
+    setUp(() async {
+      store = await create();
       key = 'conformity/${Identifier.next()}/file';
     });
     tearDown(() async {
-      await store.remove([key], Visibility.public);
-      await store.remove([key], Visibility.private);
-      await store.close();
+      await store.keys([key], visibility: Visibility.public).delete();
+      await store.keys([key], visibility: Visibility.private).delete();
+      await store.dispose();
     });
 
-    Future<void> put(Visibility visibility, [Uint8List? content]) => store.put(
-      key,
-      content ?? bytes,
-      visibility: visibility,
-      contentType: 'application/pdf',
-      inline: true,
-    );
+    Future<void> put(Visibility visibility, [Uint8List? content]) =>
+        store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', inline: true);
 
     test('reads back byte for byte what it wrote', () async {
       await put(Visibility.private);
-      expect(await store.get(key, Visibility.private), bytes);
+      expect(await store.key(key, visibility: Visibility.private).get(), bytes);
     });
 
     test('answers null for a key never written', () async {
-      expect(await store.get(key, Visibility.public), isNull);
+      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
     });
 
     test('keeps the two buckets apart', () async {
       await put(Visibility.private);
-      expect(await store.get(key, Visibility.public), isNull);
+      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
     });
 
     test('replaces an object written again at the same key', () async {
       await put(Visibility.public);
       await put(Visibility.public, Uint8List.fromList([1, 2, 3]));
-      expect(await store.get(key, Visibility.public), [1, 2, 3]);
+      expect(await store.key(key, visibility: Visibility.public).get(), [1, 2, 3]);
     });
 
     test('closes a resumable upload with its last part, sent again or '
@@ -137,17 +133,17 @@ void objectStoreConformity(
         );
       }
 
-      expect(await store.get(key, Visibility.private), file);
+      expect(await store.key(key, visibility: Visibility.private).get(), file);
       expect(
-        await resumable.getRange(key, Visibility.private, part - 10, part + 10),
+        await resumable.key(key, visibility: Visibility.private).get(start: part - 10, end: part + 10),
         file.sublist(part - 10, part + 10),
       );
       expect(
-        await resumable.getRange(key, Visibility.private, part, part + 5000),
+        await resumable.key(key, visibility: Visibility.private).get(start: part, end: part + 5000),
         file.sublist(part),
       );
       expect(
-        await resumable.getRange('$key-absent', Visibility.private, 0, 10),
+        await resumable.key('$key-absent', visibility: Visibility.private).get(start: 0, end: 10),
         isNull,
       );
     });
@@ -170,13 +166,13 @@ void objectStoreConformity(
       await resumable.abortResumable(key, handle);
       await resumable.abortResumable(key, handle);
 
-      expect(await store.get(key, Visibility.private), isNull);
+      expect(await store.key(key, visibility: Visibility.private).get(), isNull);
     });
 
     test('removes an object, and a key without one without failing', () async {
       await put(Visibility.public);
-      await store.remove([key, '$key-absent'], Visibility.public);
-      expect(await store.get(key, Visibility.public), isNull);
+      await store.keys([key, '$key-absent'], visibility: Visibility.public).delete();
+      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
     });
 
     if (overHttp) {

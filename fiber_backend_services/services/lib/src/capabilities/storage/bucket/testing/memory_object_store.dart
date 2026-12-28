@@ -41,7 +41,7 @@ import '../visibility.dart';
 /// without a bucket; [openUploads] says how many are still open.
 ///
 /// ```dart
-/// await BucketCapability.openWith(MemoryObjectStore());
+/// await BucketCapability.initializeWith(MemoryObjectStore());
 /// ```
 final class MemoryObjectStore implements ResumableObjectStore {
   /// The bytes and the type of each object, by bucket and key.
@@ -70,8 +70,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
     return _objects[_place(Visibility.private, address.path.substring(1))]?.bytes;
   }
 
-  @override
-  Future<void> put(
+  Future<void> _write(
     String key,
     Uint8List bytes, {
     required Visibility visibility,
@@ -79,11 +78,9 @@ final class MemoryObjectStore implements ResumableObjectStore {
     required bool inline,
   }) async => _objects[_place(visibility, key)] = _Stored(Uint8List.fromList(bytes), contentType: contentType);
 
-  @override
-  Future<Uint8List?> get(String key, Visibility visibility) async => _objects[_place(visibility, key)]?.bytes;
+  Future<Uint8List?> _read(String key, Visibility visibility) async => _objects[_place(visibility, key)]?.bytes;
 
-  @override
-  Future<void> remove(Iterable<String> keys, Visibility visibility) async {
+  Future<void> _remove(Iterable<String> keys, Visibility visibility) async {
     for (final key in keys) {
       _objects.remove(_place(visibility, key));
     }
@@ -148,8 +145,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
   @override
   Future<void> abortResumable(String key, String handle) async => _uploads.remove(handle);
 
-  @override
-  Future<Uint8List?> getRange(
+  Future<Uint8List?> _readRange(
     String key,
     Visibility visibility,
     int start,
@@ -165,7 +161,19 @@ final class MemoryObjectStore implements ResumableObjectStore {
   }
 
   @override
-  Future<void> close() async {}
+  Future<void> dispose() async {}
+
+  @override
+  ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
+    get: () => _read(key, visibility),
+    save: (bytes, {required contentType, required inline}) =>
+        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getRange: (start, end) => _readRange(key, visibility, start, end),
+  );
+
+  @override
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
+      ObjectEntries(delete: () => _remove(keys, visibility));
 }
 
 /// The key of [key] of [visibility] in the objects of a [MemoryObjectStore].

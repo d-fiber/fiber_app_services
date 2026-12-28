@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import 'package:engine/services.dart' show ObjectStoreHandle;
+import 'package:engine/services.dart' show AwsSignedApi, ObjectStoreHandle;
 
 import '../../../../clients/cloud/aws/aws_api.dart';
 import '../../../../clients/cloud/aws/aws_credential_chain.dart';
@@ -50,53 +50,53 @@ import 'service_resumable.dart';
 /// resumable uploads ([ServiceResumable]), runs in
 /// Rust (the services of the engine), the same for every language.
 ///
-/// `BucketCapability.open` builds one for an `s3://` address.
+/// `BucketCapability.initialize` builds one for an `s3://` address.
 ///
 /// ```dart
-/// final store = S3ObjectStore(
+/// final store = await S3ObjectStore.initialize(
 ///   BucketUrl.parse('s3://files?region=eu-west-3') as S3BucketUrl,
 /// );
-/// await store.get('users/42/avatar', Visibility.public);
+/// await store.key('users/42/avatar', visibility: Visibility.public).get();
 /// ```
 final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, ResumableObjectStore {
-  /// A store on the buckets [url] names.
-  ///
-  /// [credentials] default to the keys of the address, or to the chain of
-  /// the container when it has none; [client] gives up after two minutes
-  /// by default.
-  S3ObjectStore(
-    S3BucketUrl url, {
-    AwsCredentialChain? credentials,
-    CloudClient? client,
-  }) : this._(
-         url,
-         AwsApi.s3(
-           region: url.region,
-           credentials:
-               credentials ??
-               AwsCredentialChain(
-                 environment: url.accessKey == null
-                     ? null
-                     : {
-                         'AWS_ACCESS_KEY_ID': url.accessKey!,
-                         'AWS_SECRET_ACCESS_KEY': url.secretKey!,
-                       },
-               ),
-           client: client ?? CloudClient(timeout: const Duration(minutes: 2)),
-         ),
-       );
-
-  /// The store of [url] over [_api].
-  S3ObjectStore._(S3BucketUrl url, this._api)
+  /// The store of [url] over [_api], whose client in Rust is [engine].
+  S3ObjectStore._(S3BucketUrl url, this._api, AwsSignedApi engine)
     : _store = ObjectStoreHandle.s3(
-        _api.engine,
+        engine,
         region: url.region,
         endpoint: url.endpoint?.toString(),
         public: url.publicBucket,
         private: url.privateBucket,
       );
 
-  /// The signed calls to S3, which [close] releases.
+  /// A store on the buckets [url] names.
+  ///
+  /// [credentials] default to the keys of the address, or to the chain of
+  /// the container when it has none; [client] gives up after two minutes
+  /// by default.
+  static Future<S3ObjectStore> initialize(
+    S3BucketUrl url, {
+    AwsCredentialChain? credentials,
+    CloudClient? client,
+  }) async {
+    final api = await AwsApi.initializeS3(
+      region: url.region,
+      credentials:
+          credentials ??
+          await AwsCredentialChain.initialize(
+            environment: url.accessKey == null
+                ? null
+                : {
+                    'AWS_ACCESS_KEY_ID': url.accessKey!,
+                    'AWS_SECRET_ACCESS_KEY': url.secretKey!,
+                  },
+          ),
+      client: client ?? await CloudClient.initialize(timeout: const Duration(minutes: 2)),
+    );
+    return S3ObjectStore._(url, api, api.engine);
+  }
+
+  /// The signed calls to S3, which [dispose] releases.
   final AwsApi _api;
 
   /// The store in Rust.
@@ -108,8 +108,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   @override
   bool get signsParts => true;
 
-  @override
-  Future<void> put(
+  Future<void> _write(
     String key,
     Uint8List bytes, {
     required Visibility visibility,
@@ -127,8 +126,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     required bool inline,
   }) => _put(key, bytes, sha256, visibility, contentType, inline);
 
-  @override
-  Future<Uint8List?> get(String key, Visibility visibility) => cloudCall(
+  Future<Uint8List?> _read(String key, Visibility visibility) => cloudCall(
     () => _store.get(
       key,
       now: Clock.now(),
@@ -136,8 +134,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     ),
   );
 
-  @override
-  Future<Uint8List?> getAtMost(
+  Future<Uint8List?> _readAtMost(
     String key,
     Visibility visibility,
     int maxBytes,
@@ -152,8 +149,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
 
   /// Removes each of [keys], eight at a time, so that a batch removes in a
   /// few round trips; a key already gone is no failure.
-  @override
-  Future<void> remove(Iterable<String> keys, Visibility visibility) => cloudCall(
+  Future<void> _remove(Iterable<String> keys, Visibility visibility) => cloudCall(
     () => _store.remove(
       keys.toList(),
       now: Clock.now(),
@@ -208,8 +204,8 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   );
 
   @override
-  Future<void> close() async {
-    _api.close();
+  Future<void> dispose() async {
+    _api.dispose();
   }
 
   /// Stores [bytes] under [key], signed over [sha256] when it is given.
@@ -231,4 +227,17 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
       sha256: sha256,
     ),
   );
+
+  @override
+  ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
+    get: () => _read(key, visibility),
+    save: (bytes, {required contentType, required inline}) =>
+        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
+    getRange: (start, end) => rangeOf(key, visibility, start, end),
+  );
+
+  @override
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
+      ObjectEntries(delete: () => _remove(keys, visibility));
 }

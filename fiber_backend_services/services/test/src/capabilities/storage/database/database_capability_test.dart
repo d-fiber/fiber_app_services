@@ -33,8 +33,8 @@ import 'package:fiber_scribe_services/testing.dart';
 const System _system = System.trusted('test:database-capability');
 
 void main() {
-  setUp(TestDatabase.open);
-  tearDown(TestDatabase.close);
+  setUp(TestDatabase.initialize);
+  tearDown(TestDatabase.dispose);
 
   test('runs a body in a transaction, rolled back when it throws', () async {
     await DatabaseCapability.unscopedSql(

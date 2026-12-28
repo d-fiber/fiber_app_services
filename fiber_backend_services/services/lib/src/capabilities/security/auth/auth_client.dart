@@ -76,7 +76,7 @@ part 'auth_client_builder.dart';
 /// `Auth.user` in `lib/gen/capabilities/auth.dart`, an
 /// [AuthClientBuilder] given its settings by cascade and typed as this
 /// class, and `Services.initialize()` gives every role to
-/// `AuthCapability.open`, which turns `auth` on.
+/// `AuthCapability.initialize`, which turns `auth` on.
 ///
 /// ```dart
 /// final user = AuthClientBuilder('user')
@@ -169,12 +169,12 @@ final class AuthClient {
   static const int defaultSmsPerHour = 300;
 
   /// The guard that refuses a setting given twice, or after
-  /// `AuthCapability.open` read this role.
+  /// `AuthCapability.initialize` read this role.
   late final DeclarationSeal _seal = DeclarationSeal(
     'role',
     name,
     sealed: 'is already open',
-    until: 'AuthCapability.open',
+    until: 'AuthCapability.initialize',
   );
 
   /// The ways into an account of this role.

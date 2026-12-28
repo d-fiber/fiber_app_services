@@ -69,6 +69,7 @@ import '../updates.dart';
 import '../write/keyed_update.dart';
 import '../write/write_result.dart';
 
+part 'generated_members.dart';
 part 'table_access.dart';
 part 'writes/keyed_writes.dart';
 part 'writes/row_inserts.dart';
@@ -98,7 +99,7 @@ part 'writes/write_rules.dart';
 /// final stale = await orders
 ///     .where((o) => o.status.eq('open')..createdAt.lt(cutoff))
 ///     .get();
-/// await orders.deleteEach([for (final order in stale) order.id]);
+/// await orders.keys([for (final order in stale) order.id]).delete();
 /// ```
 final class TableSession<
   T extends JsonModel,
@@ -120,8 +121,8 @@ final class TableSession<
   /// A session of [table], past the owner filter when [system] is given.
   TableSession._(super.table, super.system);
 
-  /// The most rows one [insertAll], [upsertAll], [updateEach] or
-  /// [deleteEach] takes, and one batch of [importAll] at most.
+  /// The most rows one `all.insert`, `all.save`, `all.update` or
+  /// `keys(...)` takes, and one batch of `all.import` at most.
   static const int maxBatch = 1000;
 
   /// This session without the owner filter, for code that [system] proves
@@ -130,13 +131,45 @@ final class TableSession<
   TableSession<T, K, W, U, D> withoutOwnerFilter(System system) => TableSession._(table, system);
 
   @override
-  Query<T, W, U> get all => Query(this);
+  AllRows<T, K, W, U, D> get all => AllRows(
+    this,
+    insert: _insert,
+    save: _saveAll,
+    update: _updateKeyed,
+    insertMissing: _insertMissing,
+    import: _import,
+  );
 
   /// The rows that match every condition [filter] writes.
   FilteredQuery<T, W, U> where(Filter<W> filter) => all.where(filter);
 
-  /// The row whose key is [id], or `null`.
-  Future<T?> find(K id) => all.whereKey(table.keyValues(id)).one();
+  /// The row kept under [key]: its `get()` is `null` when there is none.
+  ///
+  /// ```dart
+  /// final order = await orderTable.key(OrderId(id)).get();
+  /// ```
+  KeyQuery<T, W, U> key(K key) => KeyQuery(all.whereKey(table.keyValues(key)), key: key);
+
+  /// The rows kept under [keys], in one statement: `keys(ids).delete()`
+  /// deletes them, a key that names no row the caller may reach passed
+  /// over.
+  ///
+  /// ```dart
+  /// await orderTable.keys([first.id, second.id]).delete();
+  /// ```
+  ///
+  /// An empty list selects no row. Throws an [ArgumentError] past
+  /// [maxBatch] keys.
+  FilteredQuery<T, W, U> keys(List<K> keys) {
+    _requireBatch(keys.length, 'keys');
+    return all.whereKeys([for (final key in keys) table.keyValues(key)]);
+  }
+
+  /// The column [pick] names, from which the rows holding some of its
+  /// values are selected: `column((o) => o.status).among(['paid']).get()`,
+  /// or the one row of a unique column, `column((o) => o.email).unique(email)`.
+  ColumnRows<T, W, U, D, V> column<V>(Field<W, V> Function(W o) pick) =>
+      ColumnRows(all, pick(table.columns()), save: _saveOnColumn);
 
   /// The `invalid` refusal of [error], a value its column cannot hold,
   /// naming the field.

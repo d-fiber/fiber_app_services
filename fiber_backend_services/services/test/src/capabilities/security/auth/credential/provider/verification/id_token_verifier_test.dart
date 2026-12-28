@@ -50,14 +50,14 @@ void main() {
     clock = FixedClock(DateTime.utc(2026, 10, 1, 12));
     Clock.use(clock.now);
     keys = await FakeKeys.start();
-    verifier = IdTokenVerifier(
+    verifier = await IdTokenVerifier.initialize(
       IdentityProvider.google.withKeys(keys.uri),
       audiences: const {'client-1'},
     );
   });
   tearDown(() async {
-    verifier.close();
-    await keys.close();
+    verifier.dispose();
+    await keys.dispose();
     Clock.reset();
   });
 

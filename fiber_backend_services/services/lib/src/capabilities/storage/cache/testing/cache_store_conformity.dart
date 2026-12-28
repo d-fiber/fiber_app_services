@@ -68,13 +68,13 @@ void cacheStoreConformity(
   setUp(() => store = create());
 
   test('a value written comes back, alone and in a batch, in order', () async {
-    await store.set(key('a'), 'one', const Duration(minutes: 1));
-    await store.setMany([
+    await store.key(key('a')).save('one', ttl: const Duration(minutes: 1));
+    await store.all.save([
       CacheWrite(key('b'), value: 'two', ttl: const Duration(minutes: 1)),
       CacheWrite(key('c'), value: 'three', ttl: const Duration(minutes: 1)),
     ]);
-    expect(await store.get(key('a')), 'one');
-    expect(await store.getMany([key('c'), key('missing'), key('b')]), [
+    expect(await store.key(key('a')).get(), 'one');
+    expect(await store.keys([key('c'), key('missing'), key('b')]).get(), [
       'three',
       null,
       'two',
@@ -82,20 +82,20 @@ void cacheStoreConformity(
   });
 
   test('a key never written answers null', () async {
-    expect(await store.get(key('never')), isNull);
-    expect(await store.getMany(const []), isEmpty);
+    expect(await store.key(key('never')).get(), isNull);
+    expect(await store.keys(const []).get(), isEmpty);
   });
 
   test('an entry past its lifetime is gone', () async {
-    await store.set(key('short'), 'v', const Duration(seconds: 1));
+    await store.key(key('short')).save('v', ttl: const Duration(seconds: 1));
     await elapse(const Duration(milliseconds: 1500));
-    expect(await store.get(key('short')), isNull);
+    expect(await store.key(key('short')).get(), isNull);
   });
 
   test('a deleted key is gone, and deleting a missing one succeeds', () async {
-    await store.set(key('d'), 'v', const Duration(minutes: 1));
-    await store.delete([key('d'), key('never')]);
-    expect(await store.get(key('d')), isNull);
+    await store.key(key('d')).save('v', ttl: const Duration(minutes: 1));
+    await store.keys([key('d'), key('never')]).delete();
+    expect(await store.key(key('d')).get(), isNull);
   });
 
   test('a claim succeeds once, and only its holder releases it', () async {
@@ -143,7 +143,7 @@ void cacheStoreConformity(
       ),
       isTrue,
     );
-    expect(await store.get(key('fill')), 'computed');
+    expect(await store.key(key('fill')).get(), 'computed');
     expect(await store.claim(key('fill-lock'), 'next', hold), isTrue);
   });
 
@@ -166,7 +166,7 @@ void cacheStoreConformity(
       ),
       isFalse,
     );
-    expect(await store.get(key('lost')), isNull);
+    expect(await store.key(key('lost')).get(), isNull);
     expect(await store.release(key('lost-lock'), 'other'), isTrue);
   });
 }

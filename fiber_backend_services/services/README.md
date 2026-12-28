@@ -15,13 +15,13 @@
   <a href="https://github.com/d-fiber/fiber_scribe_services/blob/main/CONTRIBUTING.md">Contributing</a>
 </p>
 
-Interfaces the routes read, implemented by classes marked `@Service()`, which `scribe generate` creates in the order their constructors give, starts, stops and hands out through one typed getter each, `Services.billing.invoice`. With them come the capabilities they read, which `Services.initialize()` opens from the environment before the first service.
+Interfaces the routes read, implemented by classes marked `@Service()`, which `scribe generate` creates in the order their constructors give, starts, stops and hands out through one typed getter each, `Services.billing.invoice`. With them come the capabilities they read, which `Services.initialize()` initializes from the environment before the first service.
 
 ## Features
 
 - **Services in order.** Each service is created after the ones its constructor takes, and reached through one typed getter.
 - **Capabilities included.** The tables of Postgres, the cache, the queues, the crons, the stored files, the mail, the SMS, the accounts and the realtime families.
-- **Configured from the environment.** `Services.initialize()` opens each capability the project uses before the first service starts.
+- **Configured from the environment.** `Services.initialize()` initializes each capability the project uses before the first service starts.
 - **The process in view.** The environment, the journal, the trace and the metrics in `process.dart`.
 - **Doubles for tests.** `package:fiber_scribe_services/testing.dart` starts the services for a test, with a double of each capability.
 

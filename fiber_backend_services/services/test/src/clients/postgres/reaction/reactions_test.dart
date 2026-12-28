@@ -58,13 +58,13 @@ void main() {
     log = LogRecorder();
     Logger.configure(sink: log.call);
     seen = [];
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     Migrations.register('test', _tables);
   });
 
   tearDown(() async {
     await Reactions.reset();
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });
@@ -421,7 +421,7 @@ void main() {
   );
 
   test(
-    'drops the function, the Postgres triggers and the changes of a table no longer watched',
+    'drops the function, the Postgres triggers and the changes of a table no longer followed',
     () async {
       everything();
       await Postgres.migrate();
@@ -501,12 +501,12 @@ void main() {
     await forgetDeclarations();
     itemTable.onCreated(seen.add);
     await Future.wait([for (var i = 0; i < 4; i++) Reactions.install()]);
-    final watched = await sql(
+    final followed = await sql(
       'SELECT c.relname::text AS name FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid '
       'WHERE c.relnamespace = current_schema()::regnamespace AND NOT t.tgisinternal '
       'AND t.tgparentid = 0',
     );
-    expect(watched.map((row) => row.get(const Column<String>('name'))), [
+    expect(followed.map((row) => row.get(const Column<String>('name'))), [
       'items',
     ]);
   });
@@ -590,22 +590,22 @@ void main() {
     expect(() => parcelTable.onDeleted(seen.add), throwsStateError);
   });
 
-  TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft> watchedParcels(
-    FutureOr<void> Function(RowChange<Parcel> change) watcher,
+  TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft> followedParcels(
+    FutureOr<void> Function(RowChange<Parcel> change) follower,
   ) => TableClient(
     parcelTable.schema,
     read: parcelTable.read,
     write: parcelTable.write,
     columns: parcelTable.columns,
     updates: parcelTable.updates,
-    watcher: watcher,
+    announcer: follower,
   );
 
   test(
-    'tells a watcher of every operation, beside the reaction to one of them',
+    'tells a follower of every operation, beside the reaction to one of them',
     () async {
-      final watched = <RowChange<Parcel>>[];
-      watchedParcels(watched.add);
+      final followed = <RowChange<Parcel>>[];
+      followedParcels(followed.add);
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
       await followParcels();
@@ -614,20 +614,20 @@ void main() {
       await sql('DELETE FROM parcels');
       await deliverAll();
       expect(seen, hasLength(1), reason: 'the reaction is to inserts alone');
-      expect(watched.map((change) => change.runtimeType.toString()), [
+      expect(followed.map((change) => change.runtimeType.toString()), [
         'CreatedRow<Parcel>',
         'UpdatedRow<Parcel>',
         'DeletedRow<Parcel>',
       ]);
-      expect(watched.first.id, seen.single.id);
+      expect(followed.first.id, seen.single.id);
       expect(await outbox(), 0);
     },
   );
 
   test(
-    'fails a change a reaction waits for when its watcher throws',
+    'fails a change a reaction waits for when its follower throws',
     () async {
-      watchedParcels((_) => throw StateError('watcher down'));
+      followedParcels((_) => throw StateError('follower down'));
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
       await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
@@ -636,17 +636,17 @@ void main() {
         'SELECT attempts, last_error FROM __trigger_outbox__',
       );
       expect(row.get(const Column<int>('attempts')), 1);
-      expect(row.get(const Column<String>('last_error')), contains('watcher'));
+      expect(row.get(const Column<String>('last_error')), contains('follower'));
     },
   );
 
   test(
-    'deletes a change only a watcher is told of as it claims it, even when the watcher throws',
+    'deletes a change only a follower is told of as it claims it, even when the follower throws',
     () async {
-      final watched = <RowChange<Parcel>>[];
-      watchedParcels((change) {
-        watched.add(change);
-        if (change is UpdatedRow<Parcel>) throw StateError('watcher down');
+      final followed = <RowChange<Parcel>>[];
+      followedParcels((change) {
+        followed.add(change);
+        if (change is UpdatedRow<Parcel>) throw StateError('follower down');
       });
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
@@ -655,8 +655,8 @@ void main() {
       await sql("UPDATE parcels SET status = 'paid'");
       await sql('DELETE FROM parcels');
       await deliverAll();
-      expect(watched, hasLength(3));
-      expect(await outbox(), 0, reason: 'a watched change is told once');
+      expect(followed, hasLength(3));
+      expect(await outbox(), 0, reason: 'a followed change is told once');
       expect(
         log.entries
             .where(
@@ -666,7 +666,7 @@ void main() {
         ['UPDATE'],
       );
       await deliverAll();
-      expect(watched, hasLength(3), reason: 'nothing is told twice');
+      expect(followed, hasLength(3), reason: 'nothing is told twice');
     },
   );
 
@@ -722,10 +722,10 @@ void main() {
   );
 
   test(
-    'captures an operation only a watcher watches while the table is followed',
+    'captures an operation only a follower follows while the table is followed',
     () async {
-      final watched = <RowChange<Parcel>>[];
-      watchedParcels(watched.add);
+      final followed = <RowChange<Parcel>>[];
+      followedParcels(followed.add);
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
       await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
@@ -735,18 +735,18 @@ void main() {
       await sql("UPDATE parcels SET status = 'sent'");
       await sql('DELETE FROM parcels');
       await deliverAll();
-      expect(watched.map((change) => change.runtimeType.toString()), [
+      expect(followed.map((change) => change.runtimeType.toString()), [
         'CreatedRow<Parcel>',
         'UpdatedRow<Parcel>',
         'DeletedRow<Parcel>',
       ]);
-      expect((watched[1] as UpdatedRow<Parcel>).after.status, 'sent');
+      expect((followed[1] as UpdatedRow<Parcel>).after.status, 'sent');
       expect(seen, hasLength(1));
     },
   );
 
-  test('drops the follow sequence once no watcher needs it', () async {
-    watchedParcels((_) {});
+  test('drops the follow sequence once no follower needs it', () async {
+    followedParcels((_) {});
     await Postgres.migrate();
     expect(await followSequenceExists(), isTrue);
     await reinstall(everything);
@@ -759,13 +759,13 @@ void main() {
   test(
     'captures whole an operation another release still reacts to',
     () async {
-      watchedParcels((_) {});
+      followedParcels((_) {});
       await Postgres.migrate();
       await sql(
         'UPDATE __trigger_declared__ SET reacted_at = now() '
         "WHERE table_name = 'parcels' AND operation = 'UPDATE'",
       );
-      await reinstall(() => watchedParcels((_) {}));
+      await reinstall(() => followedParcels((_) {}));
       await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       await sql("UPDATE parcels SET status = 'paid'");
       expect(
@@ -776,9 +776,9 @@ void main() {
     },
   );
 
-  test('refuses a watcher once the reactions are installed', () async {
+  test('refuses a follower once the reactions are installed', () async {
     parcelTable.onCreated(seen.add);
     await Postgres.migrate();
-    expect(() => watchedParcels((_) {}), throwsStateError);
+    expect(() => followedParcels((_) {}), throwsStateError);
   });
 }

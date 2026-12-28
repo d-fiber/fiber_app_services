@@ -39,12 +39,10 @@ import '../reaction/reactions.dart';
 import '../reaction/row_change.dart';
 import '../reaction/table_reactions.dart';
 import '../sql/sql_identifier.dart';
-import 'condition/condition.dart';
 import 'field/field.dart';
 import 'query/query.dart';
 import 'session/table_session.dart';
 import 'updates.dart';
-import 'write/keyed_update.dart';
 import 'write/write_result.dart';
 
 /// A table, written by the generator of `scribe_cli` from a declared
@@ -56,11 +54,13 @@ import 'write/write_result.dart';
 /// value against its column before sending it, and refuses at compile time a
 /// condition on a column that does not exist or a key of another table.
 ///
-/// Its queries start from [all], [where] and [find], and its writes are
-/// [insert], [insertAll], [insertMissing], [upsert], [upsertAll],
-/// [updateEach], [deleteEach] and [importAll], each answering a `WriteResult`
-/// whose refusal is `invalid`, `denied` or `conflict` rather than a thrown
-/// driver error.
+/// Its rows are named by a selector, then read or written by an operation:
+/// [all], [where], [key], [keys] and [column] select them, and the writes
+/// are [insert] and [save] of one row, `all.insert`, `all.save`,
+/// `all.update`, `all.insertMissing` and `all.import` of several,
+/// `keys(ids).delete()` and the `update` and `delete` of a query, each
+/// answering a `WriteResult` whose refusal is `invalid`, `denied` or
+/// `conflict` rather than a thrown driver error.
 ///
 /// A row travels as JSON both ways, as Postgres writes it with `to_jsonb`
 /// and reads it with `jsonb_populate_record`, one key per column; the
@@ -68,9 +68,9 @@ import 'write/write_result.dart';
 /// type. A `numeric` column is read as text, so that no digit is lost.
 ///
 /// [K] is the type of the key, an extension type the generator writes, such
-/// as `OrderId`: [find] takes nothing else, so an identifier of another
+/// as `OrderId`: [key] takes nothing else, so an identifier of another
 /// table does not compile. [D] is the generated draft, `OrderDraft`, that
-/// an insert or an upsert takes: it has no field for a column the database
+/// an insert or a save takes: it has no field for a column the database
 /// fills, so a row read back, whose fields are never null where the column
 /// is not, does not need to pretend otherwise.
 ///
@@ -82,8 +82,8 @@ import 'write/write_result.dart';
 /// or that another library may reach, whose `System` a route gets only
 /// after proving it is a service or of a role.
 ///
-/// Declaring a table opens nothing; the connection is used when a query
-/// runs.
+/// Declaring a table connects to nothing; the connection is used when a
+/// query runs.
 ///
 /// The table is declared in `scribe.xml`, the generator of
 /// `scribe_cli` writes `orderTable` and `Database.orders` from it, and the code
@@ -96,7 +96,7 @@ import 'write/write_result.dart';
 ///     .limit(50)
 ///     .get();
 ///
-/// final order = await orderTable.find(OrderId(id));
+/// final order = await orderTable.key(OrderId(id)).get();
 /// await orderTable.insert(
 ///   OrderDraft(id: OrderId(Identifier.next()), status: 'open', total: 1200),
 /// );
@@ -114,20 +114,20 @@ final class TableClient<
   /// The table of [schema], whose rows [read] reads and [write] writes,
   /// whose typed columns [columns] builds and whose updates [updates]
   /// builds, keyed by the column [key], or by the columns [keys] whose
-  /// values [keyValues] reads from a key, and owned through the column
+  /// values `keyValues` reads from a key, and owned through the column
   /// [owner] when given.
   ///
-  /// A [watcher], when given, is told of every row inserted, updated or
+  /// An [announcer], when given, is told of every row inserted, updated or
   /// deleted once its transaction commits, as a reaction is, without taking
   /// the place of the reactions the project declares: the generated code of
   /// a table declared `..realtime()` passes the `TableRealtime` that
-  /// announces its changes. The watcher is installed with the reactions, so
-  /// the table is built before `Postgres.migrate`, which the tables listed
-  /// for the migrations are.
+  /// announces its changes. The announcer is installed with the reactions,
+  /// so the table is built before `Postgres.migrate`, which the tables
+  /// listed for the migrations are.
   ///
   /// Throws an [ArgumentError] when a name is not a lowercase identifier,
-  /// or when a [watcher] is given to a view or a table whose name is longer
-  /// than 51 characters, and a [StateError] for a [watcher] once
+  /// or when an [announcer] is given to a view or a table whose name is
+  /// longer than 51 characters, and a [StateError] for an [announcer] once
   /// `Postgres.migrate` installed the reactions.
   TableClient(
     this.schema, {
@@ -137,24 +137,19 @@ final class TableClient<
     required this.updates,
     String key = 'id',
     List<String>? keys,
-    List<Object?> Function(K key)? keyValues,
+    this._keyValues,
     this.owner,
-    FutureOr<void> Function(RowChange<T> change)? watcher,
-  }) : name = schema.name,
-       keys = List.unmodifiable(keys ?? [key]),
-       _keyValues = keyValues {
-    SqlIdentifier.quote(name);
-    this.keys.forEach(columnName);
+    FutureOr<void> Function(RowChange<T> change)? announcer,
+  }) : keyColumns = List.unmodifiable(keys ?? [key]) {
+    SqlIdentifier.quote(schema.name);
+    keyColumns.forEach(columnName);
     if (owner case final column?) columnName(column);
-    if (watcher != null) _reactions.watch(watcher);
+    if (announcer != null) _reactions.follow(announcer);
   }
 
   /// The table as its model declares it, which `Postgres.verify` compares
   /// with the database.
   final TableSchema schema;
-
-  /// The name of the table.
-  final String name;
 
   /// The function that reads a row of this table from the JSON Postgres
   /// writes.
@@ -173,14 +168,14 @@ final class TableClient<
 
   /// The columns of the primary key, in order: one, or several for a key
   /// of several columns, such as the two references of a join table.
-  final List<String> keys;
+  final List<String> keyColumns;
 
-  /// The function that reads the value of each of [keys] from a key, for a
-  /// key of several columns; null for a key of one column, which is its own
-  /// value.
+  /// The function that reads the value of each of [keyColumns] from a key,
+  /// for a key of several columns; null for a key of one column, which is
+  /// its own value.
   final List<Object?> Function(K key)? _keyValues;
 
-  /// The value of each of [keys] for the key [key], in order.
+  /// The value of each of [keyColumns] for the key [key], in order.
   List<Object?> keyValues(K key) => _keyValues?.call(key) ?? [key];
 
   /// The column holding the account a row belongs to, or `null` when the
@@ -194,7 +189,7 @@ final class TableClient<
   /// The owner filter of this table and the statements of its writes, as
   /// the kit decides them, built at the first statement.
   @internal
-  late final TableAccess access = TableAccess(schema, owner: owner, keys: keys);
+  late final TableAccess access = TableAccess(schema, owner: owner, keys: keyColumns);
 
   /// The queries of this table without the owner filter, which the
   /// generated `unscoped(system)` of the table answers.
@@ -204,79 +199,48 @@ final class TableClient<
   /// The session of a table read along with a query: under the owner
   /// filter, or past it when the query holds the proof [system], so that a
   /// related table follows the query that reads it.
-  TableSession<T, K, W, U, D> _sessionFor(System? system) =>
+  @internal
+  TableSession<T, K, W, U, D> sessionFor(System? system) =>
       system == null ? TableSession(this) : withoutOwnerFilter(system);
 
-  /// Every row the caller may reach.
-  Query<T, W, U> get all => TableSession(this).all;
+  /// Every row the caller may reach, which reads as a query and writes
+  /// several rows at once: `all.insert`, `all.save`, `all.update`,
+  /// `all.insertMissing` and `all.import`.
+  AllRows<T, K, W, U, D> get all => TableSession(this).all;
 
   /// The rows that match every condition [filter] writes.
   FilteredQuery<T, W, U> where(Filter<W> filter) => TableSession(this).where(filter);
 
-  /// The row whose key is [id], or `null`.
-  Future<T?> find(K id) => TableSession(this).find(id);
-
-  /// The queries of this table, with the owner filter, for the code that
-  /// The generator of `scribe_cli` writes.
-  @internal
-  TableSession<T, K, W, U, D> get session => TableSession(this);
-
-  /// The JSON of the rows whose [column] holds one of [values], read
-  /// without the owner filter with [system] when given.
+  /// The row kept under [key]: its `get()` is `null` when there is none.
   ///
-  /// For a row of another table read with the rows of this one, which keeps
-  /// the owner filter of the query that reads it.
-  @internal
-  Future<List<Map<String, Object?>>> rowsWhereIn(
-    String column,
-    List<Object?> values, {
-    required System? system,
-    Condition? condition,
-  }) => _sessionFor(
-    system,
-  ).all.rowsWhereIn(column, values, also: condition);
+  /// ```dart
+  /// final order = await orderTable.key(OrderId(id)).get();
+  /// await orderTable.key(OrderId(id)).delete();
+  /// ```
+  KeyQuery<T, W, U> key(K key) => TableSession(this).key(key);
 
-  /// How many rows hold each of [values] in [column], also meeting
-  /// [condition], under the owner filter or past it with [system].
-  @internal
-  Future<Map<Object?, int>> countsWhereIn(
-    String column,
-    List<Object?> values, {
-    required System? system,
-    Condition? condition,
-  }) => _sessionFor(
-    system,
-  ).all.countsWhereIn(column, values, also: condition);
+  /// The rows kept under [keys]: `keys(ids).delete()` deletes them in one
+  /// statement, a key that names no row the caller may reach passed over.
+  ///
+  /// An empty list selects no row. Throws an [ArgumentError] past
+  /// `TableSession.maxBatch` keys.
+  FilteredQuery<T, W, U> keys(List<K> keys) => TableSession(this).keys(keys);
+
+  /// The column [pick] names, from which the rows holding some of its
+  /// values are selected, or the one row of a unique column:
+  ///
+  /// ```dart
+  /// final open = await orderTable.column((o) => o.status).among(['open', 'paid']).get();
+  /// final perStatus = await orderTable.column((o) => o.status).among(['open', 'paid']).counts();
+  /// ```
+  ColumnRows<T, W, U, D, V> column<V>(Field<W, V> Function(W o) pick) => TableSession(this).column(pick);
 
   /// Writes [value] as a new row, and answers the row as stored.
   Future<WriteResult<T>> insert(D value) => TableSession(this).insert(value);
 
-  /// Writes [values] as new rows in one statement, all or none.
-  Future<WriteResult<List<T>>> insertAll(List<D> values) => TableSession(this).insertAll(values);
-
-  /// Writes [value], replacing the row with the same key if it exists.
-  Future<WriteResult<T>> upsert(D value) => TableSession(this).upsert(value);
-
-  /// Sets on each row of key `K` the values its function writes, every row
-  /// in one statement, and answers how many rows changed.
-  Future<WriteResult<int>> updateEach(List<KeyedUpdate<K, U>> changes) => TableSession(this).updateEach(changes);
-
-  /// Writes the rows of [values] whose key or unique value is free, and
-  /// answers those written.
-  Future<WriteResult<List<T>>> insertMissing(List<D> values) => TableSession(this).insertMissing(values);
-
-  /// Writes [values], replacing the rows with the same key, all or none.
-  Future<WriteResult<List<T>>> upsertAll(List<D> values) => TableSession(this).upsertAll(values);
-
-  /// Deletes the rows whose keys are [keys], and answers how many.
-  Future<WriteResult<int>> deleteEach(List<K> keys) => TableSession(this).deleteEach(keys);
-
-  /// Writes every row of [values], [batchSize] at a time, all or none,
-  /// and answers how many it wrote.
-  Future<WriteResult<int>> importAll(
-    Iterable<D> values, {
-    int batchSize = TableSession.maxBatch,
-  }) => TableSession(this).importAll(values, batchSize: batchSize);
+  /// Writes [value], replacing the row with the same key if it exists, and
+  /// answers the row as stored.
+  Future<WriteResult<T>> save(D value) => TableSession(this).save(value);
 
   /// Runs [reaction] for each row inserted into this table, once the
   /// transaction that inserted it commits.
@@ -287,7 +251,7 @@ final class TableClient<
   /// instance, possibly twice and not in the order of the changes, so it
   /// keys on the number of its change; a reaction that throws is tried
   /// again later. Declare it before `Postgres.migrate`, which installs it,
-  /// from any function `init` calls:
+  /// from any function `initialize` calls:
   ///
   /// ```dart
   /// void orderReactions() {
@@ -323,10 +287,10 @@ final class TableClient<
   /// as [onCreated] says:
   ///
   /// ```dart
-  /// orderTable.onDeleted((change) => invoice.remove([change.row.id]));
+  /// orderTable.onDeleted((change) => invoice.keys([change.row.id]).delete());
   /// ```
   void onDeleted(FutureOr<void> Function(DeletedRow<T> change) reaction) => _reactions.onDeleted(reaction);
 
   /// The reactions declared on this table, created at the first one.
-  TableReactions<T> get _reactions => Reactions.of(name, schema, read, textColumns);
+  TableReactions<T> get _reactions => Reactions.of(schema.name, schema, read, textColumns);
 }

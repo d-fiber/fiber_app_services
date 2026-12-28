@@ -91,10 +91,10 @@ void main() {
 
     test('reads a long run of separators in linear time', () {
       final text = 'token${'=:' * 100000}';
-      final watch = Stopwatch()..start();
+      final stopwatch = Stopwatch()..start();
       Redaction.redactText(text);
 
-      expect(watch.elapsedMilliseconds, lessThan(500));
+      expect(stopwatch.elapsedMilliseconds, lessThan(500));
     });
   });
 

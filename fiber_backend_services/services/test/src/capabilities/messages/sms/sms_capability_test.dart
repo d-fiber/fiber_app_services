@@ -51,7 +51,7 @@ final class _Sender implements SmsSender {
   }
 
   @override
-  void close() {}
+  void dispose() {}
 }
 
 final class _SilentSender implements SmsSender {
@@ -59,20 +59,24 @@ final class _SilentSender implements SmsSender {
   Future<void> send(SmsMessage message) => Completer<void>().future;
 
   @override
-  void close() {}
+  void dispose() {}
 }
 
 /// A cache store that throws an [Error], not an [Exception], whose words
 /// repeat a number.
 final class _BrokenStore implements CacheStore {
-  @override
-  Future<String?> get(String key) async => throw StateError('store at +33612345678 broken');
+  Future<String?> _read(String key) async => throw StateError('store at +33612345678 broken');
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) async => throw StateError('store at +33612345678 gone');
+  Future<void> _write(String key, String value, Duration ttl) async => throw StateError('store at +33612345678 gone');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError('${invocation.memberName}');
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
 }
 
 void main() {
@@ -82,7 +86,7 @@ void main() {
 
   test('texts a message once, though the queue delivers it twice', () async {
     final sender = _Sender(null);
-    SmsCapability.openWith(sender);
+    SmsCapability.initializeWith(sender);
     final message = SmsMessage(to: '+33612345678', text: 'Your code 482913');
     await SmsCapability.deliver(message);
     await SmsCapability.deliver(message);
@@ -90,16 +94,16 @@ void main() {
   });
 
   test('gives up on a provider that does not answer in time', () async {
-    SmsCapability.openWith(
+    SmsCapability.initializeWith(
       _SilentSender(),
       maxWait: const Duration(milliseconds: 200),
     );
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     await expectLater(
       SmsCapability.deliver(SmsMessage(to: '+33612345678', text: 'Hello')),
       throwsA(isA<CloudTimeout>()),
     );
-    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
   test('waits for a provider less than the queue waits for a message', () {
@@ -137,17 +141,17 @@ void main() {
   test('refuses to send before it is open', () async {
     await expectLater(
       SmsCapability.send(to: '+33612345678', text: 'Hello'),
-      throwsA(isA<BindingError>()),
+      throwsA(isA<NotInitializedError>()),
     );
   });
 
   test('delivers through the provider, and drops a refusal for good', () async {
     final sender = _Sender(null);
-    SmsCapability.openWith(sender);
+    SmsCapability.initializeWith(sender);
     final message = SmsMessage(to: '+33612345678', text: 'Hello');
     await SmsCapability.deliver(message);
     expect(sender.sent, [message]);
-    SmsCapability.openWith(_Sender(const CloudRefusal(400, 'unreachable')));
+    SmsCapability.initializeWith(_Sender(const CloudRefusal(400, 'unreachable')));
     await SmsCapability.deliver(message);
   });
 
@@ -155,7 +159,7 @@ void main() {
     final lines = <String>[];
     Logger.configure(sink: lines.add);
     addTearDown(Logger.reset);
-    SmsCapability.openWith(
+    SmsCapability.initializeWith(
       _Sender(const CloudRefusal(400, "The 'To' number +33612345678 is wrong")),
     );
     await SmsCapability.deliver(SmsMessage(to: '+33612345678', text: 'Hi'));
@@ -167,14 +171,14 @@ void main() {
     // Arrange
     final store = MemoryCacheStore();
     CacheStore.use(store);
-    SmsCapability.openWith(_Sender(const CloudRefusal(400, 'unreachable')));
+    SmsCapability.initializeWith(_Sender(const CloudRefusal(400, 'unreachable')));
     final message = SmsMessage(to: '+33612345678', text: 'Hello');
 
     // Act
     await SmsCapability.deliver(message);
 
     // Assert
-    expect(await store.get('sms:sent:${message.id}'), isNull);
+    expect(await store.key('sms:sent:${message.id}').get(), isNull);
   });
 
   test('sends through a store that throws an error, its words masked in the log', () async {
@@ -184,7 +188,7 @@ void main() {
     addTearDown(Logger.reset);
     CacheStore.use(_BrokenStore());
     final sender = _Sender(null);
-    SmsCapability.openWith(sender);
+    SmsCapability.initializeWith(sender);
     final message = SmsMessage(to: '+33612345678', text: 'Hello');
 
     // Act
@@ -197,7 +201,7 @@ void main() {
   });
 
   test('gives a provider that is down back to the queue', () async {
-    SmsCapability.openWith(_Sender(const CloudUnavailable('down')));
+    SmsCapability.initializeWith(_Sender(const CloudUnavailable('down')));
     await expectLater(
       SmsCapability.deliver(SmsMessage(to: '+33612345678', text: 'Hello')),
       throwsA(isA<CloudUnavailable>()),
@@ -208,16 +212,16 @@ void main() {
     'holds back a number outside the prefixes of a staging server',
     () async {
       final sender = _Sender(null);
-      SmsCapability.openWith(sender, allow: ['+3361234']);
+      SmsCapability.initializeWith(sender, allow: ['+3361234']);
       await SmsCapability.deliver(SmsMessage(to: '+33612345678', text: 'In'));
       await SmsCapability.deliver(SmsMessage(to: '+33799999999', text: 'Out'));
       expect(sender.sent.map((m) => m.text), ['In']);
     },
   );
 
-  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () {
-    expect(
-      () => SmsCapability.open('brevo://k@?sender=Scribe'),
+  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () async {
+    await expectLater(
+      () => SmsCapability.initialize('brevo://k@?sender=Scribe'),
       throwsA(
         isA<ConfigurationError>().having(
           (error) => error.message,
@@ -233,21 +237,21 @@ void main() {
 
     setUp(() async {
       Logger.configure(sink: LogRecorder().call);
-      await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
+      await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
       await Valkey.client.command(['DEL', 'q:delayed']);
       broker = MemoryBroker();
-      await QueueCapability.openWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
     });
     tearDown(() async {
       await QueueCapability.reset();
       await Valkey.client.command(['DEL', 'q:delayed']);
-      await Valkey.close();
+      await Valkey.dispose();
       Logger.reset();
     });
 
     test('puts neither the number nor the text in the broker', () async {
       final sender = _Sender(null);
-      SmsCapability.openWith(
+      SmsCapability.initializeWith(
         sender,
         seal: JobSeal.parse('k1:${base64.encode(List.filled(32, 7))}'),
       );
@@ -263,13 +267,13 @@ void main() {
 
     test('leaves no code in the outbox of a transaction', () async {
       await QueueCapability.reset();
-      await TestDatabase.open();
+      await TestDatabase.initialize();
       addTearDown(Migrations.reset);
-      addTearDown(TestDatabase.close);
-      await QueueCapability.openWith(broker, queues: [SmsCapability.queue]);
+      addTearDown(TestDatabase.dispose);
+      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
       addTearDown(QueueCapability.reset);
       await Postgres.migrate();
-      SmsCapability.openWith(_Sender(null));
+      SmsCapability.initializeWith(_Sender(null));
 
       final body = await Postgres.transaction(() async {
         await SmsCapability.send(to: '+33612345678', text: 'Your code 482913');
@@ -288,7 +292,7 @@ void main() {
 
     test('buries a message altered in the broker without sending it', () async {
       final sender = _Sender(null);
-      SmsCapability.openWith(sender);
+      SmsCapability.initializeWith(sender);
       await SmsCapability.send(to: '+33612345678', text: 'Your code 482913');
       final envelope = jsonDecode(broker.bodies('sms').single) as Map<String, Object?>;
       final data = envelope['data']! as Map<String, Object?>;
@@ -301,7 +305,7 @@ void main() {
       final altered = jsonEncode(envelope);
       await QueueCapability.reset();
       broker = MemoryBroker();
-      await QueueCapability.openWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
 
       await broker.publish('sms', altered);
       await QueueCapability.drain();
@@ -311,9 +315,9 @@ void main() {
     });
   });
 
-  test('refuses a prefix of SMS_ALLOW that is not a number', () {
-    expect(
-      () => SmsCapability.open('brevo://k@?sender=Scribe', allow: ['33']),
+  test('refuses a prefix of SMS_ALLOW that is not a number', () async {
+    await expectLater(
+      () => SmsCapability.initialize('brevo://k@?sender=Scribe', allow: ['33']),
       throwsA(isA<ConfigurationError>()),
     );
   });

@@ -49,13 +49,13 @@ String _server() {
   return '${url.host}:${url.port}';
 }
 
-DatabasePool _pool(List<String> hosts, {String target = 'any'}) {
+Future<DatabasePool> _pool(List<String> hosts, {String target = 'any'}) async {
   final url = _testUrl();
   final address = DatabaseUrl.parse(
     '${url.scheme}://${url.userInfo}@${hosts.join(',')}${url.path}'
     '?${url.query}&target_session_attrs=$target&connect_timeout_ms=2000',
   );
-  return DatabasePool(address.openPool());
+  return DatabasePool(await address.openPool());
 }
 
 Future<String> _readOnlySetting(DatabasePool pool) async =>
@@ -65,8 +65,8 @@ void main() {
   late PostgresRelay standby;
   final pools = <DatabasePool>[];
 
-  DatabasePool open(List<String> hosts, {String target = 'any'}) {
-    final pool = _pool(hosts, target: target);
+  Future<DatabasePool> initializePool(List<String> hosts, {String target = 'any'}) async {
+    final pool = await _pool(hosts, target: target);
     pools.add(pool);
     return pool;
   }
@@ -78,25 +78,25 @@ void main() {
 
   tearDown(() async {
     for (final pool in pools) {
-      pool.close();
+      pool.dispose();
     }
     pools.clear();
-    await standby.close();
+    await standby.dispose();
   });
 
   test('opens on the next host when the first refuses connections', () async {
-    final pool = open([_refusingHost, _server()]);
+    final pool = await initializePool([_refusingHost, _server()]);
     expect(await _readOnlySetting(pool), 'off');
     expect(await _readOnlySetting(pool), 'off');
   });
 
   test('the relay plays a host whose sessions refuse writes', () async {
-    final pool = open(['127.0.0.1:${standby.port}', _server()]);
+    final pool = await initializePool(['127.0.0.1:${standby.port}', _server()]);
     expect(await _readOnlySetting(pool), 'on');
   });
 
   test('passes a host that refuses writes when read-write is asked', () async {
-    final pool = open([
+    final pool = await initializePool([
       '127.0.0.1:${standby.port}',
       _server(),
     ], target: 'read-write');
@@ -107,7 +107,7 @@ void main() {
   test(
     'goes to the host that refuses writes when read-only is asked',
     () async {
-      final pool = open([
+      final pool = await initializePool([
         _server(),
         '127.0.0.1:${standby.port}',
       ], target: 'read-only');
@@ -116,7 +116,7 @@ void main() {
   );
 
   test('refuses to open when no host is the kind of server asked', () async {
-    final pool = open([_server()], target: 'standby');
+    final pool = await initializePool([_server()], target: 'standby');
     await expectLater(
       pool.execute('SELECT 1'),
       throwsA(
@@ -130,12 +130,12 @@ void main() {
   });
 
   test('takes a primary when prefer-standby finds no standby', () async {
-    final pool = open([_refusingHost, _server()], target: 'prefer-standby');
+    final pool = await initializePool([_refusingHost, _server()], target: 'prefer-standby');
     expect(await _readOnlySetting(pool), 'off');
   });
 
   test('runs a failed statement on no other connection', () async {
-    final pool = open([_server(), _server()]);
+    final pool = await initializePool([_server(), _server()]);
     final lease = await pool.lease();
     addTearDown(lease.release);
     await lease.execute('CREATE TEMPORARY SEQUENCE failover_runs');
@@ -152,7 +152,7 @@ void main() {
   });
 
   test('throws the error of the last host when none answers', () async {
-    final pool = open([_refusingHost, '127.0.0.1:2']);
+    final pool = await initializePool([_refusingHost, '127.0.0.1:2']);
     await expectLater(
       pool.execute('SELECT 1'),
       throwsA(isA<PostgresUnavailable>()),

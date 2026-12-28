@@ -28,6 +28,7 @@
 // in legal action.
 
 import 'package:engine/kit.dart' as kit;
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/cloud/http/cloud_exception.dart';
@@ -63,9 +64,9 @@ const Logger _log = Logger('sms');
 /// touching its code. On a staging server, `SMS_ALLOW` holds back every
 /// number outside its prefixes, so a test never texts a stranger.
 ///
-/// A project writes none of the opening: when `SMS_URL` is set, the
-/// `Services.initialize()` opens it, gives [queue] to `QueueCapability.open`,
-/// which then requires `QUEUE_URL`, and `Services.close()` calls [close].
+/// A project writes none of the setup: when `SMS_URL` is set, the
+/// `Services.initialize()` initializes it, gives [queue] to `QueueCapability.initialize`,
+/// which then requires `QUEUE_URL`, and `Services.dispose()` calls [dispose].
 /// A project sends its messages through the templates it declares,
 /// each an `SmsClient` that pushes here; `auth` sends its codes
 /// through [send], which no project calls.
@@ -78,6 +79,13 @@ const Logger _log = Logger('sms');
 /// await Sms.orderShipped.send(order);
 /// ```
 abstract final class SmsCapability {
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the SMS is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _SmsState _state = _SmsState();
@@ -132,11 +140,11 @@ abstract final class SmsCapability {
   /// The seal of the messages that wait in [queue], which
   /// `SmsMessage.toJson` and `SmsMessage.fromJson` use.
   ///
-  /// Throws a [BindingError] before [open].
+  /// Throws a [NotInitializedError] before [initialize].
   @internal
-  static JobSeal get seal => _state.seal ?? (throw BindingError('sms', 'SmsCapability.open'));
+  static JobSeal get seal => _state.seal ?? (throw NotInitializedError(name: 'SmsCapability'));
 
-  /// Opens the provider [url] names, texting only the numbers that start
+  /// Initializes the provider [url] names, texting only the numbers that start
   /// with one of [allow] when given.
   ///
   /// The messages wait in [queue] sealed by the keys of
@@ -145,10 +153,10 @@ abstract final class SmsCapability {
   /// naming `SMS_ALLOW` when a prefix is not `+` and digits, and naming
   /// `DATABASE_ENCRYPTION_KEYS` when it is not set or malformed, so a
   /// server never queues a code in clear.
-  static void open(String url, {List<String>? allow}) {
+  static Future<void> initialize(String url, {List<String>? allow}) async {
     if (allow != null && !kit.readSmsAllow(allow, isTrimmed: false).isValid) throw invalidAllow();
-    openWith(
-      SmsUrl.sender(url),
+    initializeWith(
+      await SmsUrl.sender(url),
       allow: allow,
       seal: JobSeal.fromEnvironment(),
     );
@@ -160,25 +168,26 @@ abstract final class SmsCapability {
   static ConfigurationError invalidAllow() =>
       ConfigurationError.invalid('SMS_ALLOW', 'prefixes of numbers, such as +33612');
 
-  /// Opens [sender], which tests pass directly, texting only the numbers
+  /// Initializes [sender], which tests pass directly, texting only the numbers
   /// that start with one of [allow] when given, and sealing the messages
   /// of [queue] with [seal].
   ///
   /// Without [seal], a [JobSeal.ephemeral] seals them, which only this
   /// process opens. [deliver] waits for the provider [maxWait] at most,
   /// [limit] unless a test gives a shorter one.
-  static void openWith(
+  static void initializeWith(
     SmsSender sender, {
     List<String>? allow,
     JobSeal? seal,
     @visibleForTesting Duration? maxWait,
   }) {
-    _state.sender?.close();
+    _state.sender?.dispose();
     _state.sender = sender;
     _state.limit = maxWait ?? limit;
     _state.seal = seal ?? JobSeal.ephemeral();
     _state.allowed = allow;
-    _log.info('opened', fields: {'allow': ?allow});
+    _log.info('initialized', fields: {'allow': ?allow});
+    _isInitialized.set(true);
   }
 
   /// The outbox of [fake], which `SmsClient.send` records into instead of
@@ -194,8 +203,8 @@ abstract final class SmsCapability {
   /// through an `SmsClient`; a project sends with the templates it declares.
   /// [to] is normalised to the form E.164 first. Throws an [ArgumentError]
   /// when it is not a number in international form, or when [text] is
-  /// empty or longer than `SmsMessage.maxLength`; throws a [BindingError]
-  /// when the SMS are not open and no test called [fake].
+  /// empty or longer than `SmsMessage.maxLength`; throws a [NotInitializedError]
+  /// when the SMS are not initialized and no test called [fake].
   ///
   /// ```dart
   /// await SmsCapability.send(to: '+33 6 12 34 56 78', text: 'Your code is 123456');
@@ -215,10 +224,10 @@ abstract final class SmsCapability {
   /// Puts [message] in [queue], sealed, and returns once it waits there.
   ///
   /// `SmsClient.send` and [send] call it once they wrote the message.
-  /// Throws a [BindingError] when the SMS are not open.
+  /// Throws a [NotInitializedError] when the SMS are not initialized.
   @internal
   static Future<void> push(SmsMessage message) async {
-    if (_state.sender == null) throw BindingError('sms', 'SmsCapability.open');
+    if (_state.sender == null) throw NotInitializedError(name: 'SmsCapability');
     await queue.push(message);
   }
 
@@ -233,10 +242,10 @@ abstract final class SmsCapability {
   /// provider took nothing. A cache store that cannot read or write the
   /// mark, whatever it throws, an [Error] included, is logged, its words
   /// masked, and sends rather than loses: a code sent twice is better than
-  /// a code lost. Throws a [BindingError] before [open].
+  /// a code lost. Throws a [NotInitializedError] before [initialize].
   @internal
   static Future<void> deliver(SmsMessage message) async {
-    final sender = _state.sender ?? (throw BindingError('sms', 'SmsCapability.open'));
+    final sender = _state.sender ?? (throw NotInitializedError(name: 'SmsCapability'));
     final delivery = kit.SmsDelivery(
       id: message.id,
       to: message.to,
@@ -282,7 +291,7 @@ abstract final class SmsCapability {
   /// cache store.
   static Future<kit.SmsDeliveryAnswer> _readMarker(String key) async {
     try {
-      return await CacheStore.current.get(key) == null
+      return await CacheStore.current.key(key).get() == null
           ? const kit.SmsDeliveryAnswer.missing()
           : const kit.SmsDeliveryAnswer.found();
     } on Object catch (error) {
@@ -293,7 +302,7 @@ abstract final class SmsCapability {
   /// Writes the marker [key] for [lifetime], answering how it went.
   static Future<kit.SmsDeliveryAnswer> _writeMarker(String key, Duration lifetime) async {
     try {
-      await CacheStore.current.set(key, '1', lifetime);
+      await CacheStore.current.key(key).save('1', ttl: lifetime);
       return const kit.SmsDeliveryAnswer.nothing();
     } on Object catch (error) {
       return kit.SmsDeliveryAnswer.failed('$error');
@@ -306,7 +315,7 @@ abstract final class SmsCapability {
     kit.SmsDeliveryLevel.warning => _log.warning(line.message, fields: line.fields),
   };
 
-  /// Whether a message sent now goes somewhere: the SMS are open, or a
+  /// Whether a message sent now goes somewhere: the SMS are initialized, or a
   /// test called [fake].
   ///
   /// `auth` reads it before it writes a code that only an SMS can carry.
@@ -321,20 +330,22 @@ abstract final class SmsCapability {
   /// await Sms.loginAlert.send(account);
   /// outbox.sent(Sms.loginAlert).single.to; // +33612345678
   /// ```
-  @visibleForTesting
   static SmsOutbox fake() => _state.outbox = SmsOutbox();
 
-  /// Closes the connections of the provider; nothing before [open].
+  /// Closes the connections of the provider; nothing before [initialize].
   ///
-  /// `Services.close()` calls it once the queues stopped, since their last
+  /// `Services.dispose()` calls it once the queues stopped, since their last
   /// jobs may still send a message.
-  static void close() => _state.sender?.close();
+  static void dispose() {
+    _isInitialized.set(false);
+    _state.sender?.dispose();
+  }
 
   /// Forgets the provider, its wait, the seal, the prefixes and the outbox
   /// of [fake], for tests.
-  @visibleForTesting
   static void reset() {
-    _state.sender?.close();
+    _isInitialized.set(false);
+    _state.sender?.dispose();
     _state = _SmsState();
   }
 }
@@ -342,11 +353,11 @@ abstract final class SmsCapability {
 /// What [SmsCapability] holds between calls: the provider, its wait, the
 /// seal, the prefixes and the outbox of [SmsCapability.fake].
 final class _SmsState {
-  /// The sender [SmsCapability.open] built, null before it.
+  /// The sender [SmsCapability.initialize] built, null before it.
   SmsSender? sender;
 
   /// The longest [SmsCapability.deliver] waits for the provider, the wait
-  /// [SmsCapability.openWith] was given.
+  /// [SmsCapability.initializeWith] was given.
   Duration limit = SmsCapability.limit;
 
   /// The prefixes of the numbers a staging server may text, or null for
@@ -357,7 +368,7 @@ final class _SmsState {
   /// the queue, null outside tests.
   SmsOutbox? outbox;
 
-  /// The seal [SmsCapability.open] or [SmsCapability.openWith] chose, null
+  /// The seal [SmsCapability.initialize] or [SmsCapability.initializeWith] chose, null
   /// before them.
   JobSeal? seal;
 }

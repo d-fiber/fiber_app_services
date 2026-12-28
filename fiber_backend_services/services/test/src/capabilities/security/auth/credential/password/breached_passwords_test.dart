@@ -68,7 +68,7 @@ void main() {
   });
   tearDown(() async {
     await closeAuth();
-    await range.close();
+    await range.dispose();
   });
 
   Future<SignInResult> signUp(AuthClient role, String password) => asRequest(
@@ -104,7 +104,7 @@ void main() {
   });
 
   test('lets a password through when the service does not answer', () async {
-    await range.close();
+    await range.dispose();
     expect(await signUp(careful, _leaked), isA<SignedIn>());
   });
 

@@ -56,7 +56,7 @@ void main() {
   tearDown(() async {
     Clock.reset();
     await closeAuth();
-    await keys.close();
+    await keys.dispose();
   });
 
   String googleToken(
@@ -98,7 +98,7 @@ void main() {
       final subject = 'google-${Identifier.next()}';
       final first = await google(user, subject, email: email);
       expect((first as SignedIn).created, isTrue);
-      final account = await accountTable.find(first.session.accountId);
+      final account = await accountTable.key(first.session.accountId).get();
       expect(account?.email, email);
       expect(account?.emailVerifiedAt != null, true);
       final again = await google(user, subject, email: email);
@@ -121,16 +121,13 @@ void main() {
 
   test('links a person to the account holding a proven email', () async {
     final email = freshEmail();
-    final signedUp =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: freshDevice(),
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final signedUp = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: freshDevice(),
+      ),
+    ) as SignedIn).session;
     await AuthCapability.verifyEmail(sentMails().single.secret);
     final result = await google(
       user,
@@ -161,16 +158,13 @@ void main() {
     'never links a proven email the provider did not verify, nor keeps it',
     () async {
       final email = freshEmail();
-      final signedUp =
-          (await asRequest(
-                    () => user.signUp.password(
-                      email: email,
-                      password: 'a good password',
-                      device: freshDevice(),
-                    ),
-                  )
-                  as SignedIn)
-              .session;
+      final signedUp = (await asRequest(
+        () => user.signUp.password(
+          email: email,
+          password: 'a good password',
+          device: freshDevice(),
+        ),
+      ) as SignedIn).session;
       await AuthCapability.verifyEmail(sentMails().single.secret);
       final result = await google(
         user,
@@ -181,7 +175,7 @@ void main() {
       final created = (result as SignedIn).session.accountId;
       expect(created, isNot(signedUp.accountId));
       expect(
-        (await accountTable.find(created))?.email,
+        (await accountTable.key(created).get())?.email,
         isNull,
         reason: 'an address the provider did not verify proves nothing',
       );

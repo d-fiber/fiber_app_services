@@ -29,10 +29,15 @@
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// ignore_for_file: type=lint
+
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
+import 'package:fiber_scribe_services/generated.dart';
 import 'package:meta/meta.dart';
+
 import '../../everything.dart';
 import '../../shop.dart';
 
@@ -302,7 +307,7 @@ Map<String, Object?> _$EverythingToJson(Everything value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [Everything] writes.
+/// The values an insert or a save of [Everything] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -754,7 +759,6 @@ final class EverythingWhere extends Where<EverythingWhere> {
 /// none.
 final class EverythingUpdate extends Updates<EverythingUpdate> {
   /// Sets the column `flag`.
-  // ignore: avoid_positional_boolean_parameters
   EverythingUpdate flag(bool value) => assign('flag', value);
 
   /// Sets the column `name`.
@@ -967,8 +971,7 @@ extension EverythingUnscoped
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Everything, EverythingId, EverythingWhere, EverythingUpdate, EverythingDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [everythingTable] to another owner.
@@ -979,37 +982,27 @@ extension EverythingTransfer on FilteredQuery<Everything, EverythingWhere, Every
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The lookups of [everythingTable] by its unique columns.
 extension EverythingTableLookups
     on TableClient<Everything, EverythingId, EverythingWhere, EverythingUpdate, EverythingDraft> {
-  /// The row whose `name` is [name], or null; the column is unique,
-  /// so there is at most one.
-  Future<Everything?> findByName(String name) => where((o) => o.name.eq(name)).one();
-
-  /// Writes [value], replacing the row whose `name` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Everything>> upsertByName(EverythingDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      session.upsertOn('name', value);
+  /// The row whose `name` is [name]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Everything, EverythingWhere, EverythingUpdate, EverythingDraft> name(String name) =>
+      column((o) => o.name).unique(name);
 }
 
 /// The lookups of a session of [everythingTable] by its unique columns.
 extension EverythingSessionLookups
     on TableSession<Everything, EverythingId, EverythingWhere, EverythingUpdate, EverythingDraft> {
-  /// The row whose `name` is [name], or null; the column is unique,
-  /// so there is at most one.
-  Future<Everything?> findByName(String name) => where((o) => o.name.eq(name)).one();
-
-  /// Writes [value], replacing the row whose `name` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Everything>> upsertByName(EverythingDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      upsertOn('name', value);
+  /// The row whose `name` is [name]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Everything, EverythingWhere, EverythingUpdate, EverythingDraft> name(String name) =>
+      column((o) => o.name).unique(name);
 }
 
 /// The rows of [everythingTable] that reference a row of [customerTable]
@@ -1080,7 +1073,7 @@ Map<String, Object?> _$ParcelToJson(Parcel value) => {
   'placed_at': pgEncodeTimestamptz(value.placedAt),
 };
 
-/// The values an insert or an upsert of [Parcel] writes.
+/// The values an insert or a save of [Parcel] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1223,8 +1216,7 @@ extension ParcelUnscoped on TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpd
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The column `region` of the key of [Item].
@@ -1262,7 +1254,7 @@ Item _$ItemFromJson(Map<String, Object?> json) => Item(
 
 Map<String, Object?> _$ItemToJson(Item value) => {'region': value.region, 'number': value.number, 'label': value.label};
 
-/// The values an insert or an upsert of [Item] writes.
+/// The values an insert or a save of [Item] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1365,9 +1357,7 @@ extension ItemUnscoped on TableClient<Item, ItemKey, ItemWhere, ItemUpdate, Item
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Item, ItemKey, ItemWhere, ItemUpdate, ItemDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Item, ItemKey, ItemWhere, ItemUpdate, ItemDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Ghost].
@@ -1392,7 +1382,7 @@ Ghost _$GhostFromJson(Map<String, Object?> json) => Ghost(id: json['id']! as Gho
 
 Map<String, Object?> _$GhostToJson(Ghost value) => {'id': value.id};
 
-/// The values an insert or an upsert of [Ghost] writes.
+/// The values an insert or a save of [Ghost] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1447,9 +1437,7 @@ extension GhostUnscoped on TableClient<Ghost, GhostId, GhostWhere, GhostUpdate, 
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Ghost, GhostId, GhostWhere, GhostUpdate, GhostDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Ghost, GhostId, GhostWhere, GhostUpdate, GhostDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Vault].
@@ -1474,7 +1462,7 @@ Vault _$VaultFromJson(Map<String, Object?> json) => Vault(id: json['id']! as Vau
 
 Map<String, Object?> _$VaultToJson(Vault value) => {'id': value.id};
 
-/// The values an insert or an upsert of [Vault] writes.
+/// The values an insert or a save of [Vault] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1529,9 +1517,7 @@ extension VaultUnscoped on TableClient<Vault, VaultId, VaultWhere, VaultUpdate, 
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Vault, VaultId, VaultWhere, VaultUpdate, VaultDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Vault, VaultId, VaultWhere, VaultUpdate, VaultDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Long].
@@ -1556,7 +1542,7 @@ Long _$LongFromJson(Map<String, Object?> json) => Long(id: json['id']! as LongId
 
 Map<String, Object?> _$LongToJson(Long value) => {'id': value.id};
 
-/// The values an insert or an upsert of [Long] writes.
+/// The values an insert or a save of [Long] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1611,9 +1597,7 @@ extension LongUnscoped on TableClient<Long, LongId, LongWhere, LongUpdate, LongD
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Long, LongId, LongWhere, LongUpdate, LongDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Long, LongId, LongWhere, LongUpdate, LongDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Customer].
@@ -1638,7 +1622,7 @@ Customer _$CustomerFromJson(Map<String, Object?> json) => Customer(id: json['id'
 
 Map<String, Object?> _$CustomerToJson(Customer value) => {'id': value.id};
 
-/// The values an insert or an upsert of [Customer] writes.
+/// The values an insert or a save of [Customer] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1694,8 +1678,7 @@ extension CustomerUnscoped on TableClient<Customer, CustomerId, CustomerWhere, C
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Customer, CustomerId, CustomerWhere, CustomerUpdate, CustomerDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [Order].
@@ -1768,7 +1751,7 @@ Map<String, Object?> _$OrderToJson(Order value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [Order] writes.
+/// The values an insert or a save of [Order] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -1968,9 +1951,7 @@ extension OrderUnscoped on TableClient<Order, OrderId, OrderWhere, OrderUpdate, 
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Order, OrderId, OrderWhere, OrderUpdate, OrderDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Order, OrderId, OrderWhere, OrderUpdate, OrderDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [orderTable] to another owner.
@@ -1981,9 +1962,7 @@ extension OrderTransfer on FilteredQuery<Order, OrderWhere, OrderUpdate> {
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The history of the rows of [orderTable].
@@ -2058,7 +2037,7 @@ Map<String, Object?> _$NoteToJson(Note value) => {
   'changed_at': pgEncodeTimestamptz(value.changedAt),
 };
 
-/// The values an insert or an upsert of [Note] writes.
+/// The values an insert or a save of [Note] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2165,9 +2144,7 @@ extension NoteUnscoped on TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteD
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The writes of [noteTable] refused when the row changed since it was read.
@@ -2176,14 +2153,11 @@ extension NoteVersions on TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteD
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
-      // ignore: invalid_use_of_internal_member
-      session.updateIfUnchanged(row.id, row.version, values);
+      updateAtVersion(row.id, row.version, values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Note row) =>
-      // ignore: invalid_use_of_internal_member
-      session.deleteIfUnchanged(row.id, row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(row.id, row.version);
 }
 
 /// The writes of a session of [noteTable] refused when the row changed since
@@ -2193,40 +2167,27 @@ extension NoteSessionVersions on TableSession<Note, NoteId, NoteWhere, NoteUpdat
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
-      // ignore: invalid_use_of_internal_member
-      this.updateIfUnchanged(row.id, row.version, values);
+      updateAtVersion(row.id, row.version, values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Note row) =>
-      // ignore: invalid_use_of_internal_member
-      this.deleteIfUnchanged(row.id, row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(row.id, row.version);
 }
 
 /// The lookups of [noteTable] by its unique columns.
 extension NoteTableLookups on TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft> {
-  /// The row whose `body` is [body], or null; the column is unique,
-  /// so there is at most one.
-  Future<Note?> findByBody(String body) => where((o) => o.body.eq(body)).one();
-
-  /// Writes [value], replacing the row whose `body` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Note>> upsertByBody(NoteDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      session.upsertOn('body', value);
+  /// The row whose `body` is [body]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Note, NoteWhere, NoteUpdate, NoteDraft> body(String body) => column((o) => o.body).unique(body);
 }
 
 /// The lookups of a session of [noteTable] by its unique columns.
 extension NoteSessionLookups on TableSession<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft> {
-  /// The row whose `body` is [body], or null; the column is unique,
-  /// so there is at most one.
-  Future<Note?> findByBody(String body) => where((o) => o.body.eq(body)).one();
-
-  /// Writes [value], replacing the row whose `body` is the same, which
-  /// keeps its key; every other column it writes replaces the stored one.
-  Future<WriteResult<Note>> upsertByBody(NoteDraft value) =>
-      // ignore: invalid_use_of_internal_member
-      upsertOn('body', value);
+  /// The row whose `body` is [body]: `get()` reads it, null when there
+  /// is none, and `save(draft)` writes the draft in its place, keeping
+  /// its key; the column is unique, so there is at most one.
+  UniqueQuery<Note, NoteWhere, NoteUpdate, NoteDraft> body(String body) => column((o) => o.body).unique(body);
 }
 
 /// The rows of [noteTable] that reference a row of [orderTable]
@@ -2285,7 +2246,7 @@ Map<String, Object?> _$OrderLineToJson(OrderLine value) => {
   'quantity': value.quantity,
 };
 
-/// The values an insert or an upsert of [OrderLine] writes.
+/// The values an insert or a save of [OrderLine] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2398,8 +2359,7 @@ extension OrderLineUnscoped on TableClient<OrderLine, OrderLineId, OrderLineWher
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<OrderLine, OrderLineId, OrderLineWhere, OrderLineUpdate, OrderLineDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [orderLineTable] to another owner.
@@ -2410,9 +2370,7 @@ extension OrderLineTransfer on FilteredQuery<OrderLine, OrderLineWhere, OrderLin
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The rows of [orderLineTable] that reference a row of [customerTable]
@@ -2480,7 +2438,7 @@ Map<String, Object?> _$TeamToJson(Team value) => {
   'deleted_at': value.deletedAt == null ? null : pgEncodeTimestamptz(value.deletedAt!),
 };
 
-/// The values an insert or an upsert of [Team] writes.
+/// The values an insert or a save of [Team] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2550,9 +2508,7 @@ extension TeamUnscoped on TableClient<Team, TeamId, TeamWhere, TeamUpdate, TeamD
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Team, TeamId, TeamWhere, TeamUpdate, TeamDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  TableSession<Team, TeamId, TeamWhere, TeamUpdate, TeamDraft> unscoped(System system) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [TeamMember].
@@ -2607,7 +2563,7 @@ Map<String, Object?> _$TeamMemberToJson(TeamMember value) => {
   'deleted_at': value.deletedAt == null ? null : pgEncodeTimestamptz(value.deletedAt!),
 };
 
-/// The values an insert or an upsert of [TeamMember] writes.
+/// The values an insert or a save of [TeamMember] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2735,8 +2691,7 @@ extension TeamMemberUnscoped
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<TeamMember, TeamMemberId, TeamMemberWhere, TeamMemberUpdate, TeamMemberDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [teamMemberTable] to another owner.
@@ -2747,9 +2702,7 @@ extension TeamMemberTransfer on FilteredQuery<TeamMember, TeamMemberWhere, TeamM
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The rows of [teamMemberTable] that reference a row of [customerTable]
@@ -2827,7 +2780,7 @@ Map<String, Object?> _$DocumentToJson(Document value) => {
   'deleted_at': value.deletedAt == null ? null : pgEncodeTimestamptz(value.deletedAt!),
 };
 
-/// The values an insert or an upsert of [Document] writes.
+/// The values an insert or a save of [Document] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -2934,8 +2887,7 @@ extension DocumentUnscoped on TableClient<Document, DocumentId, DocumentWhere, D
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Document, DocumentId, DocumentWhere, DocumentUpdate, DocumentDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [documentTable] that reference a row of [teamTable]
@@ -3012,7 +2964,7 @@ Map<String, Object?> _$ArticleToJson(Article value) => {
   'code': value.code,
 };
 
-/// The values an insert or an upsert of [Article] writes.
+/// The values an insert or a save of [Article] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -3109,7 +3061,6 @@ final class ArticleUpdate extends Updates<ArticleUpdate> {
   ArticleUpdate title(String value) => assign('title', value);
 
   /// Sets the column `published`.
-  // ignore: avoid_positional_boolean_parameters
   ArticleUpdate published(bool value) => assign('published', value);
 
   /// Sets the column `note`.
@@ -3178,8 +3129,7 @@ extension ArticleUnscoped on TableClient<Article, ArticleId, ArticleWhere, Artic
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Article, ArticleId, ArticleWhere, ArticleUpdate, ArticleDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [articleTable] to another owner.
@@ -3190,9 +3140,7 @@ extension ArticleTransfer on FilteredQuery<Article, ArticleWhere, ArticleUpdate>
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The rows of [articleTable] that reference a row of [customerTable]
@@ -3238,7 +3186,7 @@ Announcement _$AnnouncementFromJson(Map<String, Object?> json) =>
 
 Map<String, Object?> _$AnnouncementToJson(Announcement value) => {'id': value.id, 'body': value.body};
 
-/// The values an insert or an upsert of [Announcement] writes.
+/// The values an insert or a save of [Announcement] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -3316,9 +3264,7 @@ extension AnnouncementUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Announcement, AnnouncementId, AnnouncementWhere, AnnouncementUpdate, AnnouncementDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// A row of `favorites`, declared by `favorites` in `scribe.yaml`.
@@ -3359,7 +3305,7 @@ Map<String, Object?> _$FavoriteToJson(Favorite value) => {
   'version': value.version,
 };
 
-/// The values an insert or an upsert of [Favorite] writes.
+/// The values an insert or a save of [Favorite] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -3490,9 +3436,7 @@ extension FavoriteUnscoped on TableClient<Favorite, FavoriteKey, FavoriteWhere, 
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Favorite, FavoriteKey, FavoriteWhere, FavoriteUpdate, FavoriteDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [favoriteTable] to another owner.
@@ -3503,9 +3447,7 @@ extension FavoriteTransfer on FilteredQuery<Favorite, FavoriteWhere, FavoriteUpd
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The writes of [favoriteTable] refused when the row changed since it was read.
@@ -3514,14 +3456,12 @@ extension FavoriteVersions on TableClient<Favorite, FavoriteKey, FavoriteWhere, 
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Favorite>> updateIfUnchanged(Favorite row, FavoriteUpdate Function(FavoriteUpdate o) values) =>
-      // ignore: invalid_use_of_internal_member
-      session.updateIfUnchanged(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
+      updateAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
   Future<WriteResult<void>> deleteIfUnchanged(Favorite row) =>
-      // ignore: invalid_use_of_internal_member
-      session.deleteIfUnchanged(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
+      deleteAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
 }
 
 /// The writes of a session of [favoriteTable] refused when the row changed since
@@ -3531,14 +3471,12 @@ extension FavoriteSessionVersions on TableSession<Favorite, FavoriteKey, Favorit
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Favorite>> updateIfUnchanged(Favorite row, FavoriteUpdate Function(FavoriteUpdate o) values) =>
-      // ignore: invalid_use_of_internal_member
-      this.updateIfUnchanged(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
+      updateAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
   Future<WriteResult<void>> deleteIfUnchanged(Favorite row) =>
-      // ignore: invalid_use_of_internal_member
-      this.deleteIfUnchanged(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
+      deleteAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
 }
 
 /// The rows of [favoriteTable] that reference a row of [customerTable]
@@ -3604,7 +3542,7 @@ NoteTag _$NoteTagFromJson(Map<String, Object?> json) =>
 
 Map<String, Object?> _$NoteTagToJson(NoteTag value) => {'id': value.id, 'note_body': value.noteBody, 'tag': value.tag};
 
-/// The values an insert or an upsert of [NoteTag] writes.
+/// The values an insert or a save of [NoteTag] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -3691,8 +3629,7 @@ extension NoteTagUnscoped on TableClient<NoteTag, NoteTagId, NoteTagWhere, NoteT
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<NoteTag, NoteTagId, NoteTagWhere, NoteTagUpdate, NoteTagDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The rows of [noteTagTable] that reference a row of [noteTable]
@@ -3753,7 +3690,7 @@ Map<String, Object?> _$FavoriteNoteToJson(FavoriteNote value) => {
   'body': value.body,
 };
 
-/// The values an insert or an upsert of [FavoriteNote] writes.
+/// The values an insert or a save of [FavoriteNote] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -3876,9 +3813,7 @@ extension FavoriteNoteUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<FavoriteNote, FavoriteNoteId, FavoriteNoteWhere, FavoriteNoteUpdate, FavoriteNoteDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [favoriteNoteTable] to another owner.
@@ -3889,9 +3824,7 @@ extension FavoriteNoteTransfer on FilteredQuery<FavoriteNote, FavoriteNoteWhere,
   /// The rows are the caller's own, or every row of an `unscoped` query;
   /// [system] proves the route decided the transfer, since the rows leave
   /// the reach of the caller.
-  Future<WriteResult<int>> transferTo(CustomerId owner, System system) =>
-      // ignore: invalid_use_of_internal_member
-      transferOwner(system, owner);
+  Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 }
 
 /// The rows of [favoriteNoteTable] that reference a row of [customerTable]
@@ -3987,7 +3920,7 @@ Map<String, Object?> _$BookingToJson(Booking value) => {
   'slot': value.slot == null ? null : pgEncodeTimestamptzRange(value.slot!),
 };
 
-/// The values an insert or an upsert of [Booking] writes.
+/// The values an insert or a save of [Booking] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -4202,8 +4135,7 @@ extension BookingUnscoped on TableClient<Booking, BookingId, BookingWhere, Booki
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<Booking, BookingId, BookingWhere, BookingUpdate, BookingDraft> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// A row of the view `order_totals`, declared by `orderTotals` in `scribe.yaml`.
@@ -4266,8 +4198,7 @@ extension OrderTotalUnscoped on TableClient<OrderTotal, CustomerId, OrderTotalWh
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<OrderTotal, CustomerId, OrderTotalWhere, OrderTotalUpdate, Never> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// A row of the materialized view `order_counts`, declared by `orderCounts` in `scribe.yaml`.
@@ -4330,8 +4261,7 @@ extension OrderCountUnscoped on TableClient<OrderCount, CustomerId, OrderCountWh
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<OrderCount, CustomerId, OrderCountWhere, OrderCountUpdate, Never> unscoped(System system) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+      pastOwnerFilter(system);
 }
 
 /// The refresh of [orderCountTable], a materialized view.

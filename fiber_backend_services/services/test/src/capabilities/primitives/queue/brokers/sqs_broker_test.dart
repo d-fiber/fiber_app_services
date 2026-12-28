@@ -34,9 +34,9 @@ import 'package:fiber_scribe_services/testing.dart';
 import '../../../../support/clients.dart';
 import '../support/environment.dart';
 
-SqsBroker _broker(String url) => SqsBroker(
+Future<SqsBroker> _broker(String url) async => SqsBroker.initialize(
   QueueUrl.parse(url) as SqsQueueUrl,
-  credentials: AwsCredentialChain(
+  credentials: await AwsCredentialChain.initialize(
     environment: const {
       'AWS_ACCESS_KEY_ID': 'test',
       'AWS_SECRET_ACCESS_KEY': 'test',
@@ -48,10 +48,10 @@ void main() {
   brokerConformity('SqsBroker', () => _broker(sqsTestUrl()));
 
   test('names the queue to create when it does not exist', () async {
-    final broker = _broker(
+    final broker = await _broker(
       sqsTestUrl().replaceFirst('create=true', 'create=false'),
     );
-    addTearDown(broker.close);
+    addTearDown(broker.dispose);
     expect(
       () => broker.declare('missing-queue'),
       throwsA(

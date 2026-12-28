@@ -37,11 +37,11 @@ import '../../../../support/clients.dart';
 import '../support/environment.dart';
 import '../support/part_uploads.dart';
 
-void main() {
+void main() async {
   setUpAll(() async {
     final url = BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl;
-    final client = CloudClient();
-    addTearDown(client.close);
+    final client = await CloudClient.initialize();
+    addTearDown(client.dispose);
     for (final bucket in [url.publicBucket, url.privateBucket]) {
       final response = await client.send(
         'POST',
@@ -55,39 +55,35 @@ void main() {
 
   objectStoreConformity(
     'GcsObjectStore on the emulator',
-    () => GcsObjectStore(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
+    () => GcsObjectStore.initialize(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
     overHttp: true,
     takesPartsAgain: false,
   );
 
   partUploadTests(
     'GcsObjectStore on the emulator',
-    () => GcsObjectStore(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
+    () => GcsObjectStore.initialize(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
   );
 
   test('reads an object only up to the size its caller declared', () async {
-    final store = GcsObjectStore(
+    final store = await GcsObjectStore.initialize(
       BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl,
     );
     final key = 'bounded/${Identifier.next()}';
     addTearDown(() async {
-      await store.remove([key], Visibility.private);
-      await store.close();
+      await store.keys([key], visibility: Visibility.private).delete();
+      await store.dispose();
     });
-    await store.put(
-      key,
-      Uint8List(2048),
-      visibility: Visibility.private,
-      contentType: 'application/octet-stream',
-      inline: false,
-    );
+    await store
+        .key(key, visibility: Visibility.private)
+        .save(Uint8List(2048), contentType: 'application/octet-stream', inline: false);
 
     expect(
-      await store.getAtMost(key, Visibility.private, 2048),
+      await store.key(key, visibility: Visibility.private).get(maxBytes: 2048),
       hasLength(2048),
     );
     await expectLater(
-      store.getAtMost(key, Visibility.private, 1024),
+      store.key(key, visibility: Visibility.private).get(maxBytes: 1024),
       throwsA(isA<CloudRefusal>()),
     );
   });

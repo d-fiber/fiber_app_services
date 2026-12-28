@@ -29,7 +29,10 @@
 
 // GENERATED CODE - DO NOT MODIFY BY HAND
 
+// ignore_for_file: type=lint
+
 import '../../../../../../fiber_scribe_services.dart';
+import '../../../../../../generated.dart';
 
 /// A row of `__storage_objects__`, declared by `indexedObjects` in `scribe.yaml`.
 final class IndexedObject implements JsonModel {
@@ -92,7 +95,7 @@ Map<String, Object?> _$IndexedObjectToJson(IndexedObject value) => {
   'updated_at': pgEncodeTimestamptz(value.updatedAt),
 };
 
-/// The values an insert or an upsert of [IndexedObject] writes.
+/// The values an insert or a save of [IndexedObject] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -277,9 +280,7 @@ extension IndexedObjectUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<IndexedObject, ObjectKey, IndexedObjectWhere, IndexedObjectUpdate, IndexedObjectDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The identifier of a row of [PendingUpload].
@@ -364,7 +365,7 @@ Map<String, Object?> _$PendingUploadToJson(PendingUpload value) => {
   'created_at': pgEncodeTimestamptz(value.createdAt),
 };
 
-/// The values an insert or an upsert of [PendingUpload] writes.
+/// The values an insert or a save of [PendingUpload] writes.
 ///
 /// The columns the database fills are not here, and a column with a
 /// default or the owner may be left null: the default applies, and the
@@ -611,9 +612,7 @@ extension PendingUploadUnscoped
   /// nothing, it is the conditions on its relations that it lifts.
   TableSession<PendingUpload, PendingUploadId, PendingUploadWhere, PendingUploadUpdate, PendingUploadDraft> unscoped(
     System system,
-  ) =>
-      // ignore: invalid_use_of_internal_member
-      withoutOwnerFilter(system);
+  ) => pastOwnerFilter(system);
 }
 
 /// The tables of this project, one static member per table or view it declares, and the members of `DatabaseCapability`

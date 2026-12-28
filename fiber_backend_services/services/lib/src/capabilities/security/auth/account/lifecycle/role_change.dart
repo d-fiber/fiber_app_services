@@ -46,7 +46,7 @@ import '../change/change_steps.dart';
 /// already in [role], or that left the role it was read in meanwhile; and
 /// [ChangeRefusal.unavailable], changing nothing, when an account of
 /// [role] already holds its email, its phone or its identity at a
-/// provider. Throws an [ArgumentError] for a role `AuthCapability.open`
+/// provider. Throws an [ArgumentError] for a role `AuthCapability.initialize`
 /// was not given.
 ///
 /// ```dart

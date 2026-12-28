@@ -61,16 +61,13 @@ void main() {
     listen();
     final email = freshEmail();
     final device = freshDevice();
-    final created =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final created = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: device,
+      ),
+    ) as SignedIn).session;
     final trusted = DeviceProof(device.id, token: created.deviceToken);
     await asRequest(
       () => user.signIn.password(

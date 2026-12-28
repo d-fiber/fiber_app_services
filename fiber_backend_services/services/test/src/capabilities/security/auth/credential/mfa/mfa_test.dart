@@ -52,16 +52,13 @@ void main() {
   Future<_SignedUp> signedUp() async {
     final email = freshEmail();
     final device = freshDevice();
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: email,
-                    password: 'a good password',
-                    device: device,
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: email,
+        password: 'a good password',
+        device: device,
+      ),
+    ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
       email,
@@ -76,11 +73,9 @@ void main() {
 
   Future<String> enrolled(AuthenticatedCaller caller) async {
     final started = await asRequest(() => user.mfa.enrollTotp(caller)) as TotpStarted;
-    final issued =
-        await asRequest(
-              () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
-            )
-            as RecoveryCodesIssued;
+    final issued = await asRequest(
+      () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
+    ) as RecoveryCodesIssued;
     expect(issued.codes, hasLength(10));
     clock.advance(const Duration(seconds: 30));
     return started.secret;
@@ -147,12 +142,9 @@ void main() {
     final device = made.device;
     final caller = made.caller;
     final started = await asRequest(() => user.mfa.enrollTotp(caller)) as TotpStarted;
-    final codes =
-        (await asRequest(
-                  () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
-                )
-                as RecoveryCodesIssued)
-            .codes;
+    final codes = (await asRequest(
+      () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
+    ) as RecoveryCodesIssued).codes;
     forgetSentMails();
     final pending = await signIn(email, device) as MfaRequired;
     expect(
@@ -204,26 +196,22 @@ void main() {
     () async {
       final email = freshEmail();
       final device = freshDevice();
-      final enrolment =
-          await asRequest(
-                () => staff.signUp.password(
-                  email: email,
-                  password: 'a good password',
-                  device: device,
-                ),
-              )
-              as MfaEnrollmentRequired;
+      final enrolment = await asRequest(
+        () => staff.signUp.password(
+          email: email,
+          password: 'a good password',
+          device: device,
+        ),
+      ) as MfaEnrollmentRequired;
       expect(enrolment.uri.scheme, 'otpauth');
       expect(enrolment.uri.queryParameters['issuer'], 'app.example.com');
-      final opened =
-          await asRequest(
-                () => staff.signIn.secondFactor(
-                  challenge: enrolment.challenge,
-                  code: codeOf(enrolment.secret),
-                  device: device,
-                ),
-              )
-              as SignedIn;
+      final opened = await asRequest(
+        () => staff.signIn.secondFactor(
+          challenge: enrolment.challenge,
+          code: codeOf(enrolment.secret),
+          device: device,
+        ),
+      ) as SignedIn;
       expect(opened.recoveryCodes, hasLength(10));
       clock.advance(const Duration(seconds: 30));
       expect(
@@ -261,12 +249,9 @@ void main() {
     final device = made.device;
     final caller = made.caller;
     final started = await asRequest(() => user.mfa.enrollTotp(caller)) as TotpStarted;
-    final old =
-        (await asRequest(
-                  () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
-                )
-                as RecoveryCodesIssued)
-            .codes;
+    final old = (await asRequest(
+      () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
+    ) as RecoveryCodesIssued).codes;
     final fresh = (await asRequest(() => user.mfa.newRecoveryCodes(caller)) as RecoveryCodesIssued).codes;
     expect(fresh, hasLength(10));
     expect(fresh.toSet().intersection(old.toSet()), isEmpty);
@@ -320,7 +305,7 @@ void main() {
     final made = await signedUp();
     final caller = made.caller;
     final started = await asRequest(() => user.mfa.enrollTotp(caller)) as TotpStarted;
-    breakMail();
+    await breakMail();
 
     // Act
     final confirmed = await asRequest(() => user.mfa.confirmTotp(caller, codeOf(started.secret)));

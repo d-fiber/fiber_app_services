@@ -75,7 +75,7 @@ final class _Gate {
     unawaited(upstream.cast<List<int>>().pipe(client).catchError((_) {}));
   }
 
-  Future<void> close() => _server.close();
+  Future<void> dispose() => _server.close();
 }
 
 Future<ServerSocket> _fakeValkey(void Function(Socket client) onConnect) async {
@@ -88,12 +88,12 @@ Future<ServerSocket> _fakeValkey(void Function(Socket client) onConnect) async {
 void main() {
   group('ValkeyClient', () {
     test('survives Valkey killing its connection mid-write', () async {
-      final app = ValkeyClient(_onePool());
-      final admin = ValkeyClient(_onePool());
+      final app = await ValkeyClient.initialize(_onePool());
+      final admin = await ValkeyClient.initialize(_onePool());
       addTearDown(() async {
         await app.command(['DEL', 'scribe-test:killed']);
-        await app.close();
-        await admin.close();
+        await app.dispose();
+        await admin.dispose();
       });
       final failures = <Object>[];
       Future<Object?> recording(List<Object> command) =>
@@ -134,10 +134,10 @@ void main() {
               client.add(utf8.encode('+PONG\r\n'));
             });
         });
-        final client = ValkeyClient(
+        final client = await ValkeyClient.initialize(
           ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
         );
-        addTearDown(client.close);
+        addTearDown(client.dispose);
 
         expect(await client.command(['PING']), 'PONG');
         await expectLater(
@@ -154,8 +154,8 @@ void main() {
     test(
       'answers each of many commands sent in one turn with its reply',
       () async {
-        final client = ValkeyClient(_onePool());
-        addTearDown(client.close);
+        final client = await ValkeyClient.initialize(_onePool());
+        addTearDown(client.dispose);
 
         final replies = await Future.wait([
           for (var index = 0; index < 2000; index++) client.command(['ECHO', 'reply-$index']),
@@ -182,10 +182,10 @@ void main() {
               (_) => client.add(utf8.encode('\$9223372036854775807\r\nab\r\n')),
             );
         });
-        final client = ValkeyClient(
+        final client = await ValkeyClient.initialize(
           ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
         );
-        addTearDown(client.close);
+        addTearDown(client.dispose);
 
         await expectLater(
           client.command(['GET', 'key']),
@@ -210,10 +210,10 @@ void main() {
             ..add(utf8.encode(':1\r\n' * 1000))
             ..listen((_) {});
         });
-        final client = ValkeyClient(
+        final client = await ValkeyClient.initialize(
           ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
         );
-        addTearDown(client.close);
+        addTearDown(client.dispose);
 
         await client.command(['PING']).then<void>((_) {}, onError: (_) {});
         await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -233,7 +233,7 @@ void main() {
       'is ready again once Valkey comes back after a failed start',
       () async {
         final gate = await _Gate.open();
-        addTearDown(gate.close);
+        addTearDown(gate.dispose);
         final subscriber = ValkeySubscriber(
           ValkeyUrl.parse(gate.url),
           'scribe-test:*',

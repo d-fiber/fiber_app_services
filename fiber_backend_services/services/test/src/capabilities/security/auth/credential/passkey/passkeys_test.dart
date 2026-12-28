@@ -41,16 +41,13 @@ void main() {
   tearDown(closeAuth);
 
   Future<_Registered> registered() async {
-    final session =
-        (await asRequest(
-                  () => user.signUp.password(
-                    email: freshEmail(),
-                    password: 'a good password',
-                    device: freshDevice(),
-                  ),
-                )
-                as SignedIn)
-            .session;
+    final session = (await asRequest(
+      () => user.signUp.password(
+        email: freshEmail(),
+        password: 'a good password',
+        device: freshDevice(),
+      ),
+    ) as SignedIn).session;
     final caller = AuthenticatedCaller(
       id: session.accountId,
       role: 'user',
@@ -195,7 +192,7 @@ void main() {
     final caller = made.caller;
     final creation = await asRequest(() => user.passkeys.creationOptions(caller)) as PasskeyCreation;
     final credential = VirtualAuthenticator().create(creation.options);
-    breakMail();
+    await breakMail();
 
     // Act
     final added = await asRequest(() => user.passkeys.register(caller, credential, name: 'Laptop'));
@@ -211,7 +208,7 @@ void main() {
     final made = await registered();
     final caller = made.caller;
     final passkey = (await user.passkeys.of(AccountId(caller.id))).single;
-    breakMail();
+    await breakMail();
 
     // Act
     final removed = await asRequest(() => user.passkeys.remove(caller, passkey.id));

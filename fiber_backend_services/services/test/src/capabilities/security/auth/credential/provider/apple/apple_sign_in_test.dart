@@ -66,8 +66,8 @@ void main() {
   });
   tearDown(() async {
     await closeAuth();
-    await keys.close();
-    await apple.close();
+    await keys.dispose();
+    await apple.dispose();
   });
 
   String appleToken(String subject, String nonce, {String? email}) => signTestToken({
@@ -261,7 +261,7 @@ void main() {
       await asRequest(() => AuthCapability.deleteAccount(accountId)),
       isTrue,
     );
-    expect(await accountTable.find(accountId), isNull);
+    expect(await accountTable.key(accountId).get(), isNull);
     expect(apple.callsTo('revoke'), hasLength(1));
   });
 }

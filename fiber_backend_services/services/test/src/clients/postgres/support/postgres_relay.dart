@@ -61,12 +61,10 @@ final class PostgresRelay {
     this._server,
     this._upstreamHost,
     this._upstreamPort, {
-    bool readOnly = false,
-    SecurityContext? tls,
-    Duration delay = Duration.zero,
-  }) : _readOnly = readOnly,
-       _tls = tls,
-       _delay = delay {
+    this._readOnly = false,
+    this._tls,
+    this._delay = Duration.zero,
+  }) {
     _server.listen(_relay);
   }
 
@@ -152,6 +150,10 @@ final class PostgresRelay {
   /// The connections open through the relay, closed with it.
   final Set<Socket> _open = {};
 
+  /// The subscriptions that read the `SSLRequest` of each client, paused
+  /// while the handshake holds the socket and cancelled with the relay.
+  final List<StreamSubscription<Uint8List>> _requestReads = [];
+
   /// How many connections the relay has accepted.
   int get accepted => _accepted;
 
@@ -162,11 +164,12 @@ final class PostgresRelay {
   int get port => _server.port;
 
   /// Stops listening and closes every relayed connection.
-  Future<void> close() async {
+  Future<void> dispose() async {
     await _server.close();
     for (final socket in _open) {
       socket.destroy();
     }
+    await Future.wait([for (final read in _requestReads) read.cancel()]);
   }
 
   /// How many exchanges the upstream server ended, each `ReadyForQuery`
@@ -242,20 +245,20 @@ final class PostgresRelay {
   /// the eight bytes of an `SSLRequest`, answers `S`, and runs the
   /// handshake as the server; [client] as it is without a certificate.
   ///
-  /// The subscription that read the request is paused, never cancelled:
-  /// the handshake takes the socket over from it.
+  /// The subscription that read the request is paused until the relay
+  /// closes, which cancels it: the handshake takes the socket over from it.
   Future<Socket> _secure(Socket client) async {
     final tls = _tls;
     if (tls == null) return client;
     final request = Completer<void>();
     var received = 0;
-    // ignore: cancel_subscriptions
-    final subscription = client.listen((bytes) {
+    final read = client.listen((bytes) {
       received += bytes.length;
       if (received >= 8 && !request.isCompleted) request.complete();
     });
+    _requestReads.add(read);
     await request.future;
-    subscription.pause();
+    read.pause();
     client.add(const [0x53]);
     final secure = await SecureSocket.secureServer(client, tls);
     _secured++;

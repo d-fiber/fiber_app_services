@@ -34,7 +34,7 @@ import '../../../process/config/kit_address.dart';
 import '../../../types/errors/programming_error.dart';
 import '../connection/database_url.dart';
 
-/// The addresses `Postgres.open` connects to: the database, the direct
+/// The addresses `Postgres.initialize` connects to: the database, the direct
 /// address behind a pooler in transaction mode, and the read replica.
 ///
 /// A pooler in transaction mode does not keep a session, which the

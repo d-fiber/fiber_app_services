@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/postgres/evolution/migrations/migrations.dart';
@@ -61,15 +62,15 @@ const Logger _log = Logger('mail');
 /// guard against duplicates, the staging allow-list and the suppression
 /// list on the way.
 ///
-/// [open] reads the SMTP server of `MAIL_URL` and builds the delivery;
+/// [initialize] reads the SMTP server of `MAIL_URL` and builds the delivery;
 /// [queue] is the queue the emails wait in; [onSent], [onRefused] and
 /// [onFailed] hear how each delivery ended; [unsuppress] lifts an address;
 /// [fake] catches the emails of a test in an outbox.
 ///
-/// A project writes none of the opening: when `MAIL_URL` is set, the
-/// `Services.initialize()` opens it with `MAIL_FROM` and, on a staging server,
-/// `MAIL_ALLOW`, gives [queue] to `QueueCapability.open`, which then
-/// requires `QUEUE_URL`, and `Services.close()` calls [close]. The project
+/// A project writes none of the setup: when `MAIL_URL` is set, the
+/// `Services.initialize()` initializes it with `MAIL_FROM` and, on a staging server,
+/// `MAIL_ALLOW`, gives [queue] to `QueueCapability.initialize`, which then
+/// requires `QUEUE_URL`, and `Services.dispose()` calls [dispose]. The project
 /// sends through the templates it declares, and reaches the members it
 /// calls at run time, [unsuppress], through the class `Smtp` of its
 /// `lib/gen/capabilities/smtp.dart`.
@@ -79,12 +80,19 @@ const Logger _log = Logger('mail');
 /// await Smtp.unsuppress(MailAddress('ada@example.com'));
 /// ```
 ///
-/// It hears the deliveries from `init`, in `main.dart`:
+/// It hears the deliveries from the `initialize()` of a service:
 ///
 /// ```dart
 /// SmtpCapability.onRefused((event) async => alerts.send('${event.template} refused'));
 /// ```
 abstract final class SmtpCapability {
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the mail is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _SmtpState _state = _SmtpState();
@@ -99,8 +107,8 @@ abstract final class SmtpCapability {
   /// given; they run one after the other, in the order they were given, each
   /// awaited. One that throws is logged as `callback failed` and the next one
   /// runs: a callback never fails a delivery, nor makes the queue try an
-  /// email again. They are given once, from `init`, and may be given before
-  /// [open]. An email caught by [fake] is never delivered, so it calls none.
+  /// email again. They are given once, from the `initialize()` of a service, and may be given before
+  /// [initialize]. An email caught by [fake] is never delivered, so it calls none.
   ///
   /// ```dart
   /// SmtpCapability.onSent((event) async => metrics.count('mail.${event.tag}'));
@@ -141,7 +149,7 @@ abstract final class SmtpCapability {
   /// must not be readable in the broker, its dead letters or a dump of the
   /// outbox, and one that does not open is buried at once in the dead
   /// letters. The first read registers [Email] in `Models`, so that the
-  /// queue can read its messages back once `QueueCapability.open` has it.
+  /// queue can read its messages back once `QueueCapability.initialize` has it.
   /// Four emails go at a time per instance, a first retry ten seconds
   /// later doubles up to ten minutes, and one email has two minutes to be
   /// sent.
@@ -162,11 +170,11 @@ abstract final class SmtpCapability {
   /// The seal of the emails that wait in [queue], which `Email.toJson` and
   /// `Email.fromJson` use.
   ///
-  /// Throws a [BindingError] before [open].
+  /// Throws a [NotInitializedError] before [initialize].
   @internal
-  static JobSeal get seal => _state.seal ?? (throw BindingError('mail', 'SmtpCapability.open'));
+  static JobSeal get seal => _state.seal ?? (throw NotInitializedError(name: 'SmtpCapability'));
 
-  /// Opens the service at [url], sending as [from] unless an email names
+  /// Initializes the service at [url], sending as [from] unless an email names
   /// its own sender.
   ///
   /// The emails wait in [queue] sealed by the keys of
@@ -175,18 +183,21 @@ abstract final class SmtpCapability {
   /// variable is not set or malformed, so a server never queues an email in
   /// clear. On a staging server, [allow] holds back every recipient outside
   /// its domains; production gives none.
-  static void open(
+  static Future<void> initialize(
     String url, {
     required String from,
     AllowedDomains? allow,
-  }) {
+  }) async {
     registerTables();
-    openWith(
-      SmtpMailer(MailUrl.parse(url)),
-      from: _sender(from),
+    final address = MailUrl.parse(url);
+    final sender = _sender(from);
+    final seal = JobSeal.fromEnvironment();
+    initializeWith(
+      await SmtpMailer.initialize(address),
+      from: sender,
       allow: allow,
       suppressions: const PostgresSuppressionList(),
-      seal: JobSeal.fromEnvironment(),
+      seal: seal,
     );
   }
 
@@ -196,7 +207,7 @@ abstract final class SmtpCapability {
   /// The tables are no migration: `DatabaseCapability.migrate` creates
   /// them at each start, before the migrations of the project, with
   /// statements of the kit that leave a database holding them as it is.
-  /// The opening of this capability calls it, and so does the database
+  /// The initialization of this capability calls it, and so does the database
   /// program of `scribe_cli`. A second call does nothing.
   ///
   /// ```dart
@@ -204,14 +215,14 @@ abstract final class SmtpCapability {
   /// ```
   static void registerTables() => Migrations.registerOwn('mail');
 
-  /// Opens [mailer], which tests pass directly, with [suppressions] or no
+  /// Initializes [mailer], which tests pass directly, with [suppressions] or no
   /// suppression list, sealing the emails of [queue] with [seal].
   ///
   /// Without [seal], a [JobSeal.ephemeral] seals them, which only this
-  /// process opens. Unlike [open], it registers no migration. It registers
+  /// process opens. Unlike [initialize], it registers no migration. It registers
   /// [MailEvent] with `Models`, so that a callback can push it to a queue
   /// of the project, which reads it back.
-  static void openWith(
+  static void initializeWith(
     Mailer mailer, {
     required MailAddress from,
     AllowedDomains? allow,
@@ -228,14 +239,18 @@ abstract final class SmtpCapability {
       allow: allow,
       suppressions: suppressions,
     );
-    _log.info('opened', fields: {'from': from.email});
+    _log.info('initialized', fields: {'from': from.email});
+    _isInitialized.set(true);
   }
 
-  /// Closes the connections of the mailer; nothing before [open].
+  /// Closes the connections of the mailer; nothing before [initialize].
   ///
-  /// `Services.close()` calls it once the queues stopped, since their last
+  /// `Services.dispose()` calls it once the queues stopped, since their last
   /// jobs may still send an email.
-  static Future<void> close() async => _state.delivery?.mailer.close();
+  static Future<void> dispose() async {
+    _isInitialized.set(false);
+    await _state.delivery?.mailer.dispose();
+  }
 
   /// Catches every email sent from now on in a [MailOutbox], instead of the
   /// queue, until [reset].
@@ -245,7 +260,6 @@ abstract final class SmtpCapability {
   /// await Smtp.welcome.send(account, to: ada);
   /// expect(outbox.sent(Smtp.welcome).single.data, account);
   /// ```
-  @visibleForTesting
   static MailOutbox fake() => _state.outbox = MailOutbox();
 
   /// The outbox of [fake], or null outside tests; `SmtpClient.send` reads
@@ -253,7 +267,7 @@ abstract final class SmtpCapability {
   @internal
   static MailOutbox? get outbox => _state.outbox;
 
-  /// Whether an email sent now goes somewhere: the mail is open, or a test
+  /// Whether an email sent now goes somewhere: the mail is initialized, or a test
   /// called [fake].
   ///
   /// `auth` reads it before it writes a code or a link that only an email
@@ -265,10 +279,10 @@ abstract final class SmtpCapability {
   /// Sends [email] now, with the default sender when it names none.
   ///
   /// The handler of [queue] calls it; a route never should. Throws a
-  /// [BindingError] before [open].
+  /// [NotInitializedError] before [initialize].
   @internal
   static Future<void> deliver(Email email) =>
-      (_state.delivery ?? (throw BindingError('mail', 'SmtpCapability.open'))).deliver(
+      (_state.delivery ?? (throw NotInitializedError(name: 'SmtpCapability'))).deliver(
         email,
       );
 
@@ -276,23 +290,23 @@ abstract final class SmtpCapability {
   /// suppression list: the mailbox was created, or the refusal was a
   /// mistake of the server.
   ///
-  /// Without a suppression list, it does nothing. Throws a [BindingError]
-  /// before [open].
+  /// Without a suppression list, it does nothing. Throws a [NotInitializedError]
+  /// before [initialize].
   ///
   /// ```dart
   /// await SmtpCapability.unsuppress(MailAddress('ada@example.com'));
   /// ```
   static Future<void> unsuppress(MailAddress address) async {
     if (_state.delivery == null) {
-      throw BindingError('mail', 'SmtpCapability.open');
+      throw NotInitializedError(name: 'SmtpCapability');
     }
     await _state.suppressions?.lift(address);
   }
 
   /// Forgets the service, the seal, the suppression list, the outbox of
   /// [fake] and the callbacks, for tests.
-  @visibleForTesting
   static void reset() {
+    _isInitialized.set(false);
     _state = _SmtpState();
   }
 
@@ -311,11 +325,11 @@ abstract final class SmtpCapability {
 /// What [SmtpCapability] holds between calls: the service, the seal, the
 /// suppression list, the outbox of [SmtpCapability.fake] and the callbacks.
 final class _SmtpState {
-  /// The delivery [SmtpCapability.open] built, null before it.
+  /// The delivery [SmtpCapability.initialize] built, null before it.
   Delivery? delivery;
 
   /// The callbacks given to [SmtpCapability.onSent], [SmtpCapability.onRefused]
-  /// and [SmtpCapability.onFailed], kept across a new [SmtpCapability.open] and
+  /// and [SmtpCapability.onFailed], kept across a new [SmtpCapability.initialize] and
   /// forgotten by [SmtpCapability.reset].
   final DeliveryCallbacks callbacks = DeliveryCallbacks();
 
@@ -327,7 +341,7 @@ final class _SmtpState {
   /// the queue, null outside tests.
   MailOutbox? outbox;
 
-  /// The seal [SmtpCapability.open] or [SmtpCapability.openWith] chose, null
+  /// The seal [SmtpCapability.initialize] or [SmtpCapability.initializeWith] chose, null
   /// before them.
   JobSeal? seal;
 }

@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:fiber_scribe_services/fiber_scribe_services.dart';
-import 'package:fiber_scribe_services/src/capabilities/opening/capability_migrations.dart';
+import 'package:fiber_scribe_services/src/capabilities/setup/capability_migrations.dart';
 import 'package:test/test.dart';
 
 void main() {

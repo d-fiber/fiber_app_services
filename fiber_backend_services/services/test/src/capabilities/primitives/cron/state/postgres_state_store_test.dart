@@ -41,12 +41,12 @@ void main() {
   final harness = useCronHarness();
 
   setUpAll(() async {
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     Migrations.registerOwn('cron');
     await Postgres.migrate();
   });
   tearDownAll(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
   setUp(() => Postgres.unscopedSql(_system, 'DELETE FROM __cron_state__'));
@@ -56,10 +56,10 @@ void main() {
 
   test('keeps a pause across a restart on an empty cache', () async {
     final nightly = everyMinute('nightly', () async {});
-    CronCapability.open(crons: [nightly], durable: true);
+    await CronCapability.initialize(crons: [nightly], durable: true);
     await CronCapability.pause(nightly);
     forgetTheCache();
-    CronCapability.open(crons: [nightly], durable: true);
+    await CronCapability.initialize(crons: [nightly], durable: true);
     expect((await CronCapability.states()).single.paused, isTrue);
     await CronCapability.resume(nightly);
     expect((await CronCapability.states()).single.paused, isFalse);
@@ -68,10 +68,10 @@ void main() {
   test('skips the occurrences of a cron paused before the restart', () async {
     var runs = 0;
     final paused = everyMinute('held', () async => runs++);
-    CronCapability.open(crons: [paused], durable: true);
+    await CronCapability.initialize(crons: [paused], durable: true);
     await CronCapability.pause(paused);
     forgetTheCache();
-    final scheduler = Scheduler([everyMinute('held', () async => runs++)]);
+    final scheduler = await Scheduler.initialize([everyMinute('held', () async => runs++)]);
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();
@@ -84,8 +84,8 @@ void main() {
     final cron = everyMinute('flaky', () async {
       if (fail) throw StateError('down');
     });
-    CronCapability.open(crons: [cron], durable: true);
-    final scheduler = Scheduler([cron]);
+    await CronCapability.initialize(crons: [cron], durable: true);
+    final scheduler = await Scheduler.initialize([cron]);
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();
@@ -106,7 +106,7 @@ void main() {
     () async {
       final seen = everyMinute('seen', () async {});
       final fresh = everyMinute('fresh', () async {});
-      CronCapability.open(crons: [fresh, seen], durable: true);
+      await CronCapability.initialize(crons: [fresh, seen], durable: true);
       await CronCapability.pause(seen);
       final states = await CronCapability.states();
       expect([for (final state in states) state.name], ['fresh', 'seen']);

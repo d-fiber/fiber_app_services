@@ -41,7 +41,7 @@ Future<String> _application(Future<List<Row>> Function() read) async =>
 void main() {
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
-    await TestDatabase.open(withReplica: true);
+    await TestDatabase.initialize(withReplica: true);
     Migrations.register('test', [
       Migration('create_teams', teamTable.schema.createSql),
     ]);
@@ -49,7 +49,7 @@ void main() {
   });
 
   tearDown(() async {
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });

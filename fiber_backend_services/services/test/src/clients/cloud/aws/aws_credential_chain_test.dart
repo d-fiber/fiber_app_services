@@ -44,14 +44,14 @@ void main() {
   tearDown(Clock.reset);
 
   test('reads long-lived keys from the environment first', () async {
-    final chain = AwsCredentialChain(
+    final chain = await AwsCredentialChain.initialize(
       environment: const {
         'AWS_ACCESS_KEY_ID': 'AKID',
         'AWS_SECRET_ACCESS_KEY': 'secret',
         'AWS_CONTAINER_CREDENTIALS_FULL_URI': 'http://127.0.0.1:1/never',
       },
     );
-    addTearDown(chain.close);
+    addTearDown(chain.dispose);
     final credentials = await chain.current();
     expect(credentials.accessKeyId, 'AKID');
     expect(credentials.expiration, isNull);
@@ -76,9 +76,9 @@ void main() {
         );
       });
     });
-    tearDown(() => endpoint.close());
+    tearDown(() => endpoint.dispose());
 
-    AwsCredentialChain chain() => AwsCredentialChain(
+    Future<AwsCredentialChain> chain() => AwsCredentialChain.initialize(
       environment: {
         'AWS_CONTAINER_CREDENTIALS_FULL_URI': endpoint.uri('/creds').toString(),
         'AWS_CONTAINER_AUTHORIZATION_TOKEN': 'container-token',
@@ -86,7 +86,7 @@ void main() {
     );
 
     test('gives temporary credentials, sending the container token', () async {
-      final credentials = await chain().current();
+      final credentials = await (await chain()).current();
       expect(credentials.accessKeyId, 'ASIA1');
       expect(credentials.sessionToken, 'token');
       expect(
@@ -96,7 +96,7 @@ void main() {
     });
 
     test('asks once for callers arriving together', () async {
-      final source = chain();
+      final source = await chain();
       await Future.wait([source.current(), source.current(), source.current()]);
       expect(issued, 1);
     });
@@ -104,7 +104,7 @@ void main() {
     test(
       'keeps the credentials until five minutes before they expire',
       () async {
-        final source = chain();
+        final source = await chain();
         await source.current();
         clock.advance(const Duration(minutes: 54));
         expect((await source.current()).accessKeyId, 'ASIA1');
@@ -118,16 +118,16 @@ void main() {
     final endpoint = await FakeEndpoint.start(
       (request) async => const FakeAnswer(200, body: <String, Object?>{}),
     );
-    addTearDown(endpoint.close);
+    addTearDown(endpoint.dispose);
     final authority = endpoint.uri('/').authority;
     for (final relative in ['@$authority/creds', ':1@$authority/creds']) {
-      final chain = AwsCredentialChain(
+      final chain = await AwsCredentialChain.initialize(
         environment: {
           'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI': relative,
           'AWS_CONTAINER_AUTHORIZATION_TOKEN': 'container-token',
         },
       );
-      addTearDown(chain.close);
+      addTearDown(chain.dispose);
 
       await expectLater(
         chain.current(),
@@ -138,8 +138,8 @@ void main() {
     expect(endpoint.requests, isEmpty);
   });
 
-  test('refuses a full address that would leave the machine in the clear', () {
-    final chain = AwsCredentialChain(
+  test('refuses a full address that would leave the machine in the clear', () async {
+    final chain = await AwsCredentialChain.initialize(
       environment: const {
         'AWS_CONTAINER_CREDENTIALS_FULL_URI': 'http://attacker.example/creds',
       },
@@ -147,8 +147,8 @@ void main() {
     expect(chain.current, throwsA(isA<ConfigurationError>()));
   });
 
-  test('names what to set when no source holds credentials', () {
-    final chain = AwsCredentialChain(environment: const {});
+  test('names what to set when no source holds credentials', () async {
+    final chain = await AwsCredentialChain.initialize(environment: const {});
     expect(chain.current, throwsA(isA<ConfigurationError>()));
   });
 }

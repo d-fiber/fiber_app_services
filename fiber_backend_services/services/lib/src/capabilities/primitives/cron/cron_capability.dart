@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 import '../../../clients/postgres/evolution/migrations/migrations.dart';
@@ -49,20 +50,20 @@ const Logger _log = Logger('cron');
 ///
 /// A project declares its crons, then needs one place that starts them with
 /// the server, stops them with it, and lets an admin route pause, resume,
-/// trigger or watch them across the fleet.
+/// trigger or follow them across the fleet.
 ///
-/// [open] builds the loop, [start] and [close] run it, [onStarted],
+/// [initialize] builds the loop, [start] and [dispose] run it, [onStarted],
 /// [onSucceeded], [onFailed] and [onSkipped] hear its tries, and the other
 /// methods act on the crons of the fleet, through the store of their state.
 ///
 /// A project writes none of the first three: `Services.initialize()` gives
-/// [open] every cron the project declares, once Valkey and the
-/// cache are open, since the locks live in the store of the cache, starts
-/// the loop once the migrations ran, and `Services.close()` stops it on
+/// [initialize] every cron the project declares, once Valkey and the
+/// cache are initialized, since the locks live in the store of the cache, starts
+/// the loop once the migrations ran, and `Services.dispose()` stops it on
 /// `SIGTERM`:
 ///
 /// ```dart
-/// CronCapability.open(crons: [Cron.cleanup, Cron.dailyDigest], durable: true);
+/// CronCapability.initialize(crons: [Cron.cleanup, Cron.dailyDigest], durable: true);
 /// await DatabaseCapability.migrate();
 /// CronCapability.start();
 /// ```
@@ -75,16 +76,23 @@ const Logger _log = Logger('cron');
 /// await Cron.resume(Cron.dailyDigest);              // from its next occurrence
 /// final ran = await Cron.trigger(Cron.dailyDigest); // now, on this instance
 /// final states = await Cron.states();               // for a dashboard or a monitor
-/// final cron = Cron.find('daily-digest');           // from a name in a path
+/// final cron = Cron.key('daily-digest').get();      // from a name in a path
 /// ```
 ///
-/// And it hears the tries of every cron from `init`, in `main.dart`:
+/// And it hears the tries of every cron from the `initialize()` of a service:
 ///
 /// ```dart
 /// CronCapability.onFailed((event) async => alerts.send('${event.cron} failed'));
 /// ```
 abstract final class CronCapability {
-  /// The loop of this instance, null until [open].
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the scheduler is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// The loop of this instance, null until [initialize].
   static Scheduler? _scheduler;
 
   /// Runs [callback] each time a try of a cron starts, with the status
@@ -97,8 +105,8 @@ abstract final class CronCapability {
   /// pushes the event to a queue of the project. Several may be given; they
   /// run one after the other, in the order they were given, each awaited. One
   /// that throws is logged as `callback failed` and the next one runs: a
-  /// callback never stops nor fails a cron. They are given once, from `init`,
-  /// and may be given before [open].
+  /// callback never stops nor fails a cron. They are given once, from the `initialize()` of a service,
+  /// and may be given before [initialize].
   ///
   /// ```dart
   /// CronCapability.onStarted((event) async => metrics.count('cron.${event.cron}'));
@@ -140,7 +148,7 @@ abstract final class CronCapability {
   static void onSkipped(Future<void> Function(CronEvent event) callback) => CallbackObserver.skipped.add(callback);
 
   /// Forgets every callback given to [onStarted], [onSucceeded], [onFailed]
-  /// and [onSkipped], for tests; the loop is closed by [close].
+  /// and [onSkipped], for tests; the loop is closed by [dispose].
   @visibleForTesting
   static void reset() => CallbackObserver.clear();
 
@@ -154,14 +162,14 @@ abstract final class CronCapability {
   /// final late = (await CronCapability.states()).where((state) => state.overdue);
   /// ```
   ///
-  /// Throws a [StateError] before [open].
-  static Future<List<CronState>> states() => _open.states();
+  /// Throws a [NotInitializedError] before [initialize].
+  static Future<List<CronState>> states() => _initialized.states();
 
   /// Pauses [cron] across the fleet: its occurrences are skipped until
   /// [resume], and the work running goes on.
   ///
   /// Use it to stop a cron that misbehaves without deploying; the pause holds
-  /// across restarts, and with [open] durable it moves with a dump of the
+  /// across restarts, and with [initialize] durable it moves with a dump of the
   /// database. The cron is named by its
   /// object, so a misspelled cron does not compile:
   ///
@@ -169,16 +177,16 @@ abstract final class CronCapability {
   /// await CronCapability.pause(digest);
   /// ```
   ///
-  /// Throws an [ArgumentError] for a cron not given to [open], and a
-  /// [StateError] before [open].
-  static Future<void> pause(CronClient cron) => _open.pause(cron);
+  /// Throws an [ArgumentError] for a cron not given to [initialize], and a
+  /// [NotInitializedError] before [initialize].
+  static Future<void> pause(CronClient cron) => _initialized.pause(cron);
 
   /// Resumes [cron] across the fleet, from its next occurrence; the
   /// occurrences skipped meanwhile are not caught up.
   ///
-  /// Throws an [ArgumentError] for a cron not given to [open], and a
-  /// [StateError] before [open].
-  static Future<void> resume(CronClient cron) => _open.resume(cron);
+  /// Throws an [ArgumentError] for a cron not given to [initialize], and a
+  /// [NotInitializedError] before [initialize].
+  static Future<void> resume(CronClient cron) => _initialized.resume(cron);
 
   /// Runs [cron] now, on this instance, paused or not, and answers once it
   /// ends whether it ran: it does not while the previous occurrence still
@@ -191,37 +199,37 @@ abstract final class CronCapability {
   /// final ran = await CronCapability.trigger(digest);
   /// ```
   ///
-  /// Throws an [ArgumentError] for a cron not given to [open], and a
-  /// [StateError] before [open].
-  static Future<bool> trigger(CronClient cron) => _open.trigger(cron);
+  /// Throws an [ArgumentError] for a cron not given to [initialize], and a
+  /// [NotInitializedError] before [initialize].
+  static Future<bool> trigger(CronClient cron) => _initialized.trigger(cron);
 
-  /// The cron named [name], or null when none has it.
+  /// The cron named [name], which `get()` reads, null when none has it.
   ///
   /// It is the only place a cron is reached by its name, for an admin route
   /// that receives the name in its path; the null makes the route answer an
   /// unknown name instead of failing.
   ///
   /// ```dart
-  /// final cron = CronCapability.find(name);
+  /// final cron = CronCapability.key(name).get();
   /// if (cron == null) return Response(statusCode: HttpStatus.notFound);
   /// await CronCapability.pause(cron);
   /// ```
   ///
-  /// Throws a [StateError] before [open].
-  static CronClient? find(String name) => _open.find(name);
+  /// Throws a [NotInitializedError] before [initialize].
+  static CronKey key(String name) => _initialized.key(name);
 
   /// The loop of this instance.
   ///
-  /// Throws a [StateError] before [open].
-  static Scheduler get _open => _scheduler ?? (throw StateError('CronCapability.open has not run.'));
+  /// Throws a [NotInitializedError] before [initialize].
+  static Scheduler get _initialized => _scheduler ?? (throw NotInitializedError(name: 'CronCapability'));
 
-  /// Opens the loop for [crons], running at most [concurrency] tries at once on
+  /// Initializes the loop for [crons], running at most [concurrency] tries at once on
   /// this instance, without starting it, keeping the pauses and the last
   /// tries in Postgres when [durable] and in the store of the cache
   /// otherwise.
   ///
   /// A pause and the last run of a cron must move with the data, so a
-  /// server, which always has a database, opens its crons [durable]: the
+  /// server, which always has a database, initializes its crons [durable]: the
   /// migration of `__cron_state__` is registered under `cron`, once per
   /// process, for the `DatabaseCapability.migrate()` that follows. A test
   /// without a database leaves it false, and its pauses live in the cache,
@@ -232,26 +240,27 @@ abstract final class CronCapability {
   /// it to a queue of the project, which reads it back.
   ///
   /// ```dart
-  /// CronCapability.open(crons: [Cron.purgeDone]);                // a test
-  /// CronCapability.open(crons: crons, durable: true);            // a server
+  /// CronCapability.initialize(crons: [Cron.purgeDone]);                // a test
+  /// CronCapability.initialize(crons: crons, durable: true);            // a server
   /// ```
   ///
   /// Throws a `DuplicateDeclarationError` when two crons share a name, a
   /// [StateError] for a cron without a schedule or a work, and an
   /// [ArgumentError] for a [concurrency] under one.
-  static void open({
+  static Future<void> initialize({
     required List<CronClient> crons,
     int concurrency = 20,
     bool durable = false,
-  }) {
+  }) async {
     for (final cron in crons) {
       cron.requireDeclared();
     }
     Models.register<CronEvent>(CronEvent.fromJson);
-    _scheduler = Scheduler(crons, concurrency: concurrency);
+    _scheduler = await Scheduler.initialize(crons, concurrency: concurrency);
     if (durable) registerTables();
     StateStore.current = durable ? const PostgresStateStore() : const CacheStateStore();
-    _log.info('opened', fields: {'crons': crons.length, 'durable': durable});
+    _log.info('initialized', fields: {'crons': crons.length, 'durable': durable});
+    _isInitialized.set(true);
   }
 
   /// Registers the tables of `__cron_state__`, where the pauses and the last runs of
@@ -268,16 +277,19 @@ abstract final class CronCapability {
   /// ```
   static void registerTables() => Migrations.registerOwn('cron');
 
-  /// Starts the loop of this instance; nothing before [open].
+  /// Starts the loop of this instance; nothing before [initialize].
   ///
   /// `Services.initialize()` calls it once the migrations ran and the queues
   /// started, since a cron may write the database or push a job.
   static void start() => _scheduler?.start();
 
   /// Stops the loop of this instance, letting the tries that run end within
-  /// their lease; nothing before [open].
+  /// their lease; nothing before [initialize].
   ///
-  /// `Services.close()` calls it on `SIGTERM`, before the queues, which a try
+  /// `Services.dispose()` calls it on `SIGTERM`, before the queues, which a try
   /// may still push to.
-  static Future<void> close() async => _scheduler?.stop();
+  static Future<void> dispose() async {
+    _isInitialized.set(false);
+    await _scheduler?.stop();
+  }
 }

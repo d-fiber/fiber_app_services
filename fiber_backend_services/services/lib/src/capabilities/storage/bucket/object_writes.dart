@@ -66,13 +66,8 @@ Future<void> writeObject(
     contentType: type.contentType,
     inline: type.isShownInline,
   ),
-  final store => store.put(
-    path,
-    bytes,
-    visibility: visibility,
-    contentType: type.contentType,
-    inline: type.isShownInline,
-  ),
+  final store =>
+    store.key(path, visibility: visibility).save(bytes, contentType: type.contentType, inline: type.isShownInline),
 };
 
 /// Writes the index row of the object at [path] in the bucket of
@@ -107,7 +102,7 @@ Future<UploadResult> indexObjectWritten(
     ),
   };
   if (previous != null && previous.visibility != visibility) {
-    await BucketCapability.store.remove([path], previous.visibility);
+    await BucketCapability.store.keys([path], visibility: previous.visibility).delete();
   }
   return Stored(BucketCapability.addressed(object));
 }

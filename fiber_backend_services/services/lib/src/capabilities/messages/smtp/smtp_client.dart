@@ -138,7 +138,7 @@ final class SmtpClient<T> {
   /// leaves. After `SmtpCapability.fake`, the email goes to the outbox
   /// instead of the queue. The first send seals this template.
   ///
-  /// Throws a [BindingError] when the mail is not open and no test faked
+  /// Throws a `NotInitializedError` when the mail is not initialized and no test faked
   /// the mail or the queues, a [StateError] for a template without a
   /// subject or a text, or
   /// a stored file nothing is uploaded at; what the template throws for
@@ -177,7 +177,7 @@ final class SmtpClient<T> {
     final email = attachments.isEmpty
         ? rendered
         : rendered.withAttachments(
-            await MailAttachment.resolveAll(attachments),
+            await MailAttachment.resolve(attachments),
           );
     final outbox = SmtpCapability.outbox;
     if (outbox != null) return outbox.record(this, data, email);

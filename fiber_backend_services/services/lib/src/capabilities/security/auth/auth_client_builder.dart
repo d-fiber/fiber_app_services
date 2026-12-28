@@ -30,7 +30,7 @@
 part of 'auth_client.dart';
 
 /// The settings of a role, which its declaration writes by cascade before
-/// `AuthCapability.open` reads them, none required.
+/// `AuthCapability.initialize` reads them, none required.
 ///
 /// What a role writes at sign-up and whom it lets in belong to its
 /// declaration, written once where the role is named, not to the route that
@@ -57,7 +57,7 @@ part of 'auth_client.dart';
 /// | [openId] | Google and Apple only | signs in through an OpenID Connect provider, one call per provider |
 ///
 /// The generated code builds it with the name only; each setting is given
-/// at most once, and refused once `AuthCapability.open` has read the role.
+/// at most once, and refused once `AuthCapability.initialize` has read the role.
 ///
 /// ```dart
 /// final admin = AuthClientBuilder('admin')
@@ -87,7 +87,7 @@ final class AuthClientBuilder extends AuthClient {
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] for a second function, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void onSignUp(
     Future<void> Function(Account account, Map<String, Object?> fields) write,
   ) {
@@ -102,7 +102,7 @@ final class AuthClientBuilder extends AuthClient {
   /// `SignInRefused.detail`. Without it, every account is admitted.
   ///
   /// Throws a [DuplicateDeclarationError] for a second condition, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void admits(Future<Admission> Function(Account account) condition) {
     _seal.check('admission', _admits);
     _admits = condition;
@@ -116,7 +116,7 @@ final class AuthClientBuilder extends AuthClient {
   /// which the challenge would have stopped.
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void trustNewDevices() {
     _seal.check('device trust', _trustsNewDevices ? true : null);
     _trustsNewDevices = true;
@@ -138,7 +138,7 @@ final class AuthClientBuilder extends AuthClient {
   /// when no email can be sent.
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void requireVerifiedEmail() {
     _seal.check('email verification', _verifiesEmailFirst ? true : null);
     _verifiesEmailFirst = true;
@@ -161,7 +161,7 @@ final class AuthClientBuilder extends AuthClient {
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void emails({
     SmtpClient<AuthMail>? signInCode,
     SmtpClient<AuthMail>? passwordReset,
@@ -199,7 +199,7 @@ final class AuthClientBuilder extends AuthClient {
   ///
   /// Throws an [ArgumentError] for a prefix that is not `+` and 1 to 14
   /// digits, a [DuplicateDeclarationError] for a prefix given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void phonePrefix(String prefix) {
     if (!RegExp(r'^\+[1-9]\d{0,13}$').hasMatch(prefix)) {
       throw ArgumentError.value(prefix, 'prefix', 'must be + and digits');
@@ -221,7 +221,7 @@ final class AuthClientBuilder extends AuthClient {
   ///
   /// Throws an [ArgumentError] unless [limit] is 1 to 100000, a
   /// [DuplicateDeclarationError] when given twice, and a [StateError] once
-  /// the role is open.
+  /// `auth` is initialized.
   void smsPerHour(int limit) {
     if (limit < 1 || limit > 100000) {
       throw ArgumentError.value(limit, 'limit', 'must be 1 to 100000');
@@ -242,7 +242,7 @@ final class AuthClientBuilder extends AuthClient {
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void smsText(String Function(AuthSms sms) text) {
     _seal.check('SMS text', _smsText);
     _smsText = text;
@@ -263,7 +263,7 @@ final class AuthClientBuilder extends AuthClient {
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void notices({
     SmtpClient<AuthNotice>? accountExists,
     SmtpClient<AuthNotice>? emailChanged,
@@ -291,7 +291,7 @@ final class AuthClientBuilder extends AuthClient {
   /// `breachedPassword`, so the client asks for another one.
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void rejectBreachedPasswords() {
     _seal.check('leaked passwords', _rejectsBreached ? true : null);
     _rejectsBreached = true;
@@ -309,7 +309,7 @@ final class AuthClientBuilder extends AuthClient {
   /// with the recovery codes of the app.
   ///
   /// Throws a [DuplicateDeclarationError] when given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void requireMfa() {
     _seal.check('second factor', _requiresMfa ? true : null);
     _requiresMfa = true;
@@ -325,7 +325,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws an [ArgumentError] for a name empty or longer than 64
   /// characters, or with a colon, which the address of an app reserves; a
   /// [DuplicateDeclarationError] when given twice; and a [StateError] once
-  /// the role is open.
+  /// `auth` is initialized.
   void totpIssuer(String issuer) {
     if (issuer.isEmpty || issuer.length > 64 || issuer.contains(':')) {
       throw ArgumentError.value(
@@ -347,7 +347,7 @@ final class AuthClientBuilder extends AuthClient {
   /// no other. The issuer and the client identifiers change from one
   /// deployment to the next, so they come from the environment,
   /// `OPENID_<NAME>_ISSUER` and `OPENID_<NAME>_CLIENT_IDS`, `<NAME>` being
-  /// [name] in upper case with underscores for dashes; `AuthCapability.open`
+  /// [name] in upper case with underscores for dashes; `AuthCapability.initialize`
   /// refuses to start without them. The keys are found through the
   /// discovery document of the issuer, and a token must carry the nonce of
   /// `signIn.nonce`, as for Google.
@@ -363,7 +363,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws an [ArgumentError] for a name that is not 2 to 32 lowercase
   /// letters, digits or dashes starting with a letter, a
   /// [DuplicateDeclarationError] for a name given twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void openId(String name) {
     AuthClient._name.check(name);
     _seal.check('OpenID provider $name', _openIds.contains(name) ? 1 : null);
@@ -383,7 +383,7 @@ final class AuthClientBuilder extends AuthClient {
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] for a kind muted twice, and a
-  /// [StateError] once the role is open.
+  /// [StateError] once `auth` is initialized.
   void muteNotice(AuthNoticeKind kind) {
     _seal.check('muted ${kind.name}', _muted.contains(kind) ? kind : null);
     _muted.add(kind);

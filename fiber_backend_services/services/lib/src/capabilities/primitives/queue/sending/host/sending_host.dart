@@ -39,7 +39,7 @@ import 'package:engine/services.dart'
 import 'package:meta/meta.dart';
 
 import '../../../../../clients/postgres/database/database.dart';
-import '../../../../../clients/postgres/database/open_pools.dart';
+import '../../../../../clients/postgres/database/initialized_pools.dart';
 import '../../../../../clients/valkey/valkey.dart';
 import '../../../../../process/logging/logger.dart';
 import '../../../../shared/failure_log.dart';
@@ -64,8 +64,8 @@ import '../../brokers/broker.dart';
 @internal
 final class SendingHost implements QueueSendingHost, QueueDepartureHost {
   /// The host publishing to [_broker], and parking in, debouncing in and
-  /// claiming from [set] when given.
-  SendingHost(this._broker, {ValkeyDelayedSet? set}) : _set = set;
+  /// claiming from `set` when given.
+  SendingHost(this._broker, {this._set});
 
   /// The broker a job is published to.
   final Broker _broker;
@@ -74,7 +74,7 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
   final ValkeyDelayedSet? _set;
 
   @override
-  PostgresReactionSession session() => OpenPools.require().engineSession;
+  PostgresReactionSession session() => InitializedPools.require().engineSession;
 
   @override
   Future<void> publish(String queue, String body) => _broker.publish(queue, body);

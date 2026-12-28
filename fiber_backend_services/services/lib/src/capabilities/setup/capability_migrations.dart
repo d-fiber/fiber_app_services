@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/kit.dart' show OpeningTables, capabilityTables;
+import 'package:engine/kit.dart' show SetupTables, capabilityTables;
 import 'package:meta/meta.dart';
 
 import '../messages/smtp/smtp_capability.dart';
@@ -37,18 +37,18 @@ import '../security/auth/auth_capability.dart';
 import '../storage/bucket/bucket_capability.dart';
 
 /// The tables and the migrations a scribe server registers: the tables of
-/// each capability it opens, and the migrations of the project.
+/// each capability it initializes, and the migrations of the project.
 ///
 /// The engine decides the order (`capabilityTables`). The server registers
-/// them as it opens each capability, and the database program of
+/// them as it initializes each capability, and the database program of
 /// `scribe_cli`, which shows and applies the migrations
-/// of a project without opening anything, registers the same ones: both go
+/// of a project without initializing anything, registers the same ones: both go
 /// through [register], so the program never creates a table the server
 /// would not, and never misses one. The tables of scribe are no migration:
 /// `DatabaseCapability.migrate` creates them first, at each start, so a
 /// migration of the project, under `app`, may reference `__accounts__`.
 ///
-/// Each flag says whether the server opens that capability; [app]
+/// Each flag says whether the server initializes that capability; [app]
 /// registers the migrations of the project, when it has any.
 ///
 /// ```dart
@@ -60,7 +60,7 @@ import '../storage/bucket/bucket_capability.dart';
 /// await DatabaseCapability.migrate();
 /// ```
 final class CapabilityMigrations {
-  /// The tables of a server that opens what the flags say, with the
+  /// The tables of a server that initializes what the flags say, with the
   /// migrations of the project registered by [app].
   const CapabilityMigrations({
     this.mail = false,
@@ -71,33 +71,33 @@ final class CapabilityMigrations {
     this.cron = false,
   });
 
-  /// Whether the server opens the mail, whose suppression list lives in
+  /// Whether the server initializes the mail, whose suppression list lives in
   /// Postgres.
   final bool mail;
 
-  /// Whether the server opens the storage, whose index lives in Postgres.
+  /// Whether the server initializes the storage, whose index lives in Postgres.
   final bool bucket;
 
-  /// Whether the server opens `auth`, for a project that declares a role.
+  /// Whether the server initializes `auth`, for a project that declares a role.
   final bool auth;
 
   /// Registers the migrations of the project under `app`, or null for a
   /// project without any.
   final void Function()? app;
 
-  /// Whether the server opens queues, its own for the mail and the SMS
+  /// Whether the server initializes queues, its own for the mail and the SMS
   /// included, whose outbox lives in Postgres.
   final bool queue;
 
-  /// Whether the server opens crons, the sweep of `auth` and the
+  /// Whether the server initializes crons, the sweep of `auth` and the
   /// reconciliation of the storage included, whose pauses and last runs
   /// live in Postgres.
   final bool cron;
 
-  /// Registers the tables of every capability this server opens, then the
+  /// Registers the tables of every capability this server initializes, then the
   /// migrations of the project.
   ///
-  /// A capability that registered its tables when it opened is not
+  /// A capability that registered its tables when it was initialized is not
   /// registered twice.
   void register() {
     final order = capabilityTables(
@@ -118,14 +118,14 @@ final class CapabilityMigrations {
 /// project through [app].
 ///
 /// ```dart
-/// registerCapabilityTables(OpeningTables.cron);
+/// registerCapabilityTables(SetupTables.cron);
 /// ```
 @internal
-void registerCapabilityTables(OpeningTables tables, {void Function()? app}) => switch (tables) {
-  OpeningTables.mail => SmtpCapability.registerTables(),
-  OpeningTables.bucket => BucketCapability.registerTables(),
-  OpeningTables.auth => AuthCapability.registerTables(),
-  OpeningTables.app => app?.call(),
-  OpeningTables.queue => QueueCapability.registerTables(),
-  OpeningTables.cron => CronCapability.registerTables(),
+void registerCapabilityTables(SetupTables tables, {void Function()? app}) => switch (tables) {
+  SetupTables.mail => SmtpCapability.registerTables(),
+  SetupTables.bucket => BucketCapability.registerTables(),
+  SetupTables.auth => AuthCapability.registerTables(),
+  SetupTables.app => app?.call(),
+  SetupTables.queue => QueueCapability.registerTables(),
+  SetupTables.cron => CronCapability.registerTables(),
 };

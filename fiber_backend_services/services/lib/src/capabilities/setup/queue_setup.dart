@@ -29,43 +29,35 @@
 
 import 'package:meta/meta.dart';
 
-import '../messages/smtp/address/allowed_domains.dart';
-import '../messages/smtp/smtp_capability.dart';
+import '../primitives/queue/queue_capability.dart';
 import 'capability.dart';
 
-/// The mail, which opens when `MAIL_URL` is set and brings its queue.
+/// The queues, which are initialized on the broker of `QUEUE_URL` when there is one
+/// to consume: a queue of the project, or the queue of the mail or of the
+/// SMS.
 ///
-/// It sends as `MAIL_FROM`, and on a staging server only to the domains
-/// of `MAIL_ALLOW`. A project without `MAIL_URL` sends no email and needs
-/// no `MAIL_FROM`.
-///
-/// ```dart
-/// await const MailOpening().open(opening); // once the plan opens the mail
-/// ```
+/// `QUEUE_URL` is required then, and never read otherwise, since nothing
+/// would be consumed. Their consumers start once the database has
+/// migrated.
 @internal
-final class MailOpening implements Capability {
-  /// The opening of the mail, which holds nothing.
-  const MailOpening();
+final class QueueSetup implements Capability {
+  /// The setup of the queues, which holds nothing.
+  const QueueSetup();
 
   @override
-  String get name => 'mail';
+  String get name => 'queue';
 
   @override
-  Future<void> open(CapabilityOpening opening) async {
-    final environment = opening.environment;
-    final url = environment.get<String>('MAIL_URL');
-    final allow = environment.get<String?>('MAIL_ALLOW');
-    SmtpCapability.open(
-      url,
-      from: environment.get<String>('MAIL_FROM'),
-      allow: allow == null ? null : AllowedDomains.parse(allow),
+  Future<void> initialize(CapabilitySetup setup) async {
+    await QueueCapability.initialize(
+      setup.environment.get<String>('QUEUE_URL'),
+      queues: setup.queues,
     );
-    opening.addQueue(SmtpCapability.queue);
   }
 
   @override
-  void start() {}
+  void start() => QueueCapability.start();
 
   @override
-  Future<void> close() => SmtpCapability.close();
+  Future<void> dispose() => QueueCapability.dispose();
 }

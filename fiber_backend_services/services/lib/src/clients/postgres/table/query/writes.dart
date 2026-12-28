@@ -67,15 +67,15 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
       _returning(_updateStatement(values, isReturning: true));
 
   /// Gives the rows of this query to the account [owner], and answers how
-  /// many changed hands; the code a generated `transferTo` calls.
+  /// many changed hands; the code a generated `transferTo` calls through
+  /// [GeneratedFilteredQuery.transferOwnership].
   ///
   /// The rows are those the query reaches to write: the caller's own, or
   /// every row on an unscoped session. The update itself runs past the
   /// owner filter, proved by [system], since the row-level security would
   /// refuse the caller a row that is no longer its own; it is journaled as
   /// a bypass.
-  @internal
-  Future<WriteResult<int>> transferOwner(System system, Object owner) async {
+  Future<WriteResult<int>> _transferOwner(System system, Object owner) async {
     final column = _session.table.owner;
     final values = [
       TableSession.encodeJson({?column: owner}),
@@ -84,7 +84,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
     final past = _session.table.withoutOwnerFilter(system);
     return statement.then(
       (statement) => WriteFailure.capture(
-        _session.table.name,
+        _session.table.schema.name,
         () async => statement == null ? 0 : (await past.executeCompiled(statement)).affectedRows,
       ),
     );
@@ -142,7 +142,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
     WriteResult<QueryCompiled?> statement,
   ) => statement.then(
     (statement) => WriteFailure.capture(
-      _session.table.name,
+      _session.table.schema.name,
       () async =>
           statement == null ? <T>[] : [for (final row in await _session.executeCompiled(statement)) _session.read(row)],
     ),
@@ -151,7 +151,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// How many rows [statement] writes, or its refusal.
   Future<WriteResult<int>> _count(WriteResult<QueryCompiled?> statement) async => statement.then(
     (statement) => WriteFailure.capture(
-      _session.table.name,
+      _session.table.schema.name,
       () async => statement == null ? 0 : (await _session.executeCompiled(statement)).affectedRows,
     ),
   );

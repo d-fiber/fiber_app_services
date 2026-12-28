@@ -43,22 +43,26 @@ import '../transport/sms_sender.dart';
 /// refused or no credit left, is a refusal for good.
 ///
 /// ```dart
-/// final sender = BrevoSender(key: 'xkeysib-...', sender: 'Scribe');
+/// final sender = await BrevoSender.initialize(key: 'xkeysib-...', sender: 'Scribe');
 /// ```
 final class BrevoSender implements SmsSender {
+  BrevoSender._(this._client, this._driver, {required this.sender});
+
   /// A sender signing in with [key], naming itself [sender], at [base].
-  BrevoSender({
+  static Future<BrevoSender> initialize({
     required String key,
-    required this.sender,
+    required String sender,
     Uri? base,
     CloudClient? client,
-  }) : _client = client ?? CloudClient(timeout: providerTimeout) {
-    _driver = SmsDriverHandle.brevo(
-      _client.engine,
+  }) async {
+    final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
+    final driver = await SmsDriverHandle.initializeBrevo(
+      cloud.engine,
       base: base ?? Uri.https('api.brevo.com'),
       key: key,
       sender: sender,
     );
+    return BrevoSender._(cloud, driver, sender: sender);
   }
 
   /// The name the messages come from, 11 letters or digits at most, or a
@@ -69,7 +73,7 @@ final class BrevoSender implements SmsSender {
   final CloudClient _client;
 
   /// The driver in Rust that writes, sends and reads each call.
-  late final SmsDriverHandle _driver;
+  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(
@@ -82,5 +86,8 @@ final class BrevoSender implements SmsSender {
   );
 
   @override
-  void close() => _client.close();
+  void dispose() {
+    _driver.dispose();
+    _client.dispose();
+  }
 }

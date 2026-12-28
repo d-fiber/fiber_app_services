@@ -34,11 +34,11 @@ import 'gen/database.dart';
 import 'stored_object.dart';
 
 /// The object indexed at [key], or null.
-Future<IndexedObject?> findObject(ObjectKey key) => indexedObjectTable.find(key);
+Future<IndexedObject?> findObject(ObjectKey key) => indexedObjectTable.key(key).get();
 
 /// Writes [object] into the index, replacing the row of the same key, and
 /// answers the row as stored.
-Future<WriteResult<IndexedObject>> indexObject(IndexedObjectDraft object) => indexedObjectTable.upsert(object);
+Future<WriteResult<IndexedObject>> indexObject(IndexedObjectDraft object) => indexedObjectTable.save(object);
 
 /// The objects whose key starts with [prefix], in key order.
 ///

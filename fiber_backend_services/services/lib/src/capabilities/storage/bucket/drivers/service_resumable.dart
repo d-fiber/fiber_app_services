@@ -104,8 +104,11 @@ mixin ServiceResumable implements ResumableObjectStore {
     ),
   );
 
-  @override
-  Future<Uint8List?> getRange(
+  /// The bytes at [key] in the bucket of [visibility] from [start] up to
+  /// [end] excluded, which the `get(start:, end:)` of the store's
+  /// [ObjectEntry] reads.
+  @internal
+  Future<Uint8List?> rangeOf(
     String key,
     Visibility visibility,
     int start,

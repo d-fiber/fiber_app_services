@@ -48,51 +48,22 @@ base mixin _RowInserts<
   /// A caller writing into an owned table owns the row: an owner column left
   /// empty is filled with the caller, and one naming someone else is a
   /// `denied` failure.
-  Future<WriteResult<T>> insert(D value) async => (await insertAll([value])).map((rows) => rows.single);
-
-  /// Writes [values] as new rows in one statement, all or none.
-  ///
-  /// A value its column cannot hold, a text longer than its `varchar`, is
-  /// an `invalid` failure naming the field, before anything is sent.
-  ///
-  /// A column the generated writer leaves out is not written, so that its
-  /// default applies: a null field whose column has a default, a serial,
-  /// an identity or a generated column. A key present with null writes
-  /// NULL. Every value must write the same columns.
-  ///
-  /// Throws an [ArgumentError] past [TableSession.maxBatch] values, or for
-  /// values that write different columns.
-  Future<WriteResult<List<T>>> insertAll(List<D> values) => _insert(values);
-
-  /// Writes the rows of [values] whose key, or a unique value, no row holds
-  /// yet, and answers those written; the others are passed over.
   ///
   /// ```dart
-  /// final added = await tagTable.insertMissing(drafts);   // the new tags only
+  /// await orderTable.insert(OrderDraft(id: OrderId(Identifier.next()), status: 'open', total: 1200));
   /// ```
-  ///
-  /// It is `INSERT ... ON CONFLICT DO NOTHING`: a row another caller holds,
-  /// past the owner filter, is passed over as well, never replaced.
-  Future<WriteResult<List<T>>> insertMissing(List<D> values) => _insert(values, conflict: InsertConflict.ignore);
+  Future<WriteResult<T>> insert(D value) async => (await _insert([value])).map((rows) => rows.single);
 
-  /// Writes every row of [values], [batchSize] at a time, all or none, and
-  /// answers how many it wrote.
-  ///
-  /// ```dart
-  /// final imported = await productTable.importAll(parseCsv(file));
-  /// ```
-  ///
-  /// For an import of more rows than [insertAll] takes: each batch is one
-  /// statement whose rows travel as one JSON parameter, and every batch runs
-  /// in one transaction, so a refused row writes nothing. The rows written
-  /// are not read back. `COPY`, faster still, is not offered by the driver.
+  /// The rows of [values] whose key, or a unique value, no row holds yet,
+  /// written, the others passed over: `all.insertMissing`.
+  Future<WriteResult<List<T>>> _insertMissing(List<D> values) => _insert(values, conflict: InsertConflict.ignore);
+
+  /// Every row of [values] written [batchSize] at a time, all or none:
+  /// `all.import`.
   ///
   /// Throws an [ArgumentError] for a [batchSize] out of 1 to
   /// [TableSession.maxBatch].
-  Future<WriteResult<int>> importAll(
-    Iterable<D> values, {
-    int batchSize = TableSession.maxBatch,
-  }) async {
+  Future<WriteResult<int>> _import(Iterable<D> values, int batchSize) async {
     if (batchSize < 1 || batchSize > TableSession.maxBatch) {
       throw ArgumentError.value(
         batchSize,

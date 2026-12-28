@@ -27,6 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_scribe_services/capabilities.dart';
 import 'package:fiber_scribe_services/testing.dart';
 import 'package:fiber_scribe_services/types.dart';
@@ -153,7 +154,7 @@ void main() {
     test('refuses at open a queue without a handler', () async {
       Models.register<Note>(Note.fromJson);
       await expectLater(
-        QueueCapability.openWith(
+        QueueCapability.initializeWith(
           MemoryBroker(),
           queues: [QueueClientBuilder<Note>('idle-jobs')],
         ),
@@ -183,7 +184,7 @@ void main() {
     test('refuses to push to a queue that was not opened', () {
       expect(
         () => textQueue('lost-jobs', _ignore).push(const Note('job')),
-        throwsA(isA<BindingError>()),
+        throwsA(isA<NotInitializedError>()),
       );
     });
   });

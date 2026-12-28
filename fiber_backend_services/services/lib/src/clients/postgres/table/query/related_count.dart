@@ -65,12 +65,14 @@ final class RelatedCount<PW extends Where<PW>, P extends JsonModel, C extends Js
   ) async {
     final keys = _valuesIn(rows, _rows._local);
     if (keys.isEmpty) return [for (final _ in rows) 0];
-    final counts = await _rows._table.countsWhereIn(
-      _rows._remote,
-      keys,
-      system: system,
-      condition: _rows._condition,
-    );
+    final counts = await _rows._table
+        .sessionFor(system)
+        .all
+        ._amongCounts(
+          _rows._remote,
+          keys,
+          also: _rows._condition,
+        );
     return [for (final row in rows) counts[row[_rows._local]] ?? 0];
   }
 }

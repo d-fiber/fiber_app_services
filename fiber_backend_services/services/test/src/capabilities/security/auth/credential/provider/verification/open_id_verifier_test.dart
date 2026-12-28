@@ -50,14 +50,14 @@ void main() {
     clock = FixedClock(DateTime.utc(2026, 10, 1, 12));
     Clock.use(clock.now);
     provider = await FakeOpenId.start();
-    verifier = IdTokenVerifier(
+    verifier = await IdTokenVerifier.initialize(
       IdentityProvider.openId('keycloak', provider.realIssuer),
       audiences: const {'back-office'},
     );
   });
   tearDown(() async {
-    verifier.close();
-    await provider.close();
+    verifier.dispose();
+    await provider.dispose();
     Clock.reset();
   });
 
@@ -217,11 +217,11 @@ void main() {
   );
 
   test('answers out of reach for an issuer with no discovery', () async {
-    final lost = IdTokenVerifier(
+    final lost = await IdTokenVerifier.initialize(
       IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
       audiences: const {'back-office'},
     );
-    addTearDown(lost.close);
+    addTearDown(lost.dispose);
     await expectLater(
       lost.verify(signEs256Token(claims()), nonce: _nonce),
       throwsA(isA<CloudUnavailable>()),
@@ -231,11 +231,11 @@ void main() {
   test(
     'answers out of reach again within the minute after the keys failed to come',
     () async {
-      final lost = IdTokenVerifier(
+      final lost = await IdTokenVerifier.initialize(
         IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
         audiences: const {'back-office'},
       );
-      addTearDown(lost.close);
+      addTearDown(lost.dispose);
       await expectLater(
         lost.verify(signEs256Token(claims()), nonce: _nonce),
         throwsA(isA<CloudUnavailable>()),

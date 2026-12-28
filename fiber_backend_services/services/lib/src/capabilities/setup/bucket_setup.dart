@@ -29,35 +29,35 @@
 
 import 'package:meta/meta.dart';
 
-import '../primitives/cron/cron_capability.dart';
+import '../storage/bucket/bucket_capability.dart';
 import 'capability.dart';
 
-/// The crons, which open when there is one to run: a cron of the project,
-/// the sweep of `auth` or the reconciliation of the storage.
+/// The storage, which is initialized when `BUCKET_URL` is set and brings its
+/// reconciliation, a cron.
 ///
-/// Their pauses and last runs are kept in Postgres (`durable`), which
-/// every server has, so they move with a dump of the database. Their loop
-/// starts last, once the database has migrated.
-///
-/// ```dart
-/// await const CronOpening().open(opening); // once the plan opens the crons
-/// ```
+/// Its public objects are read from `PUBLIC_BUCKET_URL` when given.
 @internal
-final class CronOpening implements Capability {
-  /// The opening of the crons, which holds nothing.
-  const CronOpening();
+final class BucketSetup implements Capability {
+  /// The setup of the storage, which holds nothing.
+  const BucketSetup();
 
   @override
-  String get name => 'cron';
+  String get name => 'bucket';
 
   @override
-  Future<void> open(CapabilityOpening opening) async {
-    CronCapability.open(crons: opening.crons, durable: true);
+  Future<void> initialize(CapabilitySetup setup) async {
+    final environment = setup.environment;
+    final url = environment.get<String>('BUCKET_URL');
+    await BucketCapability.initialize(
+      url,
+      publicUrl: environment.get<String?>('PUBLIC_BUCKET_URL'),
+    );
+    setup.addCron(BucketCapability.reconciliation);
   }
 
   @override
-  void start() => CronCapability.start();
+  void start() {}
 
   @override
-  Future<void> close() => CronCapability.close();
+  Future<void> dispose() => BucketCapability.dispose();
 }

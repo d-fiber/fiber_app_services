@@ -30,6 +30,8 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fiber_observable/fiber_observable.dart';
+
 import '../../clients/postgres/database/database.dart';
 import '../../clients/postgres/sql/sql_identifier.dart';
 import '../../types/scope/system.dart';
@@ -40,31 +42,38 @@ import '../../types/scope/system.dart';
 /// triggers or the constraints the tests are there to prove, and a shared
 /// schema would let parallel test files see, and break, each other's rows.
 ///
-/// [open] reads `DATABASE_TEST_URL`, creates a schema with a random name
-/// such as `test_1x9k2a`, and opens [Postgres] on it, and [close] drops it
+/// [initialize] reads `DATABASE_TEST_URL`, creates a schema with a random name
+/// such as `test_1x9k2a`, and initializes [Postgres] on it, and [dispose] drops it
 /// with everything in it. A test file that needs the database fails, rather
 /// than skips, when the variable is missing: a skipped test reads as a
 /// passing one. The schema starts empty, so a file applies its migrations
-/// with `Postgres.migrate` after [open].
+/// with `Postgres.migrate` after [initialize].
 ///
-/// A test file opens it once and closes it at the end, and wraps a test in
+/// A test file initializes it once and disposes of it at the end, and wraps a test in
 /// [rolledBack] to keep its rows from the next one:
 ///
 /// ```dart
-/// setUpAll(TestDatabase.open);
-/// tearDownAll(TestDatabase.close);
+/// setUpAll(TestDatabase.initialize);
+/// tearDownAll(TestDatabase.dispose);
 /// ```
 abstract final class TestDatabase {
-  /// The name of the schema [open] created, null before [open] and after
-  /// [close].
+  /// The name of the schema [initialize] created, null before [initialize] and after
+  /// [dispose].
   static String? _schema;
 
-  /// The schema of the open test database.
-  ///
-  /// Throws a [StateError] before [open].
-  static String get schema => _schema ?? (throw StateError('TestDatabase.open was not called.'));
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Creates a fresh schema, opens [Postgres] on it, with a replica on the
+  /// Whether the schema of the test database exists, now and as it
+  /// changes: `false` before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// The schema of the test database.
+  ///
+  /// Throws a [NotInitializedError] before [initialize].
+  static String get schema => _schema ?? (throw NotInitializedError(name: 'TestDatabase'));
+
+  /// Creates a fresh schema, initializes [Postgres] on it, with a replica on the
   /// same database when [withReplica], for the reads that ask for one.
   ///
   /// `DATABASE_TEST_DIRECT_URL` is the address of Postgres itself, for a
@@ -72,7 +81,7 @@ abstract final class TestDatabase {
   ///
   /// Throws a [StateError] that says what to set when `DATABASE_TEST_URL`
   /// is not set.
-  static Future<void> open({bool withReplica = false}) async {
+  static Future<void> initialize({bool withReplica = false}) async {
     final url = Platform.environment['DATABASE_TEST_URL'];
     if (url == null || url.isEmpty) {
       throw StateError(
@@ -83,21 +92,22 @@ abstract final class TestDatabase {
     }
     final schema = 'test_${Random.secure().nextInt(1 << 32).toRadixString(36)}';
     final direct = Platform.environment['DATABASE_TEST_DIRECT_URL'];
-    await Postgres.open(url, directUrl: direct);
+    await Postgres.initialize(url, directUrl: direct);
     await _shareExtensions();
     await Postgres.unscopedSql(
       _system,
       'CREATE SCHEMA ${SqlIdentifier.quote(schema)}',
     );
-    await Postgres.close();
+    await Postgres.dispose();
     String inSchema(String address) => '$address${address.contains('?') ? '&' : '?'}schema=$schema';
     final scoped = inSchema(url);
-    await Postgres.open(
+    await Postgres.initialize(
       scoped,
       readUrl: withReplica ? scoped : null,
       directUrl: direct == null ? null : inSchema(direct),
     );
     _schema = schema;
+    _isInitialized.set(true);
   }
 
   /// The schema that holds the extensions the models ask for, shared by
@@ -162,19 +172,20 @@ abstract final class TestDatabase {
     }
   }
 
-  /// Drops the schema and closes [Postgres], so that the next file starts
+  /// Drops the schema and disposes of [Postgres], so that the next file starts
   /// from nothing.
   ///
-  /// Does nothing when [open] was not called.
-  static Future<void> close() async {
+  /// Does nothing when [initialize] was not called.
+  static Future<void> dispose() async {
     final schema = _schema;
     if (schema == null) return;
     await Postgres.unscopedSql(
       _system,
       'DROP SCHEMA ${SqlIdentifier.quote(schema)} CASCADE',
     );
-    await Postgres.close();
+    await Postgres.dispose();
     _schema = null;
+    _isInitialized.set(false);
   }
 }
 

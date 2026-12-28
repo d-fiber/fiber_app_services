@@ -27,43 +27,51 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:engine/kit.dart' show OpeningCapability;
+import 'package:engine/kit.dart' show SetupCapability;
 import 'package:meta/meta.dart';
 
+import '../../clients/postgres/table/field/field.dart';
+import '../../types/models/json_model.dart';
 import '../security/auth/auth_client.dart';
-import 'auth_opening.dart';
-import 'bucket_opening.dart';
+import '../storage/database/realtime/table_realtime.dart';
+import 'auth_setup.dart';
+import 'bucket_setup.dart';
 import 'capability.dart';
-import 'cron_opening.dart';
-import 'database_opening.dart';
-import 'mail_opening.dart';
-import 'queue_opening.dart';
-import 'sms_opening.dart';
-import 'valkey_opening.dart';
+import 'cron_setup.dart';
+import 'database_setup.dart';
+import 'mail_setup.dart';
+import 'queue_setup.dart';
+import 'sms_setup.dart';
+import 'valkey_setup.dart';
 
-/// Every capability of a server, one for each [OpeningCapability] and at
-/// its index: Valkey, the database, the mail, the SMS, the storage, `auth`
-/// for the [roles] of the project, the queues and the crons.
+/// Every capability of a server, one for each [SetupCapability] and at
+/// its index: Valkey, the database with the [realtimes] of the project,
+/// the mail, the SMS, the storage, `auth` for the [roles] of the project,
+/// the queues and the crons.
 ///
-/// The engine decides which of them open, in what order, and the order
-/// their work starts and they close; the server reaches each one here by
+/// The engine decides which of them are initialized, in what order, and
+/// the order their work starts and they are disposed of; the server
+/// reaches each one here by
 /// the capability the engine names.
 ///
 /// ```dart
 /// final capabilities = serverCapabilities(roles: server.roles);
-/// await capabilities[OpeningCapability.mail.index].open(opening);
+/// await capabilities[SetupCapability.mail.index].initialize(setup);
 /// ```
 @internal
-List<Capability> serverCapabilities({List<AuthClient> roles = const []}) => List.unmodifiable(<Capability>[
-  for (final capability in OpeningCapability.values)
+List<Capability> serverCapabilities({
+  List<AuthClient> roles = const [],
+  List<TableRealtime<JsonModel, Where<Object?>>> realtimes = const [],
+}) => List.unmodifiable(<Capability>[
+  for (final capability in SetupCapability.values)
     switch (capability) {
-      OpeningCapability.valkey => const ValkeyOpening(),
-      OpeningCapability.database => const DatabaseOpening(),
-      OpeningCapability.mail => const MailOpening(),
-      OpeningCapability.sms => const SmsOpening(),
-      OpeningCapability.bucket => const BucketOpening(),
-      OpeningCapability.auth => AuthOpening(roles: roles),
-      OpeningCapability.queue => const QueueOpening(),
-      OpeningCapability.cron => const CronOpening(),
+      SetupCapability.valkey => const ValkeySetup(),
+      SetupCapability.database => DatabaseSetup(realtimes: realtimes),
+      SetupCapability.mail => const MailSetup(),
+      SetupCapability.sms => const SmsSetup(),
+      SetupCapability.bucket => const BucketSetup(),
+      SetupCapability.auth => AuthSetup(roles: roles),
+      SetupCapability.queue => const QueueSetup(),
+      SetupCapability.cron => const CronSetup(),
     },
 ]);

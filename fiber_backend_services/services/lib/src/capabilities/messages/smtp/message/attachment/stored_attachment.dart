@@ -50,7 +50,7 @@ final class _StoredAttachment extends MailAttachment {
   @override
   Future<_IndexedAttachment> _resolve() async {
     final object =
-        await bucket.find(arguments) ??
+        await bucket.key(arguments).get() ??
         (throw StateError(
           'Nothing is uploaded at ${bucket.template.source} for $filename.',
         ));
@@ -107,7 +107,7 @@ final class _IndexedAttachment extends _QueuedAttachment {
 
   @override
   Future<BytesAttachment?> load() async {
-    final bytes = await BucketCapability.store.get(key, visibility);
+    final bytes = await BucketCapability.store.key(key, visibility: visibility).get();
     return bytes == null ? null : BytesAttachment(bytes, filename: filename, contentType: contentType);
   }
 

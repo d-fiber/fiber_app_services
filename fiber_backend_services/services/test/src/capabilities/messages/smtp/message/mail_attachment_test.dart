@@ -78,15 +78,15 @@ void main() {
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
     CacheStore.use(MemoryCacheStore());
-    await TestDatabase.open();
-    await BucketCapability.openWith(MemoryObjectStore());
+    await TestDatabase.initialize();
+    await BucketCapability.initializeWith(MemoryObjectStore());
     await Postgres.migrate();
   });
   tearDown(() async {
     CacheStore.use(null);
     SmtpCapability.reset();
     await BucketCapability.reset();
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Logger.reset();
   });
@@ -96,7 +96,7 @@ void main() {
     await _receipt.send('order-1', to: ada);
     final email = outbox.sent(_receipt).single.email;
     final mailer = MemoryMailer();
-    SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
 
     await SmtpCapability.deliver(_throughQueue(email));
 
@@ -118,7 +118,7 @@ void main() {
         isNot(contains(base64Encode(_pdf))),
       );
       final mailer = MemoryMailer();
-      SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+      SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
 
       await SmtpCapability.deliver(_throughQueue(email));
 
@@ -155,7 +155,7 @@ void main() {
       await _invoiced.send('order-4', to: ada);
       await _invoice.remove(['order-4']);
       final mailer = MemoryMailer();
-      SmtpCapability.openWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+      SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
 
       await SmtpCapability.deliver(_throughQueue(outbox.emails.single));
 

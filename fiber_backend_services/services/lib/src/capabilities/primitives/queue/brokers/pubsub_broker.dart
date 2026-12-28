@@ -63,32 +63,15 @@ const Logger _log = Logger('queue');
 /// dead-letter queue is declared like the others. Counting what waits
 /// takes Cloud Monitoring, so [waiting] answers `null`.
 ///
-/// `QueueCapability.open` builds it from a `pubsub://` address.
+/// `QueueCapability.initialize` builds it from a `pubsub://` address.
 ///
 /// ```dart
-/// final broker = PubSubBroker(
+/// final broker = await PubSubBroker.initialize(
 ///   QueueUrl.parse('pubsub://my-project?prefix=staging-') as PubSubQueueUrl,
 /// );
-/// await QueueCapability.openWith(broker, queues: [welcomeEmails]);
+/// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class PubSubBroker implements Broker {
-  /// A broker of the topics and subscriptions [url] names, with the token
-  /// of [account] and calling through [client], new ones by default.
-  PubSubBroker(
-    PubSubQueueUrl url, {
-    GoogleServiceAccount? account,
-    CloudClient? client,
-  }) : this._(
-         url,
-         GoogleApi(
-           host: 'pubsub.googleapis.com',
-           path: '/v1/projects/${url.project}',
-           emulator: url.emulator,
-           account: account,
-           client: client,
-         ),
-       );
-
   /// The broker of [url] over [_api].
   PubSubBroker._(PubSubQueueUrl url, this._api)
     : _prefix = url.prefix,
@@ -100,7 +83,24 @@ final class PubSubBroker implements Broker {
         create: url.create,
       );
 
-  /// The calls to Pub/Sub, which [close] releases.
+  /// A broker of the topics and subscriptions [url] names, with the token
+  /// of [account] and calling through [client], new ones by default.
+  static Future<PubSubBroker> initialize(
+    PubSubQueueUrl url, {
+    GoogleServiceAccount? account,
+    CloudClient? client,
+  }) async => PubSubBroker._(
+    url,
+    await GoogleApi.initialize(
+      host: 'pubsub.googleapis.com',
+      path: '/v1/projects/${url.project}',
+      emulator: url.emulator,
+      account: account,
+      client: client,
+    ),
+  );
+
+  /// The calls to Pub/Sub, which [dispose] releases.
   final GoogleApi _api;
 
   /// What every topic and subscription name starts with.
@@ -189,7 +189,7 @@ final class PubSubBroker implements Broker {
   Future<int?> waiting(String queue) async => null;
 
   @override
-  Future<void> close() async {
-    _api.close();
+  Future<void> dispose() async {
+    _api.dispose();
   }
 }

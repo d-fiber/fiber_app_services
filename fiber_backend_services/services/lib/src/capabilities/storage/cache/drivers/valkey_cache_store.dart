@@ -38,7 +38,7 @@ import '../cache_store.dart';
 /// Every key this store reads or writes starts with [prefix], so that two
 /// projects, or two environments of one, share a Valkey database without
 /// sharing a cache entry, a lock or a mark: the cache, the cron and the
-/// mail all go through the store of `CacheCapability.open`, and a key of
+/// mail all go through the store of `CacheCapability.initialize`, and a key of
 /// one project is never a key of another.
 ///
 /// Lifetimes are whole seconds, rounded up, because `SET ... EX` takes
@@ -84,15 +84,13 @@ final class ValkeyCacheStore implements CacheStore {
   /// The key [key] names in Valkey, with [prefix] in front.
   String _named(String key) => '$prefix$key';
 
-  @override
-  Future<String?> get(String key) async => await _client.command(['GET', _named(key)]) as String?;
+  Future<String?> _read(String key) async => await _client.command(['GET', _named(key)]) as String?;
 
   /// Sends one `GET` per key, pipelined, rather than one `MGET`: the keys
   /// of a batch sit in different slots of a Valkey cluster, which refuses an
   /// `MGET` across slots, while a command of one key goes to the node that
   /// holds it. On a single server the batch still costs one round trip.
-  @override
-  Future<List<String?>> getMany(List<String> keys) async {
+  Future<List<String?>> _readKeys(List<String> keys) async {
     if (keys.isEmpty) return const [];
     final replies = await _client.pipeline([
       for (final key in keys) ['GET', _named(key)],
@@ -100,12 +98,10 @@ final class ValkeyCacheStore implements CacheStore {
     return replies.cast<String?>();
   }
 
-  @override
-  Future<void> set(String key, String value, Duration ttl) =>
+  Future<void> _write(String key, String value, Duration ttl) =>
       _client.command(['SET', _named(key), value, 'EX', ttl.wholeSeconds]);
 
-  @override
-  Future<void> setMany(List<CacheWrite> entries) => _client.pipeline([
+  Future<void> _writeEntries(List<CacheWrite> entries) => _client.pipeline([
     for (final entry in entries) ['SET', _named(entry.key), entry.value, 'EX', entry.ttl.wholeSeconds],
   ]);
 
@@ -116,11 +112,10 @@ final class ValkeyCacheStore implements CacheStore {
       _locks.releaseAfter(key, token, entry: write.key, value: write.value, ttl: write.ttl);
 
   /// Sends one `UNLINK` per key, pipelined and in the order of [keys], for
-  /// the reason [getMany] gives: the cache removes the lock of a key right
+  /// the reason [_readKeys] gives: the cache removes the lock of a key right
   /// before its entry, and the order of a pipeline holds on the node that
   /// has both.
-  @override
-  Future<void> delete(List<String> keys) async {
+  Future<void> _remove(List<String> keys) async {
     if (keys.isEmpty) return;
     await _client.pipeline([
       for (final key in keys) ['UNLINK', _named(key)],
@@ -152,4 +147,19 @@ final class ValkeyCacheStore implements CacheStore {
 
   @override
   Future<bool> extend(String key, String token, Duration hold) => _locks.extend(key, token, hold: hold);
+
+  @override
+  CacheEntry key(String key) => CacheEntry(
+    get: () => _read(key),
+    save: (value, ttl) => _write(key, value, ttl),
+  );
+
+  @override
+  CacheEntries keys(List<String> keys) => CacheEntries(
+    get: () => _readKeys(keys),
+    delete: () => _remove(keys),
+  );
+
+  @override
+  CacheWrites get all => CacheWrites(save: _writeEntries);
 }

@@ -114,9 +114,9 @@ void main() {
       );
     });
 
-    test('refuses a role whose OpenID Connect provider has no issuer', () {
-      expect(
-        () => AuthCapability.open(
+    test('refuses a role whose OpenID Connect provider has no issuer', () async {
+      await expectLater(
+        () => AuthCapability.initialize(
           testSettings(),
           roles: [AuthClientBuilder('staff')..openId('azure-ad')],
         ),
@@ -130,9 +130,9 @@ void main() {
       );
     });
 
-    test('refuses two roles of one name', () {
-      expect(
-        () => AuthCapability.open(
+    test('refuses two roles of one name', () async {
+      await expectLater(
+        () => AuthCapability.initialize(
           testSettings(),
           roles: [testRole('twin'), testRole('twin')],
         ),

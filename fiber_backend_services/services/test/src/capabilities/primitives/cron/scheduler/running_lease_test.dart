@@ -48,8 +48,8 @@ void main() {
         started.complete();
         await release.future;
       });
-      final first = Scheduler([cron]);
-      final second = Scheduler([cron]);
+      final first = await Scheduler.initialize([cron]);
+      final second = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
       first.tick();
       await started.future;
@@ -81,8 +81,8 @@ void main() {
           await release.future;
         },
       );
-      final first = Scheduler([cron]);
-      final second = Scheduler([cron]);
+      final first = await Scheduler.initialize([cron]);
+      final second = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
       first.tick();
       await started.future;
@@ -115,8 +115,8 @@ void main() {
           if (runs == 1) await release.future;
         },
       );
-      final first = Scheduler([cron]);
-      final second = Scheduler([cron]);
+      final first = await Scheduler.initialize([cron]);
+      final second = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
       first.tick();
       await first.settled();
@@ -168,8 +168,8 @@ void main() {
           await never.future;
         },
       );
-      final dying = Scheduler([cron]);
-      final survivor = Scheduler([cron]);
+      final dying = await Scheduler.initialize([cron]);
+      final survivor = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
       dying.tick();
       await started.future;

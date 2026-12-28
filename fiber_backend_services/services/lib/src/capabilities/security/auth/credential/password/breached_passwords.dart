@@ -57,21 +57,23 @@ const Logger _log = Logger('auth');
 /// identity, and an outage of a third party must not stop every sign-up.
 ///
 /// ```dart
-/// final breaches = BreachedPasswords();
+/// final breaches = await BreachedPasswords.initialize();
 /// await breaches.contains('password1'); // true
 /// ```
 final class BreachedPasswords {
+  BreachedPasswords._(this._base, this._client);
+
   /// The passwords leaked at [base], the API of Have I Been Pwned unless a
   /// test points elsewhere.
-  BreachedPasswords({Uri? base, CloudClient? client})
-    : _base = base ?? Uri.https('api.pwnedpasswords.com'),
-      _client =
-          client ??
-          CloudClient(
-            connectTimeout: const Duration(seconds: 2),
-            timeout: const Duration(seconds: 3),
-            maxResponseBytes: 1024 * 1024,
-          );
+  static Future<BreachedPasswords> initialize({Uri? base, CloudClient? client}) async => BreachedPasswords._(
+    base ?? Uri.https('api.pwnedpasswords.com'),
+    client ??
+        await CloudClient.initialize(
+          connectTimeout: const Duration(seconds: 2),
+          timeout: const Duration(seconds: 3),
+          maxResponseBytes: 1024 * 1024,
+        ),
+  );
 
   /// The address of the range API.
   final Uri _base;
@@ -101,5 +103,5 @@ final class BreachedPasswords {
   }
 
   /// Releases the connections of the client.
-  void close() => _client.close();
+  void dispose() => _client.dispose();
 }

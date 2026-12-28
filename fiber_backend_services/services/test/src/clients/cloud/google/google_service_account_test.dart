@@ -55,13 +55,13 @@ void main() {
   });
   tearDown(() async {
     Clock.reset();
-    await metadata.close();
+    await metadata.dispose();
   });
 
   test(
     'fetches the token of the service account from the metadata server',
     () async {
-      final account = GoogleServiceAccount(metadataHost: metadata.authority);
+      final account = await GoogleServiceAccount.initialize(metadataHost: metadata.authority);
       expect(await account.token(), 'token-1');
       expect(
         metadata.requests.single.uri.path,
@@ -71,7 +71,7 @@ void main() {
   );
 
   test('keeps the token until a minute before it expires', () async {
-    final account = GoogleServiceAccount(metadataHost: metadata.authority);
+    final account = await GoogleServiceAccount.initialize(metadataHost: metadata.authority);
     await account.token();
     clock.advance(const Duration(minutes: 58));
     expect(await account.token(), 'token-1');
@@ -79,13 +79,13 @@ void main() {
     expect(await account.token(), 'token-2');
   });
 
-  test('throws when no metadata server answers', () {
-    final account = GoogleServiceAccount(metadataHost: '127.0.0.1:1');
+  test('throws when no metadata server answers', () async {
+    final account = await GoogleServiceAccount.initialize(metadataHost: '127.0.0.1:1');
     expect(account.token, throwsA(isA<CloudUnavailable>()));
   });
 
   test('reads the email of the account once, then keeps it', () async {
-    final account = GoogleServiceAccount(metadataHost: metadata.authority);
+    final account = await GoogleServiceAccount.initialize(metadataHost: metadata.authority);
     expect(await account.email(), 'runner@project.iam.gserviceaccount.com');
     await account.email();
     expect(metadata.requests, hasLength(1));

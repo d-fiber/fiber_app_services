@@ -103,7 +103,7 @@ void main() {
           ),
         );
         final replaced = ok(
-          await orderTable.upsert(
+          await orderTable.save(
             OrderDraft(id: mine.id, status: 'new', total: 1),
           ),
         );
