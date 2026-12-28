@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PACKAGES: fiber_app_services
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -25,16 +28,18 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - run: dart format --page-width 120 --set-exit-if-changed .
-      - run: dart analyze --fatal-infos
-      - working-directory: example/services
+      - working-directory: fiber_app_services
         run: flutter pub get
-      - working-directory: example
+      - run: dart format --page-width 120 --set-exit-if-changed .
+      - working-directory: fiber_app_services
+        run: dart analyze --fatal-infos
+      - working-directory: fiber_app_services/example/services
+        run: flutter pub get
+      - working-directory: fiber_app_services/example
         run: dart analyze --fatal-infos
 
   test:
-    name: Test (Flutter ${{ matrix.version || matrix.channel }})
+    name: Test fiber_app_services (Flutter ${{ matrix.version || matrix.channel }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: ${{ matrix.channel == 'beta' }}
@@ -46,6 +51,9 @@ jobs:
         exclude:
           - channel: beta
             version: "3.47.0"
+    defaults:
+      run:
+        working-directory: fiber_app_services
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -55,11 +63,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: flutter test
-      - working-directory: example/services
+      - working-directory: fiber_app_services/example/services
         run: flutter pub get
-      - working-directory: example/services
+      - working-directory: fiber_app_services/example/services
         run: flutter test
 
   downgrade:
@@ -72,13 +80,18 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub downgrade
-      - run: dart analyze --fatal-infos lib
+      - working-directory: fiber_app_services
+        run: flutter pub downgrade
+      - working-directory: fiber_app_services
+        run: dart analyze --fatal-infos lib
 
   coverage:
-    name: Coverage
+    name: Coverage of fiber_app_services
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: fiber_app_services
     env:
       MINIMUM_COVERAGE: "95"
     steps:
@@ -90,10 +103,10 @@ jobs:
       - run: flutter pub get
       - run: flutter test --coverage
       - run: awk '/^SF:/ { skip = ($0 ~ /^SF:lib\/gen\//) } !skip' coverage/lcov.info > coverage/handwritten.info
-      - run: bash .github/scripts/check_coverage.sh coverage/handwritten.info "$MINIMUM_COVERAGE"
+      - run: bash ../.github/scripts/check_coverage.sh coverage/handwritten.info "$MINIMUM_COVERAGE"
 
   score:
-    name: pub.dev score
+    name: pub.dev score of fiber_app_services
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -105,12 +118,15 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub global activate pana
-      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" .
+      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" fiber_app_services
 
   docs:
-    name: API documentation
+    name: API documentation of fiber_app_services
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: fiber_app_services
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -121,9 +137,12 @@ jobs:
       - run: dart doc --validate-links --output "$RUNNER_TEMP/doc"
 
   publish-dry-run:
-    name: Publish dry run
+    name: Publish dry run of fiber_app_services
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: fiber_app_services
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -134,18 +153,17 @@ jobs:
       - run: flutter pub publish --dry-run
 
   release-check:
-    name: Version and changelog
+    name: Versions and changelogs
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      changed: ${{ steps.check.outputs.changed }}
-      version: ${{ steps.check.outputs.version }}
+      tags: ${{ steps.check.outputs.tags }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 0
       - id: check
-        run: bash .github/scripts/check_release.sh "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}"
+        run: bash .github/scripts/check_release.sh "${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}" $PACKAGES
 
   pull-request-title:
     name: Pull request title
@@ -182,8 +200,9 @@ jobs:
         with:
           channel: stable
           cache: true
-      - run: flutter pub get
-      - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932
+      - working-directory: fiber_app_services
+        run: flutter pub get
+      - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428
         with:
           scan-args: |-
             --recursive
@@ -202,17 +221,17 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: flutter build linux --release
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: flutter build linux --release --target integration_test/native_crash_app.dart
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: |
           dbus-run-session -- bash -euo pipefail -c '
             printf "\n" | gnome-keyring-daemon --unlock --components=secrets > /dev/null
             app=build/linux/x64/release/bundle/daemon_example
-            xvfb-run -a bash ../.github/scripts/check_native_crash.sh "$app" segv SIGSEGV
-            xvfb-run -a bash ../.github/scripts/check_native_crash.sh "$app" abort SIGABRT
+            xvfb-run -a bash ../../.github/scripts/check_native_crash.sh "$app" segv SIGSEGV
+            xvfb-run -a bash ../../.github/scripts/check_native_crash.sh "$app" abort SIGABRT
           '
 
   windows:
@@ -228,12 +247,12 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: flutter build windows --release
-      - working-directory: example
+      - working-directory: fiber_app_services/example
         run: flutter build windows --release --target integration_test/native_crash_app.dart
-      - working-directory: example
-        run: bash ../.github/scripts/check_native_crash.sh build/windows/x64/runner/Release/daemon_example.exe access EXCEPTION_ACCESS_VIOLATION
+      - working-directory: fiber_app_services/example
+        run: bash ../../.github/scripts/check_native_crash.sh build/windows/x64/runner/Release/daemon_example.exe access EXCEPTION_ACCESS_VIOLATION
 
   ci-passed:
     name: CI passed
@@ -258,35 +277,15 @@ jobs:
     needs: [ci-passed, release-check]
     if: >-
       always() && github.event_name == 'push' && needs.ci-passed.result == 'success'
-      && needs.release-check.result == 'success' && needs.release-check.outputs.changed == 'true'
+      && needs.release-check.result == 'success' && needs.release-check.outputs.tags != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     permissions:
       contents: write
       actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Skip a version already on pub.dev
-        id: published
-        env:
-          VERSION: ${{ needs.release-check.outputs.version }}
-        run: |
-          if curl -fsS "https://pub.dev/api/packages/fiber_services/versions/$VERSION" > /dev/null 2>&1; then
-            echo "Version $VERSION is already on pub.dev."
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Tag the version
-        if: steps.published.outputs.exists == 'false'
-        env:
-          VERSION: ${{ needs.release-check.outputs.version }}
-        run: |
-          git tag "fiber_services-v$VERSION"
-          git push origin "fiber_services-v$VERSION"
-      - name: Start the publication
-        if: steps.published.outputs.exists == 'false'
-        env:
+      - env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.release-check.outputs.version }}
-        run: gh workflow run publish.yml --ref "fiber_services-v$VERSION"
+          TAGS: ${{ needs.release-check.outputs.tags }}
+        run: bash .github/scripts/release.sh $TAGS
