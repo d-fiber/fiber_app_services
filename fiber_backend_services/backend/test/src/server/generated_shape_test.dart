@@ -63,20 +63,20 @@ List<ScribeRoute> _buildRoutes() {
   return [
     ScribeRoute(
       '/<user>/<id>',
-      post,
+      endpoints: post,
       folder: '/<user>',
       middleware: [global, user],
     ),
-    ScribeRoute('/files/', files, folder: '/files', middleware: [global]),
+    ScribeRoute('/files/', endpoints: files, folder: '/files', middleware: [global]),
     ScribeRoute(
       '/files/readme',
-      readme,
+      endpoints: readme,
       folder: '/files',
       middleware: [global],
     ),
-    ScribeRoute('/about', about, middleware: [global]),
-    ScribeRoute('/files', files, folder: '/files', middleware: [global]),
-    ScribeRoute('/', index, middleware: [global]),
+    ScribeRoute('/about', endpoints: about, middleware: [global]),
+    ScribeRoute('/files', endpoints: files, folder: '/files', middleware: [global]),
+    ScribeRoute('/', endpoints: index, middleware: [global]),
   ];
 }
 

@@ -64,8 +64,8 @@ void main() {
   group('RouteTable', () {
     test('answers a route without parameters before one with them', () async {
       final table = RouteTable([
-        ScribeRoute('/users/<id>', _echo('user'), folder: '/users'),
-        ScribeRoute('/users/new', _echo('new'), folder: '/users'),
+        ScribeRoute('/users/<id>', endpoints: _echo('user'), folder: '/users'),
+        ScribeRoute('/users/new', endpoints: _echo('new'), folder: '/users'),
       ]);
 
       expect(
@@ -80,8 +80,8 @@ void main() {
 
     test('tries the routes with parameters in the order given', () async {
       final table = RouteTable([
-        ScribeRoute('/<a>/x', _echo('first')),
-        ScribeRoute('/users/<id>', _echo('second'), folder: '/users'),
+        ScribeRoute('/<a>/x', endpoints: _echo('first')),
+        ScribeRoute('/users/<id>', endpoints: _echo('second'), folder: '/users'),
       ]);
 
       expect(
@@ -96,7 +96,7 @@ void main() {
         final table = RouteTable([
           ScribeRoute(
             '/users/<user>/posts/<id>',
-            _echo('post'),
+            endpoints: _echo('post'),
             folder: '/users/<user>/posts',
           ),
         ]);
@@ -117,9 +117,9 @@ void main() {
     test('answers the index of a folder with and without its slash', () async {
       final index = _echo('users');
       final table = RouteTable([
-        ScribeRoute('/users', index, folder: '/users'),
-        ScribeRoute('/users/', index, folder: '/users'),
-        ScribeRoute('/', _echo('root')),
+        ScribeRoute('/users', endpoints: index, folder: '/users'),
+        ScribeRoute('/users/', endpoints: index, folder: '/users'),
+        ScribeRoute('/', endpoints: _echo('root')),
       ]);
 
       expect(
@@ -141,13 +141,13 @@ void main() {
       final table = RouteTable([
         ScribeRoute(
           '/users/<id>',
-          _echo('user'),
+          endpoints: _echo('user'),
           folder: '/users',
           middleware: [_counting(calls, 'global'), _counting(calls, 'users')],
         ),
         ScribeRoute(
           '/',
-          _echo('root'),
+          endpoints: _echo('root'),
           middleware: [_counting(calls, 'global')],
         ),
       ]);
@@ -162,7 +162,7 @@ void main() {
       final table = RouteTable([
         ScribeRoute(
           '/users/<id>',
-          _echo('user'),
+          endpoints: _echo('user'),
           folder: '/users',
           middleware: [_counting(calls, 'users')],
         ),
@@ -176,13 +176,13 @@ void main() {
     });
 
     test('answers 405 to a method scribe does not know', () async {
-      final table = RouteTable([ScribeRoute('/', _echo('root'))]);
+      final table = RouteTable([ScribeRoute('/', endpoints: _echo('root'))]);
 
       expect((await send(table.call, 'TRACE', '/')).status, 405);
     });
 
     test('lets an enclosing handler go on when it finds nothing', () async {
-      final table = RouteTable([ScribeRoute('/a', _echo('a'))]);
+      final table = RouteTable([ScribeRoute('/a', endpoints: _echo('a'))]);
       Future<Response> handler(RequestContext context) async {
         final response = await table.call(context);
         return identical(response, RouteTable.routeNotFound) ? Response(body: 'b') : response;
@@ -196,8 +196,8 @@ void main() {
     test('refuses two routes with the same pattern', () {
       expect(
         () => RouteTable([
-          ScribeRoute('/a', _echo('a')),
-          ScribeRoute('/a', _echo('b')),
+          ScribeRoute('/a', endpoints: _echo('a')),
+          ScribeRoute('/a', endpoints: _echo('b')),
         ]),
         throwsArgumentError,
       );
@@ -207,10 +207,10 @@ void main() {
   group('ScribeRoute', () {
     test('matches as the engine does', () async {
       final table = RouteTable([
-        ScribeRoute('/codes/<code|[0-9]{3}>', _echo('code')),
-        ScribeRoute('/static/<rest|.*>', _echo('static')),
-        ScribeRoute('/files/<name>.txt', _echo('file')),
-        ScribeRoute('/a.b/<id>/c', _echo('escaped')),
+        ScribeRoute('/codes/<code|[0-9]{3}>', endpoints: _echo('code')),
+        ScribeRoute('/static/<rest|.*>', endpoints: _echo('static')),
+        ScribeRoute('/files/<name>.txt', endpoints: _echo('file')),
+        ScribeRoute('/a.b/<id>/c', endpoints: _echo('escaped')),
       ]);
 
       expect(
@@ -249,7 +249,7 @@ void main() {
         '/<a|[>',
       ]) {
         expect(
-          () => ScribeRoute(pattern, _echo('x')),
+          () => ScribeRoute(pattern, endpoints: _echo('x')),
           throwsArgumentError,
           reason: pattern,
         );
@@ -258,18 +258,18 @@ void main() {
 
     test('refuses a folder that does not start its pattern', () {
       expect(
-        () => ScribeRoute('/users/<id>', _echo('x'), folder: '/teams'),
+        () => ScribeRoute('/users/<id>', endpoints: _echo('x'), folder: '/teams'),
         throwsArgumentError,
       );
       expect(
-        () => ScribeRoute('/users2/<id>', _echo('x'), folder: '/users'),
+        () => ScribeRoute('/users2/<id>', endpoints: _echo('x'), folder: '/users'),
         throwsArgumentError,
       );
     });
   });
   group('RouteTable, in place of the hand-written router', () {
     test('answers HEAD for a GET route with its headers and no body', () async {
-      final table = RouteTable([ScribeRoute('/hello', _echo('hello'))]);
+      final table = RouteTable([ScribeRoute('/hello', endpoints: _echo('hello'))]);
 
       final reply = await send(table.call, 'HEAD', '/hello');
 
@@ -279,8 +279,8 @@ void main() {
 
     test('takes one whole segment for a parameter, all the rest for a free one', () async {
       final table = RouteTable([
-        ScribeRoute('/hello/<name>', _echo('hello')),
-        ScribeRoute('/files/<rest|.*>', _echo('files')),
+        ScribeRoute('/hello/<name>', endpoints: _echo('hello')),
+        ScribeRoute('/files/<rest|.*>', endpoints: _echo('files')),
       ]);
 
       final whole = await send(table.call, 'GET', '/hello/ada');
@@ -298,8 +298,8 @@ void main() {
 
     test('matches the literal text of a route exactly', () async {
       final table = RouteTable([
-        ScribeRoute('/a.b/<id>', _echo('dotted')),
-        ScribeRoute('/users', _echo('users')),
+        ScribeRoute('/a.b/<id>', endpoints: _echo('dotted')),
+        ScribeRoute('/users', endpoints: _echo('users')),
       ]);
 
       final dotted = await send(table.call, 'GET', '/a.b/7');
@@ -313,7 +313,7 @@ void main() {
 
     test('gives the url after the folder, its query included', () async {
       final table = RouteTable([
-        ScribeRoute('/users/<user>/groups/<group>', _echo('group'), folder: '/users/<user>/groups'),
+        ScribeRoute('/users/<user>/groups/<group>', endpoints: _echo('group'), folder: '/users/<user>/groups'),
       ]);
 
       final reply = await send(table.call, 'GET', '/users/ada/groups/a?b=c');
@@ -324,7 +324,7 @@ void main() {
 
     test('keeps a body read above for a route below a folder', () async {
       final table = RouteTable([
-        ScribeRoute('/items/<id>', Endpoints([_Posted()]), folder: '/items'),
+        ScribeRoute('/items/<id>', endpoints: Endpoints([_Posted()]), folder: '/items'),
       ]);
       Handler readFirst(Handler handler) => (context) async {
         await context.request.body();

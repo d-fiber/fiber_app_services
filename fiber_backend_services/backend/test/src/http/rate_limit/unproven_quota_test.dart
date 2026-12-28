@@ -41,7 +41,7 @@ final class _Job extends Internal<void> {
   Result call(RequestContext<void> context) => const Ok('done');
 }
 
-final class _Open extends Get<void> {
+final class _Public extends Get<void> {
   @override
   AllowedCaller get caller => AllowedCaller.anonymous;
 
@@ -59,15 +59,15 @@ final class _Me extends Get<void> {
 
 Handler _serving() {
   final router = RouteTable([
-    ScribeRoute('/job', Endpoints([_Job()])),
-    ScribeRoute('/open', Endpoints([_Open()])),
+    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
+    ScribeRoute('/open', endpoints: Endpoints([_Public()])),
   ]);
   return const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 }
 
 Handler _guarded() {
   final router = RouteTable([
-    ScribeRoute('/me', Endpoints([_Me()])),
+    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -82,7 +82,7 @@ Handler _guarded() {
 
 Handler _basicGuarded(Future<void> held, void Function() checked) {
   final router = RouteTable([
-    ScribeRoute('/me', Endpoints([_Me()])),
+    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -230,7 +230,7 @@ void main() {
   test('never charges an authenticated route reached without an account '
       'or any credentials', () async {
     final router = RouteTable([
-      ScribeRoute('/me', Endpoints([_Me()])),
+      ScribeRoute('/me', endpoints: Endpoints([_Me()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
@@ -266,10 +266,8 @@ void main() {
     'refuses every proof with 503 while Valkey cannot be reached, and '
     'serves a route open to anyone',
     () async {
-      final unreachable = ValkeyClient(
-        ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'),
-      );
-      addTearDown(unreachable.close);
+      final unreachable = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'));
+      addTearDown(unreachable.dispose);
       RateLimiter.useLimiter(ValkeyRateLimiter(unreachable));
 
       final secret = await send(
@@ -284,13 +282,13 @@ void main() {
         '/me',
         headers: {'authorization': 'Bearer good'},
       );
-      final open = await send(_serving(), 'GET', '/open');
+      final public = await send(_serving(), 'GET', '/open');
 
       expect(secret.status, 503);
       expect(secret.headers['retry-after'], '60');
       expect(token.status, 503);
       expect(token.headers['retry-after'], '60');
-      expect(open.status, 200);
+      expect(public.status, 200);
     },
   );
 

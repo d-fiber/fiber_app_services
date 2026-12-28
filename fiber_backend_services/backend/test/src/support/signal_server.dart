@@ -50,15 +50,15 @@ final _raw = webSocketHandler((socket) {
 });
 
 Future<void> main() async {
-  RealtimeBus.current = RealtimeBus.memory();
+  RealtimeBus.current = await RealtimeBus.initializeMemory();
   final table = RouteTable([
-    ScribeRoute('/slow', Endpoints([_Slow()])),
-    ScribeRoute('/live', Endpoints([_Live()])),
+    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute('/live', endpoints: Endpoints([_Live()])),
   ]);
   Future<Response> handler(RequestContext context) async =>
       context.request.uri.path == '/raw' ? _raw(context) : table.call(context);
-  final server = await serve(handler, InternetAddress.loopbackIPv4, 0);
+  final server = await serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
   stdout.writeln('port ${server.port}');
-  await closeOnSignal(server);
+  await shutDownOnSignal(server);
   exit(0);
 }

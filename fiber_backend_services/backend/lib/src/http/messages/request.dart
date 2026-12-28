@@ -73,8 +73,8 @@ class Request with _MessageBody {
   /// [encoding] when it is a string, UTF-8 by default. [method] may be any
   /// string, but [Request.method] throws for one outside [HttpMethod].
   Request(
-    String method,
-    Uri uri, {
+    String method, {
+    required Uri uri,
     Map<String, Object>? headers,
     Object? body,
     Encoding? encoding,
@@ -96,7 +96,7 @@ class Request with _MessageBody {
     Encoding? encoding,
   }) : this(
          HttpMethod.delete.value,
-         uri,
+         uri: uri,
          headers: headers,
          body: body,
          encoding: encoding,
@@ -110,7 +110,7 @@ class Request with _MessageBody {
     Encoding? encoding,
   }) : this(
          HttpMethod.get.value,
-         uri,
+         uri: uri,
          headers: headers,
          body: body,
          encoding: encoding,
@@ -124,7 +124,7 @@ class Request with _MessageBody {
     Encoding? encoding,
   }) : this(
          HttpMethod.patch.value,
-         uri,
+         uri: uri,
          headers: headers,
          body: body,
          encoding: encoding,
@@ -138,7 +138,7 @@ class Request with _MessageBody {
     Encoding? encoding,
   }) : this(
          HttpMethod.post.value,
-         uri,
+         uri: uri,
          headers: headers,
          body: body,
          encoding: encoding,
@@ -152,7 +152,7 @@ class Request with _MessageBody {
     Encoding? encoding,
   }) : this(
          HttpMethod.put.value,
-         uri,
+         uri: uri,
          headers: headers,
          body: body,
          encoding: encoding,
@@ -297,7 +297,7 @@ class Request with _MessageBody {
   /// final payload = await context.request.json(); // {name: pen}
   /// ```
   @override
-  Future<dynamic> json() async {
+  Future<Object?> json() async {
     final text = await body();
     _checkJsonShape(text);
     return jsonDecode(text);

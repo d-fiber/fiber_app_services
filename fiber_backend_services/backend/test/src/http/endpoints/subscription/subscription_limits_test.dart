@@ -90,13 +90,13 @@ final class _Followed extends Subscription {
 
 Future<HttpServer> _serve() {
   final router = RouteTable([
-    ScribeRoute('/echo', Endpoints([_Echo()])),
-    ScribeRoute('/listed', Endpoints([_Listed()])),
-    ScribeRoute('/anywhere', Endpoints([_Anywhere()])),
-    ScribeRoute('/hasty', Endpoints([_Hasty()])),
-    ScribeRoute('/few', Endpoints([_Few()])),
-    ScribeRoute('/brief', Endpoints([_Brief()])),
-    ScribeRoute('/followed', Endpoints([_Followed()])),
+    ScribeRoute('/echo', endpoints: Endpoints([_Echo()])),
+    ScribeRoute('/listed', endpoints: Endpoints([_Listed()])),
+    ScribeRoute('/anywhere', endpoints: Endpoints([_Anywhere()])),
+    ScribeRoute('/hasty', endpoints: Endpoints([_Hasty()])),
+    ScribeRoute('/few', endpoints: Endpoints([_Few()])),
+    ScribeRoute('/brief', endpoints: Endpoints([_Brief()])),
+    ScribeRoute('/followed', endpoints: Endpoints([_Followed()])),
   ]);
   return serve(
     const Pipeline()
@@ -113,8 +113,8 @@ Future<HttpServer> _serve() {
           },
         )
         .addHandler(router.call),
-    InternetAddress.loopbackIPv4,
-    0,
+    address: InternetAddress.loopbackIPv4,
+    port: 0,
   );
 }
 
@@ -139,7 +139,7 @@ Future<String> _handshake(
   return reply.split('\r\n').first;
 }
 
-Future<WebSocket> _open(
+Future<WebSocket> _connect(
   HttpServer server,
   String path, {
   Map<String, String> headers = const {},
@@ -152,7 +152,7 @@ Future<WebSocket> _open(
   return socket;
 }
 
-Future<int?> _closeOfOpening(
+Future<int?> _closeOfHandshake(
   HttpServer server,
   String path, [
   Map<String, String> headers = const {},
@@ -178,12 +178,12 @@ void main() {
   late HttpServer server;
 
   setUp(() async {
-    hub = RealtimeBus.memory();
+    hub = await RealtimeBus.initializeMemory();
     RealtimeBus.current = hub;
     server = await _serve();
     addTearDown(() async {
       await server.close(force: true);
-      await hub.close();
+      await hub.dispose();
     });
   });
 
@@ -266,7 +266,7 @@ void main() {
     'Subscription limits',
     () {
       test('closes with 4429 a socket past maxMessagesPerSecond', () async {
-        final socket = await _open(server, '/hasty');
+        final socket = await _connect(server, '/hasty');
         final replies = <Object?>[];
         final done = socket.listen(replies.add).asFuture<void>();
 
@@ -280,7 +280,7 @@ void main() {
       });
 
       test('answers every message of a client within the rate', () async {
-        final socket = await _open(server, '/hasty');
+        final socket = await _connect(server, '/hasty');
         final replies = StreamIterator(socket);
 
         for (var round = 0; round < 3; round++) {
@@ -298,16 +298,16 @@ void main() {
 
       test('refuses with 429 a caller past maxSocketsPerCaller', () async {
         final ana = {'x-account': 'ana'};
-        final first = await _open(server, '/few', headers: ana);
-        await _open(server, '/few', headers: ana);
+        final first = await _connect(server, '/few', headers: ana);
+        await _connect(server, '/few', headers: ana);
 
-        expect(await _closeOfOpening(server, '/few', ana), 4429);
+        expect(await _closeOfHandshake(server, '/few', ana), 4429);
         expect(
           await _handshake(server, '/few', {'x-account': 'bob'}),
           _switching,
         );
         expect(
-          await _closeOfOpening(server, '/few', {'x-account': 'bob'}),
+          await _closeOfHandshake(server, '/few', {'x-account': 'bob'}),
           isNull,
         );
 
@@ -316,7 +316,7 @@ void main() {
         int? code = 4429;
         while (code != null && DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
-          code = await _closeOfOpening(server, '/few', ana);
+          code = await _closeOfHandshake(server, '/few', ana);
         }
         expect(code, isNull);
       });
@@ -324,15 +324,15 @@ void main() {
       test(
         'counts the sockets of an anonymous caller on its address',
         () async {
-          await _open(server, '/few');
-          await _open(server, '/few');
+          await _connect(server, '/few');
+          await _connect(server, '/few');
 
-          expect(await _closeOfOpening(server, '/few'), 4429);
+          expect(await _closeOfHandshake(server, '/few'), 4429);
         },
       );
 
       test('closes with 4503 a socket older than maxSocketAge', () async {
-        final socket = await _open(server, '/brief');
+        final socket = await _connect(server, '/brief');
 
         await socket.drain<void>().timeout(const Duration(seconds: 10));
 
@@ -368,7 +368,7 @@ void main() {
       );
 
       test('keeps a socket whose client reads every event', () async {
-        final socket = await _open(server, '/followed');
+        final socket = await _connect(server, '/followed');
         final received = <Object?>[];
         socket.listen(received.add);
         while (hub.followedTopics < 1) {
@@ -393,7 +393,7 @@ void main() {
 
   test('answers an error to a message nested too deep or too wide, and '
       'keeps the socket open', () async {
-    final socket = await _open(server, '/echo');
+    final socket = await _connect(server, '/echo');
     final frames = StreamIterator(socket);
     Future<String> next() async {
       expect(

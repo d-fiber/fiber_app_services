@@ -106,7 +106,7 @@ sealed class WebhookSignature {
 
   /// Whether a request with [headers] and [body] carries this signature,
   /// checked at [now]; false without the variable [secret].
-  bool verifies(Map<String, String> headers, String body, DateTime now) {
+  bool verifies({required Map<String, String> headers, required String body, required DateTime now}) {
     final key = Environment.lookup<String>(secret);
     if (key == null) return false;
     return _verifies(key, headers, body, now);

@@ -116,7 +116,7 @@ String _withPrefix(String prefix) {
   return '${url.replace(queryParameters: {...url.queryParameters, 'prefix': prefix})}';
 }
 
-Future<void> _openUnprefixed() => Valkey.open(
+Future<void> _initializeUnprefixed() => Valkey.initialize(
   Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
 );
 
@@ -146,12 +146,12 @@ Future<Reply> _post(_Orders route, String body, {String? key}) => send(
 
 void main() {
   setUpAll(() async {
-    await Valkey.open(
+    await Valkey.initialize(
       Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
     );
   });
 
-  tearDownAll(Valkey.close);
+  tearDownAll(Valkey.dispose);
 
   test('runs a write once per key, and replays its answer', () async {
     final route = _Orders();
@@ -212,15 +212,15 @@ void main() {
   test('keeps the answers of two prefixes on one database apart', () async {
     final route = _Orders();
     final key = _newKey();
-    addTearDown(_openUnprefixed);
+    addTearDown(_initializeUnprefixed);
 
-    await Valkey.open(_withPrefix('staging-'));
+    await Valkey.initialize(_withPrefix('staging-'));
     final staging = await _post(route, 'milk', key: key);
     final stored = await Valkey.client.command([
       'KEYS',
       'staging-scribe:idempotency:*',
     ]);
-    await Valkey.open(_withPrefix('production-'));
+    await Valkey.initialize(_withPrefix('production-'));
     final production = await _post(route, 'bread', key: key);
 
     expect(staging.status, 201);
@@ -291,8 +291,8 @@ void main() {
     final key = _newKey();
     final server = await serve(
       const Pipeline().addMiddleware(requestScope()).addHandler(Endpoints([route]).call),
-      InternetAddress.loopbackIPv4,
-      0,
+      address: InternetAddress.loopbackIPv4,
+      port: 0,
     );
     addTearDown(() => server.close(force: true));
     final client = HttpClient();

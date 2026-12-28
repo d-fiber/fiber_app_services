@@ -63,15 +63,15 @@ part of '../runtime.dart';
 /// ```dart
 /// final server = await serve(
 ///   (context) => Response(body: 'hi'),
-///   InternetAddress.anyIPv6,
-///   8080,
+///   address: InternetAddress.anyIPv6,
+///   port: 8080,
 /// );
 /// await server.close();
 /// ```
 Future<HttpServer> serve(
-  Handler handler,
-  Object address,
-  int port, {
+  Handler handler, {
+  required Object address,
+  required int port,
   String? poweredByHeader,
   bool shared = false,
   int maxConcurrentRequests = defaultMaxConcurrentRequests,

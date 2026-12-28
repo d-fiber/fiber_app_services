@@ -35,7 +35,7 @@ import 'package:fiber_scribe_backend/fiber_scribe_backend.dart';
 import 'package:test/test.dart';
 
 Future<HttpServer> _serve(Handler handler) {
-  return serve(handler, InternetAddress.loopbackIPv4, 0);
+  return serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
 }
 
 Future<String> _statusOf(HttpServer server, String request) async {

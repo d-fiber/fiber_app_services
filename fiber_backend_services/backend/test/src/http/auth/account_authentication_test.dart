@@ -61,11 +61,11 @@ void main() {
   final pipeline = const Pipeline().addMiddleware(requestScope()).addMiddleware(accountAuthentication());
 
   setUp(() async {
-    await TestDatabase.open();
-    await Valkey.open(Platform.environment['VALKEY_TEST_URL'] ?? '');
-    RateLimiter.open();
+    await TestDatabase.initialize();
+    await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
+    RateLimiter.initialize();
     SmtpCapability.fake();
-    AuthCapability.open(
+    await AuthCapability.initialize(
       AuthSettings(
         sessionSecret: 'a-session-secret-of-at-least-32-characters',
         tokenSecret: 'a-token-secret-of-at-least-32-characters!!',
@@ -78,13 +78,13 @@ void main() {
   });
 
   tearDown(() async {
-    AuthCapability.reset();
+    await AuthCapability.reset();
     SmtpCapability.reset();
     RateLimiter.port = null;
     RateLimiter.peekPort = null;
     RateLimiter.refundPort = null;
-    await Valkey.close();
-    await TestDatabase.close();
+    await Valkey.dispose();
+    await TestDatabase.dispose();
     Migrations.reset();
   });
 

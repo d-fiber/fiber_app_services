@@ -50,7 +50,7 @@ final _site = p.join(Directory.current.path, 'test', 'src', 'http', 'alchemy', '
 /// list is read again for up to 20 seconds until one of them reaches the
 /// server.
 Future<String> _getFromNetwork(Handler handler, String path) async {
-  final server = await serve(handler, InternetAddress.anyIPv4, 0);
+  final server = await serve(handler, address: InternetAddress.anyIPv4, port: 0);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   final deadline = DateTime.now().add(const Duration(seconds: 20));
   var tried = <InternetAddress>[];
@@ -358,8 +358,8 @@ void main() {
           api: api.port,
           site: _site,
         ),
-        InternetAddress.loopbackIPv4,
-        0,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
       );
       addTearDown(() => server.close(force: true));
       final client = HttpClient();
@@ -401,8 +401,8 @@ void main() {
             api: api.port,
             site: _site,
           ),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
 

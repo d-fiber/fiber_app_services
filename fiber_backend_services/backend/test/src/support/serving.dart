@@ -103,8 +103,8 @@ Future<Reply> send(
 }) async {
   final server = await serve(
     handler,
-    InternetAddress.loopbackIPv4,
-    0,
+    address: InternetAddress.loopbackIPv4,
+    port: 0,
     poweredByHeader: poweredByHeader,
   );
   final client = HttpClient();

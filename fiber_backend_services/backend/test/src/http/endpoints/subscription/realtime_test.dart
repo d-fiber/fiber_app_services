@@ -32,7 +32,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fiber_scribe_backend/fiber_scribe_backend.dart';
-import 'package:fiber_scribe_backend/src/http/runtime.dart' show refusedSocketOpenings;
+import 'package:fiber_scribe_backend/src/http/runtime.dart' show refusedSocketHandshakes;
 import 'package:fiber_scribe_services/backend.dart';
 import 'package:test/test.dart';
 
@@ -132,26 +132,26 @@ final class _Guarded extends Subscription {
 Future<HttpServer> _serve(RealtimeBus hub) {
   RealtimeBus.current = hub;
   final router = RouteTable([
-    ScribeRoute('/todos/<id>/live', Endpoints([_TodoLive()])),
-    ScribeRoute('/slow', Endpoints([_Slow()])),
-    ScribeRoute('/crowd', Endpoints([_Crowd()])),
-    ScribeRoute('/kept/live', Endpoints([_KeptLive()])),
-    ScribeRoute('/room', Endpoints([_RoomLive()])),
+    ScribeRoute('/todos/<id>/live', endpoints: Endpoints([_TodoLive()])),
+    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute('/crowd', endpoints: Endpoints([_Crowd()])),
+    ScribeRoute('/kept/live', endpoints: Endpoints([_KeptLive()])),
+    ScribeRoute('/room', endpoints: Endpoints([_RoomLive()])),
     ScribeRoute(
       '/roomy',
-      Endpoints([
-        Subscription.typed(_Roomy(), (route) => route.receive),
+      endpoints: Endpoints([
+        Subscription.typed(_Roomy(), receiveOf: (route) => route.receive),
       ]),
     ),
-    ScribeRoute('/guarded', Endpoints([_Guarded()])),
-    ScribeRoute('/chat', Endpoints([_Chat()])),
-    ScribeRoute('/private', Endpoints([_Private()])),
+    ScribeRoute('/guarded', endpoints: Endpoints([_Guarded()])),
+    ScribeRoute('/chat', endpoints: Endpoints([_Chat()])),
+    ScribeRoute('/private', endpoints: Endpoints([_Private()])),
     ScribeRoute(
       '/members/chat',
-      Endpoints([_Chat()]),
+      endpoints: Endpoints([_Chat()]),
       folder: '/members',
       middleware: [
-        refusedSocketOpenings(),
+        refusedSocketHandshakes(),
         bearerAuthentication<String>(
           authenticator: (context, token) async => token == 'good' ? 'ada' : null,
         ),
@@ -159,15 +159,15 @@ Future<HttpServer> _serve(RealtimeBus hub) {
     ),
     ScribeRoute(
       '/count',
-      Endpoints([
-        Subscription.typed(_Counter(), (route) => route.receive),
+      endpoints: Endpoints([
+        Subscription.typed(_Counter(), receiveOf: (route) => route.receive),
       ]),
     ),
   ]);
   return serve(
     const Pipeline().addHandler(router.call),
-    InternetAddress.loopbackIPv4,
-    0,
+    address: InternetAddress.loopbackIPv4,
+    port: 0,
   );
 }
 
@@ -259,14 +259,14 @@ void main() {
 
   group('RealtimeBus.memory', () {
     test('hands each event to the listeners of its topic only', () async {
-      final hub = RealtimeBus.memory();
-      addTearDown(hub.close);
+      final hub = await RealtimeBus.initializeMemory();
+      addTearDown(hub.dispose);
       final seven = <String>[];
       final eight = <String>[];
       final subscription = hub
-          .listen([Topic('todo', '7')])
+          .events([Topic('todo', '7')])
           .listen((event) => seven.add('${event.topicId} ${event.data}'));
-      hub.listen([Topic('todo', '8')]).listen((event) => eight.add(event.data));
+      hub.events([Topic('todo', '8')]).listen((event) => eight.add(event.data));
 
       await hub.publish(Topic('todo', '7'), {'done': true});
       await Future<void>.delayed(Duration.zero);
@@ -281,12 +281,12 @@ void main() {
     test(
       'says which family is followed, and ends its followers alone',
       () async {
-        final hub = RealtimeBus.memory();
-        addTearDown(hub.close);
+        final hub = await RealtimeBus.initializeMemory();
+        addTearDown(hub.dispose);
         var todoEnded = false;
         var chatEnded = false;
-        hub.listen([Topic('todo', '7')]).listen((_) {}, onDone: () => todoEnded = true);
-        hub.listen([Topic('chat')]).listen((_) {}, onDone: () => chatEnded = true);
+        hub.events([Topic('todo', '7')]).listen((_) {}, onDone: () => todoEnded = true);
+        hub.events([Topic('chat')]).listen((_) {}, onDone: () => chatEnded = true);
         await pumpEventQueue();
 
         expect(hub.follows('todo'), isTrue);
@@ -304,11 +304,11 @@ void main() {
     test(
       'replays the events a family kept after a place, and says when it cannot',
       () async {
-        final hub = RealtimeBus.memory();
-        addTearDown(hub.close);
+        final hub = await RealtimeBus.initializeMemory();
+        addTearDown(hub.dispose);
         RealtimeBus.keepFor('kept-memory', const Duration(minutes: 1));
         final ids = <String>[];
-        hub.listen([Topic('kept-memory')]).listen((event) => ids.add(event.id!));
+        hub.events([Topic('kept-memory')]).listen((event) => ids.add(event.id!));
 
         for (var number = 1; number <= 3; number++) {
           await hub.publish(Topic('kept-memory'), number);
@@ -334,9 +334,9 @@ void main() {
       },
     );
 
-    test('refuses an event over 64 KiB once encoded', () {
-      final hub = RealtimeBus.memory();
-      addTearDown(hub.close);
+    test('refuses an event over 64 KiB once encoded', () async {
+      final hub = await RealtimeBus.initializeMemory();
+      addTearDown(hub.dispose);
 
       expect(
         () => hub.publish(Topic('todos'), 'x' * RealtimeCapability.maxEventBytes),
@@ -352,11 +352,11 @@ void main() {
       late HttpServer server;
 
       setUp(() async {
-        hub = RealtimeBus.memory();
+        hub = await RealtimeBus.initializeMemory();
         server = await _serve(hub);
         addTearDown(() async {
           await server.close(force: true);
-          await hub.close();
+          await hub.dispose();
         });
       });
 
@@ -756,7 +756,7 @@ void main() {
       });
 
       test('publishes from receive on a RealtimeClient family', () async {
-        final events = hub.listen([Topic('todos')]);
+        final events = hub.events([Topic('todos')]);
         final connected = await _connect(server, '/chat');
 
         connected.socket.add('{"shout":"hello"}');
@@ -856,7 +856,7 @@ void main() {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
 
-        await hub.close();
+        await hub.dispose();
         while (await frames.moveNext()) {}
 
         expect(socket.closeCode, Subscription.goingAwayCode);
@@ -927,10 +927,10 @@ void main() {
 
   group('RealtimeBus over Valkey', () {
     Future<RealtimeBus> over(String url) async {
-      final client = ValkeyClient(ValkeyUrl.parse(url));
-      addTearDown(client.close);
-      final hub = RealtimeBus.over(client);
-      addTearDown(hub.close);
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+      addTearDown(client.dispose);
+      final hub = await RealtimeBus.initializeOver(client);
+      addTearDown(hub.dispose);
       return hub;
     }
 
@@ -939,7 +939,7 @@ void main() {
       final listener = await over(_valkeyUrl);
       await listener.ready;
       final received = Completer<RealtimeEvent>();
-      listener.listen([Topic('todo', '42')]).listen(received.complete);
+      listener.events([Topic('todo', '42')]).listen(received.complete);
 
       await publisher.publish(Topic('todo', '42'), {'id': 42});
       final event = await received.future.timeout(const Duration(seconds: 5));
@@ -955,17 +955,17 @@ void main() {
       final listener = await over(_valkeyUrl);
       await listener.ready;
       addTearDown(() async {
-        final client = ValkeyClient(ValkeyUrl.parse(_valkeyUrl));
+        final client = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
         final url = client.url;
         await client.command([
           'DEL',
           '${url.prefix}scribe:realtime:${url.database}:kept:$family',
         ]);
-        await client.close();
+        await client.dispose();
       });
       final received = <RealtimeEvent>[];
       final both = Completer<void>();
-      listener.listen([Topic(family)]).listen((event) {
+      listener.events([Topic(family)]).listen((event) {
         received.add(event);
         if (received.length == 2) both.complete();
       });
@@ -1023,8 +1023,8 @@ void main() {
       await Future.wait([neighbour.ready, stranger.ready]);
       final delivered = Completer<void>();
       final leaked = <RealtimeEvent>[];
-      neighbour.listen([Topic('todo', '7')]).listen((_) => delivered.complete());
-      stranger.listen([Topic('todo', '7')]).listen(leaked.add);
+      neighbour.events([Topic('todo', '7')]).listen((_) => delivered.complete());
+      stranger.events([Topic('todo', '7')]).listen(leaked.add);
 
       await publisher.publish(Topic('todo', '7'), {'secret': true});
       await delivered.future.timeout(const Duration(seconds: 5));
@@ -1050,9 +1050,9 @@ void main() {
       await Future.wait([colleague.ready, production.ready, unprefixed.ready]);
       final delivered = Completer<void>();
       final leaked = <RealtimeEvent>[];
-      colleague.listen([Topic('todo', '8')]).listen((_) => delivered.complete());
-      production.listen([Topic('todo', '8')]).listen(leaked.add);
-      unprefixed.listen([Topic('todo', '8')]).listen(leaked.add);
+      colleague.events([Topic('todo', '8')]).listen((_) => delivered.complete());
+      production.events([Topic('todo', '8')]).listen(leaked.add);
+      unprefixed.events([Topic('todo', '8')]).listen(leaked.add);
 
       await publisher.publish(Topic('todo', '8'), {'secret': true});
       await delivered.future.timeout(const Duration(seconds: 5));
@@ -1065,9 +1065,9 @@ void main() {
       final hub = await over(_valkeyUrl);
       await hub.ready;
       final received = <String>[];
-      hub.listen([Topic('todo', '9')]).listen((e) => received.add(e.frame));
-      final admin = ValkeyClient(ValkeyUrl.parse(_valkeyUrl));
-      addTearDown(admin.close);
+      hub.events([Topic('todo', '9')]).listen((e) => received.add(e.frame));
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      addTearDown(admin.dispose);
       final channel = 'scribe:realtime:${ValkeyUrl.parse(_valkeyUrl).database}:todo:9';
 
       await admin.command(['PUBLISH', channel, '1,"type":"error"']);
@@ -1087,9 +1087,9 @@ void main() {
       final hub = await over(_valkeyUrl);
       await hub.ready;
       final before = Completer<void>();
-      hub.listen([Topic('todo', '43')]).listen(null, onDone: before.complete);
-      final admin = ValkeyClient(ValkeyUrl.parse(_valkeyUrl));
-      addTearDown(admin.close);
+      hub.events([Topic('todo', '43')]).listen(null, onDone: before.complete);
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      addTearDown(admin.dispose);
 
       expect(
         await admin.command(['CLIENT', 'KILL', 'TYPE', 'pubsub']),
@@ -1097,7 +1097,7 @@ void main() {
       );
       await before.future.timeout(const Duration(seconds: 5));
       final received = <String>[];
-      hub.listen([Topic('todo', '43')]).listen((e) => received.add(e.data));
+      hub.events([Topic('todo', '43')]).listen((e) => received.add(e.data));
       final deadline = DateTime.now().add(const Duration(seconds: 5));
       while (received.isEmpty && DateTime.now().isBefore(deadline)) {
         await hub.publish(Topic('todo', '43'), 'again');
@@ -1121,8 +1121,8 @@ void main() {
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
-        final admin = ValkeyClient(ValkeyUrl.parse(_valkeyUrl));
-        addTearDown(admin.close);
+        final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+        addTearDown(admin.dispose);
 
         await admin.command(['CLIENT', 'KILL', 'TYPE', 'pubsub']);
         await Future.doWhile(
@@ -1147,10 +1147,10 @@ void main() {
     });
 
     test('carries a family through the client the server opened', () async {
-      await Valkey.open(_valkeyUrl);
-      addTearDown(Valkey.close);
-      final bus = RealtimeBus.over(Valkey.client);
-      addTearDown(bus.close);
+      await Valkey.initialize(_valkeyUrl);
+      addTearDown(Valkey.dispose);
+      final bus = await RealtimeBus.initializeOver(Valkey.client);
+      addTearDown(bus.dispose);
       RealtimeBus.current = bus;
       await bus.ready;
       final todo = RealtimeClientBuilder<String>('todo');

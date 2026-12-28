@@ -42,7 +42,7 @@ import 'server_boot.dart';
 import 'server_isolate.dart';
 import 'shutdown.dart';
 
-/// How a [ScribeServer] listens once its services are open: reloading in
+/// How a [ScribeServer] listens once its services are initialized: reloading in
 /// place for `scribe dev`, or on every core and stopping cleanly on a signal
 /// for a deployed image.
 ///
@@ -66,7 +66,7 @@ sealed class ServerMode {
   int _isolates(Environment environment);
 
   /// Serves the server of [boot] on [address] and [port] from [isolates]
-  /// isolates, the services of this one already open.
+  /// isolates, the services of this one already initialized.
   Future<void> _serve(
     ServerBoot boot,
     InternetAddress address,
@@ -81,8 +81,8 @@ sealed class ServerMode {
 ///
 /// Each reload sets the environment again from [ScribeServer.fileVariables]
 /// and registers the models again, so a changed variable or `fromJson`
-/// takes effect, then builds the routes anew. The services opened before
-/// stay open. Alchemy, the development tool of scribe, answers under
+/// takes effect, then builds the routes anew. The services initialized
+/// before stay initialized. Alchemy, the development tool of scribe, answers under
 /// `/_alchemy/` ([withAlchemy]), in front of the routes. It serves on one
 /// isolate whatever `ISOLATES` says, since a reload replaces the code of
 /// the isolates the VM service knows, and one isolate keeps a breakpoint
@@ -137,7 +137,7 @@ final class DevelopmentMode extends ServerMode {
     required int isolates,
   }) async {
     reloadInPlace((running) {
-      boot.openEnvironment();
+      boot.initializeEnvironment();
       boot.server.registerModels();
       return boot.reload(
         running,
@@ -157,9 +157,9 @@ final class DevelopmentMode extends ServerMode {
 /// leaves the other cores of its machine idle. This mode serves on the
 /// number of isolates `ISOLATES` gives, by default one per processor the
 /// process may use (`serverIsolates`); `ISOLATES=1` serves on one. The
-/// first isolate opens every service, migrates and starts the engine,
-/// whose first worker it is, then starts the others, each of which opens
-/// its own services, runs `init` and attaches to the engine as one more
+/// first isolate initializes every service, migrates and starts the engine,
+/// whose first worker it is, then starts the others, each of which initializes
+/// its own services, runs [ScribeServer.initialize] and attaches to the engine as one more
 /// worker, as one more instance of the server would; the engine hands
 /// each request to the worker that holds the fewest. Valkey already joins
 /// the instances of a project, the crons through their occurrence lock,
@@ -231,13 +231,13 @@ final class ProductionMode extends ServerMode {
 /// The log of the server, whose lines carry the scope `server`.
 const _log = Logger('server');
 
-/// Opens every service of [server], then serves it in [mode] until the
+/// Initializes every service of [server], then serves it in [mode] until the
 /// process ends: what [ScribeServer.run] does.
 ///
 /// The settings of the engine are checked first, so that a
 /// `MAX_CONCURRENT_REQUESTS` out of bounds, or a `CORS_ORIGINS` that is
 /// not a list of origins, stops the server with a `ConfigurationError`
-/// that names the variable, before a service opens or a migration runs.
+/// that names the variable, before a service starts or a migration runs.
 ///
 /// ```dart
 /// await runServer(const App(), const ProductionMode());
@@ -245,11 +245,11 @@ const _log = Logger('server');
 @internal
 Future<void> runServer(ScribeServer server, ServerMode mode) async {
   final boot = ServerBoot(server);
-  final environment = boot.openEnvironment();
+  final environment = boot.initializeEnvironment();
   final port = environment.get<int>('PORT', fallback: mode.fallbackPort);
   final isolates = mode._isolates(environment);
   ServerBoot.maxConcurrentRequests(environment);
   TrustedOrigins.fromEnvironment();
-  await boot.open(environment, mode.address, port, isolates: isolates);
+  await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
   await mode._serve(boot, mode.address, port, isolates: isolates);
 }

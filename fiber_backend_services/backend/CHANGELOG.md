@@ -1,5 +1,53 @@
 # Changelog
 
+## 10.0.0
+
+One major for the naming guide of Fiber: setup is `initialize`, teardown `dispose`, nothing says
+`watch` or `open` in the sense of a setup, and a public member takes at most one positional
+parameter. It takes `engine` 6.0.0 (core 1.41.0) and `fiber_scribe_services` 10.0.1, and needs
+Dart 3.13. No dependency is held back.
+
+- **Breaking**: takes `fiber_scribe_services` 10.0.1: see the changelog of its 10.0.0 for the
+  capabilities, whose lifecycle is static (`Valkey.initialize`, `Valkey.isInitialized`, `Valkey.dispose`, ...), the
+  selectors of the tables, the caches and the buckets, `ServiceImpl.initialize` in place of `init`,
+  and `NotInitializedError` in place of `BindingError` and `ServicesNotInitializedError`. The log
+  line of a capability that is ready says `initialized` (it said `opened`).
+- **Breaking**: `ScribeServer.init(address, port)`, the setup of a project, is
+  `ScribeServer.initialize(address:, port:)`. The server calls it; the generated server overrides it.
+- **Breaking**: `closeOnSignal` is `shutDownOnSignal`, after the shut down it runs.
+- **Breaking**: the members below take their second and later arguments by name.
+- **Breaking**: `Message.json()`, and so `Request.json()` and `Response.json()`, give an `Object?`
+  rather than a `dynamic`, so a route reads the body with a pattern
+  (`if (await request.json() case {'name': final String name})`) and passes `avoid_dynamic_calls`.
+- **Breaking**: the `logger` of `requestLogger` takes `message:` and `isError:` by name.
+- `lib/lints.yaml`, which every scribe project includes, no longer excludes `build/**` from the
+  analysis and no longer turns `close_sinks` off. The package keeps no analysis exclude and no
+  `// ignore`.
+
+| Removed | Replacement |
+| --- | --- |
+| `ScribeServer.init(address, port)` | `ScribeServer.initialize(address: address, port: port)` |
+| `closeOnSignal(server)` | `shutDownOnSignal(server)` |
+| `serve(handler, address, port)` | `serve(handler, address: address, port: port)` |
+| `ScribeRoute(pattern, endpoints)` | `ScribeRoute(pattern, endpoints: endpoints)` |
+| `Subscription.typed(route, (route) => route.receive)` | `Subscription.typed(route, receiveOf: (route) => route.receive)` |
+| `Request(method, uri)` | `Request(method, uri: uri)` |
+| `UploadedFile(name, contentType, bytes)` | `UploadedFile(name, contentType: contentType, bytes: bytes)` |
+| `ReceivedFile(name, size, read)` | `ReceivedFile(name, size: size, read: read)` |
+| `ReceivedFile.fromBytes(name, bytes)` | `ReceivedFile.fromBytes(name, bytes: bytes)` |
+| `PaginationContext(context, page)` | `PaginationContext(context, page: page)` |
+| `ReceiveContext(context, message)` | `ReceiveContext(context, message: message)` |
+| `UploadStartContext(context, body, name:, size:)` | `UploadStartContext(context, body: body, name:, size:)` |
+| `UploadContext(context, body, file)` | `UploadContext(context, body: body, file: file)` |
+| `WebhookSignature.verifies(headers, body, now)` | `WebhookSignature.verifies(headers: headers, body: body, now: now)` |
+| `requestLogger(logger: (message, isError) => ...)` | `requestLogger(logger: ({required message, required isError}) => ...)` |
+| `expectBody(result, body)` | `expectBody(result, body: body)` |
+| `expectJsonBody(result, body)` | `expectJsonBody(result, body: body)` |
+| `Future<dynamic> json()` of `Request`, `Response` | `Future<Object?> json()` |
+
+`RouteSocket.close([code, reason])` keeps its name and its two optional positional parameters: it
+mirrors `WebSocket.close` of `dart:io`, as `HttpServer.close` does for the server of the engine.
+
 ## 9.0.0
 
 - **Breaking**: takes `engine` 5.0.0 and `fiber_scribe_services` 9.0.0 (core 1.40.0, contract

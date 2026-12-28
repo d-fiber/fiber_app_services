@@ -45,7 +45,7 @@ final class _Echo extends Subscription {
 
 ScribeRoute get _live => ScribeRoute(
   '/live',
-  Endpoints([Subscription.typed(_Echo(), (route) => route.receive)]),
+  endpoints: Endpoints([Subscription.typed(_Echo(), receiveOf: (route) => route.receive)]),
 );
 
 Future<EngineHttpServer> _start() async {

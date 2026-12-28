@@ -181,7 +181,7 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
       if (refusal.kind == RefusalKind.tooLarge) rethrow;
       return false;
     }
-    return signature.verifies(headers, body, DateTime.now());
+    return signature.verifies(headers: headers, body: body, now: DateTime.now());
   }
 }
 

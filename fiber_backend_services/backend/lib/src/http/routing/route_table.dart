@@ -56,7 +56,7 @@ part of '../runtime.dart';
 /// final user = Endpoints([UserGet()]);
 /// ScribeRoute(
 ///   '/users/<id>/posts',
-///   Endpoints([PostsGet()]),
+///   endpoints: Endpoints([PostsGet()]),
 ///   folder: '/users/<id>',
 ///   middleware: [users.middleware],
 /// );
@@ -70,8 +70,8 @@ final class ScribeRoute {
   /// accepts, or when [folder] is not the start of [pattern], segment for
   /// segment.
   ScribeRoute(
-    this.pattern,
-    this.endpoints, {
+    this.pattern, {
+    required this.endpoints,
     this.folder = '/',
     this.middleware = const [],
   }) : _names = routePatternNames(pattern),
@@ -164,10 +164,10 @@ final class ScribeRoute {
 ///
 /// ```dart
 /// final routes = RouteTable([
-///   ScribeRoute('/', Endpoints([Home()])),
-///   ScribeRoute('/users/<id>', Endpoints([UserGet()]), folder: '/users'),
+///   ScribeRoute('/', endpoints: Endpoints([Home()])),
+///   ScribeRoute('/users/<id>', endpoints: Endpoints([UserGet()]), folder: '/users'),
 /// ]);
-/// await serve(routes.call, InternetAddress.anyIPv4, 8080);
+/// await serve(routes.call, address: InternetAddress.anyIPv4, port: 8080);
 /// ```
 final class RouteTable {
   /// The table of [routes], in the order they are tried.

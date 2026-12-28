@@ -35,7 +35,7 @@ import 'credentials.dart';
 
 /// The middleware that proves the caller of each request by its
 /// `Authorization: Bearer` access token, which the server puts around the
-/// routes once `auth` is open.
+/// routes once `auth` is initialized.
 ///
 /// A request without a bearer token passes as it came, anonymous, so a
 /// route open to anyone still answers it, and a route that sets

@@ -42,7 +42,7 @@ import 'engine_table.dart';
 import 'scribe_server.dart';
 
 /// What a [ScribeServer] does once [ScribeServer.run] is called: it sets
-/// the environment, opens the services of an isolate, and starts, reloads
+/// the environment, initializes the services of an isolate, and starts, reloads
 /// or attaches the engine that serves its routes.
 ///
 /// The server a project generates overrides only what the project
@@ -53,8 +53,8 @@ import 'scribe_server.dart';
 ///
 /// ```dart
 /// final boot = ServerBoot(server);
-/// final environment = boot.openEnvironment();
-/// await boot.open(environment, address, 8080, isolates: 1);
+/// final environment = boot.initializeEnvironment();
+/// await boot.initializeServices(environment: environment, address: address, port: 8080, isolates: 1);
 /// final listening = await boot.start(address, 8080, development: false);
 /// ```
 @internal
@@ -65,32 +65,33 @@ final class ServerBoot {
   /// The server of the project, whose members say what it declares.
   final ScribeServer server;
 
-  /// Opens the capabilities and starts the services of this isolate, then
-  /// runs `init`, for a server of [isolates] isolates listening on [address]
-  /// and [port].
+  /// Initializes the capabilities and starts the services of this isolate,
+  /// then runs [ScribeServer.initialize], for a server of [isolates] isolates
+  /// listening on [address] and [port].
   ///
   /// The log is configured first, in each isolate, since its level and
   /// format are static state of the isolate. [ScribeServer.initializeServices]
-  /// then opens the capabilities the environment configures, migrates the
-  /// database and creates the services, and `init` runs once they are ready.
-  Future<void> open(
-    Environment environment,
-    InternetAddress address,
-    int port, {
+  /// then initializes the capabilities the environment configures, migrates the
+  /// database and creates the services, and [ScribeServer.initialize] runs once
+  /// they are ready.
+  Future<void> initializeServices({
+    required Environment environment,
+    required InternetAddress address,
+    required int port,
     required int isolates,
   }) async {
     Logger.configureFrom(environment);
     await server.initializeServices(isolates: isolates);
-    await server.init(address, port);
+    await server.initialize(address: address, port: port);
   }
 
   /// Sets [Environment.current] to [ScribeServer.fileVariables] under the
   /// variables of the process, both over the sealed values of
-  /// `environment.sealed.json` opened with the key of the environment
+  /// `environment.sealed.json` unsealed with the key of the environment
   /// ([sealedVariables]), and returns it.
   ///
   /// The key is read from the process, then from [ScribeServer.fileVariables].
-  Environment openEnvironment() {
+  Environment initializeEnvironment() {
     final sealed = sealedVariables({
       ...server.fileVariables,
       ...Platform.environment,
@@ -128,9 +129,9 @@ final class ServerBoot {
   /// The middleware of scribe around each route, in this order:
   /// [requestScope], so an authentication middleware records the caller
   /// where the owner filter of the tables reads it;
-  /// [refusedSocketOpenings], which turns a WebSocket upgrade any
+  /// [refusedSocketHandshakes], which turns a WebSocket upgrade any
   /// middleware below refused into the close code of its refusal; then,
-  /// once `auth` is open, [accountAuthentication], before the global
+  /// once `auth` is initialized, [accountAuthentication], before the global
   /// middleware of the project.
   ///
   /// CORS, the security headers and the deadline of a route are the
@@ -139,8 +140,8 @@ final class ServerBoot {
   /// `TRUSTED_PROXY_HOPS` is read once, and the [Pipeline] wraps as many
   /// handlers as the engine has routes.
   Pipeline protection() {
-    final scope = const Pipeline().addMiddleware(requestScope()).addMiddleware(refusedSocketOpenings());
-    return AuthCapability.isOpen ? scope.addMiddleware(accountAuthentication()) : scope;
+    final scope = const Pipeline().addMiddleware(requestScope()).addMiddleware(refusedSocketHandshakes());
+    return AuthCapability.isInitialized.value ? scope.addMiddleware(accountAuthentication()) : scope;
   }
 
   /// Starts serving on [address] and [port], in development, which serves

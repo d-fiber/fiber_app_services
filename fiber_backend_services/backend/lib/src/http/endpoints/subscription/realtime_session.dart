@@ -133,7 +133,7 @@ final class _RealtimeSession {
   var _pending = 0;
 
   /// Whether the socket is still open on this side.
-  var _open = true;
+  var _isLive = true;
 
   /// Starts forwarding the events of [topics] and answering messages,
   /// until the socket closes or reaches [Subscription.maxSocketAge].
@@ -160,7 +160,7 @@ final class _RealtimeSession {
           if (names.contains(family)) family: after,
       };
       var waiting = replayed.isEmpty ? null : <RealtimeEvent>[];
-      _events = hub.listen(topics).listen(
+      _events = hub.events(topics).listen(
         (event) {
           final held = waiting;
           if (held == null) return _forward(event, followed);
@@ -217,7 +217,7 @@ final class _RealtimeSession {
     });
     try {
       final members = await hub.presence.join(presence, _ref);
-      if (!_open) return;
+      if (!_isLive) return;
       _sendText(
         presenceStateFrame(topicId, [
           for (final PresenceJoin(:ref, :key, :state) in members.values) FramedPresence(ref, key: key, state: state),
@@ -291,7 +291,7 @@ final class _RealtimeSession {
     final last = <String, String>{};
     for (final MapEntry(key: family, value: after) in since.entries) {
       final kept = await hub.replay(family, after);
-      if (!_open) return last;
+      if (!_isLive) return last;
       if (!kept.isComplete) {
         _sendText(gapFrame(family));
         continue;
@@ -336,7 +336,7 @@ final class _RealtimeSession {
     _viewing++;
     _shown = _shown
         .then((_) async {
-          if (!_open) return;
+          if (!_isLive) return;
           try {
             final shown = await view(event, follower, topic);
             if (shown != null) {
@@ -367,7 +367,7 @@ final class _RealtimeSession {
     }
     if (_tracking(message)) return;
     _pending++;
-    _answered = _answered.then((_) => _open ? _answer(message) : null).whenComplete(() => _pending--);
+    _answered = _answered.then((_) => _isLive ? _answer(message) : null).whenComplete(() => _pending--);
   }
 
   /// Whether the client may send one more message now, taking it from
@@ -388,7 +388,7 @@ final class _RealtimeSession {
   /// socket closed; closes the socket instead when the bytes waiting for
   /// the client would pass [Subscription.maxBufferedBytes].
   void _send(List<int> frame) {
-    if (!_open) return;
+    if (!_isLive) return;
     if (!_socket.sendUtf8Text(frame)) {
       _close(Subscription.slowReaderCode, 'too slow');
     }
@@ -397,8 +397,8 @@ final class _RealtimeSession {
   /// Ends the session: stops following the topics and closes this side of
   /// the socket, with [code] and [reason] when this side decides, once.
   void _close(int? code, String? reason) {
-    if (!_open) return;
-    _open = false;
+    if (!_isLive) return;
+    _isLive = false;
     _aging?.cancel();
     unawaited(_events?.cancel());
     unawaited(_presenceChanges?.cancel());
@@ -484,5 +484,5 @@ final class _MessageType<M> {
   /// Throws a [Refusal.invalid] when [message] is not an [M], which the
   /// session answers with an `error` frame.
   ReceiveContext<M> context(RequestContext context, Object? message) =>
-      ReceiveContext<M>(context, _fromJson<M>(message));
+      ReceiveContext<M>(context, message: _fromJson<M>(message));
 }

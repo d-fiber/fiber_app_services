@@ -98,7 +98,7 @@ final class _IdempotencyLedger {
     final opening = IdempotencyKeys.open(
       method: method,
       presented: context.request.headers['idempotency-key'],
-      prefix: Valkey.isOpen ? Valkey.client.url.prefix : null,
+      prefix: Valkey.isInitialized.value ? Valkey.client.url.prefix : null,
       account: switch (scope?.caller) {
         AuthenticatedCaller(:final id) => id,
         _ => null,

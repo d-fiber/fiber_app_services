@@ -40,7 +40,7 @@
 ///   final context = TestRequestContext(path: '/');
 ///   final result = await Welcome().call(context.context, null);
 ///   expect(result, isOk);
-///   expectBody(result, 'Welcome to scribe!');
+///   expectBody(result, body: 'Welcome to scribe!');
 /// });
 /// ```
 library;

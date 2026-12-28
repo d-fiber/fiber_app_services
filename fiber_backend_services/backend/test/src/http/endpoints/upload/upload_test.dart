@@ -105,9 +105,9 @@ final class _Server {
 
   static Future<_Server> start(Map<String, Endpoints> routes) async {
     final table = RouteTable([
-      for (final MapEntry(key: path, value: endpoints) in routes.entries) ScribeRoute(path, endpoints),
+      for (final MapEntry(key: path, value: endpoints) in routes.entries) ScribeRoute(path, endpoints: endpoints),
     ]);
-    final server = await serve(table.call, InternetAddress.loopbackIPv4, 0);
+    final server = await serve(table.call, address: InternetAddress.loopbackIPv4, port: 0);
     return _Server._(server, HttpClient());
   }
 
@@ -147,7 +147,7 @@ final class _Server {
     body: bytes,
   );
 
-  Future<void> close() async {
+  Future<void> dispose() async {
     _client.close(force: true);
     await _server.close(force: true);
   }
@@ -164,9 +164,9 @@ void main() {
 
   setUp(() async {
     Models.register<_Note>(_Note.fromJson);
-    await TestDatabase.open();
+    await TestDatabase.initialize();
     store = MemoryObjectStore();
-    await BucketCapability.openWith(store);
+    await BucketCapability.initializeWith(store);
     await Postgres.migrate();
     clip = _Clip();
     server = await _Server.start({
@@ -177,9 +177,9 @@ void main() {
   });
 
   tearDown(() async {
-    await server.close();
+    await server.dispose();
     await BucketCapability.reset();
-    await TestDatabase.close();
+    await TestDatabase.dispose();
     Migrations.reset();
     Clock.reset();
   });

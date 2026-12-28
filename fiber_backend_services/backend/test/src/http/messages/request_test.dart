@@ -42,12 +42,12 @@ void main() {
       expect(Request.put(_uri).method, HttpMethod.put);
       expect(Request.patch(_uri).method, HttpMethod.patch);
       expect(Request.delete(_uri).method, HttpMethod.delete);
-      expect(Request('OPTIONS', _uri).method, HttpMethod.options);
+      expect(Request('OPTIONS', uri: _uri).method, HttpMethod.options);
     });
 
     test('method throws for a method outside HttpMethod', () {
       expect(
-        () => Request('TRACE', _uri).method,
+        () => Request('TRACE', uri: _uri).method,
         throwsA(
           isA<Exception>().having(
             (error) => error.toString(),
@@ -108,12 +108,16 @@ void main() {
     });
 
     test(
-      'json can be indexed directly, without a cast',
+      'json reads with a pattern, without a cast',
       () async {
         final request = Request.post(_uri, body: '{"name":"pen"}');
 
-        // ignore: avoid_dynamic_calls
-        expect((await request.json())['name'], 'pen');
+        final json = await request.json();
+
+        expect(switch (json) {
+          {'name': final String name} => name,
+          _ => null,
+        }, 'pen');
       },
     );
 

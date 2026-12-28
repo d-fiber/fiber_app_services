@@ -54,14 +54,14 @@ part of '../../runtime.dart';
 final class _DeliveryLedger {
   /// The ledger entry of the delivery [signed] identifies, among those
   /// of the sender that signs with [signature], under the `prefix` of the
-  /// open Valkey.
+  /// initialized Valkey.
   _DeliveryLedger(WebhookSignature signature, String signed)
     : key = WebhookDeliveries.keyOf(prefix: Valkey.client.url.prefix, secret: signature.secret, signed: signed);
 
   /// The Valkey key of this delivery.
   final String key;
 
-  /// The deliveries kept through the open Valkey.
+  /// The deliveries kept through the initialized Valkey.
   static WebhookDeliveries get _deliveries => WebhookDeliveries(Valkey.client);
 
   /// Takes this delivery for [handlingFor], unless an instance already

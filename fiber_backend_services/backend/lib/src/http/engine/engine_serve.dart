@@ -56,7 +56,7 @@ const _fallbackRoute = 0xFFFFFFFF;
 final class EngineDispatch {
   /// The dispatch of [handlers], one per route of the engine's table, and
   /// of [fallback], for the requests no route matched.
-  EngineDispatch(this._handlers, {Handler? fallback}) : _fallback = fallback;
+  EngineDispatch(this._handlers, {this._fallback});
 
   /// The handler of each route, in the order of the engine's table.
   List<Handler> get handlers => _handlers;
@@ -180,7 +180,7 @@ final class EngineDispatch {
 /// takes those bounds from its settings.
 ///
 /// ```dart
-/// final server = await serve(handler, InternetAddress.loopbackIPv4, 0);
+/// final server = await serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
 /// server.port; // the port the engine listens on
 /// await server.close(force: true);
 /// ```
@@ -192,9 +192,8 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
     engine.EngineServer server,
     this.address,
     this._dispatch, {
-    required String table,
+    required this._table,
   }) : _server = server,
-       _table = table,
        _worker = null,
        port = server.port;
 
@@ -457,7 +456,7 @@ void logEngineRecord(engine.LogRecord record) {
 /// the origin itself.
 ///
 /// ```dart
-/// engineRoutesOf(ScribeRoute('/todos/<id>', Endpoints([TodoGet()])));
+/// engineRoutesOf(ScribeRoute('/todos/<id>', endpoints: Endpoints([TodoGet()])));
 /// // [EngineRoute(['GET'], '/todos/<id>', ...)]
 /// ```
 @internal

@@ -62,7 +62,7 @@ final class _Job extends Internal<Map<String, Object?>> {
 
 Future<Reply> _job(String method, {String? secret}) {
   final router = RouteTable([
-    ScribeRoute('/job', Endpoints([_Job()])),
+    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
   ]);
   return send(
     const Pipeline().addMiddleware(requestScope()).addHandler(router.call),
@@ -77,7 +77,7 @@ const _account = AuthenticatedCaller(id: 'ana', role: 'member');
 
 Handler _serving(AllowedCaller caller, {bool signedIn = false}) {
   final router = RouteTable([
-    ScribeRoute('/who', Endpoints([_Who(caller)])),
+    ScribeRoute('/who', endpoints: Endpoints([_Who(caller)])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())

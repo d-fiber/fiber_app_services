@@ -73,14 +73,15 @@ final class _Slow extends Get<void> {
   }
 }
 
-engine.EngineRoute _routeOf(Endpoint<void> endpoint) => engineRoutesOf(ScribeRoute('/', Endpoints([endpoint]))).single;
+engine.EngineRoute _routeOf(Endpoint<void> endpoint) =>
+    engineRoutesOf(ScribeRoute('/', endpoints: Endpoints([endpoint]))).single;
 
 EngineTable _table(
   String body, {
   int maxBodyBytes = 1024,
 }) {
   final table = engineTableOf([
-    ScribeRoute('/', Endpoints([_Reply(body, maxBodyBytes: maxBodyBytes)])),
+    ScribeRoute('/', endpoints: Endpoints([_Reply(body, maxBodyBytes: maxBodyBytes)])),
   ], wrap: (handler) => handler);
   return EngineTable(table.routes, EngineDispatch(table.handlers));
 }
@@ -244,7 +245,7 @@ void main() {
     final table = engineTableOf([
       ScribeRoute(
         '/',
-        Endpoints([
+        endpoints: Endpoints([
           _Slow(const Duration(seconds: 2), const Duration(milliseconds: 50)),
         ]),
       ),
@@ -275,7 +276,7 @@ void main() {
     final guarded = <String>[];
     final table = engineTableOf(
       [
-        ScribeRoute('/admin/<name>', Endpoints([_Named(reached)])),
+        ScribeRoute('/admin/<name>', endpoints: Endpoints([_Named(reached)])),
       ],
       wrap: (handler) => (context) {
         guarded.add(context.request.uri.path);

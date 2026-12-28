@@ -66,7 +66,7 @@ final class ServerIsolate {
   /// An isolate not started yet.
   ServerIsolate._();
 
-  /// Starts an isolate that opens the services of [server] for a server of
+  /// Starts an isolate that initializes the services of [server] for a server of
   /// [isolates] isolates and attaches to the engine at [engineAddress], which
   /// serves [port], and completes once it serves.
   ///
@@ -147,7 +147,7 @@ final class ServerIsolate {
   }
 }
 
-/// The body of an isolate [ServerIsolate.spawn] starts: it opens the
+/// The body of an isolate [ServerIsolate.spawn] starts: it initializes the
 /// services of the server for itself, attaches to the engine of the first
 /// isolate, whose address is [_IsolateStart.engineAddress], so that a scrape
 /// that lands here ends with the metrics of the engine too, sends the port
@@ -165,8 +165,8 @@ Future<void> _serveIsolate(_IsolateStart start) async {
   final engineAddress = start.engineAddress;
   const mode = ProductionMode();
   final boot = ServerBoot(server);
-  final environment = boot.openEnvironment();
-  await boot.open(environment, mode.address, port, isolates: isolates);
+  final environment = boot.initializeEnvironment();
+  await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
   final serving = boot.attach(engineAddress, mode.address, port);
   Metrics.appended = serving.metrics;
   final commands = ReceivePort();

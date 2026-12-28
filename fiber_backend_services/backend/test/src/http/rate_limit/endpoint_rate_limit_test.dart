@@ -55,7 +55,7 @@ final class _Tight extends Get<void> {
   Result<String> call(RequestContext<void> context) => const Ok('ok');
 }
 
-final class _Open extends Get<void> {
+final class _Public extends Get<void> {
   @override
   RateLimit? get rateLimit => null;
 
@@ -65,7 +65,7 @@ final class _Open extends Get<void> {
 
 Handler _serving(Endpoint<Object?> endpoint, {String? account}) {
   final router = RouteTable([
-    ScribeRoute('/r', Endpoints([endpoint])),
+    ScribeRoute('/r', endpoints: Endpoints([endpoint])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -104,8 +104,8 @@ void main() {
   test('counts two routes of the same class name apart', () async {
     final limiter = RateLimiter.useMemory();
     final router = RouteTable([
-      ScribeRoute('/first', Endpoints([first.Live()])),
-      ScribeRoute('/second', Endpoints([second.Live()])),
+      ScribeRoute('/first', endpoints: Endpoints([first.Live()])),
+      ScribeRoute('/second', endpoints: Endpoints([second.Live()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
@@ -140,7 +140,7 @@ void main() {
   test('never limits a route whose limit is null', () async {
     final limiter = RateLimiter.useMemory();
 
-    expect(await _statuses(_serving(_Open()), 5), everyElement(200));
+    expect(await _statuses(_serving(_Public()), 5), everyElement(200));
     expect(limiter.counts, isEmpty);
   });
 
@@ -160,11 +160,11 @@ void main() {
   });
 
   test('counts in Valkey across instances once opened', () async {
-    await Valkey.open(
+    await Valkey.initialize(
       Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
     );
-    addTearDown(Valkey.close);
-    RateLimiter.open();
+    addTearDown(Valkey.dispose);
+    RateLimiter.initialize();
     final key = 'scribe-test:${Identifier.next()}';
 
     expect(await _statuses(_serving(_Tight(key)), 3), [200, 200, 429]);

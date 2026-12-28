@@ -74,7 +74,7 @@ Future<_Called> _call(
   Handler handler,
   Map<String, String> headers,
 ) async {
-  final server = await serve(handler, InternetAddress.loopbackIPv4, 0);
+  final server = await serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
   final client = HttpClient();
   try {
     final request = await client.get('127.0.0.1', server.port, '/');
@@ -176,11 +176,11 @@ void main() {
     });
 
     test('lets a request through when it does not apply', () async {
-      Response open(RequestContext context) => Response(body: 'open');
+      Response public(RequestContext context) => Response(body: 'open');
 
       expect(
         await _call(
-          open.use(
+          public.use(
             bearerAuthentication<_User>(
               authenticator: (context, token) async => null,
               applies: (context) async => false,
@@ -280,7 +280,7 @@ void main() {
     });
 
     test('does not check a request it does not apply to', () async {
-      final open = _greet.use(
+      final unchecked = _greet.use(
         cookieAuthentication<_User>(
           authenticator: (context, cookies) async => null,
           applies: (context) async => false,
@@ -288,7 +288,7 @@ void main() {
       );
 
       final reply = await send(
-        open.use(provider<_User>((context) => const _User('guest'))),
+        unchecked.use(provider<_User>((context) => const _User('guest'))),
         'POST',
         '/',
         headers: {

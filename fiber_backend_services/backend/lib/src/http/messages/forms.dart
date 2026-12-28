@@ -174,8 +174,8 @@ final class _MultipartReading {
           _chunks = [];
           _files[name] = UploadedFile(
             fileName,
-            ContentType.parse(contentType ?? 'text/plain'),
-            Stream.fromIterable(_chunks),
+            contentType: ContentType.parse(contentType ?? 'text/plain'),
+            bytes: Stream.fromIterable(_chunks),
           );
         case kit.FormFileBytes(:final bytes):
           _chunks.add(bytes);
@@ -206,11 +206,7 @@ final class _MultipartReading {
 /// ```
 class FormData {
   /// A form of [fields] and [files], each by field name.
-  const FormData({
-    required Map<String, String> fields,
-    required Map<String, UploadedFile> files,
-  }) : _fields = fields,
-       _files = files;
+  const FormData({required this._fields, required this._files});
 
   /// The text fields, by name.
   final Map<String, String> _fields;
@@ -236,9 +232,8 @@ class FormData {
 /// await File('uploads/${photo.name}').openWrite().addStream(photo.openRead());
 /// ```
 class UploadedFile {
-  /// The file [name] of type [contentType], whose bytes [_byteStream]
-  /// produces.
-  const UploadedFile(this.name, this.contentType, this._byteStream);
+  /// The file [name] of type [contentType], whose bytes [bytes] produces.
+  const UploadedFile(this.name, {required this.contentType, required Stream<List<int>> bytes}) : _byteStream = bytes;
 
   /// The name the client gave the file, as sent; it is not a safe path.
   final String name;

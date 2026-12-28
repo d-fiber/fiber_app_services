@@ -166,7 +166,7 @@ Future<_Exchange> _rawExchange(
   List<String> parts, {
   Duration wait = const Duration(seconds: 5),
 }) async {
-  final watch = Stopwatch()..start();
+  final stopwatch = Stopwatch()..start();
   final socket = await Socket.connect('127.0.0.1', server.port);
   unawaited(socket.done.then<void>((_) {}, onError: (Object _) {}));
   try {
@@ -181,7 +181,7 @@ Future<_Exchange> _rawExchange(
     return _Exchange(
       utf8.decode(received, allowMalformed: true),
       isClosed: isClosed,
-      elapsed: watch.elapsed,
+      elapsed: stopwatch.elapsed,
     );
   } finally {
     socket.destroy();
@@ -230,16 +230,16 @@ void main() {
       'BODY_STANDARD_SECRET': 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw',
     });
     final router = RouteTable([
-      ScribeRoute('/echo', Endpoints([_Echo()])),
-      ScribeRoute('/roomy', Endpoints([_Roomy()])),
-      ScribeRoute('/hook', Endpoints([_Hook()])),
-      ScribeRoute('/standard', Endpoints([_Standard()])),
-      ScribeRoute('/own-hook', Endpoints([_OwnHook()])),
-      ScribeRoute('/reads-text', Endpoints([_ReadsText()])),
-      ScribeRoute('/reads-bytes', Endpoints([_ReadsBytes()])),
-      ScribeRoute('/reads-form', Endpoints([_ReadsForm()])),
+      ScribeRoute('/echo', endpoints: Endpoints([_Echo()])),
+      ScribeRoute('/roomy', endpoints: Endpoints([_Roomy()])),
+      ScribeRoute('/hook', endpoints: Endpoints([_Hook()])),
+      ScribeRoute('/standard', endpoints: Endpoints([_Standard()])),
+      ScribeRoute('/own-hook', endpoints: Endpoints([_OwnHook()])),
+      ScribeRoute('/reads-text', endpoints: Endpoints([_ReadsText()])),
+      ScribeRoute('/reads-bytes', endpoints: Endpoints([_ReadsBytes()])),
+      ScribeRoute('/reads-form', endpoints: Endpoints([_ReadsForm()])),
     ]);
-    _server = await serve(router.call, InternetAddress.loopbackIPv4, 0);
+    _server = await serve(router.call, address: InternetAddress.loopbackIPv4, port: 0);
   });
 
   tearDownAll(() => _server.close(force: true));
@@ -405,8 +405,8 @@ void main() {
       defaultTimeout = Request.defaultBodyTimeout;
       Request.defaultBodyTimeout = const Duration(milliseconds: 300);
       final router = RouteTable([
-        ScribeRoute('/slow', Endpoints([_Slow()])),
-        ScribeRoute('/ignores', Endpoints([_Ignores()])),
+        ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
+        ScribeRoute('/ignores', endpoints: Endpoints([_Ignores()])),
       ]);
       server = await serve(
         const Pipeline()
@@ -420,8 +420,8 @@ void main() {
               },
             )
             .addHandler(router.call),
-        InternetAddress.loopbackIPv4,
-        0,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
       );
     });
 
@@ -460,8 +460,8 @@ void main() {
       server = await serve(
         (context) async =>
             Response(body: '${await context.request.bytes().fold<int>(0, (count, chunk) => count + chunk.length)}'),
-        InternetAddress.loopbackIPv4,
-        0,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
       );
     });
 

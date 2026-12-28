@@ -427,12 +427,12 @@ void main() {
 
         final client = HttpClient();
         try {
-          final open = await (await client.get(
+          final answer = await (await client.get(
             '127.0.0.1',
             server.port,
             '/auth',
           )).close();
-          expect(jsonDecode(await utf8.decodeStream(open)), {
+          expect(jsonDecode(await utf8.decodeStream(answer)), {
             'sweep': true,
             'caller': null,
           });
@@ -453,7 +453,7 @@ void main() {
       'registers the migrations of the project after the tables of auth',
       () async {
         final owner = 'after_auth_${DateTime.now().microsecondsSinceEpoch}';
-        await Postgres.open(_required('DATABASE_TEST_URL'));
+        await Postgres.initialize(_required('DATABASE_TEST_URL'));
         addTearDown(() async {
           await Postgres.unscopedSql(_system, 'DROP TABLE IF EXISTS "$owner"');
           await Postgres.unscopedSql(
@@ -461,7 +461,7 @@ void main() {
             r'DELETE FROM __migrations__ WHERE owner = $1',
             [owner],
           );
-          await Postgres.close();
+          await Postgres.dispose();
         });
 
         final server = await _start(
@@ -541,7 +541,7 @@ void main() {
       final server = await _start(const {'LOG_FORMAT': 'text'});
 
       expect(await server.stop(), 0, reason: '${server.output}');
-      expect(server.output.toString(), contains('INFO [database] opened'));
+      expect(server.output.toString(), contains('INFO [database] initialized'));
       expect(server.output.toString(), isNot(contains('"severity"')));
     }, timeout: _slow);
 
@@ -769,7 +769,7 @@ void main() {
       final server = await _start({'ISOLATES': '1'});
 
       for (final path in ['/_health/live', '/_health/ready', '/_metrics']) {
-        final watch = Stopwatch()..start();
+        final stopwatch = Stopwatch()..start();
         final socket = await Socket.connect('127.0.0.1', server.port);
         socket.write(
           'POST $path HTTP/1.1\r\nHost: localhost\r\n'
@@ -780,7 +780,7 @@ void main() {
 
         expect(answer, startsWith('HTTP/1.1 4'), reason: path);
         expect(
-          watch.elapsed,
+          stopwatch.elapsed,
           lessThan(const Duration(seconds: 3)),
           reason: path,
         );
@@ -974,7 +974,7 @@ void main() {
 
     test('migrates once, from the first isolate', () async {
       final owner = 'isolates_${DateTime.now().microsecondsSinceEpoch}';
-      await Postgres.open(_required('DATABASE_TEST_URL'));
+      await Postgres.initialize(_required('DATABASE_TEST_URL'));
       addTearDown(() async {
         await Postgres.unscopedSql(_system, 'DROP TABLE IF EXISTS "$owner"');
         await Postgres.unscopedSql(
@@ -982,7 +982,7 @@ void main() {
           r'DELETE FROM __migrations__ WHERE owner = $1',
           [owner],
         );
-        await Postgres.close();
+        await Postgres.dispose();
       });
 
       final server = await _start({'ISOLATES': '4'}, migrationOwner: owner);

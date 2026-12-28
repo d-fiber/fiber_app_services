@@ -249,8 +249,9 @@ mixin _MessageBody {
   /// The body of this message decoded as JSON: a map, a list, a string, a
   /// number, a boolean or null.
   ///
-  /// The value is `dynamic`, so a route that indexes the result directly,
-  /// `(await request.json())['name']`, compiles without a cast. Throws a [FormatException] when the body is not
-  /// JSON, an empty body included.
-  Future<dynamic> json() async => jsonDecode(await body());
+  /// A route reads it with a pattern, which checks the shape and the types
+  /// at once: `if (await request.json() case {'name': final String name})`.
+  /// Throws a [FormatException] when the body is not JSON, an empty body
+  /// included.
+  Future<Object?> json() async => jsonDecode(await body());
 }

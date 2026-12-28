@@ -109,10 +109,13 @@ void main() {
       expect(const Ok('hi'), isOk);
       expect(const Ok(null, status: 204), isNoContent);
       expect(const Failure(Refusal.conflict('Taken.')), isConflict);
-      expectBody(const Ok('hi'), 'hi');
-      expectJsonBody(const Failure(Refusal.missing('Gone.')), {
-        'error': {'kind': 'missing', 'message': 'Gone.'},
-      });
+      expectBody(const Ok('hi'), body: 'hi');
+      expectJsonBody(
+        const Failure(Refusal.missing('Gone.')),
+        body: {
+          'error': {'kind': 'missing', 'message': 'Gone.'},
+        },
+      );
     });
 
     test('name every status with its code', () {
@@ -163,8 +166,8 @@ void main() {
     test('check a text or JSON body', () {
       final context = TestRequestContext(path: '/')..provide<String>('hi');
 
-      expectJsonBody(_route(context.context), {'greeting': 'hi'});
-      expectBody(Response(body: 'plain'), 'plain');
+      expectJsonBody(_route(context.context), body: {'greeting': 'hi'});
+      expectBody(Response(body: 'plain'), body: 'plain');
     });
 
     test('check the methods a route refuses', () async {

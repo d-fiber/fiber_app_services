@@ -151,14 +151,14 @@ final class _Letters extends Pagination<String> {
 
 Handler _letters() {
   final router = RouteTable([
-    ScribeRoute('/letters', Endpoints([_Letters()])),
+    ScribeRoute('/letters', endpoints: Endpoints([_Letters()])),
   ]);
   return router.call;
 }
 
 Future<Reply> _post<T>(String body) {
   final router = RouteTable([
-    ScribeRoute('/body', Endpoints([_Body<T>()])),
+    ScribeRoute('/body', endpoints: Endpoints([_Body<T>()])),
   ]);
   return send(router.call, 'POST', '/body', body: body);
 }
@@ -166,7 +166,7 @@ Future<Reply> _post<T>(String body) {
 Object? _got(Reply reply) => (jsonDecode(reply.body) as Map)['got'];
 
 Handler _todos(List<Endpoint<Object?>> endpoints) {
-  final router = RouteTable([ScribeRoute('/todos/<id>', Endpoints(endpoints))]);
+  final router = RouteTable([ScribeRoute('/todos/<id>', endpoints: Endpoints(endpoints))]);
   return router.call;
 }
 
@@ -265,7 +265,7 @@ void main() {
 
     test('gives a mounted file the parameters of its folder', () {
       final router = RouteTable([
-        ScribeRoute('/users/<user>', Endpoints([_Rest()]), folder: '/users/<user>'),
+        ScribeRoute('/users/<user>', endpoints: Endpoints([_Rest()]), folder: '/users/<user>'),
       ]);
 
       expect(
@@ -380,7 +380,7 @@ void main() {
 
     test('read by request.json() is held to the same bounds', () async {
       final router = RouteTable([
-        ScribeRoute('/json', Endpoints([_ReadsJson()])),
+        ScribeRoute('/json', endpoints: Endpoints([_ReadsJson()])),
       ]);
 
       final deep = await send(
@@ -458,7 +458,7 @@ void main() {
   group('RequestContext.body', () {
     test('stays on a copy that provides a value', () async {
       final router = RouteTable([
-        ScribeRoute('/body', Endpoints([_ProvidedBody()])),
+        ScribeRoute('/body', endpoints: Endpoints([_ProvidedBody()])),
       ]);
 
       final reply = await send(router.call, 'POST', '/body', body: 'hi');

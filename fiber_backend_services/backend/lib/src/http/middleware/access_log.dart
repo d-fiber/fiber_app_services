@@ -40,8 +40,8 @@ part of '../runtime.dart';
 /// other line, so a platform that reads the log as JSON reads them too,
 /// and they carry the identifier of the request and its trace when the
 /// middleware runs inside `requestScope()`. With [logger], they go to it
-/// instead as lines of text, with `true` as second
-/// argument for a request whose handler threw.
+/// instead as lines of text, its `isError` true for a request whose handler
+/// threw.
 ///
 /// A query often carries a secret a client cannot put in a header, the
 /// token of a WebSocket a browser opens say, so the value of every pair
@@ -59,12 +59,11 @@ part of '../runtime.dart';
 /// //  "method":"GET","path":"/live?token=[redacted]","status":200,...}
 /// ```
 Middleware requestLogger({
-  // ignore: avoid_positional_boolean_parameters
-  void Function(String message, bool isError)? logger,
+  void Function({required String message, required bool isError})? logger,
 }) {
   return (handler) => (context) async {
     final startTime = DateTime.now();
-    final watch = Stopwatch()..start();
+    final stopwatch = Stopwatch()..start();
     final method = context.request._source.method;
     final uri = context.request.uri;
     final Response response;
@@ -75,7 +74,7 @@ Middleware requestLogger({
     } on Object catch (error, stack) {
       final entry = accessEntry(
         startTime: startTime,
-        elapsed: watch.elapsed,
+        elapsed: stopwatch.elapsed,
         method: method,
         path: uri.path,
         query: uri.query,
@@ -87,7 +86,7 @@ Middleware requestLogger({
     }
     final entry = accessEntry(
       startTime: startTime,
-      elapsed: watch.elapsed,
+      elapsed: stopwatch.elapsed,
       method: method,
       path: uri.path,
       query: uri.query,
@@ -104,15 +103,14 @@ Middleware requestLogger({
 /// failure.
 void _record(
   AccessEntry entry,
-  // ignore: avoid_positional_boolean_parameters
-  void Function(String message, bool isError)? logger, {
+  void Function({required String message, required bool isError})? logger, {
   required String method,
   int? status,
   Object? error,
   StackTrace? stackTrace,
 }) {
   if (logger != null) {
-    logger(entry.line, entry.isFailure);
+    logger(message: entry.line, isError: entry.isFailure);
     return;
   }
   final fields = {

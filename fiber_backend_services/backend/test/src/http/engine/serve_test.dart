@@ -132,7 +132,7 @@ Future<_Dripped> _dripping(
   String head, {
   List<int> drop = const [0x41],
 }) async {
-  final watch = Stopwatch()..start();
+  final stopwatch = Stopwatch()..start();
   final socket = await Socket.connect('127.0.0.1', port);
   unawaited(socket.done.then<void>((_) {}, onError: (Object _) {}));
   final received = <int>[];
@@ -157,7 +157,7 @@ Future<_Dripped> _dripping(
   return _Dripped(
     utf8.decode(received, allowMalformed: true),
     isClosed: isClosed,
-    elapsed: watch.elapsed,
+    elapsed: stopwatch.elapsed,
   );
 }
 
@@ -166,8 +166,8 @@ void main() {
     test('names neither itself nor the old XSS filter by default', () async {
       final server = await serve(
         (context) => Response(),
-        InternetAddress.loopbackIPv4,
-        0,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
       );
       addTearDown(() => server.close(force: true));
       final client = HttpClient();
@@ -187,8 +187,8 @@ void main() {
     test('answers a misaddressed request without the old XSS filter', () async {
       final server = await serve(
         (context) => Response(),
-        InternetAddress.loopbackIPv4,
-        0,
+        address: InternetAddress.loopbackIPv4,
+        port: 0,
       );
       addTearDown(() => server.close(force: true));
       final socket = await Socket.connect('127.0.0.1', server.port);
@@ -280,8 +280,8 @@ void main() {
           'time', () async {
         final server = await serve(
           (context) => Response(body: 'live'),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
 
@@ -299,14 +299,14 @@ void main() {
           'byte at a time, inside requestScope or not', () async {
         final bare = await serve(
           (context) => Response(body: 'live'),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => bare.close(force: true));
         final scoped = await serve(
           const Pipeline().addMiddleware(requestScope()).addHandler((context) => Response(body: 'route')),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => scoped.close(force: true));
 
@@ -326,8 +326,8 @@ void main() {
       test('keeps the connection when the body arrives at once', () async {
         final server = await serve(
           (context) => Response(body: 'live'),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
         final socket = await Socket.connect('127.0.0.1', server.port);
@@ -353,8 +353,8 @@ void main() {
             if (context.request.uri.path == '/slow') await release.future;
             return Response(body: 'done');
           },
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
           maxConcurrentRequests: 1,
         );
         addTearDown(() => server.close(force: true));
@@ -384,8 +384,8 @@ void main() {
       () async {
         final server = await serve(
           (context) => Response(body: 'routed'),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
 
@@ -409,8 +409,8 @@ void main() {
       () async {
         final server = await serve(
           (context) => Response(body: 'routed'),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
 
@@ -432,8 +432,8 @@ void main() {
       () async {
         final server = await serve(
           (context) => throw const WebSocketAccepted(),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
         );
         addTearDown(() => server.close(force: true));
 
@@ -450,8 +450,8 @@ void main() {
       await expectLater(
         serve(
           (context) => Response(),
-          InternetAddress.loopbackIPv4,
-          0,
+          address: InternetAddress.loopbackIPv4,
+          port: 0,
           maxConcurrentRequests: 0,
         ),
         throwsArgumentError,
@@ -546,7 +546,7 @@ void main() {
       final lines = <String>[];
       Handler handler = (context) => Response(statusCode: 204);
       handler = handler.use(
-        requestLogger(logger: (message, isError) => lines.add(message)),
+        requestLogger(logger: ({required message, required isError}) => lines.add(message)),
       );
 
       await send(handler, 'GET', '/logged');
@@ -560,7 +560,7 @@ void main() {
       final lines = <String>[];
       Handler handler = (context) => Response(statusCode: 204);
       handler = handler.use(
-        requestLogger(logger: (message, isError) => lines.add(message)),
+        requestLogger(logger: ({required message, required isError}) => lines.add(message)),
       );
 
       await send(handler, 'GET', '/live?access_token=abc123&page=2');
@@ -622,7 +622,7 @@ void main() {
       Handler handler = (context) => throw StateError('password=hunter2');
       handler = handler.use(
         requestLogger(
-          logger: (message, isError) {
+          logger: ({required message, required isError}) {
             lines.add(message);
             errors.add(isError);
           },

@@ -68,9 +68,9 @@ final class _ServiceOnly extends Get<void> {
 
 Handler _serving({Caller? signedIn}) {
   final router = RouteTable([
-    ScribeRoute('/facts/<id>', Endpoints([_Facts()])),
-    ScribeRoute('/admin', Endpoints([_AdminOnly()])),
-    ScribeRoute('/service', Endpoints([_ServiceOnly()])),
+    ScribeRoute('/facts/<id>', endpoints: Endpoints([_Facts()])),
+    ScribeRoute('/admin', endpoints: Endpoints([_AdminOnly()])),
+    ScribeRoute('/service', endpoints: Endpoints([_ServiceOnly()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -120,7 +120,7 @@ void main() {
       'gives the path parameters as they were sent, percent-encoded',
       () async {
         final app = RouteTable([
-          ScribeRoute('/users/<user>/files/<name>', Endpoints([_Params()]), folder: '/users/<user>'),
+          ScribeRoute('/users/<user>/files/<name>', endpoints: Endpoints([_Params()]), folder: '/users/<user>'),
         ]);
 
         final reply = await send(
@@ -166,7 +166,7 @@ void main() {
 
     test('has no request id outside a scope', () async {
       final router = RouteTable([
-        ScribeRoute('/facts/<id>', Endpoints([_Facts()])),
+        ScribeRoute('/facts/<id>', endpoints: Endpoints([_Facts()])),
       ]);
 
       expect((await send(router.call, 'GET', '/facts/7')).status, 500);

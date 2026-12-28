@@ -116,7 +116,7 @@ Future<Reply> _deliver(
   String? delivery,
 }) {
   final router = RouteTable([
-    ScribeRoute('/hooks', Endpoints([route])),
+    ScribeRoute('/hooks', endpoints: Endpoints([route])),
   ]);
   return send(
     router.call,
@@ -134,7 +134,7 @@ String _withPrefix(String prefix) {
   return '${url.replace(queryParameters: {...url.queryParameters, 'prefix': prefix})}';
 }
 
-Future<void> _openUnprefixed() => Valkey.open(
+Future<void> _initializeUnprefixed() => Valkey.initialize(
   Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
 );
 
@@ -148,7 +148,7 @@ String _keyOf(String secret, String delivery, String body) =>
 final class _Valve {
   _Valve(this._server, this._target);
 
-  static Future<_Valve> open(String url) async {
+  static Future<_Valve> initialize(String url) async {
     final valve = _Valve(
       await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
       Uri.parse(url),
@@ -186,7 +186,7 @@ final class _Valve {
     unawaited(upstream.cast<List<int>>().pipe(client).catchError((_) {}));
   }
 
-  Future<void> close() => _server.close();
+  Future<void> dispose() => _server.close();
 }
 
 final class _ShutsValkey extends Webhook<Map<String, Object?>> {
@@ -212,7 +212,7 @@ final class _ShutsValkey extends Webhook<Map<String, Object?>> {
 
 Handler _serving() {
   final router = RouteTable([
-    ScribeRoute('/hooks', Endpoints([_Events()])),
+    ScribeRoute('/hooks', endpoints: Endpoints([_Events()])),
   ]);
   return const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 }
@@ -228,7 +228,7 @@ void main() {
   group('WebhookSignature.standard', () {
     test('accepts the example of the specification', () {
       expect(
-        _standard.verifies(_specHeaders(), _specBody, _specSentAt),
+        _standard.verifies(headers: _specHeaders(), body: _specBody, now: _specSentAt),
         isTrue,
       );
     });
@@ -236,34 +236,35 @@ void main() {
     test('accepts one matching entry among several', () {
       final headers = _specHeaders(signature: 'v1,bm90IGl0 $_specSignature');
 
-      expect(_standard.verifies(headers, _specBody, _specSentAt), isTrue);
+      expect(_standard.verifies(headers: headers, body: _specBody, now: _specSentAt), isTrue);
     });
 
     test('refuses another body, signature or missing header', () {
       expect(
-        _standard.verifies(_specHeaders(), '{"test": 1}', _specSentAt),
+        _standard.verifies(headers: _specHeaders(), body: '{"test": 1}', now: _specSentAt),
         isFalse,
       );
       expect(
         _standard.verifies(
-          _specHeaders(signature: 'v1,bm90IGl0'),
-          _specBody,
-          _specSentAt,
+          headers: _specHeaders(signature: 'v1,bm90IGl0'),
+          body: _specBody,
+          now: _specSentAt,
         ),
         isFalse,
       );
       expect(
         _standard.verifies(
-          {..._specHeaders()}..remove('webhook-id'),
-          _specBody,
-          _specSentAt,
+          headers: {..._specHeaders()}..remove('webhook-id'),
+          body: _specBody,
+          now: _specSentAt,
         ),
         isFalse,
       );
     });
 
     test('refuses a timestamp too old or too far ahead', () {
-      bool at(Duration shift) => _standard.verifies(_specHeaders(), _specBody, _specSentAt.add(shift));
+      bool at(Duration shift) =>
+          _standard.verifies(headers: _specHeaders(), body: _specBody, now: _specSentAt.add(shift));
 
       expect(at(const Duration(minutes: 4)), isTrue);
       expect(at(const Duration(minutes: 6)), isFalse);
@@ -274,7 +275,7 @@ void main() {
     test('refuses everything without its variable', () {
       const unset = WebhookSignature.standard('NOT_SET');
 
-      expect(unset.verifies(_specHeaders(), _specBody, _specSentAt), isFalse);
+      expect(unset.verifies(headers: _specHeaders(), body: _specBody, now: _specSentAt), isFalse);
     });
   });
 
@@ -285,17 +286,17 @@ void main() {
         final now = DateTime.now();
         final hex = _hmacOf('{"a":1}');
 
-        expect(_hmac.verifies({'x-signature': hex}, '{"a":1}', now), isTrue);
+        expect(_hmac.verifies(headers: {'x-signature': hex}, body: '{"a":1}', now: now), isTrue);
         expect(
-          _hmac.verifies({'x-signature': 'sha256=$hex'}, '{"a":1}', now),
+          _hmac.verifies(headers: {'x-signature': 'sha256=$hex'}, body: '{"a":1}', now: now),
           isTrue,
         );
         expect(
-          _hmac.verifies({'x-signature': hex.toUpperCase()}, '{"a":1}', now),
+          _hmac.verifies(headers: {'x-signature': hex.toUpperCase()}, body: '{"a":1}', now: now),
           isTrue,
         );
-        expect(_hmac.verifies({'x-signature': hex}, '{"a":2}', now), isFalse);
-        expect(_hmac.verifies({}, '{"a":1}', now), isFalse);
+        expect(_hmac.verifies(headers: {'x-signature': hex}, body: '{"a":2}', now: now), isFalse);
+        expect(_hmac.verifies(headers: {}, body: '{"a":1}', now: now), isFalse);
       },
     );
   });
@@ -355,12 +356,12 @@ void main() {
 
   group('Webhook deliveries', () {
     setUpAll(() async {
-      await Valkey.open(
+      await Valkey.initialize(
         Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
       );
     });
 
-    tearDownAll(Valkey.close);
+    tearDownAll(Valkey.dispose);
 
     test(
       'answers 400 to a delivery nested too deep, without its route',
@@ -397,15 +398,15 @@ void main() {
       () async {
         final route = _Counted();
         final delivery = _newDelivery();
-        addTearDown(_openUnprefixed);
+        addTearDown(_initializeUnprefixed);
 
-        await Valkey.open(_withPrefix('staging-'));
+        await Valkey.initialize(_withPrefix('staging-'));
         final staging = await _deliver(route, '{}', delivery: delivery);
         final stored = await Valkey.client.command([
           'EXISTS',
           'staging-${_keyOf('HMAC_SECRET', delivery, '{}')}',
         ]);
-        await Valkey.open(_withPrefix('production-'));
+        await Valkey.initialize(_withPrefix('production-'));
         final production = await _deliver(route, '{}', delivery: delivery);
 
         expect(staging.body, '{"handled":true}');
@@ -492,7 +493,7 @@ void main() {
     test('handles every delivery that carries no identifier', () async {
       final route = _Events();
       final router = RouteTable([
-        ScribeRoute('/hooks', Endpoints([route])),
+        ScribeRoute('/hooks', endpoints: Endpoints([route])),
       ]);
       for (var i = 0; i < 2; i++) {
         final reply = await send(
@@ -515,7 +516,7 @@ void main() {
         Hmac(sha256, key).convert(utf8.encode('$delivery.$now.{}')).bytes,
       );
       final router = RouteTable([
-        ScribeRoute('/hooks', Endpoints([route])),
+        ScribeRoute('/hooks', endpoints: Endpoints([route])),
       ]);
       Future<Reply> deliver() => send(
         router.call,
@@ -538,10 +539,10 @@ void main() {
   group('Webhook deliveries without Valkey at the end', () {
     test('answers the work it did when Valkey fails to mark it', () async {
       final url = Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set'));
-      final valve = await _Valve.open(url);
-      addTearDown(valve.close);
-      await Valkey.open(valve.urlFor(url));
-      addTearDown(Valkey.close);
+      final valve = await _Valve.initialize(url);
+      addTearDown(valve.dispose);
+      await Valkey.initialize(valve.urlFor(url));
+      addTearDown(Valkey.dispose);
       final log = LogRecorder();
       Logger.configure(sink: log.call);
       addTearDown(Logger.reset);

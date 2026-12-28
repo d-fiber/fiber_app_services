@@ -115,7 +115,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
 /// ```
 final class PaginationContext extends _DecodedContext<void> {
   /// The context of a request, wrapped, whose query asks for [page].
-  PaginationContext(RequestContext context, this.page) : super(context, null);
+  PaginationContext(RequestContext context, {required this.page}) : super(context, null);
 
   /// The page the client asks for: [CursorRequest.size] items after the
   /// cursor [CursorRequest.after], or the first ones when it is null.
@@ -161,7 +161,7 @@ final class SendContext extends _DecodedContext<void> {
 final class ReceiveContext<M> extends _DecodedContext<void> {
   /// The context of the request that opened the WebSocket, wrapped, for
   /// the client message [message].
-  ReceiveContext(RequestContext context, this.message) : super(context, null);
+  ReceiveContext(RequestContext context, {required this.message}) : super(context, null);
 
   /// The message the client wrote, decoded from JSON as an [M]: a
   /// `String`, a JSON type such as `Map<String, Object?>` or `int`, or a

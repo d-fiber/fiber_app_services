@@ -117,7 +117,7 @@ final class Endpoints {
     try {
       final admission = _Admission(endpoint, context);
       if (await admission.refusal() case final refused?) {
-        return await _refusedOpening(endpoint, context, refused) ?? refused;
+        return await _refusedHandshake(endpoint, context, refused) ?? refused;
       }
       if (endpoint is! Webhook) {
         final ledger = await _IdempotencyLedger.of(
@@ -137,7 +137,7 @@ final class Endpoints {
       return result.toResponse();
     } on Refusal catch (refusal) {
       final refused = Failure(refusal).toResponse();
-      return await _refusedOpening(endpoint, context, refused) ?? refused;
+      return await _refusedHandshake(endpoint, context, refused) ?? refused;
     }
   }
 
@@ -226,7 +226,7 @@ final class Endpoints {
   /// A browser lets no page read the status of a refused upgrade, so the
   /// refusal goes in the close code and reason instead
   /// ([Subscription.refusedCodeBase]).
-  static Future<Response?> _refusedOpening(
+  static Future<Response?> _refusedHandshake(
     Endpoint<Object?> endpoint,
     RequestContext context,
     Response refused,
@@ -238,7 +238,7 @@ final class Endpoints {
       {'error': {'message': final String message}} => message,
       _ => '',
     };
-    return endpoint._refuseOpening(
+    return endpoint._refuseHandshake(
       context,
       status: refused.statusCode,
       message: message,

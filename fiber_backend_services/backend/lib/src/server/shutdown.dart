@@ -28,7 +28,7 @@
 // in legal action.
 
 /// The clean stop of a deployed server: on a signal, the requests in
-/// flight finish and every service closes, in the order their last users
+/// flight finish and every service is disposed of, in the order their last users
 /// need.
 library;
 
@@ -58,11 +58,11 @@ import '../http/web_socket/upgrade.dart';
 /// since `scribe dev` restarts its server with SIGTERM and should not wait.
 ///
 /// ```dart
-/// final server = await serve(handler, InternetAddress.anyIPv6, 8080);
-/// await closeOnSignal(server);
+/// final server = await serve(handler, address: InternetAddress.anyIPv6, port: 8080);
+/// await shutDownOnSignal(server);
 /// exit(0);
 /// ```
-Future<void> closeOnSignal(
+Future<void> shutDownOnSignal(
   HttpServer server, {
   Duration grace = const Duration(seconds: 8),
 }) async {
@@ -87,7 +87,7 @@ Future<void> closeOnSignal(
 @internal
 Future<void> signalled() async {
   final signalled = Completer<void>();
-  final watches = [
+  final subscriptions = [
     for (final signal in [
       ProcessSignal.sigint,
       if (!Platform.isWindows) ProcessSignal.sigterm,
@@ -97,8 +97,8 @@ Future<void> signalled() async {
       }),
   ];
   await signalled.future;
-  for (final watch in watches) {
-    await watch.cancel();
+  for (final subscription in subscriptions) {
+    await subscription.cancel();
   }
 }
 
@@ -114,11 +114,11 @@ Future<void> signalled() async {
 /// at once, its tries ending in the same time, then the consumers of the
 /// queues stop once the jobs they run end, which a cron may still push to,
 /// then the connections of the mail and of the storage, which their last
-/// jobs may still use, and the database and Valkey are closed, each only
-/// when it was open.
+/// jobs may still use, and the database and Valkey are disposed of, each
+/// only when it was initialized.
 ///
 /// Every isolate of a production server runs it on its own services,
-/// since each holds its own; [closeOnSignal] runs it in a server of one.
+/// since each holds its own; [shutDownOnSignal] runs it in a server of one.
 ///
 /// ```dart
 /// await shutDown(server, grace: const Duration(seconds: 8));
@@ -129,9 +129,9 @@ Future<void> shutDown(
   Duration grace = const Duration(seconds: 8),
 }) async {
   unawaited(server.close());
-  final crons = CronCapability.close();
-  await RealtimeBus.closeCurrent();
-  final sockets = closeWebSockets(Subscription.goingAwayCode, 'going away');
+  final crons = CronCapability.dispose();
+  await RealtimeBus.disposeCurrent();
+  final sockets = closeWebSockets(code: Subscription.goingAwayCode, reason: 'going away');
   final deadline = DateTime.now().add(grace);
   while (server.connectionsInfo().active > 0 && DateTime.now().isBefore(deadline)) {
     await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -143,24 +143,25 @@ Future<void> shutDown(
     onTimeout: () {},
   );
   await crons;
-  await closeServices();
+  await disposeServices();
 }
 
-/// Releases the services of this isolate, then closes its capabilities in
-/// the reverse order they opened, so each closes once its last users have:
+/// Releases the services of this isolate, then disposes of its capabilities
+/// in the reverse order they were initialized, so each goes once its last
+/// users have:
 /// the loop of the crons, the consumers of the queues once the jobs they run
 /// end, then `auth`, the storage, the SMS and the mail, which those jobs may
 /// still use, then the database and Valkey, and last the port of the metrics
 /// hub, which would otherwise keep the isolate alive.
 ///
 /// [shutDown] calls it once the server is down; an isolate of a production
-/// server that opened its services but could not listen calls it alone.
+/// server that initialized its services but could not listen calls it alone.
 ///
 /// ```dart
-/// await closeServices();
+/// await disposeServices();
 /// ```
 @internal
-Future<void> closeServices() async {
-  await ServicesStartup.closeCurrent();
+Future<void> disposeServices() async {
+  await ServicesStartup.disposeCurrent();
   Metrics.appended = null;
 }

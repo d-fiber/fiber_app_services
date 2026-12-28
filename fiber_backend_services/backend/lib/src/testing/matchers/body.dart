@@ -31,22 +31,22 @@ import 'package:test/test.dart';
 
 import '../../../fiber_scribe_backend.dart';
 
-/// Expects the body of [result], decoded as JSON, to equal
-/// [expectedBody]; [result] is a [Response] or any other [Result].
+/// Expects the body of [result], decoded as JSON, to equal [body];
+/// [result] is a [Response] or any other [Result].
 ///
 /// ```dart
-/// expectJsonBody(await TodoGet().call(context, null), {'id': 42});
+/// expectJsonBody(await TodoGet().call(context, null), body: {'id': 42});
 /// ```
-void expectJsonBody(Result result, Object? expectedBody) {
-  expect(result.toResponse().json(), completion(equals(expectedBody)));
+void expectJsonBody(Result result, {required Object? body}) {
+  expect(result.toResponse().json(), completion(equals(body)));
 }
 
-/// Expects the body of [result], as text, to equal [expectedBody]; [result]
-/// is a [Response] or any other [Result].
+/// Expects the body of [result], as text, to equal [body]; [result] is a
+/// [Response] or any other [Result].
 ///
 /// ```dart
-/// expectBody(response, 'Welcome to scribe!');
+/// expectBody(response, body: 'Welcome to scribe!');
 /// ```
-void expectBody(Result result, String expectedBody) {
-  expect(result.toResponse().body(), completion(equals(expectedBody)));
+void expectBody(Result result, {required String body}) {
+  expect(result.toResponse().body(), completion(equals(body)));
 }

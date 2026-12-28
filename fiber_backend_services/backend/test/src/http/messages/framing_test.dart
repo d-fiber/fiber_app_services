@@ -87,9 +87,9 @@ Future<String> _headers(String method, String path) =>
 void main() {
   setUpAll(() async {
     final table = RouteTable([
-      ScribeRoute('/hello', Endpoints([_Hello()])),
-      ScribeRoute('/streamed', Endpoints([_Streamed()])),
-      ScribeRoute('/empty', Endpoints([_Empty()])),
+      ScribeRoute('/hello', endpoints: Endpoints([_Hello()])),
+      ScribeRoute('/streamed', endpoints: Endpoints([_Streamed()])),
+      ScribeRoute('/empty', endpoints: Endpoints([_Empty()])),
     ]);
     final bare = routesByPath({
       '/not-modified': (context) => const Ok(null, status: 304).toResponse(),
@@ -103,8 +103,8 @@ void main() {
 
     _server = await serve(
       handler.use(_framingOf),
-      InternetAddress.loopbackIPv4,
-      0,
+      address: InternetAddress.loopbackIPv4,
+      port: 0,
     );
   });
 

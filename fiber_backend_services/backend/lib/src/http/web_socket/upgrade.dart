@@ -32,6 +32,7 @@ import 'dart:convert';
 
 import 'package:engine/engine.dart' show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
 import 'package:meta/meta.dart';
+
 import '../routing/pipeline.dart';
 import '../runtime.dart';
 import 'route_socket.dart';
@@ -239,13 +240,13 @@ Handler _upgrader(
 /// A socket enters when its upgrade is answered and leaves when it is
 /// done, so the set holds only live connections; adding and removing cost
 /// one hash each, against the handshake and the 101 every socket costs.
-final _openSockets = <RouteSocket>{};
+final _liveSockets = <RouteSocket>{};
 
-/// Records [socket] in [_openSockets] until it is done, whether it ends
+/// Records [socket] in [_liveSockets] until it is done, whether it ends
 /// cleanly or with an error, and returns it.
 RouteSocket _track(RouteSocket socket) {
-  _openSockets.add(socket);
-  socket.done.whenComplete(() => _openSockets.remove(socket)).ignore();
+  _liveSockets.add(socket);
+  socket.done.whenComplete(() => _liveSockets.remove(socket)).ignore();
   return socket;
 }
 
@@ -253,7 +254,7 @@ RouteSocket _track(RouteSocket socket) {
 /// is still open, with [code] and [reason], and completes once each close
 /// is done or failed.
 ///
-/// `closeOnSignal` calls it when the server stops, with the code of
+/// `shutDownOnSignal` calls it when the server stops, with the code of
 /// `Subscription.goingAwayCode`, so a socket a route opened itself tells
 /// its client to connect again elsewhere, like a `Subscription` socket,
 /// instead of being cut at exit with 1006. The engine gives a client that
@@ -261,12 +262,12 @@ RouteSocket _track(RouteSocket socket) {
 /// connection, so a caller bounds the wait itself.
 ///
 /// ```dart
-/// await closeWebSockets(4503, 'going away');
+/// await closeWebSockets(code: 4503, reason: 'going away');
 /// ```
 @internal
-Future<void> closeWebSockets(int code, String reason) async {
+Future<void> closeWebSockets({required int code, required String reason}) async {
   await Future.wait([
-    for (final socket in [..._openSockets]) socket.close(code, reason).then<void>((_) {}, onError: (Object _) {}),
+    for (final socket in [..._liveSockets]) socket.close(code, reason).then<void>((_) {}, onError: (Object _) {}),
   ]);
 }
 

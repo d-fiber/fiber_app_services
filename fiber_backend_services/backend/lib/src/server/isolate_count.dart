@@ -39,7 +39,7 @@ import 'package:meta/meta.dart';
 
 /// The most isolates a server serves on, 64.
 ///
-/// Each isolate opens its own pools to Valkey and Postgres, so a mistyped
+/// Each isolate initializes its own pools to Valkey and Postgres, so a mistyped
 /// `ISOLATES` of a thousand would open thousands of connections before the
 /// first request.
 const maxIsolates = 64;

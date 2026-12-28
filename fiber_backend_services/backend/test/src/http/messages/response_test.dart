@@ -101,10 +101,14 @@ void main() {
     });
 
     test(
-      'json can be indexed directly, without a cast',
+      'json reads with a pattern, without a cast',
       () async {
-        // ignore: avoid_dynamic_calls
-        expect((await Response.json(body: {'id': 1}).json())['id'], 1);
+        final json = await Response.json(body: {'id': 1}).json();
+
+        expect(switch (json) {
+          {'id': final int id} => id,
+          _ => null,
+        }, 1);
       },
     );
 

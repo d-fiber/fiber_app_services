@@ -157,11 +157,7 @@ abstract class Upload<T> extends Endpoint<T> {
     final token = context.header('upload-id');
     if (token == null) return _start(context);
     final uploads = PendingUploads.current;
-    final upload = await uploads.find(
-      token,
-      path: context.path,
-      account: context.account?.id,
-    );
+    final upload = await uploads.key(token).require(path: context.path, account: context.account?.id);
     if (context.header('upload-cancel') != null) {
       await uploads.cancel(upload);
       return const Ok(null, status: 204);
@@ -240,7 +236,7 @@ abstract class Upload<T> extends Endpoint<T> {
     final data = json['data'];
     final uploads = PendingUploads.current..checkStart(name, size, maxFileBytes: maxFileBytes);
     await start(
-      UploadStartContext(context, _dataOf(data), name: name, size: size),
+      UploadStartContext(context, body: _dataOf(data), name: name, size: size),
     );
     final started = await uploads.start(
       path: context.path,
@@ -274,8 +270,8 @@ abstract class Upload<T> extends Endpoint<T> {
   ) async {
     final file = ReceivedFile(
       upload.name,
-      upload.byteSize,
-      () => uploads.bytesOf(upload),
+      size: upload.byteSize,
+      read: () => uploads.bytesOf(upload),
     );
     final data = _dataOf(switch (upload.data) {
       null => null,
@@ -283,7 +279,7 @@ abstract class Upload<T> extends Endpoint<T> {
     });
     Response response;
     try {
-      final result = await call(UploadContext(context, data, file));
+      final result = await call(UploadContext(context, body: data, file: file));
       response = result.toResponse();
     } on Refusal catch (refusal) {
       response = Failure(refusal).toResponse();
@@ -339,11 +335,12 @@ const Logger _uploadLog = Logger('http:upload');
 /// final result = await Bucket.videos.uploadStream(file.bytes(), [id], filename: file.name, length: file.size);
 /// ```
 final class ReceivedFile {
-  /// The file [name] of [size] bytes, whose bytes [_read] streams.
-  ReceivedFile(this.name, this.size, this._read);
+  /// The file [name] of [size] bytes, whose bytes `read` streams.
+  ReceivedFile(this.name, {required this.size, required this._read});
 
   /// The file [name] whose bytes are [bytes], for a test.
-  ReceivedFile.fromBytes(String name, List<int> bytes) : this(name, bytes.length, () => Stream.value(bytes));
+  ReceivedFile.fromBytes(String name, {required List<int> bytes})
+    : this(name, size: bytes.length, read: () => Stream.value(bytes));
 
   /// The name of the file, as the client sent it.
   final String name;
@@ -372,11 +369,11 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
   /// The context of a request, wrapped, that starts an upload of [size]
   /// bytes named [name] with the data [body].
   UploadStartContext(
-    super._context,
-    super.body, {
+    RequestContext context, {
+    required T body,
     required this.name,
     required this.size,
-  });
+  }) : super(context, body);
 
   /// The name of the file to come, not checked yet.
   final String name;
@@ -395,7 +392,7 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
 final class UploadContext<T> extends _DecodedContext<T> {
   /// The context of the last request, wrapped, with the data [body] and
   /// [file].
-  UploadContext(super._context, super.body, this.file);
+  UploadContext(RequestContext context, {required T body, required this.file}) : super(context, body);
 
   /// The file the parts made.
   final ReceivedFile file;

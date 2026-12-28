@@ -35,13 +35,15 @@ import 'package:fiber_scribe_services/backend.dart';
 import 'package:fiber_scribe_services/registry.dart' show ProjectCapabilities, ServicesStartup;
 
 final class _Ping extends JsonModel {
-  const _Ping();
+  const _Ping({this.note});
 
-  // ignore: avoid_unused_constructor_parameters
-  factory _Ping.fromJson(Map<String, Object?> json) => const _Ping();
+  factory _Ping.fromJson(Map<String, Object?> json) => _Ping(note: json['note'] as String?);
+
+  /// What the sender wrote on the ping, if anything.
+  final String? note;
 
   @override
-  Map<String, Object?> toJson() => const {};
+  Map<String, Object?> toJson() => {'note': ?note};
 }
 
 final _ping = QueueClientBuilder<_Ping>('ping')..handle((message) async {});
@@ -71,19 +73,9 @@ final class _State extends Get<void> {
   ) async {
     final queues = (await QueueCapability.status()).keys.toList()..sort();
     return Ok({
-      'bucket': _bucketOpen(),
+      'bucket': BucketCapability.isInitialized.value,
       'queues': queues,
     });
-  }
-
-  bool _bucketOpen() {
-    try {
-      BucketCapability.store;
-      return true;
-      // ignore: avoid_catching_errors
-    } on BindingError {
-      return false;
-    }
   }
 }
 
@@ -104,14 +96,7 @@ final class _Wiring extends Get<void> {
     'cachePrefix': (CacheStore.current as ValkeyCacheStore).prefix,
   });
 
-  bool _hasCron(String name) {
-    try {
-      return CronCapability.find(name) != null;
-      // ignore: avoid_catching_errors
-    } on StateError {
-      return false;
-    }
-  }
+  bool _hasCron(String name) => CronCapability.isInitialized.value && CronCapability.key(name).get() != null;
 }
 
 final class _Database extends Get<void> {
@@ -138,14 +123,7 @@ final class _Auth extends Get<void> {
     RequestContext<void> context,
   ) async => Ok({'sweep': _sweeps(), 'caller': context.caller.account?.role});
 
-  bool _sweeps() {
-    try {
-      return CronCapability.find('auth-sweep') != null;
-      // ignore: avoid_catching_errors
-    } on StateError {
-      return false;
-    }
-  }
+  bool _sweeps() => CronCapability.isInitialized.value && CronCapability.key('auth-sweep').get() != null;
 }
 
 final class _App extends ScribeServer {
@@ -188,14 +166,14 @@ final class _App extends ScribeServer {
 
   @override
   List<ScribeRoute> scribeRoutes() => [
-    ScribeRoute('/state', Endpoints([_State()])),
-    ScribeRoute('/migrations', Endpoints([_Migrations()])),
-    ScribeRoute('/auth', Endpoints([_Auth()])),
-    ScribeRoute('/database', Endpoints([_Database()])),
-    ScribeRoute('/wiring', Endpoints([_Wiring()])),
-    ScribeRoute('/isolate', Endpoints([_Isolate()])),
-    ScribeRoute('/slow', Endpoints([_Slow()])),
-    ScribeRoute('/<name>', Endpoints([_Isolate()])),
+    ScribeRoute('/state', endpoints: Endpoints([_State()])),
+    ScribeRoute('/migrations', endpoints: Endpoints([_Migrations()])),
+    ScribeRoute('/auth', endpoints: Endpoints([_Auth()])),
+    ScribeRoute('/database', endpoints: Endpoints([_Database()])),
+    ScribeRoute('/wiring', endpoints: Endpoints([_Wiring()])),
+    ScribeRoute('/isolate', endpoints: Endpoints([_Isolate()])),
+    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute('/<name>', endpoints: Endpoints([_Isolate()])),
   ];
 
   @override

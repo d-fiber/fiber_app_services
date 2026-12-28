@@ -86,7 +86,7 @@ abstract class Pagination<T> extends Endpoint<void> {
       defaultSize: defaultSize,
       maxSize: maxSize,
     );
-    final page = await call(PaginationContext(context, request));
+    final page = await call(PaginationContext(context, page: request));
     return Ok(page.toJson((item) => item));
   }
 }

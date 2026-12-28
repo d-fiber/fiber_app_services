@@ -136,12 +136,12 @@ abstract class Subscription extends Endpoint<void> {
   /// widen [S] to the base, whose `receive` names no type.
   ///
   /// ```dart
-  /// Endpoints([Subscription.typed(ChatLive(), (route) => route.receive)]);
+  /// Endpoints([Subscription.typed(ChatLive(), receiveOf: (route) => route.receive)]);
   /// ```
   static Subscription typed<S extends Subscription, M>(
-    S route,
-    FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
-  ) {
+    S route, {
+    required FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
+  }) {
     route._messages = _MessageType<M>();
     return route;
   }
@@ -406,7 +406,7 @@ abstract class Subscription extends Endpoint<void> {
   /// The handshake checks still answer as they do for any opening: a page
   /// of an origin the route does not allow gets its 403 before anything
   /// opens.
-  Future<Response> _refuseOpening(
+  Future<Response> _refuseHandshake(
     RequestContext context, {
     required int status,
     required String message,
@@ -441,8 +441,8 @@ abstract class Subscription extends Endpoint<void> {
     await hub?.ready;
     await hub?.prepare(topics);
     final since = sinceOf(context.request.url.queryParameters['since']);
-    final caller = _OpenSockets.callerOf(context.request);
-    if (!_OpenSockets.take(caller, maxSocketsPerCaller)) {
+    final caller = _LiveSockets.callerOf(context.request);
+    if (!_LiveSockets.take(caller, maxSocketsPerCaller)) {
       throw const Refusal.tooManyRequests(
         'Too many open sockets for this caller.',
       );
@@ -454,7 +454,7 @@ abstract class Subscription extends Endpoint<void> {
         socket,
         hub,
         follower: context.caller,
-        onEnd: () => _OpenSockets.give(caller),
+        onEnd: () => _LiveSockets.give(caller),
       ).start(topics, since: since, presence: held),
       allowedOrigins: allowedOrigins,
       pingInterval: heartbeat,
@@ -463,12 +463,12 @@ abstract class Subscription extends Endpoint<void> {
     );
     try {
       final refused = await upgrade(context);
-      _OpenSockets.give(caller);
+      _LiveSockets.give(caller);
       return refused;
     } on WebSocketAccepted {
       rethrow;
     } on Object {
-      _OpenSockets.give(caller);
+      _LiveSockets.give(caller);
       rethrow;
     }
   }
@@ -484,14 +484,14 @@ abstract class Subscription extends Endpoint<void> {
 /// opening is refused before a socket is accepted.
 ///
 /// ```dart
-/// final caller = _OpenSockets.callerOf(request);
-/// if (!_OpenSockets.take(caller, 100)) throw const Refusal.tooManyRequests('...');
+/// final caller = _LiveSockets.callerOf(request);
+/// if (!_LiveSockets.take(caller, 100)) throw const Refusal.tooManyRequests('...');
 /// // when the socket closes
-/// _OpenSockets.give(caller);
+/// _LiveSockets.give(caller);
 /// ```
-abstract final class _OpenSockets {
-  /// How many sockets each caller holds open.
-  static final _open = <String, int>{};
+abstract final class _LiveSockets {
+  /// How many live sockets each caller holds.
+  static final _live = <String, int>{};
 
   /// The bucket the caller of [request] counts on: its account when it
   /// proved one, its address otherwise, the address of the connection
@@ -509,19 +509,19 @@ abstract final class _OpenSockets {
   /// Takes one socket for [caller]: false, and nothing taken, when it
   /// already holds [limit].
   static bool take(String caller, int limit) {
-    final open = _open[caller] ?? 0;
-    if (open >= limit) return false;
-    _open[caller] = open + 1;
+    final live = _live[caller] ?? 0;
+    if (live >= limit) return false;
+    _live[caller] = live + 1;
     return true;
   }
 
   /// Gives back one socket of [caller].
   static void give(String caller) {
-    final open = (_open[caller] ?? 1) - 1;
-    if (open > 0) {
-      _open[caller] = open;
+    final live = (_live[caller] ?? 1) - 1;
+    if (live > 0) {
+      _live[caller] = live;
     } else {
-      _open.remove(caller);
+      _live.remove(caller);
     }
   }
 }
@@ -570,11 +570,11 @@ Future<Response> _closeRefused(
 /// ```dart
 /// const Pipeline()
 ///     .addMiddleware(requestScope())
-///     .addMiddleware(refusedSocketOpenings())
+///     .addMiddleware(refusedSocketHandshakes())
 ///     .addHandler(routes());
 /// ```
 @internal
-Middleware refusedSocketOpenings() =>
+Middleware refusedSocketHandshakes() =>
     (handler) => (context) async {
       if (context.request.headers['upgrade']?.toLowerCase() != 'websocket') {
         return handler(context);
