@@ -487,7 +487,6 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// The generated `TableClient` runs it as the follower of its table, from
   /// the delivery of its reactions. It never throws: an event Valkey does
   /// not take after [retryWaits] is logged, counted and dropped.
-  @internal
   Future<void> announce(RowChange<T> change) async {
     final TableChangeKind kind;
     final T row;

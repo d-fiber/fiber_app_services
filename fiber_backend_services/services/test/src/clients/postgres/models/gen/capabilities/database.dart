@@ -3434,9 +3434,8 @@ extension FavoriteUnscoped on TableClient<Favorite, FavoriteKey, FavoriteWhere, 
   /// [system] proves serves no account: a cron, a job, a trigger, or a
   /// route after `requireService` or `requireRole`. On a table that keeps
   /// nothing, it is the conditions on its relations that it lifts.
-  TableSession<Favorite, FavoriteKey, FavoriteWhere, FavoriteUpdate, FavoriteDraft> unscoped(
-    System system,
-  ) => pastOwnerFilter(system);
+  TableSession<Favorite, FavoriteKey, FavoriteWhere, FavoriteUpdate, FavoriteDraft> unscoped(System system) =>
+      pastOwnerFilter(system);
 }
 
 /// The transfer of rows of [favoriteTable] to another owner.

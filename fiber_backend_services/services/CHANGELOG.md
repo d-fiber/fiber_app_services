@@ -1,5 +1,13 @@
 # Changelog
 
+## 10.0.1
+
+- `TableRealtime.announce` is public API: the generated `TableClient` of a project passes it as its
+  `announcer:`, and as an internal member it drew an `invalid_use_of_internal_member` warning in every
+  generated `gen/capabilities/database.dart` that has a realtime table.
+- The generated test file `test/src/clients/postgres/models/gen/capabilities/database.dart` is the
+  output of scribe_cli 3.0.0 again: one `unscoped` member had been reformatted by hand.
+
 ## 10.0.0
 
 One major for the naming guide of Fiber: a member reads `root.selector.operation()`, the setup is
