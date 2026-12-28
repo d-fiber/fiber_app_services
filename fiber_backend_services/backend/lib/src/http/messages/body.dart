@@ -55,23 +55,23 @@ final class _Body {
   /// A text that is plain ASCII keeps no encoding, so that its content type
   /// is left as it was set; one that is not is encoded in UTF-8 and says
   /// so. Throws an [ArgumentError] for a body of another type.
-  factory _Body(Object? body, [Encoding? encoding]) {
+  factory _Body(Object? body, {Encoding? encoding}) {
     switch (body) {
       case null:
-        return _Body._(const [], null, null);
+        return _Body._(const [], stream: null, encoding: null);
       case final String text when encoding == null:
         final bytes = utf8.encode(text);
-        return _Body._(bytes, null, _isPlainAscii(bytes, text) ? null : utf8);
+        return _Body._(bytes, stream: null, encoding: _isPlainAscii(bytes, text: text) ? null : utf8);
       case final String text:
-        return _Body._(encoding!.encode(text), null, encoding);
+        return _Body._(encoding!.encode(text), stream: null, encoding: encoding);
       case final List<int> bytes:
-        return _Body._(bytes, null, null);
+        return _Body._(bytes, stream: null, encoding: null);
       case final List<Object?> bytes:
-        return _Body._(bytes.cast(), null, null);
+        return _Body._(bytes.cast(), stream: null, encoding: null);
       case final Stream<List<int>> stream:
-        return _Body._(null, stream, null);
+        return _Body._(null, stream: stream, encoding: null);
       case final Stream<Object?> stream:
-        return _Body._(null, stream.cast(), null);
+        return _Body._(null, stream: stream.cast(), encoding: null);
       default:
         throw ArgumentError(
           'Response body "$body" must be a String or a Stream.',
@@ -81,11 +81,15 @@ final class _Body {
 
   /// An empty body that announces no length, the body of the answer to a
   /// `HEAD`, whose headers keep the length GET would send.
-  _Body.unannounced() : this._(null, const Stream.empty(), null);
+  _Body.unannounced() : this._(null, stream: const Stream.empty(), encoding: null);
 
   /// The body of [_bytes], known in advance, or of [_stream], with the
   /// charset [encoding] its text was encoded with.
-  _Body._(this._bytes, this._stream, this.encoding) : contentLength = _bytes?.length;
+  _Body._(
+    this._bytes, {
+    required this._stream,
+    required this.encoding,
+  }) : contentLength = _bytes?.length;
 
   /// The bytes of this body when they are known in advance, until [read]
   /// hands them out.
@@ -151,5 +155,5 @@ final class _Body {
   /// or three, a lone surrogate included, so the two counts are equal only
   /// when every code unit is ASCII; reading each byte again cost a quarter
   /// of the encoding of a text body.
-  static bool _isPlainAscii(List<int> bytes, String text) => bytes.length == text.length;
+  static bool _isPlainAscii(List<int> bytes, {required String text}) => bytes.length == text.length;
 }

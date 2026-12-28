@@ -66,8 +66,8 @@ Future<Reply> _job(String method, {String? secret}) {
   ]);
   return send(
     const Pipeline().addMiddleware(requestScope()).addHandler(router.call),
-    method,
-    '/job',
+    method: method,
+    path: '/job',
     body: method == 'POST' ? '{"n":1}' : null,
     headers: {'x-internal-secret': ?secret},
   );
@@ -97,8 +97,8 @@ Future<Reply> _ask(
 }) {
   return send(
     _serving(caller, signedIn: signedIn),
-    'GET',
-    '/who',
+    method: 'GET',
+    path: '/who',
     headers: headers,
   );
 }

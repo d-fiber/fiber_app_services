@@ -105,9 +105,10 @@ Handler withAlchemy(Handler project, {int? api, String? site}) {
   if (site == null || !Directory(site).existsSync()) return project;
   final toApi = mountedAt(
     '$alchemyPath/api',
-    (context) => _isUpgrade(context.request) ? _relaySocket(context, api) : _forward(context.request, api),
+    handler: (context) =>
+        _isUpgrade(context.request) ? _relaySocket(context, port: api) : _forward(context.request, port: api),
   );
-  final toSite = mountedAt(alchemyPath, _siteFiles(site));
+  final toSite = mountedAt(alchemyPath, handler: _siteFiles(site));
   Future<Response> withSite(RequestContext context) async {
     for (final handler in [toApi, toSite]) {
       final response = await handler(context);
@@ -230,7 +231,7 @@ bool _isUpgrade(Request request) => request.headers['upgrade']?.toLowerCase() ==
 /// the other with its code: the API closing with 4500, a route that
 /// failed, reaches the page as 4500. An API that does not answer closes
 /// the socket of the page with 1011.
-Future<Response> _relaySocket(RequestContext context, int? port) async {
+Future<Response> _relaySocket(RequestContext context, {required int? port}) async {
   if (port == null) {
     return Response(
       statusCode: HttpStatus.serviceUnavailable,
@@ -242,12 +243,12 @@ Future<Response> _relaySocket(RequestContext context, int? port) async {
     host: '127.0.0.1',
     port: port,
   );
-  return webSocketHandler((page) => _relay(page, target))(context);
+  return webSocketHandler((page) => _relay(page, target: target))(context);
 }
 
 /// Passes each message of [page] to a socket opened on [target], the API,
 /// and each of its messages back, until either side closes.
-Future<void> _relay(RouteSocket page, Uri target) async {
+Future<void> _relay(RouteSocket page, {required Uri target}) async {
   final WebSocket api;
   try {
     api = await WebSocket.connect(
@@ -285,7 +286,7 @@ int _sendable(int? code) => switch (code) {
 /// leaves in the middle ends the body rather than failing the route. A
 /// WebSocket such as `GET watch` never comes here: [_relaySocket] takes
 /// it. The client is closed at once, which lets the open answer finish.
-Future<Response> _forward(Request request, int? port) async {
+Future<Response> _forward(Request request, {required int? port}) async {
   if (port == null) {
     return Response(
       statusCode: HttpStatus.serviceUnavailable,

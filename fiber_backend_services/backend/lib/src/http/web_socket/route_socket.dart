@@ -61,7 +61,7 @@ import 'package:meta/meta.dart';
 /// ```
 final class RouteSocket {
   /// The socket of [_socket], which agreed on [protocol] with its client.
-  RouteSocket._(this._socket, this.protocol);
+  RouteSocket._(this._socket, {required this.protocol});
 
   /// The socket the engine accepted.
   final engine.EngineSocket _socket;
@@ -131,10 +131,11 @@ final class RouteSocket {
 /// socket was accepted with, and says so when a message is sent past it.
 ///
 /// ```dart
-/// final socket = engineRouteSocket(request.acceptWebSocket()!, 'scribe');
+/// final socket = engineRouteSocket(request.acceptWebSocket()!, protocol: 'scribe');
 /// ```
 @internal
-RouteSocket engineRouteSocket(engine.EngineSocket socket, String? protocol) => RouteSocket._(socket, protocol);
+RouteSocket engineRouteSocket(engine.EngineSocket socket, {required String? protocol}) =>
+    RouteSocket._(socket, protocol: protocol);
 
 /// What the upgrade of a WebSocket throws once the engine accepted its
 /// socket, so that the middleware above the route knows the request

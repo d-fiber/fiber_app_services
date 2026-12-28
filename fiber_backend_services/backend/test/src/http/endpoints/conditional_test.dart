@@ -85,10 +85,10 @@ void main() {
   test('answers a 304 with the headers of caching the 200 carried, and no other', () async {
     // Arrange
     final handler = Endpoints([_Cached()]).call;
-    final first = await send(handler, 'GET', '/');
+    final first = await send(handler, method: 'GET', path: '/');
 
     // Act
-    final held = await send(handler, 'GET', '/', headers: {'if-none-match': first.headers['etag']!});
+    final held = await send(handler, method: 'GET', path: '/', headers: {'if-none-match': first.headers['etag']!});
 
     // Assert
     expect(held.status, 304);
@@ -106,10 +106,10 @@ void main() {
     final handler = Endpoints([route]).call;
 
     // Act
-    final first = await send(handler, 'GET', '/');
-    final held = await send(handler, 'GET', '/', headers: {'if-none-match': 'W/"v7"'});
+    final first = await send(handler, method: 'GET', path: '/');
+    final held = await send(handler, method: 'GET', path: '/', headers: {'if-none-match': 'W/"v7"'});
     route.version = '"v8"';
-    final changed = await send(handler, 'GET', '/', headers: {'if-none-match': '"v7"'});
+    final changed = await send(handler, method: 'GET', path: '/', headers: {'if-none-match': '"v7"'});
 
     // Assert
     expect(first.headers['etag'], '"v7"');
@@ -125,19 +125,19 @@ void main() {
     final route = _Count();
     final handler = Endpoints([route]).call;
 
-    final first = await send(handler, 'GET', '/');
+    final first = await send(handler, method: 'GET', path: '/');
     final tag = first.headers['etag']!;
     final held = await send(
       handler,
-      'GET',
-      '/',
+      method: 'GET',
+      path: '/',
       headers: {'if-none-match': tag},
     );
     route.value = 2;
     final changed = await send(
       handler,
-      'GET',
-      '/',
+      method: 'GET',
+      path: '/',
       headers: {'if-none-match': tag},
     );
 
@@ -151,15 +151,15 @@ void main() {
   });
 
   test('tags neither a text answer nor a write', () async {
-    final text = await send(Endpoints([_Text()]).call, 'GET', '/');
-    final added = await send(Endpoints([_Add()]).call, 'POST', '/');
+    final text = await send(Endpoints([_Text()]).call, method: 'GET', path: '/');
+    final added = await send(Endpoints([_Add()]).call, method: 'POST', path: '/');
 
     expect(text.headers['etag'], isNull);
     expect(added.headers['etag'], isNull);
   });
 
   test('keeps each Set-Cookie of a tagged read apart', () async {
-    final reply = await send(Endpoints([_Signed()]).call, 'GET', '/');
+    final reply = await send(Endpoints([_Signed()]).call, method: 'GET', path: '/');
 
     expect(reply.headers['etag'], isNotNull);
     expect(reply.cookies, ['session=a; HttpOnly', 'theme=dark']);
@@ -170,7 +170,7 @@ void main() {
     final handler = Endpoints([_Unchanged()]).call;
 
     // Act
-    final reply = await send(handler, 'GET', '/');
+    final reply = await send(handler, method: 'GET', path: '/');
 
     // Assert
     expect(reply.status, 304);

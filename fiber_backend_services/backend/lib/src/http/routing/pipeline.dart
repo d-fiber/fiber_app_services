@@ -94,7 +94,7 @@ class Pipeline {
 
   /// A pipeline that runs [middleware] after the middleware of this one.
   Pipeline addMiddleware(Middleware middleware) {
-    return _ChainedPipeline(middleware, addHandler);
+    return _ChainedPipeline(middleware, parent: addHandler);
   }
 
   /// [handler] wrapped in every middleware of this pipeline, the first one
@@ -105,7 +105,7 @@ class Pipeline {
 /// A pipeline made of an earlier one and one more middleware.
 final class _ChainedPipeline extends Pipeline {
   /// The pipeline that runs [_parent] then [_middleware].
-  _ChainedPipeline(this._middleware, this._parent);
+  _ChainedPipeline(this._middleware, {required this._parent});
 
   /// The middleware added last, the innermost.
   final Middleware _middleware;

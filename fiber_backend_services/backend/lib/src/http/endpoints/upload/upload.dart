@@ -187,7 +187,7 @@ abstract class Upload<T> extends Endpoint<T> {
       case UploadPartial(:final received):
         return Ok({'offset': received});
       case UploadComplete(:final upload):
-        return _finish(context, uploads, upload);
+        return _finish(context, uploads: uploads, upload: upload);
     }
   }
 
@@ -264,10 +264,10 @@ abstract class Upload<T> extends Endpoint<T> {
   /// the route did its work, and the sweep of expired uploads takes the
   /// file later.
   Future<Result> _finish(
-    RequestContext context,
-    PendingUploads uploads,
-    PendingUpload upload,
-  ) async {
+    RequestContext context, {
+    required PendingUploads uploads,
+    required PendingUpload upload,
+  }) async {
     final file = ReceivedFile(
       upload.name,
       size: upload.byteSize,
@@ -368,12 +368,7 @@ final class ReceivedFile {
 final class UploadStartContext<T> extends _DecodedContext<T> {
   /// The context of a request, wrapped, that starts an upload of [size]
   /// bytes named [name] with the data [body].
-  UploadStartContext(
-    RequestContext context, {
-    required T body,
-    required this.name,
-    required this.size,
-  }) : super(context, body);
+  UploadStartContext(super.context, {required super.body, required this.name, required this.size});
 
   /// The name of the file to come, not checked yet.
   final String name;
@@ -392,7 +387,7 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
 final class UploadContext<T> extends _DecodedContext<T> {
   /// The context of the last request, wrapped, with the data [body] and
   /// [file].
-  UploadContext(RequestContext context, {required T body, required this.file}) : super(context, body);
+  UploadContext(super.context, {required super.body, required this.file});
 
   /// The file the parts made.
   final ReceivedFile file;

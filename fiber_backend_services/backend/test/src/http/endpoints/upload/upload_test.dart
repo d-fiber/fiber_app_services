@@ -93,7 +93,7 @@ final class _Required extends Upload<_Note> {
 
 /// The status of an answer and its body, read as JSON, or null when empty.
 final class _Answer {
-  const _Answer(this.status, this.body);
+  const _Answer(this.status, {required this.body});
 
   final int status;
 
@@ -101,14 +101,14 @@ final class _Answer {
 }
 
 final class _Server {
-  _Server._(this._server, this._client);
+  _Server._(this._server, {required this._client});
 
   static Future<_Server> start(Map<String, Endpoints> routes) async {
     final table = RouteTable([
       for (final MapEntry(key: path, value: endpoints) in routes.entries) ScribeRoute(path, endpoints: endpoints),
     ]);
     final server = await serve(table.call, address: InternetAddress.loopbackIPv4, port: 0);
-    return _Server._(server, HttpClient());
+    return _Server._(server, client: HttpClient());
   }
 
   final HttpServer _server;
@@ -131,17 +131,18 @@ final class _Server {
     }
     final response = await request.close();
     final text = await utf8.decodeStream(response);
-    return _Answer(response.statusCode, text.isEmpty ? null : jsonDecode(text));
+    return _Answer(response.statusCode, body: text.isEmpty ? null : jsonDecode(text));
   }
 
-  Future<_Answer> begin(String path, Map<String, Object?> start) => post(path, body: utf8.encode(jsonEncode(start)));
+  Future<_Answer> begin(String path, {required Map<String, Object?> start}) =>
+      post(path, body: utf8.encode(jsonEncode(start)));
 
   Future<_Answer> part(
-    String path,
-    String token,
-    int offset,
-    List<int> bytes,
-  ) => post(
+    String path, {
+    required String token,
+    required int offset,
+    required List<int> bytes,
+  }) => post(
     path,
     headers: {'upload-id': token, 'upload-offset': '$offset'},
     body: bytes,
@@ -186,11 +187,14 @@ void main() {
 
   test('takes a file in parts and answers its last part with call', () async {
     final file = _file(_part + 10);
-    final answer = await server.begin('/clips', {
-      'name': 'clip.mp4',
-      'size': file.length,
-      'data': {'caption': 'the sea'},
-    });
+    final answer = await server.begin(
+      '/clips',
+      start: {
+        'name': 'clip.mp4',
+        'size': file.length,
+        'data': {'caption': 'the sea'},
+      },
+    );
     final started = answer.status;
     final opened = answer.body;
     expect(started, 201);
@@ -198,14 +202,14 @@ void main() {
     expect(opened, containsPair('offset', 0));
     final token = _tokenOf(opened);
 
-    final first = await server.part('/clips', token, 0, file.sublist(0, _part));
+    final first = await server.part('/clips', token: token, offset: 0, bytes: file.sublist(0, _part));
     expect(first.status, 200);
     expect(first.body, {'offset': _part});
     final state = await server.post('/clips', headers: {'upload-id': token});
     expect(state.body, containsPair('offset', _part));
     expect(state.body, containsPair('size', file.length));
 
-    final last = await server.part('/clips', token, _part, file.sublist(_part));
+    final last = await server.part('/clips', token: token, offset: _part, bytes: file.sublist(_part));
     expect(last.status, 201);
     expect(last.body, {
       'name': 'clip.mp4',
@@ -236,12 +240,12 @@ void main() {
   test('acknowledges a part sent again without storing it twice', () async {
     final file = _file(_part + 1);
     final token = _tokenOf(
-      (await server.begin('/clips', {'name': 'a.bin', 'size': file.length})).body,
+      (await server.begin('/clips', start: {'name': 'a.bin', 'size': file.length})).body,
     );
     final part = file.sublist(0, _part);
-    await server.part('/clips', token, 0, part);
+    await server.part('/clips', token: token, offset: 0, bytes: part);
 
-    final again = await server.part('/clips', token, 0, part);
+    final again = await server.part('/clips', token: token, offset: 0, bytes: part);
     expect(again.status, 200);
     expect(again.body, {'offset': _part});
   });
@@ -251,19 +255,22 @@ void main() {
     () async {
       final file = _file(2 * _part);
       final token = _tokenOf(
-        (await server.begin('/clips', {
-          'name': 'a.bin',
-          'size': file.length,
-        })).body,
+        (await server.begin(
+          '/clips',
+          start: {
+            'name': 'a.bin',
+            'size': file.length,
+          },
+        )).body,
       );
 
       final gap = await server.part(
         '/clips',
-        token,
-        _part,
-        file.sublist(_part),
+        token: token,
+        offset: _part,
+        bytes: file.sublist(_part),
       );
-      final short = await server.part('/clips', token, 0, file.sublist(0, 10));
+      final short = await server.part('/clips', token: token, offset: 0, bytes: file.sublist(0, 10));
       final unread = await server.post(
         '/clips',
         headers: {'upload-id': token, 'upload-offset': 'ten'},
@@ -281,11 +288,11 @@ void main() {
     'answers 404 to an unknown token and to a token of another route',
     () async {
       final token = _tokenOf(
-        (await server.begin('/clips', {'name': 'a.bin', 'size': 5})).body,
+        (await server.begin('/clips', start: {'name': 'a.bin', 'size': 5})).body,
       );
 
-      final unknown = await server.part('/clips', 'x' * 43, 0, [1, 2, 3, 4, 5]);
-      final elsewhere = await server.part('/other', token, 0, [1, 2, 3, 4, 5]);
+      final unknown = await server.part('/clips', token: 'x' * 43, offset: 0, bytes: [1, 2, 3, 4, 5]);
+      final elsewhere = await server.part('/other', token: token, offset: 0, bytes: [1, 2, 3, 4, 5]);
 
       expect(unknown.status, 404);
       expect(elsewhere.status, 404);
@@ -301,11 +308,14 @@ void main() {
           '{"name":"a.bin","size":1,"data":${'[' * 128}${']' * 128}}',
         ),
       );
-      final wide = await server.begin('/clips', {
-        'name': 'a.bin',
-        'size': 1,
-        'data': {for (var i = 0; i < 1001; i++) 'k$i': i},
-      });
+      final wide = await server.begin(
+        '/clips',
+        start: {
+          'name': 'a.bin',
+          'size': 1,
+          'data': {for (var i = 0; i < 1001; i++) 'k$i': i},
+        },
+      );
 
       expect(deep.status, 400);
       expect(
@@ -322,37 +332,52 @@ void main() {
   );
 
   test('hands a route only a name and a size the kit accepts', () async {
-    final tooLarge = await server.begin('/clips', {
-      'name': 'large.bin',
-      'size': 2 * _part + 1,
-    });
-    final empty = await server.begin('/clips', {
-      'name': 'empty.bin',
-      'size': 0,
-    });
-    final traversal = await server.begin('/clips', {
-      'name': '../outside.bin',
-      'size': 1,
-    });
+    final tooLarge = await server.begin(
+      '/clips',
+      start: {
+        'name': 'large.bin',
+        'size': 2 * _part + 1,
+      },
+    );
+    final empty = await server.begin(
+      '/clips',
+      start: {
+        'name': 'empty.bin',
+        'size': 0,
+      },
+    );
+    final traversal = await server.begin(
+      '/clips',
+      start: {
+        'name': '../outside.bin',
+        'size': 1,
+      },
+    );
 
     expect([tooLarge.status, empty.status, traversal.status], [413, 400, 400]);
     expect(clip.startsSeen, isEmpty, reason: 'the route saw a refused start');
   });
 
   test('refuses a start the kit or the route turns down', () async {
-    final large = await server.begin('/clips', {
-      'name': 'a.bin',
-      'size': 2 * _part + 1,
-    });
-    final empty = await server.begin('/clips', {'name': 'a.bin', 'size': 0});
-    final program = await server.begin('/clips', {'name': 'a.exe', 'size': 1});
-    final nameless = await server.begin('/clips', {'size': 1});
-    final missing = await server.begin('/notes', {'name': 'a.txt', 'size': 1});
-    final mistyped = await server.begin('/notes', {
-      'name': 'a.txt',
-      'size': 1,
-      'data': {'caption': 3},
-    });
+    final large = await server.begin(
+      '/clips',
+      start: {
+        'name': 'a.bin',
+        'size': 2 * _part + 1,
+      },
+    );
+    final empty = await server.begin('/clips', start: {'name': 'a.bin', 'size': 0});
+    final program = await server.begin('/clips', start: {'name': 'a.exe', 'size': 1});
+    final nameless = await server.begin('/clips', start: {'size': 1});
+    final missing = await server.begin('/notes', start: {'name': 'a.txt', 'size': 1});
+    final mistyped = await server.begin(
+      '/notes',
+      start: {
+        'name': 'a.txt',
+        'size': 1,
+        'data': {'caption': 3},
+      },
+    );
 
     expect(large.status, 413);
     expect(empty.status, 400);
@@ -372,14 +397,17 @@ void main() {
       clip.failOnce = true;
       final file = _file(20);
       final token = _tokenOf(
-        (await server.begin('/clips', {
-          'name': 'a.bin',
-          'size': file.length,
-        })).body,
+        (await server.begin(
+          '/clips',
+          start: {
+            'name': 'a.bin',
+            'size': file.length,
+          },
+        )).body,
       );
 
-      final failed = await server.part('/clips', token, 0, file);
-      final again = await server.part('/clips', token, 0, file);
+      final failed = await server.part('/clips', token: token, offset: 0, bytes: file);
+      final again = await server.part('/clips', token: token, offset: 0, bytes: file);
 
       expect(failed.status, 500);
       expect(again.status, 201);
@@ -391,9 +419,9 @@ void main() {
   test('abandons an upload its client cancels', () async {
     final file = _file(_part + 1);
     final token = _tokenOf(
-      (await server.begin('/clips', {'name': 'a.bin', 'size': file.length})).body,
+      (await server.begin('/clips', start: {'name': 'a.bin', 'size': file.length})).body,
     );
-    await server.part('/clips', token, 0, file.sublist(0, _part));
+    await server.part('/clips', token: token, offset: 0, bytes: file.sublist(0, _part));
 
     final cancelled = await server.post(
       '/clips',
@@ -411,11 +439,11 @@ void main() {
     () async {
       final started = DateTime.now().toUtc();
       Clock.use(() => started);
-      await server.begin('/clips', {'name': 'old.bin', 'size': 10});
+      await server.begin('/clips', start: {'name': 'old.bin', 'size': 10});
       expect(store.openUploads, 1);
 
       Clock.use(() => started.add(const Duration(days: 1, minutes: 1)));
-      await server.begin('/clips', {'name': 'new.bin', 'size': 10});
+      await server.begin('/clips', start: {'name': 'new.bin', 'size': 10});
 
       expect(store.openUploads, 1);
       expect(await pendingRows(), 1);

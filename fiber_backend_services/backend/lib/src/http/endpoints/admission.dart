@@ -48,7 +48,7 @@ part of '../runtime.dart';
 /// ```
 final class _Admission {
   /// The admission of a call of [_endpoint], whose request is [_context].
-  _Admission(this._endpoint, this._context);
+  _Admission(this._endpoint, {required this._context});
 
   /// The endpoint the call is for.
   final Endpoint<Object?> _endpoint;
@@ -129,7 +129,7 @@ final class _Admission {
 /// ```
 @internal
 Future<Response?> unprovenRefusal(String? ip) {
-  return _quota(UnprovenQuotaStep.block, ip);
+  return _quota(UnprovenQuotaStep.block, ip: ip);
 }
 
 /// The `429` of [ip] when it is past the [UnprovenQuota], or null once a
@@ -144,7 +144,7 @@ Future<Response?> unprovenRefusal(String? ip) {
 /// ```
 @internal
 Future<Response?> unprovenReservation(String? ip) {
-  return _quota(UnprovenQuotaStep.reserve, ip);
+  return _quota(UnprovenQuotaStep.reserve, ip: ip);
 }
 
 /// The response to a call the engine refused: a `429` saying its message,
@@ -160,7 +160,7 @@ Response _refusalOf(AdmissionRefused refused) {
 /// The response the engine decides when it applies [step] to the quota of
 /// failed proofs of [ip]: a `429` for an address past it, a `503` while it
 /// cannot be counted, or null.
-Future<Response?> _quota(UnprovenQuotaStep step, String? ip) async => switch (await unprovenQuota(
+Future<Response?> _quota(UnprovenQuotaStep step, {required String? ip}) async => switch (await unprovenQuota(
   RateLimiter.counter,
   step,
   ip,

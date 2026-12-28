@@ -35,7 +35,7 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Todo {
-  const _Todo(this.id, this.title);
+  const _Todo(this.id, {required this.title});
 
   final int id;
   final String title;
@@ -48,7 +48,7 @@ final class _TodoGet extends Get<void> {
   Future<Result> call(RequestContext<void> context) async {
     final id = context.param('id');
     if (id != '1') return Failure(Refusal.missing('No todo numbered $id.'));
-    return const Ok(_Todo(1, 'Buy milk'));
+    return const Ok(_Todo(1, title: 'Buy milk'));
   }
 }
 
@@ -160,7 +160,7 @@ Future<Reply> _post<T>(String body) {
   final router = RouteTable([
     ScribeRoute('/body', endpoints: Endpoints([_Body<T>()])),
   ]);
-  return send(router.call, 'POST', '/body', body: body);
+  return send(router.call, method: 'POST', path: '/body', body: body);
 }
 
 Object? _got(Reply reply) => (jsonDecode(reply.body) as Map)['got'];
@@ -173,7 +173,7 @@ Handler _todos(List<Endpoint<Object?>> endpoints) {
 void main() {
   group('Endpoints', () {
     test('sends an Ok value with toJson as JSON', () async {
-      final reply = await send(_todos([_TodoGet()]), 'GET', '/todos/1');
+      final reply = await send(_todos([_TodoGet()]), method: 'GET', path: '/todos/1');
 
       expect(reply.status, 200);
       expect(reply.headers['content-type'], contains('application/json'));
@@ -183,8 +183,8 @@ void main() {
     test('sends a string as text, with the status the route chose', () async {
       final reply = await send(
         _todos([_TodoPost()]),
-        'POST',
-        '/todos/1',
+        method: 'POST',
+        path: '/todos/1',
         body: 'hello',
       );
 
@@ -194,14 +194,14 @@ void main() {
     });
 
     test('sends no body for a null value', () async {
-      final reply = await send(_todos([_TodoDelete()]), 'DELETE', '/todos/1');
+      final reply = await send(_todos([_TodoDelete()]), method: 'DELETE', path: '/todos/1');
 
       expect(reply.status, 204);
       expect(reply.body, isEmpty);
     });
 
     test('answers a Failure with its status and error', () async {
-      final reply = await send(_todos([_TodoGet()]), 'GET', '/todos/2');
+      final reply = await send(_todos([_TodoGet()]), method: 'GET', path: '/todos/2');
 
       expect(reply.status, 404);
       expect(jsonDecode(reply.body), {
@@ -210,7 +210,7 @@ void main() {
     });
 
     test('answers a thrown Refusal like its Failure', () async {
-      final reply = await send(_todos([_Thrower()]), 'PUT', '/todos/1');
+      final reply = await send(_todos([_Thrower()]), method: 'PUT', path: '/todos/1');
 
       expect(reply.status, 400);
       expect(jsonDecode(reply.body), {
@@ -223,14 +223,14 @@ void main() {
     });
 
     test('sends a Response as it is', () async {
-      final reply = await send(_todos([_Raw()]), 'PATCH', '/todos/1');
+      final reply = await send(_todos([_Raw()]), method: 'PATCH', path: '/todos/1');
 
       expect(reply.body, 'raw');
       expect(reply.headers['x-kind'], 'raw');
     });
 
     test('lets any other exception become a 500', () async {
-      final reply = await send(_todos([_Crash()]), 'OPTIONS', '/todos/1');
+      final reply = await send(_todos([_Crash()]), method: 'OPTIONS', path: '/todos/1');
 
       expect(reply.status, 500);
     });
@@ -238,8 +238,8 @@ void main() {
     test('answers 405 with the methods the file answers', () async {
       final reply = await send(
         _todos([_TodoGet(), _TodoPost()]),
-        'DELETE',
-        '/todos/1',
+        method: 'DELETE',
+        path: '/todos/1',
       );
 
       expect(reply.status, 405);
@@ -247,7 +247,7 @@ void main() {
     });
 
     test('answers HEAD with the GET endpoint, without its body', () async {
-      final reply = await send(_todos([_TodoGet()]), 'HEAD', '/todos/1');
+      final reply = await send(_todos([_TodoGet()]), method: 'HEAD', path: '/todos/1');
 
       expect(reply.status, 200);
       expect(reply.body, isEmpty);
@@ -256,8 +256,8 @@ void main() {
     test('prefers a Head endpoint to the GET one', () async {
       final reply = await send(
         _todos([_TodoGet(), _OwnHead()]),
-        'HEAD',
-        '/todos/1',
+        method: 'HEAD',
+        path: '/todos/1',
       );
 
       expect(reply.headers['x-head'], 'own');
@@ -269,7 +269,7 @@ void main() {
       ]);
 
       expect(
-        send(router.call, 'GET', '/users/ana'),
+        send(router.call, method: 'GET', path: '/users/ana'),
         completion(isA<Reply>().having((reply) => reply.body, 'body', 'ana')),
       );
     });
@@ -385,11 +385,11 @@ void main() {
 
       final deep = await send(
         router.call,
-        'POST',
-        '/json',
+        method: 'POST',
+        path: '/json',
         body: '${'[' * 129}${']' * 129}',
       );
-      final held = await send(router.call, 'POST', '/json', body: '[[1]]');
+      final held = await send(router.call, method: 'POST', path: '/json', body: '[[1]]');
 
       expect(deep.status, 400);
       expect(held.status, 200);
@@ -405,8 +405,8 @@ void main() {
 
   group('Pagination', () {
     test('hands call the page of the query, and writes it as JSON', () async {
-      final first = await send(_letters(), 'GET', '/letters?size=2');
-      final last = await send(_letters(), 'GET', '/letters?size=3&after=2');
+      final first = await send(_letters(), method: 'GET', path: '/letters?size=2');
+      final last = await send(_letters(), method: 'GET', path: '/letters?size=3&after=2');
 
       expect(first.status, 200);
       expect(jsonDecode(first.body), {
@@ -420,23 +420,23 @@ void main() {
     });
 
     test('takes twenty without a size, up to its maxSize', () async {
-      final reply = await send(_letters(), 'GET', '/letters');
+      final reply = await send(_letters(), method: 'GET', path: '/letters');
 
       expect(reply.status, 400);
       expect(reply.body, contains('size must be 1 to 3'));
     });
 
     test('refuses with a 400 a query that is not UTF-8 once decoded', () async {
-      final page = await send(_letters(), 'GET', '/letters?size=1&after=%ff');
+      final page = await send(_letters(), method: 'GET', path: '/letters?size=1&after=%ff');
       final query = await send(
         Endpoints([_Sort()]).call,
-        'GET',
-        '/?sort=%c3%28',
+        method: 'GET',
+        path: '/?sort=%c3%28',
       );
       final read = await send(
         Endpoints([_Sort()]).call,
-        'GET',
-        '/?sort=%C3%A9',
+        method: 'GET',
+        path: '/?sort=%C3%A9',
       );
 
       expect(page.status, 400);
@@ -449,9 +449,9 @@ void main() {
     });
 
     test('refuses a size that is not a number, and other methods', () async {
-      expect((await send(_letters(), 'GET', '/letters?size=x')).status, 400);
-      expect((await send(_letters(), 'POST', '/letters')).status, 405);
-      expect((await send(_letters(), 'HEAD', '/letters?size=1')).status, 200);
+      expect((await send(_letters(), method: 'GET', path: '/letters?size=x')).status, 400);
+      expect((await send(_letters(), method: 'POST', path: '/letters')).status, 405);
+      expect((await send(_letters(), method: 'HEAD', path: '/letters?size=1')).status, 200);
     });
   });
 
@@ -461,7 +461,7 @@ void main() {
         ScribeRoute('/body', endpoints: Endpoints([_ProvidedBody()])),
       ]);
 
-      final reply = await send(router.call, 'POST', '/body', body: 'hi');
+      final reply = await send(router.call, method: 'POST', path: '/body', body: 'hi');
 
       expect(reply.body, 'hi 7');
     });
@@ -469,13 +469,13 @@ void main() {
     test('fails a handler, whose context no route decoded', () async {
       final handler = routesByPath({'/raw': (context) => Response(body: '${context.body}')});
 
-      expect((await send(handler, 'POST', '/raw', body: 'hi')).status, 500);
+      expect((await send(handler, method: 'POST', path: '/raw', body: 'hi')).status, 500);
     });
   });
 
   group('RequestContext.param', () {
     test('fails the request for a parameter the route lacks', () async {
-      final reply = await send(_todos([_Rest()]), 'GET', '/todos/1');
+      final reply = await send(_todos([_Rest()]), method: 'GET', path: '/todos/1');
 
       expect(reply.status, 500);
     });

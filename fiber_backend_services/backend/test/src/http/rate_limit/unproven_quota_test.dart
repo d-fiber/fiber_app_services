@@ -80,7 +80,7 @@ Handler _guarded() {
       .addHandler(router.call);
 }
 
-Handler _basicGuarded(Future<void> held, void Function() checked) {
+Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
   final router = RouteTable([
     ScribeRoute('/me', endpoints: Endpoints([_Me()])),
   ]);
@@ -101,13 +101,13 @@ Handler _basicGuarded(Future<void> held, void Function() checked) {
 String _basicOf(String password) => 'Basic ${base64Encode(utf8.encode('ana:$password'))}';
 
 Future<List<int>> _statuses(
-  Handler handler,
-  String method,
-  String path,
-  int calls, {
+  Handler handler, {
+  required String method,
+  required String path,
+  required int calls,
   Map<String, String> headers = const {},
 }) async => [
-  for (var i = 0; i < calls; i++) (await send(handler, method, path, headers: headers)).status,
+  for (var i = 0; i < calls; i++) (await send(handler, method: method, path: path, headers: headers)).status,
 ];
 
 void main() {
@@ -127,15 +127,15 @@ void main() {
     () async {
       final wrong = await _statuses(
         _serving(),
-        'POST',
-        '/job',
-        20,
+        method: 'POST',
+        path: '/job',
+        calls: 20,
         headers: {'x-internal-secret': 'guess'},
       );
       final blocked = await send(
         _serving(),
-        'POST',
-        '/job',
+        method: 'POST',
+        path: '/job',
         headers: {'x-internal-secret': 's3cret'},
       );
 
@@ -149,10 +149,11 @@ void main() {
   test('checks at most twenty passwords of one address sent at once', () async {
     final held = Completer<void>();
     var checked = 0;
-    final handler = _basicGuarded(held.future, () => checked++);
+    final handler = _basicGuarded(held.future, checked: () => checked++);
 
     final calls = [
-      for (var i = 0; i < 30; i++) send(handler, 'GET', '/me', headers: {'authorization': _basicOf('$i')}),
+      for (var i = 0; i < 30; i++)
+        send(handler, method: 'GET', path: '/me', headers: {'authorization': _basicOf('$i')}),
     ];
     await Future<void>.delayed(const Duration(milliseconds: 500));
     held.complete();
@@ -163,13 +164,13 @@ void main() {
   });
 
   test('gives back the count of a password that holds', () async {
-    final handler = _basicGuarded(Future<void>.value(), () {});
+    final handler = _basicGuarded(Future<void>.value(), checked: () {});
 
     final statuses = await _statuses(
       handler,
-      'GET',
-      '/me',
-      25,
+      method: 'GET',
+      path: '/me',
+      calls: 25,
       headers: {'authorization': _basicOf('right')},
     );
 
@@ -182,15 +183,15 @@ void main() {
     () async {
       final wrong = await _statuses(
         _guarded(),
-        'GET',
-        '/me',
-        20,
+        method: 'GET',
+        path: '/me',
+        calls: 20,
         headers: {'authorization': 'Bearer guess'},
       );
       final blocked = await send(
         _guarded(),
-        'GET',
-        '/me',
+        method: 'GET',
+        path: '/me',
         headers: {'authorization': 'Bearer good'},
       );
 
@@ -201,19 +202,19 @@ void main() {
   );
 
   test('never charges a request that presents no credentials', () async {
-    final bare = await _statuses(_guarded(), 'GET', '/me', 25);
-    final noSecret = await _statuses(_serving(), 'POST', '/job', 25);
+    final bare = await _statuses(_guarded(), method: 'GET', path: '/me', calls: 25);
+    final noSecret = await _statuses(_serving(), method: 'POST', path: '/job', calls: 25);
     final unreadable = await _statuses(
       _guarded(),
-      'GET',
-      '/me',
-      25,
+      method: 'GET',
+      path: '/me',
+      calls: 25,
       headers: {'authorization': 'Basic Zm9v'},
     );
     final allowed = await send(
       _guarded(),
-      'GET',
-      '/me',
+      method: 'GET',
+      path: '/me',
       headers: {'authorization': 'Bearer good'},
     );
 
@@ -234,7 +235,7 @@ void main() {
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
-    final statuses = await _statuses(handler, 'GET', '/me', 25);
+    final statuses = await _statuses(handler, method: 'GET', path: '/me', calls: 25);
 
     expect(statuses, everyElement(401));
     expect(
@@ -248,14 +249,14 @@ void main() {
     () async {
       await _statuses(
         _guarded(),
-        'GET',
-        '/me',
-        20,
+        method: 'GET',
+        path: '/me',
+        calls: 20,
         headers: {'authorization': 'Bearer guess'},
       );
 
-      final bare = await send(_guarded(), 'GET', '/me');
-      final noSecret = await send(_serving(), 'POST', '/job');
+      final bare = await send(_guarded(), method: 'GET', path: '/me');
+      final noSecret = await send(_serving(), method: 'POST', path: '/job');
 
       expect(bare.status, 429);
       expect(noSecret.status, 429);
@@ -272,17 +273,17 @@ void main() {
 
       final secret = await send(
         _serving(),
-        'POST',
-        '/job',
+        method: 'POST',
+        path: '/job',
         headers: {'x-internal-secret': 's3cret'},
       );
       final token = await send(
         _guarded(),
-        'GET',
-        '/me',
+        method: 'GET',
+        path: '/me',
         headers: {'authorization': 'Bearer good'},
       );
-      final public = await send(_serving(), 'GET', '/open');
+      final public = await send(_serving(), method: 'GET', path: '/open');
 
       expect(secret.status, 503);
       expect(secret.headers['retry-after'], '60');
@@ -295,17 +296,17 @@ void main() {
   test('never charges a proven caller, nor a route open to anyone', () async {
     await _statuses(
       _serving(),
-      'POST',
-      '/job',
-      3,
+      method: 'POST',
+      path: '/job',
+      calls: 3,
       headers: {'x-internal-secret': 's3cret'},
     );
-    await _statuses(_serving(), 'GET', '/open', 3);
+    await _statuses(_serving(), method: 'GET', path: '/open', calls: 3);
     await _statuses(
       _guarded(),
-      'GET',
-      '/me',
-      3,
+      method: 'GET',
+      path: '/me',
+      calls: 3,
       headers: {'authorization': 'Bearer good'},
     );
 

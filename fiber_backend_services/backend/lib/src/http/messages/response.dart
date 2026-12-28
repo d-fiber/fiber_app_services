@@ -61,7 +61,11 @@ class Response with _MessageBody implements Result<Never> {
     String? body,
     Map<String, Object>? headers,
     Encoding? encoding,
-  }) : this._(statusCode, _Body(body, encoding), _expandedHeaders(headers));
+  }) : this._(
+         statusCode,
+         body: _Body(body, encoding: encoding),
+         headers: _expandedHeaders(headers),
+       );
 
   /// A response whose [body] is sent as its chunks arrive.
   ///
@@ -73,14 +77,14 @@ class Response with _MessageBody implements Result<Never> {
     int statusCode = 200,
     Stream<List<int>>? body,
     Map<String, Object>? headers,
-  }) : this._(statusCode, _Body(body), _expandedHeaders(headers));
+  }) : this._(statusCode, body: _Body(body), headers: _expandedHeaders(headers));
 
   /// A response with the bytes of [body].
   Response.bytes({
     int statusCode = 200,
     List<int>? body,
     Map<String, Object>? headers,
-  }) : this._(statusCode, _Body(body), _expandedHeaders(headers));
+  }) : this._(statusCode, body: _Body(body), headers: _expandedHeaders(headers));
 
   /// A response with [body] encoded as JSON, an empty object by default.
   ///
@@ -95,7 +99,11 @@ class Response with _MessageBody implements Result<Never> {
     int statusCode = 200,
     Object? body = const <String, Object?>{},
     Map<String, Object> headers = const <String, Object>{},
-  }) : this._(statusCode, _jsonBody(body, headers), _jsonHeaders(headers));
+  }) : this._(
+         statusCode,
+         body: _jsonBody(body, headers: headers),
+         headers: _jsonHeaders(headers),
+       );
 
   /// A 301 response that sends the client to [location], set as the
   /// `Location` header.
@@ -116,11 +124,11 @@ class Response with _MessageBody implements Result<Never> {
   ///
   /// Throws an [ArgumentError] for a status under 100.
   Response._(
-    this.statusCode,
-    _Body body,
-    Map<String, List<String>>? headers,
-  ) : _body = body,
-      _headers = _framed(headers, body) {
+    this.statusCode, {
+    required _Body body,
+    required Map<String, List<String>>? headers,
+  }) : _body = body,
+       _headers = _framed(headers, body: body) {
     if (statusCode < 100) {
       throw ArgumentError('Invalid status code: $statusCode.');
     }
@@ -134,7 +142,7 @@ class Response with _MessageBody implements Result<Never> {
   /// bytes in about 40 % less time for a page of a hundred items. The
   /// string path stays only when [headers] set their own content type, so
   /// that its charset is still added there.
-  static _Body _jsonBody(Object? body, Map<String, Object> headers) {
+  static _Body _jsonBody(Object? body, {required Map<String, Object> headers}) {
     if (body == null) return _Body(null);
     if (_namesContentType(headers)) return _Body(jsonEncode(body));
     return _Body(_jsonUtf8.convert(body));
@@ -203,8 +211,8 @@ class Response with _MessageBody implements Result<Never> {
   Response copyWith({Map<String, Object?>? headers, Object? body}) {
     final copy = Response._(
       statusCode,
-      body == null ? _body : _Body(body),
-      _changedHeaders(_headers, headers),
+      body: body == null ? _body : _Body(body),
+      headers: _changedHeaders(_headers, changes: headers),
     );
     if (body == null) copy._keptText = _keptText;
     return copy;
@@ -214,8 +222,8 @@ class Response with _MessageBody implements Result<Never> {
   /// has, `Content-Length` included when it set one.
   Response _withoutBody() => Response._(
     statusCode,
-    _Body.unannounced(),
-    _headers,
+    body: _Body.unannounced(),
+    headers: _headers,
   );
 
   /// Whether [headers] set a content type, whatever the case of its name.
@@ -236,15 +244,14 @@ final class _FixedResponse extends Response {
   /// A response with [statusCode] and the text [message] as its body, of
   /// [contentType] when given.
   _FixedResponse(
-    int statusCode,
-    String message, {
+    super.statusCode, {
+    required String message,
     String? contentType,
   }) : _text = message,
        _textBytes = utf8.encode(message),
        super._(
-         statusCode,
-         _Body(message),
-         contentType == null
+         body: _Body(message),
+         headers: contentType == null
              ? null
              : {
                  HttpHeaders.contentTypeHeader: [contentType],
@@ -259,16 +266,16 @@ final class _FixedResponse extends Response {
   /// client, and the SDK that reads `kind`, see one answer whoever wrote
   /// it.
   _FixedResponse.refusal(
-    int statusCode,
-    String kind,
-    String message,
-  ) : this(
-        statusCode,
-        jsonEncode({
-          'error': {'kind': kind, 'message': message},
-        }),
-        contentType: ContentType.json.value,
-      );
+    int statusCode, {
+    required String kind,
+    required String message,
+  }) : this(
+         statusCode,
+         message: jsonEncode({
+           'error': {'kind': kind, 'message': message},
+         }),
+         contentType: ContentType.json.value,
+       );
 
   /// The text this response always carries.
   final String _text;
@@ -308,8 +315,8 @@ final class _FixedResponse extends Response {
 @internal
 final Response missingAnswer = _FixedResponse.refusal(
   HttpStatus.notFound,
-  'missing',
-  'Route not found.',
+  kind: 'missing',
+  message: 'Route not found.',
 );
 
 /// The 405 of a method a path does not answer, in the JSON of the
@@ -317,8 +324,8 @@ final Response missingAnswer = _FixedResponse.refusal(
 @internal
 final Response methodNotAllowedAnswer = _FixedResponse.refusal(
   HttpStatus.methodNotAllowed,
-  'methodNotAllowed',
-  'This route does not answer this method.',
+  kind: 'methodNotAllowed',
+  message: 'This route does not answer this method.',
 );
 
 /// [response] as the answer to a `HEAD`: its headers, the length GET

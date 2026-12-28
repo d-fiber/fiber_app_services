@@ -49,7 +49,7 @@ final _site = p.join(Directory.current.path, 'test', 'src', 'http', 'alchemy', '
 /// of a VPN may take no connection. Each address is tried in turn, and the
 /// list is read again for up to 20 seconds until one of them reaches the
 /// server.
-Future<String> _getFromNetwork(Handler handler, String path) async {
+Future<String> _getFromNetwork(Handler handler, {required String path}) async {
   final server = await serve(handler, address: InternetAddress.anyIPv4, port: 0);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   final deadline = DateTime.now().add(const Duration(seconds: 20));
@@ -91,7 +91,7 @@ void main() {
   group('withAlchemy', () {
     test('answers the page of alchemy at its path', () async {
       for (final path in ['/_alchemy', '/_alchemy/']) {
-        final reply = await send(handler, 'GET', path);
+        final reply = await send(handler, method: 'GET', path: path);
 
         expect(reply.status, 200, reason: path);
         expect(reply.headers['content-type'], startsWith('text/html'));
@@ -102,8 +102,8 @@ void main() {
     test('answers the compiled files below its path', () async {
       final reply = await send(
         handler,
-        'GET',
-        '/_alchemy/flutter_bootstrap.js',
+        method: 'GET',
+        path: '/_alchemy/flutter_bootstrap.js',
       );
 
       expect(reply.status, 200);
@@ -118,8 +118,8 @@ void main() {
     test('answers CanvasKit as WebAssembly, so it works offline', () async {
       final reply = await send(
         handler,
-        'HEAD',
-        '/_alchemy/canvaskit/canvaskit.wasm',
+        method: 'HEAD',
+        path: '/_alchemy/canvaskit/canvaskit.wasm',
       );
 
       expect(reply.status, 200);
@@ -137,7 +137,7 @@ void main() {
           );
 
           expect(
-            (await send(alone, 'GET', '/_alchemy/')).body,
+            (await send(alone, method: 'GET', path: '/_alchemy/')).body,
             'project',
             reason: '$site',
           );
@@ -147,16 +147,16 @@ void main() {
 
     test('leaves every other path to the project', () async {
       for (final path in ['/', '/todos', '/_alchemyx', '/index.html']) {
-        expect((await send(handler, 'GET', path)).body, 'project');
+        expect((await send(handler, method: 'GET', path: path)).body, 'project');
       }
     });
 
     test('leaves a path below it with no file to the project', () async {
-      expect((await send(handler, 'GET', '/_alchemy/missing')).body, 'project');
+      expect((await send(handler, method: 'GET', path: '/_alchemy/missing')).body, 'project');
     });
 
     test('never serves a file outside its folder', () async {
-      final reply = await send(handler, 'GET', '/_alchemy/../pubspec.yaml');
+      final reply = await send(handler, method: 'GET', path: '/_alchemy/../pubspec.yaml');
 
       expect(reply.body, 'project');
     });
@@ -165,8 +165,8 @@ void main() {
       for (final host in ['localhost', '127.0.0.1', '[::1]']) {
         final reply = await send(
           handler,
-          'GET',
-          '/_alchemy/',
+          method: 'GET',
+          path: '/_alchemy/',
           headers: {'host': '$host:8080'},
         );
 
@@ -182,8 +182,8 @@ void main() {
       ]) {
         final reply = await send(
           handler,
-          'GET',
-          '/_alchemy/',
+          method: 'GET',
+          path: '/_alchemy/',
           headers: {'host': host},
         );
 
@@ -196,8 +196,8 @@ void main() {
       for (final forwarded in ['localhost', '127.0.0.1']) {
         final reply = await send(
           handler,
-          'GET',
-          '/_alchemy/',
+          method: 'GET',
+          path: '/_alchemy/',
           headers: {
             'host': 'evil.example:8098',
             'x-forwarded-host': forwarded,
@@ -220,8 +220,8 @@ void main() {
         ]) {
           final reply = await send(
             handler,
-            'GET',
-            '/_alchemy/',
+            method: 'GET',
+            path: '/_alchemy/',
             headers: {'host': 'localhost:8080', ...headers},
           );
 
@@ -238,8 +238,8 @@ void main() {
       ]) {
         final reply = await send(
           handler,
-          'GET',
-          '/_alchemy/',
+          method: 'GET',
+          path: '/_alchemy/',
           headers: {'host': 'localhost:8080', ...headers},
         );
 
@@ -252,11 +252,11 @@ void main() {
     });
 
     test('leaves a request from another address to the project', () async {
-      expect(await _getFromNetwork(handler, '/_alchemy/'), 'project');
+      expect(await _getFromNetwork(handler, path: '/_alchemy/'), 'project');
     });
 
     test('answers HEAD without a body', () async {
-      final reply = await send(handler, 'HEAD', '/_alchemy/');
+      final reply = await send(handler, method: 'HEAD', path: '/_alchemy/');
 
       expect(reply.status, HttpStatus.ok);
       expect(reply.body, isEmpty);
@@ -270,29 +270,29 @@ void main() {
     );
 
     test('answers the page of alchemy to this machine', () async {
-      final reply = await send(handler, 'GET', '/_alchemy/');
+      final reply = await send(handler, method: 'GET', path: '/_alchemy/');
 
       expect(reply.body, contains('<base href="/_alchemy/">'));
     });
 
     test('answers 404 below alchemy to what it does not serve', () async {
-      final missing = await send(handler, 'GET', '/_alchemy/missing');
+      final missing = await send(handler, method: 'GET', path: '/_alchemy/missing');
       final otherHost = await send(
         handler,
-        'GET',
-        '/_alchemy/',
+        method: 'GET',
+        path: '/_alchemy/',
         headers: {'host': 'evil.example'},
       );
 
       expect(missing.status, HttpStatus.notFound);
       expect(otherHost.status, HttpStatus.notFound);
-      expect(await _getFromNetwork(handler, '/_alchemy/'), missingBody);
+      expect(await _getFromNetwork(handler, path: '/_alchemy/'), missingBody);
     });
   });
 
   group('withAlchemy and the API of scribe_cli', () {
     test('answers 503 when scribe dev serves no API', () async {
-      final reply = await send(handler, 'GET', '/_alchemy/api/variables');
+      final reply = await send(handler, method: 'GET', path: '/_alchemy/api/variables');
 
       expect(reply.status, HttpStatus.serviceUnavailable);
       expect(reply.body, 'Run `scribe alchemy` to edit the project.');
@@ -325,8 +325,8 @@ void main() {
 
       final reply = await send(
         forwarding,
-        'PUT',
-        '/_alchemy/api/variables',
+        method: 'PUT',
+        path: '/_alchemy/api/variables',
         headers: {'x-scribe-alchemy': '1', 'x-forwarded-host': 'localhost'},
         body: '{"values": {}}',
       );
@@ -442,14 +442,14 @@ void main() {
         site: _site,
       );
 
-      final reply = await send(forwarding, 'GET', '/_alchemy/api/variables');
+      final reply = await send(forwarding, method: 'GET', path: '/_alchemy/api/variables');
 
       expect(reply.status, HttpStatus.badGateway);
     });
 
     test('keeps the API from another machine', () async {
       expect(
-        await _getFromNetwork(handler, '/_alchemy/api/variables'),
+        await _getFromNetwork(handler, path: '/_alchemy/api/variables'),
         'project',
       );
     });

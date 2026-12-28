@@ -63,7 +63,7 @@ part of '../runtime.dart';
 class RequestContext<T extends Object?> {
   /// A context for [request] itself with [_state], whose parameters are
   /// the ones [request] already carries.
-  RequestContext._sharing(this.request, this._state);
+  RequestContext._sharing(this.request, {required this._state});
 
   /// The request this context answers.
   final Request request;
@@ -99,7 +99,7 @@ class RequestContext<T extends Object?> {
   /// inner.read<int>(); // 42
   /// ```
   RequestContext<T> provide<V extends Object?>(V Function() create) {
-    return RequestContext<T>._sharing(request, _state.provide<V>(create));
+    return RequestContext<T>._sharing(request, state: _state.provide<V>(create));
   }
 
   /// The value of type [R] a middleware above this handler provided.

@@ -81,7 +81,7 @@ Middleware requestLogger({
         error: '$error',
         stackTrace: '$stack',
       );
-      _record(entry, logger, method: method, error: error, stackTrace: stack);
+      _record(entry, logger: logger, method: method, error: error, stackTrace: stack);
       rethrow;
     }
     final entry = accessEntry(
@@ -92,7 +92,7 @@ Middleware requestLogger({
       query: uri.query,
       status: response.statusCode,
     );
-    _record(entry, logger, method: method, status: response.statusCode);
+    _record(entry, logger: logger, method: method, status: response.statusCode);
     return response;
   };
 }
@@ -102,8 +102,8 @@ Middleware requestLogger({
 /// its [status], an error line with the [error] and its [stackTrace] for a
 /// failure.
 void _record(
-  AccessEntry entry,
-  void Function({required String message, required bool isError})? logger, {
+  AccessEntry entry, {
+  required void Function({required String message, required bool isError})? logger,
   required String method,
   int? status,
   Object? error,

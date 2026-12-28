@@ -97,8 +97,8 @@ void main() {
     test('answers what the request and its scope carry', () async {
       final reply = await send(
         _serving(signedIn: _admin),
-        'GET',
-        '/facts/7?sort=title',
+        method: 'GET',
+        path: '/facts/7?sort=title',
         headers: {'x-api-key': 'k1'},
       );
       final facts = jsonDecode(reply.body) as Map<String, Object?>;
@@ -125,8 +125,8 @@ void main() {
 
         final reply = await send(
           app.call,
-          'GET',
-          '/users/ana%20b/files/..%2Fsecret%00.txt',
+          method: 'GET',
+          path: '/users/ana%20b/files/..%2Fsecret%00.txt',
         );
 
         expect(jsonDecode(reply.body), {
@@ -137,7 +137,7 @@ void main() {
     );
 
     test('is anonymous, with no account, when nobody signed in', () async {
-      final reply = await send(_serving(), 'GET', '/facts/7');
+      final reply = await send(_serving(), method: 'GET', path: '/facts/7');
       final facts = jsonDecode(reply.body) as Map<String, Object?>;
 
       expect(facts['caller'], 'AnonymousCaller');
@@ -146,8 +146,16 @@ void main() {
     });
 
     test('proves a role, and denies another account with a 403', () async {
-      final admin = await send(_serving(signedIn: _admin), 'GET', '/admin');
-      final member = await send(_serving(signedIn: _member), 'GET', '/admin');
+      final admin = await send(
+        _serving(signedIn: _admin),
+        method: 'GET',
+        path: '/admin',
+      );
+      final member = await send(
+        _serving(signedIn: _member),
+        method: 'GET',
+        path: '/admin',
+      );
 
       expect(admin.body, 'role:admin');
       expect(member.status, 403);
@@ -156,8 +164,8 @@ void main() {
     test('proves a service that showed the internal secret', () async {
       final reply = await send(
         _serving(),
-        'GET',
-        '/service',
+        method: 'GET',
+        path: '/service',
         headers: {'x-internal-secret': 's3cret'},
       );
 
@@ -169,7 +177,7 @@ void main() {
         ScribeRoute('/facts/<id>', endpoints: Endpoints([_Facts()])),
       ]);
 
-      expect((await send(router.call, 'GET', '/facts/7')).status, 500);
+      expect((await send(router.call, method: 'GET', path: '/facts/7')).status, 500);
     });
   });
 
@@ -179,8 +187,8 @@ void main() {
         Environment.current = Environment(variables);
         final reply = await send(
           _serving(),
-          'GET',
-          '/facts/7',
+          method: 'GET',
+          path: '/facts/7',
           headers: {'x-forwarded-for': '6.6.6.6, 203.0.113.7'},
         );
         return (jsonDecode(reply.body) as Map<String, Object?>)['ip'];
@@ -204,7 +212,7 @@ void main() {
           .addMiddleware(requestScope())
           .addHandler((context) => throw StateError('password=hunter2'));
 
-      final reply = await send(handler, 'GET', '/fails?token=abc123');
+      final reply = await send(handler, method: 'GET', path: '/fails?token=abc123');
 
       expect(reply.status, 500);
       expect(reply.headers['content-type'], startsWith('application/json'));
@@ -227,8 +235,8 @@ void main() {
       Future<Object?> ipOf(String forwarded) async {
         final reply = await send(
           _serving(),
-          'GET',
-          '/facts/7',
+          method: 'GET',
+          path: '/facts/7',
           headers: {'x-forwarded-for': forwarded},
         );
         return (jsonDecode(reply.body) as Map<String, Object?>)['ip'];

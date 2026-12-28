@@ -81,7 +81,7 @@ Future<String> _raw(String request) async {
   }
 }
 
-Future<String> _headers(String method, String path) =>
+Future<String> _headers(String method, {required String path}) =>
     _raw('$method $path HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n');
 
 void main() {
@@ -112,29 +112,29 @@ void main() {
 
   group('HEAD', () {
     test('announces the length GET sends, through Endpoints', () async {
-      expect(await _headers('GET', '/hello'), contains('content-length: 25'));
-      expect(await _headers('HEAD', '/hello'), contains('content-length: 25'));
+      expect(await _headers('GET', path: '/hello'), contains('content-length: 25'));
+      expect(await _headers('HEAD', path: '/hello'), contains('content-length: 25'));
     });
 
     test('announces the length GET sends, through the router', () async {
-      expect(await _headers('HEAD', '/routed'), contains('content-length: 9'));
+      expect(await _headers('HEAD', path: '/routed'), contains('content-length: 9'));
     });
 
     test('announces no length for a streamed GET', () async {
       expect(
-        await _headers('GET', '/streamed'),
+        await _headers('GET', path: '/streamed'),
         isNot(contains('content-length')),
       );
       expect(
-        await _headers('HEAD', '/streamed'),
+        await _headers('HEAD', path: '/streamed'),
         isNot(contains('content-length')),
       );
     });
 
     test('sets no framing header itself on a streamed answer', () async {
-      expect(await _headers('HEAD', '/streamed'), contains('x-framing: none'));
+      expect(await _headers('HEAD', path: '/streamed'), contains('x-framing: none'));
       expect(
-        await _headers('HEAD', '/routed-stream'),
+        await _headers('HEAD', path: '/routed-stream'),
         contains('x-framing: none'),
       );
     });
@@ -151,8 +151,8 @@ void main() {
 
   group('a response without a body', () {
     test('sends no content length on a 204 or a 304', () async {
-      final empty = await _headers('GET', '/empty');
-      final notModified = await _headers('GET', '/not-modified');
+      final empty = await _headers('GET', path: '/empty');
+      final notModified = await _headers('GET', path: '/not-modified');
 
       expect(empty, startsWith('http/1.1 204'));
       expect(empty, isNot(contains('content-length')));

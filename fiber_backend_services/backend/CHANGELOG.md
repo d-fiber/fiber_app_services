@@ -1,5 +1,17 @@
 # Changelog
 
+## 10.0.1
+
+- The development server no longer reloads for a change under `.build/`, where `scribe_cli` 3
+  writes the output of `scribe build`, as it already ignored `build/`, `.dart_tool/` and `.git/`.
+- Every internal function, method and constructor takes at most one positional parameter, the
+  others by name. The public API is the same as in 10.0.0. The members that keep two positional
+  parameters have their signature imposed from outside: `RouteSocket.close([code, reason])`
+  mirrors `WebSocket.close`, the matchers of the status override `Matcher.matches` and
+  `Matcher.describeMismatch`, and the handler of the errors the engine reports is an
+  `onError` callback of the engine, `void Function(Object, StackTrace)`.
+- No dependency is held back.
+
 ## 10.0.0
 
 One major for the naming guide of Fiber: setup is `initialize`, teardown `dispose`, nothing says

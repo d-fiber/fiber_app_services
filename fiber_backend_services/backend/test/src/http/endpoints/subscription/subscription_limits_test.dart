@@ -119,10 +119,10 @@ Future<HttpServer> _serve() {
 }
 
 Future<String> _handshake(
-  HttpServer server,
-  String path,
-  Map<String, String> headers,
-) async {
+  HttpServer server, {
+  required String path,
+  required Map<String, String> headers,
+}) async {
   final socket = await Socket.connect('127.0.0.1', server.port);
   addTearDown(socket.destroy);
   final lines = [
@@ -140,8 +140,8 @@ Future<String> _handshake(
 }
 
 Future<WebSocket> _connect(
-  HttpServer server,
-  String path, {
+  HttpServer server, {
+  required String path,
   Map<String, String> headers = const {},
 }) async {
   final socket = await WebSocket.connect(
@@ -153,10 +153,10 @@ Future<WebSocket> _connect(
 }
 
 Future<int?> _closeOfHandshake(
-  HttpServer server,
-  String path, [
+  HttpServer server, {
+  required String path,
   Map<String, String> headers = const {},
-]) async {
+}) async {
   final socket = await WebSocket.connect(
     'ws://127.0.0.1:${server.port}$path',
     headers: headers,
@@ -196,66 +196,78 @@ void main() {
           final self = 'http://127.0.0.1:${server.port}';
 
           expect(
-            await _handshake(server, '/echo', {'origin': self}),
+            await _handshake(server, path: '/echo', headers: {'origin': self}),
             _switching,
           );
           expect(
-            await _handshake(server, '/echo', {'origin': 'https://evil.test'}),
+            await _handshake(server, path: '/echo', headers: {'origin': 'https://evil.test'}),
             _forbidden,
           );
           expect(
-            await _handshake(server, '/echo', {'origin': 'null'}),
+            await _handshake(server, path: '/echo', headers: {'origin': 'null'}),
             _forbidden,
           );
-          expect(await _handshake(server, '/echo', const {}), _switching);
+          expect(await _handshake(server, path: '/echo', headers: const {}), _switching);
         },
       );
 
       test('compares the scheme and the port a browser sends', () async {
-        Future<String> from(String origin, String host, [String? proto]) => _handshake(server, '/echo', {
-          'origin': origin,
-          'host': host,
-          'x-forwarded-proto': ?proto,
-        });
+        Future<String> from(
+          String origin, {
+          required String host,
+          String? proto,
+        }) => _handshake(
+          server,
+          path: '/echo',
+          headers: {
+            'origin': origin,
+            'host': host,
+            'x-forwarded-proto': ?proto,
+          },
+        );
 
-        expect(await from('http://app.test', 'app.test'), _switching);
-        expect(await from('http://app.test', 'app.test:80'), _switching);
+        expect(await from('http://app.test', host: 'app.test'), _switching);
+        expect(await from('http://app.test', host: 'app.test:80'), _switching);
         expect(
-          await from('https://app.test', 'app.test', 'https'),
+          await from('https://app.test', host: 'app.test', proto: 'https'),
           _forbidden,
           reason: 'the engine reads X-Forwarded-Proto behind trusted proxies',
         );
         expect(
-          await from('https://app.test', 'app.test:443', 'https'),
+          await from('https://app.test', host: 'app.test:443', proto: 'https'),
           _forbidden,
         );
-        expect(await from('http://app.test:8080', 'app.test:8080'), _switching);
-        expect(await from('HTTP://App.Test', 'app.TEST'), _switching);
-        expect(await from('https://app.test', 'app.test'), _forbidden);
+        expect(await from('http://app.test:8080', host: 'app.test:8080'), _switching);
+        expect(await from('HTTP://App.Test', host: 'app.TEST'), _switching);
+        expect(await from('https://app.test', host: 'app.test'), _forbidden);
         expect(
-          await from('http://app.test', 'app.test', 'https'),
+          await from('http://app.test', host: 'app.test', proto: 'https'),
           _switching,
         );
-        expect(await from('http://app.test:8080', 'app.test'), _forbidden);
-        expect(await from('http://app.test.evil', 'app.test'), _forbidden);
-        expect(await from('http://evil.test', 'app.test'), _forbidden);
+        expect(await from('http://app.test:8080', host: 'app.test'), _forbidden);
+        expect(await from('http://app.test.evil', host: 'app.test'), _forbidden);
+        expect(await from('http://evil.test', host: 'app.test'), _forbidden);
       });
 
       test('keeps the list a route names, and * for any origin', () async {
         final self = 'http://127.0.0.1:${server.port}';
 
         expect(
-          await _handshake(server, '/listed', {'origin': 'https://app.test'}),
+          await _handshake(server, path: '/listed', headers: {'origin': 'https://app.test'}),
           _switching,
         );
         expect(
-          await _handshake(server, '/listed', {'origin': self}),
+          await _handshake(server, path: '/listed', headers: {'origin': self}),
           _forbidden,
         );
         expect(
-          await _handshake(server, '/anywhere', {
-            'origin': 'https://evil.test',
-          }),
+          await _handshake(
+            server,
+            path: '/anywhere',
+            headers: {
+              'origin': 'https://evil.test',
+            },
+          ),
           _switching,
         );
       });
@@ -266,7 +278,7 @@ void main() {
     'Subscription limits',
     () {
       test('closes with 4429 a socket past maxMessagesPerSecond', () async {
-        final socket = await _connect(server, '/hasty');
+        final socket = await _connect(server, path: '/hasty');
         final replies = <Object?>[];
         final done = socket.listen(replies.add).asFuture<void>();
 
@@ -280,7 +292,7 @@ void main() {
       });
 
       test('answers every message of a client within the rate', () async {
-        final socket = await _connect(server, '/hasty');
+        final socket = await _connect(server, path: '/hasty');
         final replies = StreamIterator(socket);
 
         for (var round = 0; round < 3; round++) {
@@ -298,16 +310,16 @@ void main() {
 
       test('refuses with 429 a caller past maxSocketsPerCaller', () async {
         final ana = {'x-account': 'ana'};
-        final first = await _connect(server, '/few', headers: ana);
-        await _connect(server, '/few', headers: ana);
+        final first = await _connect(server, path: '/few', headers: ana);
+        await _connect(server, path: '/few', headers: ana);
 
-        expect(await _closeOfHandshake(server, '/few', ana), 4429);
+        expect(await _closeOfHandshake(server, path: '/few', headers: ana), 4429);
         expect(
-          await _handshake(server, '/few', {'x-account': 'bob'}),
+          await _handshake(server, path: '/few', headers: {'x-account': 'bob'}),
           _switching,
         );
         expect(
-          await _closeOfHandshake(server, '/few', {'x-account': 'bob'}),
+          await _closeOfHandshake(server, path: '/few', headers: {'x-account': 'bob'}),
           isNull,
         );
 
@@ -316,7 +328,7 @@ void main() {
         int? code = 4429;
         while (code != null && DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 20));
-          code = await _closeOfHandshake(server, '/few', ana);
+          code = await _closeOfHandshake(server, path: '/few', headers: ana);
         }
         expect(code, isNull);
       });
@@ -324,15 +336,15 @@ void main() {
       test(
         'counts the sockets of an anonymous caller on its address',
         () async {
-          await _connect(server, '/few');
-          await _connect(server, '/few');
+          await _connect(server, path: '/few');
+          await _connect(server, path: '/few');
 
-          expect(await _closeOfHandshake(server, '/few'), 4429);
+          expect(await _closeOfHandshake(server, path: '/few'), 4429);
         },
       );
 
       test('closes with 4503 a socket older than maxSocketAge', () async {
-        final socket = await _connect(server, '/brief');
+        final socket = await _connect(server, path: '/brief');
 
         await socket.drain<void>().timeout(const Duration(seconds: 10));
 
@@ -368,7 +380,7 @@ void main() {
       );
 
       test('keeps a socket whose client reads every event', () async {
-        final socket = await _connect(server, '/followed');
+        final socket = await _connect(server, path: '/followed');
         final received = <Object?>[];
         socket.listen(received.add);
         while (hub.followedTopics < 1) {
@@ -393,7 +405,7 @@ void main() {
 
   test('answers an error to a message nested too deep or too wide, and '
       'keeps the socket open', () async {
-    final socket = await _connect(server, '/echo');
+    final socket = await _connect(server, path: '/echo');
     final frames = StreamIterator(socket);
     Future<String> next() async {
       expect(

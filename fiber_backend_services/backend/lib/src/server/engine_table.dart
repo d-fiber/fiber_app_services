@@ -66,7 +66,7 @@ import 'server_boot.dart';
 @internal
 final class EngineTable {
   /// The table of [routes] answered by [dispatch].
-  const EngineTable(this.routes, this.dispatch);
+  const EngineTable(this.routes, {required this.dispatch});
 
   /// The table of the server of [boot], in development with alchemy served from
   /// [alchemySite] and its API on [alchemyApi], or in production.
@@ -79,20 +79,35 @@ final class EngineTable {
     Response notFound(RequestContext context) => RouteTable.routeNotFound;
     final alchemy = development ? withAlchemy(notFound, api: alchemyApi, site: alchemySite) : notFound;
     final reserved = [
-      EngineEntry(_answered(const ['GET'], _livePath, engine.EngineAnswer.health), handler: notFound),
-      EngineEntry(_answered(const ['GET'], _readyPath, engine.EngineAnswer.health), handler: notFound),
-      EngineEntry(_answered(_everyMethod, _healthPath, engine.EngineAnswer.health), handler: notFound),
-      EngineEntry(_answered(_everyMethod, '$_healthPath/<rest|.*>', engine.EngineAnswer.health), handler: notFound),
-      EngineEntry(_answered(_everyMethod, _metricsPath, engine.EngineAnswer.metrics), handler: notFound),
-      EngineEntry(_reserved(_everyMethod, alchemyPath), handler: alchemy),
-      EngineEntry(_reserved(_everyMethod, '$alchemyPath/<rest|.*>'), handler: alchemy),
+      EngineEntry(
+        _answered(const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        _answered(const ['GET'], pattern: _readyPath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        _answered(_everyMethod, pattern: _healthPath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        _answered(_everyMethod, pattern: '$_healthPath/<rest|.*>', answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        _answered(_everyMethod, pattern: _metricsPath, answer: engine.EngineAnswer.metrics),
+        handler: notFound,
+      ),
+      EngineEntry(_reserved(_everyMethod, pattern: alchemyPath), handler: alchemy),
+      EngineEntry(_reserved(_everyMethod, pattern: '$alchemyPath/<rest|.*>'), handler: alchemy),
     ];
     final protection = boot.protection();
     final flat = boot.server.scribeRoutes();
     if (flat == null) {
       return EngineTable(
         [for (final entry in reserved) entry.route],
-        EngineDispatch(
+        dispatch: EngineDispatch(
           [for (final entry in reserved) entry.handler],
           fallback: protection.addHandler(boot.server.routes()),
         ),
@@ -103,7 +118,7 @@ final class EngineTable {
       wrap: protection.addHandler,
       reserved: reserved,
     );
-    return EngineTable(table.routes, EngineDispatch(table.handlers));
+    return EngineTable(table.routes, dispatch: EngineDispatch(table.handlers));
   }
 
   /// The routes of the engine, in the order it numbers them.
@@ -114,7 +129,7 @@ final class EngineTable {
 
   /// A reserved route on [pattern] for [methods], out of CORS and without
   /// the security headers.
-  static engine.EngineRoute _reserved(List<String> methods, String pattern) =>
+  static engine.EngineRoute _reserved(List<String> methods, {required String pattern}) =>
       engine.EngineRoute(methods, pattern, cors: false, securityHeaders: false);
 
   /// A reserved route on [pattern] for [methods] that the engine answers
@@ -127,10 +142,10 @@ final class EngineTable {
   /// deadline, thirty seconds, on a path anyone may reach without a token.
   /// A bound of zero bytes answers such a request 413 at once.
   static engine.EngineRoute _answered(
-    List<String> methods,
-    String pattern,
-    engine.EngineAnswer answer,
-  ) => engine.EngineRoute(
+    List<String> methods, {
+    required String pattern,
+    required engine.EngineAnswer answer,
+  }) => engine.EngineRoute(
     methods,
     pattern,
     cors: false,

@@ -108,14 +108,14 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
     final delivery = signature.deliveryOf(context.request.headers);
     if (delivery == null) return super._run(context);
     final signed = signature.signsDelivery ? delivery : '$delivery\n${await context.request.body()}';
-    final ledger = _DeliveryLedger(signature, signed);
+    final ledger = _DeliveryLedger(signature, signed: signed);
     switch (await ledger.claim(handlingFor)) {
       case WebhookDeliveryClaim.handled:
         return const Ok(null);
       case WebhookDeliveryClaim.handling:
         throw const Refusal.conflict('This delivery is being handled.');
       case WebhookDeliveryClaim.taken:
-        return _runTaken(context, ledger);
+        return _runTaken(context, ledger: ledger);
     }
   }
 
@@ -131,23 +131,23 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
   /// [handlingFor], so a redelivery in that time gets a 409, and a later
   /// one runs again.
   Future<Result> _runTaken(
-    RequestContext context,
-    _DeliveryLedger ledger,
-  ) async {
+    RequestContext context, {
+    required _DeliveryLedger ledger,
+  }) async {
     final int status;
     final Result result;
     try {
       result = await super._run(context);
       status = _statusOf(result);
     } on Refusal catch (refusal) {
-      await ledger.settle(refusal.kind.statusCode, rememberFor);
+      await ledger.settle(refusal.kind.statusCode, rememberFor: rememberFor);
       rethrow;
     } on Object {
-      await ledger.settle(500, rememberFor);
+      await ledger.settle(500, rememberFor: rememberFor);
       rethrow;
     }
     try {
-      await ledger.settle(status, rememberFor);
+      await ledger.settle(status, rememberFor: rememberFor);
     } on ValkeyException catch (error, stackTrace) {
       _webhookLog.error(
         'a webhook delivery was handled but could not be marked',

@@ -109,7 +109,7 @@ sealed class WebhookSignature {
   bool verifies({required Map<String, String> headers, required String body, required DateTime now}) {
     final key = Environment.lookup<String>(secret);
     if (key == null) return false;
-    return _verifies(key, headers, body, now);
+    return _verifies(key, headers: headers, body: body, now: now);
   }
 
   /// The identifier of the delivery [headers] carry, the same on each
@@ -127,11 +127,11 @@ sealed class WebhookSignature {
 
   /// Whether [headers] and [body] carry this signature made with [key].
   bool _verifies(
-    String key,
-    Map<String, String> headers,
-    String body,
-    DateTime now,
-  );
+    String key, {
+    required Map<String, String> headers,
+    required String body,
+    required DateTime now,
+  });
 }
 
 /// The Standard Webhooks signature.
@@ -161,11 +161,11 @@ final class _StandardSignature extends WebhookSignature {
 
   @override
   bool _verifies(
-    String key,
-    Map<String, String> headers,
-    String body,
-    DateTime now,
-  ) {
+    String key, {
+    required Map<String, String> headers,
+    required String body,
+    required DateTime now,
+  }) {
     final id = headers['webhook-id'];
     final timestamp = headers['webhook-timestamp'];
     final signatures = headers['webhook-signature'];
@@ -210,11 +210,11 @@ final class _HmacSignature extends WebhookSignature {
 
   @override
   bool _verifies(
-    String key,
-    Map<String, String> headers,
-    String body,
-    DateTime now,
-  ) {
+    String key, {
+    required Map<String, String> headers,
+    required String body,
+    required DateTime now,
+  }) {
     final presented = headers[header];
     if (presented == null) return false;
     return verifyHmacWebhook(secret: key, presented: presented, body: body);

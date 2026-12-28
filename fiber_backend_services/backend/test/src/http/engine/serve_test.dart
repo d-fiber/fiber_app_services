@@ -56,7 +56,7 @@ final class _Output implements Stdout {
   Object? noSuchMethod(Invocation invocation) => null;
 }
 
-Future<T> _capturingOutput<T>(_Output output, Future<T> Function() body) {
+Future<T> _capturingOutput<T>(_Output output, {required Future<T> Function() body}) {
   return IOOverrides.runZoned(
     body,
     stdout: () => output,
@@ -64,7 +64,7 @@ Future<T> _capturingOutput<T>(_Output output, Future<T> Function() body) {
   );
 }
 
-Future<String> _exchange(int port, String request) async {
+Future<String> _exchange(int port, {required String request}) async {
   final socket = await Socket.connect('127.0.0.1', port);
   socket.write(request);
   final received = <int>[];
@@ -128,8 +128,8 @@ final class _Dripped {
 /// the socket reports on its `done`, is the expected sign of the cut, not
 /// a failure of the test.
 Future<_Dripped> _dripping(
-  int port,
-  String head, {
+  int port, {
+  required String head,
   List<int> drop = const [0x41],
 }) async {
   final stopwatch = Stopwatch()..start();
@@ -206,8 +206,8 @@ void main() {
     test('sends the X-Powered-By header it is given', () async {
       final custom = await send(
         (context) => Response(),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         poweredByHeader: 'me',
       );
 
@@ -223,8 +223,8 @@ void main() {
 
         final reply = await send(
           (context) => throw StateError('db at postgres://app:hunter2@db/x'),
-          'GET',
-          '/fails',
+          method: 'GET',
+          path: '/fails',
         );
 
         expect(reply.status, 500);
@@ -244,7 +244,7 @@ void main() {
 
         final reply = await _capturingOutput(
           output,
-          () => send(
+          body: () => send(
             (context) {
               unawaited(
                 Future<void>(
@@ -253,8 +253,8 @@ void main() {
               );
               return Response(body: 'answered');
             },
-            'GET',
-            '/later?token=abc123',
+            method: 'GET',
+            path: '/later?token=abc123',
           ),
         );
         await _until(() => log.lines.isNotEmpty);
@@ -287,8 +287,9 @@ void main() {
 
         final exchange = await _dripping(
           server.port,
-          'POST /_health/live HTTP/1.1\r\nHost: x\r\n'
-          'Content-Length: 1000000\r\n\r\n',
+          head:
+              'POST /_health/live HTTP/1.1\r\nHost: x\r\n'
+              'Content-Length: 1000000\r\n\r\n',
         );
 
         expect(exchange.isClosed, isTrue);
@@ -313,8 +314,9 @@ void main() {
         for (final server in [bare, scoped]) {
           final exchange = await _dripping(
             server.port,
-            'GET /_health/live HTTP/1.1\r\nHost: x\r\n'
-            'Transfer-Encoding: chunked\r\n\r\n',
+            head:
+                'GET /_health/live HTTP/1.1\r\nHost: x\r\n'
+                'Transfer-Encoding: chunked\r\n\r\n',
             drop: utf8.encode('1\r\nA\r\n'),
           );
 
@@ -391,7 +393,7 @@ void main() {
 
         final answer = await _exchange(
           server.port,
-          'GET / HTTP/1.1\r\nHost: x/admin?\r\nConnection: close\r\n\r\n',
+          request: 'GET / HTTP/1.1\r\nHost: x/admin?\r\nConnection: close\r\n\r\n',
         );
 
         expect(answer, startsWith('HTTP/1.1 400'));
@@ -416,9 +418,10 @@ void main() {
 
         final answer = await _exchange(
           server.port,
-          'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n'
-          'Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n'
-          'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n',
+          request:
+              'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n'
+              'Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n'
+              'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\n\r\n',
         );
 
         expect(answer, startsWith('HTTP/1.1 200'));
@@ -439,7 +442,7 @@ void main() {
 
         final answer = await _exchange(
           server.port,
-          'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
+          request: 'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
         );
 
         expect(answer, startsWith('HTTP/1.1 500'));
@@ -461,8 +464,8 @@ void main() {
     test('answers 500 when the handler throws, and keeps serving', () async {
       final reply = await send(
         (context) => throw StateError('boom'),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
       );
 
       expect(reply.status, 500);
@@ -480,8 +483,8 @@ void main() {
       for (final headers in refused) {
         final reply = await send(
           (context) => Response(body: 'hidden', headers: headers),
-          'GET',
-          '/',
+          method: 'GET',
+          path: '/',
         ).timeout(const Duration(seconds: 5));
 
         expect(reply.status, 500, reason: '$headers');
@@ -505,8 +508,8 @@ void main() {
         Logger.configure(sink: log.call);
         final reply = await send(
           (context) => Response(body: 'hidden', headers: headers),
-          'GET',
-          '/',
+          method: 'GET',
+          path: '/',
         ).timeout(const Duration(seconds: 5));
 
         expect(reply.status, 500, reason: '$headers');
@@ -521,8 +524,8 @@ void main() {
     test('sends a header with a tab and visible ASCII as it is', () async {
       final reply = await send(
         (context) => Response(headers: {'x-v': 'a\tb ~!'}),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
       );
 
       expect(reply.status, 200);
@@ -535,8 +538,8 @@ void main() {
           final info = context.request.connectionInfo;
           return Response(body: info.remoteAddress.address);
         },
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
       );
 
       expect(reply.body, InternetAddress.loopbackIPv4.address);
@@ -549,7 +552,7 @@ void main() {
         requestLogger(logger: ({required message, required isError}) => lines.add(message)),
       );
 
-      await send(handler, 'GET', '/logged');
+      await send(handler, method: 'GET', path: '/logged');
 
       expect(lines, [
         allOf(contains('GET'), contains('[204]'), contains('/logged')),
@@ -563,7 +566,7 @@ void main() {
         requestLogger(logger: ({required message, required isError}) => lines.add(message)),
       );
 
-      await send(handler, 'GET', '/live?access_token=abc123&page=2');
+      await send(handler, method: 'GET', path: '/live?access_token=abc123&page=2');
 
       expect(lines, [
         allOf(
@@ -580,7 +583,7 @@ void main() {
       Handler handler = (context) => Response(statusCode: 204);
       handler = handler.use(requestLogger());
 
-      await send(handler, 'GET', '/live?access_token=abc123&page=2');
+      await send(handler, method: 'GET', path: '/live?access_token=abc123&page=2');
 
       expect(log.lines, hasLength(1));
       expect(log.lines.single, isNot(contains('abc123')));
@@ -602,7 +605,7 @@ void main() {
       Handler handler = (context) => throw StateError('password=hunter2');
       handler = handler.use(requestLogger());
 
-      final reply = await send(handler, 'GET', '/fails?token=abc123');
+      final reply = await send(handler, method: 'GET', path: '/fails?token=abc123');
 
       expect(reply.status, 500);
       final failures = [
@@ -629,7 +632,7 @@ void main() {
         ),
       );
 
-      final reply = await send(handler, 'GET', '/fails?token=abc123');
+      final reply = await send(handler, method: 'GET', path: '/fails?token=abc123');
 
       expect(reply.status, 500);
       expect(lines, hasLength(1));

@@ -178,7 +178,7 @@ Middleware cookieAuthentication<T extends Object>({
   final origins = TrustedOrigins.fromEnvironment();
   return _authenticate<T, RequestCookies>(
     applies: applies,
-    screen: (request) => _isCrossSite(request, origins) ? _crossSite() : null,
+    screen: (request) => _isCrossSite(request, origins: origins) ? _crossSite() : null,
     read: RequestCookies.of,
     find: (context, request) => authenticator(context, request.cookies),
   );
@@ -188,7 +188,7 @@ Middleware cookieAuthentication<T extends Object>({
 /// from a page of another origin than the server and than [origins].
 ///
 /// See [cookieAuthentication] for the rules, which `engine-kit` applies.
-bool _isCrossSite(Request request, TrustedOrigins origins) {
+bool _isCrossSite(Request request, {required TrustedOrigins origins}) {
   final headers = request.headers;
   return isCrossSite(
     method: request.sentMethod,

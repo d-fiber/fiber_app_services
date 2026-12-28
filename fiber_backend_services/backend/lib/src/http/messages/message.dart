@@ -40,17 +40,17 @@ part of '../runtime.dart';
 /// request. A refusal stops the reading of [stream].
 ///
 /// ```dart
-/// await _gathered(Stream.value([1, 2, 3]), 2, timeout); // throws a 413
+/// await _gathered(Stream.value([1, 2, 3]), maxBytes: 2, timeout: timeout); // throws a 413
 /// ```
 Future<List<int>> _gathered(
-  Stream<List<int>> stream,
-  int maxBytes,
-  Duration timeout,
-) {
+  Stream<List<int>> stream, {
+  required int maxBytes,
+  required Duration timeout,
+}) {
   final bytes = BytesBuilder(copy: false);
   final gathered = Completer<List<int>>();
   late final StreamSubscription<List<int>> subscription;
-  void refuse(Object error, [StackTrace? stackTrace]) {
+  void refuse(Object error, {StackTrace? stackTrace}) {
     if (gathered.isCompleted) return;
     unawaited(subscription.cancel());
     gathered.completeError(error, stackTrace);
@@ -68,7 +68,7 @@ Future<List<int>> _gathered(
     },
     onError: (Object error, StackTrace stackTrace) {
       deadline.cancel();
-      refuse(error, stackTrace);
+      refuse(error, stackTrace: stackTrace);
     },
     onDone: () {
       deadline.cancel();
@@ -109,13 +109,13 @@ Refusal _late() => const Refusal.invalid('The body did not arrive in time.');
 /// body goes through [_gathered] instead.
 ///
 /// ```dart
-/// await _within(Stream.value([1, 2, 3]), 2, timeout).drain<void>(); // a 413
+/// await _within(Stream.value([1, 2, 3]), maxBytes: 2, timeout: timeout).drain<void>(); // a 413
 /// ```
 Stream<List<int>> _within(
-  Stream<List<int>> stream,
-  int maxBytes,
-  Duration timeout,
-) {
+  Stream<List<int>> stream, {
+  required int maxBytes,
+  required Duration timeout,
+}) {
   late final StreamSubscription<List<int>> upstream;
   late final Timer deadline;
   var read = 0;
@@ -164,7 +164,7 @@ Stream<List<int>> _within(
 /// are not text in the chosen charset are a [Refusal.invalid], a 400. A
 /// content type without parameters, such as `application/json`, names no
 /// charset, and is not parsed.
-String _bodyText(List<int> bytes, Map<String, String> headers) {
+String _bodyText(List<int> bytes, {required Map<String, String> headers}) {
   var encoding = utf8 as Encoding;
   final type = headers['content-type'];
   if (type != null && type.contains(';')) {

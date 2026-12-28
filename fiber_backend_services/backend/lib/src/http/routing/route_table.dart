@@ -129,10 +129,10 @@ final class ScribeRoute {
   /// folder's parameters join [RequestContext.mountedParams], and the
   /// others are [Request.params].
   Future<Response> _answer(
-    RequestContext context,
-    List<String> values,
-    String routingPath,
-  ) async {
+    RequestContext context, {
+    required List<String> values,
+    required String routingPath,
+  }) async {
     final names = _names;
     final own = <String, String>{};
     final mounted = <String, String>{};
@@ -144,11 +144,13 @@ final class ScribeRoute {
     final moved = _folderSegments == 0
         ? request._routedWith(own)
         : request._mountedAt(
-            request.uri.path.length - routingPath.length + RouteTable._folderLength(routingPath, _folderSegments),
-            own,
+            request.uri.path.length -
+                routingPath.length +
+                RouteTable._folderLength(routingPath, segments: _folderSegments),
+            params: own,
           );
-    final state = mounted.isEmpty ? context._state.withParams(own) : context._state.mountedWith(own, mounted);
-    return _handler(RequestContext._sharing(moved, state));
+    final state = mounted.isEmpty ? context._state.withParams(own) : context._state.mountedWith(own, captured: mounted);
+    return _handler(RequestContext._sharing(moved, state: state));
   }
 }
 
@@ -183,15 +185,15 @@ final class RouteTable {
   /// this very response with the engine's own 404.
   static final Response routeNotFound = _FixedResponse.refusal(
     HttpStatus.notFound,
-    'missing',
-    'Route not found.',
+    kind: 'missing',
+    message: 'Route not found.',
   );
 
   /// The 405 of a method scribe does not route, as the engine writes it.
   static final Response methodNotAllowed = _FixedResponse.refusal(
     HttpStatus.methodNotAllowed,
-    'methodNotAllowed',
-    'This route does not answer this method.',
+    kind: 'methodNotAllowed',
+    message: 'This route does not answer this method.',
   );
 
   /// The routes, in the order they are tried.
@@ -209,7 +211,7 @@ final class RouteTable {
     }
     final path = request._routingPath;
     if (_paths.find(path) case final match?) {
-      return _routes[match.rank]._answer(context, match.values, path);
+      return _routes[match.rank]._answer(context, values: match.values, routingPath: path);
     }
     return routeNotFound;
   }
@@ -217,7 +219,7 @@ final class RouteTable {
   /// The length of the first [segments] segments of [path], its leading
   /// slash included: the part of the path a folder of that many segments
   /// answers, since each parameter of a folder takes one segment.
-  static int _folderLength(String path, int segments) {
+  static int _folderLength(String path, {required int segments}) {
     var end = 0;
     for (var segment = 0; segment < segments; segment++) {
       final next = path.indexOf('/', end + 1);
@@ -236,11 +238,11 @@ final class RouteTable {
 /// which is what a folder of a [ScribeRoute] gives a route.
 ///
 /// ```dart
-/// final site = mountedAt('/_alchemy', files);
+/// final site = mountedAt('/_alchemy', handler: files);
 /// // GET /_alchemy/index.html reaches files with the url index.html
 /// ```
 @internal
-Handler mountedAt(String prefix, Handler handler) {
+Handler mountedAt(String prefix, {required Handler handler}) {
   return (context) {
     final request = context.request;
     final path = request._routingPath;
@@ -248,8 +250,8 @@ Handler mountedAt(String prefix, Handler handler) {
     final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
     return handler(
       RequestContext._sharing(
-        request._mountedAt(request.uri.path.length - rest.length, const {}),
-        context._state,
+        request._mountedAt(request.uri.path.length - rest.length, params: const {}),
+        state: context._state,
       ),
     );
   };

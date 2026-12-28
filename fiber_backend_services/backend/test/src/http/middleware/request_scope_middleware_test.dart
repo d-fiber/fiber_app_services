@@ -56,7 +56,7 @@ void main() {
         );
 
     test('runs each request in a scope with its address', () async {
-      final reply = await send(pipeline.addHandler(describe), 'GET', '/');
+      final reply = await send(pipeline.addHandler(describe), method: 'GET', path: '/');
 
       expect(reply.body, 'anonymous from 127.0.0.1');
     });
@@ -64,8 +64,8 @@ void main() {
     test('records the caller the authentication proved', () async {
       final reply = await send(
         pipeline.addHandler(describe),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {'authorization': 'Bearer good'},
       );
 
@@ -78,14 +78,14 @@ void main() {
       );
       final short = await send(
         handler,
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {'user-agent': 'Scribe/1.0'},
       );
       final long = await send(
         handler,
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {'user-agent': 'x' * 300},
       );
 
@@ -94,7 +94,7 @@ void main() {
     });
 
     test('leaves no scope outside the middleware', () async {
-      expect((await send(describe, 'GET', '/')).body, 'no scope');
+      expect((await send(describe, method: 'GET', path: '/')).body, 'no scope');
     });
 
     test('gives a request built in memory a new identifier and no address', () async {
@@ -130,8 +130,8 @@ void main() {
     test('keeps the request id and the trace a trusted proxy sent', () async {
       final reply = await send(
         correlated({'TRUSTED_PROXY_HOPS': '1'}),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {
           'x-request-id': 'lb-7f3c.41e2:9',
           'traceparent': traceparent,
@@ -152,8 +152,8 @@ void main() {
         'the server', () async {
       final reply = await send(
         correlated(const {}),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {'x-request-id': 'forged', 'traceparent': traceparent},
       );
 
@@ -169,8 +169,8 @@ void main() {
       Future<String?> idFor(String sent) async {
         final reply = await send(
           correlated({'TRUSTED_PROXY_HOPS': '1'}),
-          'GET',
-          '/',
+          method: 'GET',
+          path: '/',
           headers: {'x-request-id': sent},
         );
         return reply.headers['x-request-id'];
@@ -199,8 +199,8 @@ void main() {
 
         final reply = await send(
           handler,
-          'GET',
-          '/',
+          method: 'GET',
+          path: '/',
           headers: {'traceparent': traceparent},
         );
 

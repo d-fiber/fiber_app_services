@@ -81,7 +81,7 @@ class Request with _MessageBody {
   }) : this._(
          _MemorySource(
            method,
-           uri,
+           requestedUri: uri,
            headers: headers,
            body: body,
            encoding: encoding,
@@ -160,7 +160,11 @@ class Request with _MessageBody {
 
   /// A request read from [_source], whose route captured [_params], and
   /// which the folder of its [ScribeRoute] moved to [_handlerPath].
-  Request._(this._source, [this._params = const {}, this._handlerPath]);
+  Request._(
+    this._source, {
+    this._params = const {},
+    this._handlerPath,
+  });
 
   /// The parameters the innermost route captured, by name.
   final Map<String, String> _params;
@@ -254,7 +258,8 @@ class Request with _MessageBody {
     final maxBytes = _maxBodyBytes ?? defaultMaxBodyBytes;
     if (_declaredOver(maxBytes)) return Stream.error(_tooLarge(maxBytes));
     final timeout = _bodyTimeout ?? defaultBodyTimeout;
-    return _source.boundedRead(maxBytes, timeout) ?? _within(_takeBody(), maxBytes, timeout);
+    return _source.boundedRead(maxBytes, timeout: timeout) ??
+        _within(_takeBody(), maxBytes: maxBytes, timeout: timeout);
   }
 
   /// The body read whole as text, within [_maxBodyBytes] and
@@ -263,15 +268,15 @@ class Request with _MessageBody {
   Future<String> _readBodyText() async {
     final maxBytes = _maxBodyBytes ?? defaultMaxBodyBytes;
     if (_declaredOver(maxBytes)) throw _tooLarge(maxBytes);
-    return _bodyText(await _boundedBytes(maxBytes), headers);
+    return _bodyText(await _boundedBytes(maxBytes), headers: headers);
   }
 
   /// The whole body within [maxBytes] and the deadline of its read, bounded
   /// by the engine for a body it received, counted here otherwise.
   Future<List<int>> _boundedBytes(int maxBytes) {
     final timeout = _bodyTimeout ?? defaultBodyTimeout;
-    final bounded = _source.boundedRead(maxBytes, timeout);
-    return bounded == null ? _gathered(_takeBody(), maxBytes, timeout) : _collected(bounded);
+    final bounded = _source.boundedRead(maxBytes, timeout: timeout);
+    return bounded == null ? _gathered(_takeBody(), maxBytes: maxBytes, timeout: timeout) : _collected(bounded);
   }
 
   /// Whether the `Content-Length` this request declares is over
@@ -358,19 +363,20 @@ class Request with _MessageBody {
 
   /// This request with the [params] of a route, still under the mounts
   /// above it, with the text [body] kept.
-  Request _routedWith(Map<String, String> params) => Request._(_source, params, _handlerPath).._keptText = _keptText;
+  Request _routedWith(Map<String, String> params) =>
+      Request._(_source, params: params, handlerPath: _handlerPath).._keptText = _keptText;
 
   /// This request inside a mount that took the requested path up to
   /// [length], with [params] as the parameters of its pattern.
   ///
   /// The part taken ends with a slash unless it is the whole requested
   /// path. The text [body] kept goes along.
-  Request _mountedAt(int length, Map<String, String> params) {
+  Request _mountedAt(int length, {required Map<String, String> params}) {
     final path = _source.requestedUri.path;
     return Request._(
       _source,
-      params,
-      _handlerPathOf(path, path.substring(0, length)),
+      params: params,
+      handlerPath: _handlerPathOf(path, taken: path.substring(0, length)),
     ).._keptText = _keptText;
   }
 
@@ -378,7 +384,7 @@ class Request with _MessageBody {
   /// a handler path: with a slash at its end unless it is the whole path.
   ///
   /// Throws an [ArgumentError] when [taken] is not a prefix of [path].
-  static String _handlerPathOf(String path, String taken) {
+  static String _handlerPathOf(String path, {required String taken}) {
     final handlerPath = taken.length == path.length || taken.endsWith('/') ? taken : '$taken/';
     if (!path.startsWith(handlerPath)) {
       throw ArgumentError(
@@ -450,8 +456,8 @@ class Request with _MessageBody {
     final handlerPath = _handlerPath ?? '/';
     final copy = Request._(
       headers == null && body == null ? _source : _source.changed(headers: headers, body: body),
-      _params,
-      path == null ? _handlerPath : _handlerPathOf(_source.requestedUri.path, '$handlerPath$path'),
+      params: _params,
+      handlerPath: path == null ? _handlerPath : _handlerPathOf(_source.requestedUri.path, taken: '$handlerPath$path'),
     );
     if (body != null) return copy;
     return copy

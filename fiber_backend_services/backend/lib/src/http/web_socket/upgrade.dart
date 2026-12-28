@@ -155,7 +155,11 @@ const subscriptionProtocol = 'scribe';
 /// and `X-Forwarded-Host` counting only behind `TRUSTED_PROXY_HOPS`, so a
 /// server behind a proxy that ends TLS compares the origin the browser
 /// saw.
-bool _admits(Request request, String origin, List<String>? allowedOrigins) {
+bool _admits(
+  Request request, {
+  required String origin,
+  required List<String>? allowedOrigins,
+}) {
   final uri = request.uri;
   return webSocketOriginAdmitted(
     origin,
@@ -202,11 +206,11 @@ Handler _upgrader(
     }
     if (exchange == null) return _badRequest('no connection to upgrade.');
     final origin = headers['origin'];
-    if (origin != null && !_admits(request, origin, allowedOrigins)) {
+    if (origin != null && !_admits(request, origin: origin, allowedOrigins: allowedOrigins)) {
       return _response(
         403,
-        '403 Forbidden',
-        'WebSocket upgrade refused: invalid origin "$origin".',
+        title: '403 Forbidden',
+        message: 'WebSocket upgrade refused: invalid origin "$origin".',
       );
     }
     if (!exchange.head.opensWebSocket) {
@@ -225,11 +229,11 @@ Handler _upgrader(
     if (socket == null) {
       return _response(
         503,
-        '503 Service Unavailable',
-        'The server is stopping.',
+        title: '503 Service Unavailable',
+        message: 'The server is stopping.',
       );
     }
-    onConnection(engineRouteSocket(socket, protocol));
+    onConnection(engineRouteSocket(socket, protocol: protocol));
     throw const WebSocketAccepted();
   };
 }
@@ -274,20 +278,24 @@ Future<void> closeWebSockets({required int code, required String reason}) async 
 /// The 404 of a request that is not a WebSocket upgrade.
 Response _notFound() => _response(
   404,
-  '404 Not Found',
-  'Only WebSocket connections are supported.',
+  title: '404 Not Found',
+  message: 'Only WebSocket connections are supported.',
 );
 
 /// The 400 of an upgrade that misses something, saying [message].
 Response _badRequest(String message) => _response(
   400,
-  '400 Bad Request',
-  'Invalid WebSocket upgrade request: $message',
+  title: '400 Bad Request',
+  message: 'Invalid WebSocket upgrade request: $message',
 );
 
 /// A response of [status] whose HTML page shows [title] and [message],
 /// both escaped.
-Response _response(int status, String title, String message) {
+Response _response(
+  int status, {
+  required String title,
+  required String message,
+}) {
   final page = htmlEscape.convert(title);
   return Response(
     statusCode: status,

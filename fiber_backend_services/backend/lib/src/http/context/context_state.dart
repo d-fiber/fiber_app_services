@@ -66,9 +66,9 @@ final class _ContextState {
   /// [captured], the parameters of the prefix, join the parameters of the
   /// enclosing mounts.
   _ContextState mountedWith(
-    Map<String, String> params,
-    Map<String, String> captured,
-  ) {
+    Map<String, String> params, {
+    required Map<String, String> captured,
+  }) {
     return _ContextState(
       params: params,
       mountedParams: {...mountedParams, ...captured},
@@ -82,7 +82,7 @@ final class _ContextState {
     return _ContextState(
       params: params,
       mountedParams: mountedParams,
-      provided: _Provided(T, create, provided),
+      provided: _Provided(T, create: create, parent: provided),
     );
   }
 
@@ -98,7 +98,11 @@ final class _ContextState {
 /// One value a middleware provided, and the ones provided before it.
 final class _Provided {
   /// The value of [type] that [create] returns, provided after [parent].
-  const _Provided(this.type, this.create, this.parent);
+  const _Provided(
+    this.type, {
+    required this.create,
+    required this.parent,
+  });
 
   /// The type the value is read as.
   final Type type;

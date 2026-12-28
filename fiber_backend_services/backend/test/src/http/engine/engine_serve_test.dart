@@ -54,7 +54,11 @@ final class _Reply extends Get<void> {
 }
 
 final class _Slow extends Get<void> {
-  _Slow(this.delay, this.deadline, {Duration? bodyTimeout}) : _bodyTimeout = bodyTimeout ?? Request.defaultBodyTimeout;
+  _Slow(
+    this.delay, {
+    required this.deadline,
+    Duration? bodyTimeout,
+  }) : _bodyTimeout = bodyTimeout ?? Request.defaultBodyTimeout;
 
   final Duration delay;
 
@@ -83,7 +87,7 @@ EngineTable _table(
   final table = engineTableOf([
     ScribeRoute('/', endpoints: Endpoints([_Reply(body, maxBodyBytes: maxBodyBytes)])),
   ], wrap: (handler) => handler);
-  return EngineTable(table.routes, EngineDispatch(table.handlers));
+  return EngineTable(table.routes, dispatch: EngineDispatch(table.handlers));
 }
 
 EngineHttpServer _start(String body) {
@@ -100,7 +104,7 @@ EngineHttpServer _start(String body) {
   return server;
 }
 
-Future<String> _get(HttpClient client, int port) async {
+Future<String> _get(HttpClient client, {required int port}) async {
   final response = await (await client.get('127.0.0.1', port, '/')).close();
   return utf8.decodeStream(response);
 }
@@ -117,7 +121,7 @@ final class _Named extends Get<void> {
   }
 }
 
-Future<String> _statusLine(int port, String path) async {
+Future<String> _statusLine(int port, {required String path}) async {
   final socket = await Socket.connect('127.0.0.1', port);
   socket.write(
     'GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
@@ -137,7 +141,7 @@ void main() {
   test('swapHandlers serves the new handlers of the same table on the '
       'engine already running', () async {
     final server = _start('old');
-    expect(await _get(client, server.port), 'old');
+    expect(await _get(client, port: server.port), 'old');
     final table = _table('new');
     final routes = table.routes;
     final dispatch = table.dispatch;
@@ -149,7 +153,7 @@ void main() {
     );
 
     expect(swapped, isTrue);
-    expect(await _get(client, server.port), 'new');
+    expect(await _get(client, port: server.port), 'new');
   });
 
   test('swapHandlers keeps the old handlers when a bound of a route '
@@ -166,7 +170,7 @@ void main() {
     );
 
     expect(swapped, isFalse, reason: 'the engine reads its bounds once');
-    expect(await _get(client, server.port), 'old');
+    expect(await _get(client, port: server.port), 'old');
   });
 
   test('swapHandlers keeps the old handlers when a setting changed', () async {
@@ -187,7 +191,7 @@ void main() {
     );
 
     expect(swapped, isFalse);
-    expect(await _get(client, server.port), 'old');
+    expect(await _get(client, port: server.port), 'old');
   });
 
   test('swapHandlers keeps the old handlers when a route is added', () async {
@@ -206,16 +210,16 @@ void main() {
     );
 
     expect(swapped, isFalse);
-    expect(await _get(client, server.port), 'old');
+    expect(await _get(client, port: server.port), 'old');
   });
 
   test('gives a route the deadline its class sets', () {
     expect(
-      _routeOf(_Slow(Duration.zero, const Duration(minutes: 2))).deadline,
+      _routeOf(_Slow(Duration.zero, deadline: const Duration(minutes: 2))).deadline,
       const Duration(minutes: 2),
     );
     expect(
-      _routeOf(_Slow(Duration.zero, const Duration(seconds: 1))).deadline,
+      _routeOf(_Slow(Duration.zero, deadline: const Duration(seconds: 1))).deadline,
       const Duration(seconds: 1),
     );
   });
@@ -223,12 +227,12 @@ void main() {
   test('gives a route that sets no deadline thirty seconds, raised to its '
       'body timeout', () {
     expect(
-      _routeOf(_Slow(Duration.zero, null)).deadline,
+      _routeOf(_Slow(Duration.zero, deadline: null)).deadline,
       defaultRequestDeadline,
     );
     expect(
       _routeOf(
-        _Slow(Duration.zero, null, bodyTimeout: const Duration(minutes: 5)),
+        _Slow(Duration.zero, deadline: null, bodyTimeout: const Duration(minutes: 5)),
       ).deadline,
       const Duration(minutes: 5),
     );
@@ -236,7 +240,7 @@ void main() {
 
   test('refuses a route whose deadline is not positive', () {
     expect(
-      () => Endpoints([_Slow(Duration.zero, Duration.zero)]),
+      () => Endpoints([_Slow(Duration.zero, deadline: Duration.zero)]),
       throwsArgumentError,
     );
   });
@@ -246,7 +250,7 @@ void main() {
       ScribeRoute(
         '/',
         endpoints: Endpoints([
-          _Slow(const Duration(seconds: 2), const Duration(milliseconds: 50)),
+          _Slow(const Duration(seconds: 2), deadline: const Duration(milliseconds: 50)),
         ]),
       ),
     ], wrap: (handler) => handler);
@@ -302,7 +306,7 @@ void main() {
       '/admin/%2e.',
     ]) {
       expect(
-        await _statusLine(server.port, path),
+        await _statusLine(server.port, path: path),
         'HTTP/1.1 400 Bad Request',
         reason: path,
       );
@@ -314,7 +318,7 @@ void main() {
       '/admin/a.b',
     ]) {
       expect(
-        await _statusLine(server.port, path),
+        await _statusLine(server.port, path: path),
         'HTTP/1.1 200 OK',
         reason: path,
       );

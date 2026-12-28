@@ -82,8 +82,8 @@ Handler _serving(Endpoint<Object?> endpoint, {String? account}) {
       .addHandler(router.call);
 }
 
-Future<List<int>> _statuses(Handler handler, int calls) async => [
-  for (var i = 0; i < calls; i++) (await send(handler, 'GET', '/r')).status,
+Future<List<int>> _statuses(Handler handler, {required int calls}) async => [
+  for (var i = 0; i < calls; i++) (await send(handler, method: 'GET', path: '/r')).status,
 ];
 
 void main() {
@@ -109,8 +109,8 @@ void main() {
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
-    await send(handler, 'GET', '/first');
-    await send(handler, 'GET', '/second');
+    await send(handler, method: 'GET', path: '/first');
+    await send(handler, method: 'GET', path: '/second');
     final keys = [first.Live().rateLimit!.key, second.Live().rateLimit!.key];
 
     expect(keys.toSet(), hasLength(2));
@@ -126,8 +126,8 @@ void main() {
     RateLimiter.useMemory();
     final handler = _serving(_Tight('tight'));
 
-    expect(await _statuses(handler, 2), [200, 200]);
-    final refused = await send(handler, 'GET', '/r');
+    expect(await _statuses(handler, calls: 2), [200, 200]);
+    final refused = await send(handler, method: 'GET', path: '/r');
 
     expect(refused.status, 429);
     expect(refused.headers['retry-after'], '60');
@@ -140,7 +140,7 @@ void main() {
   test('never limits a route whose limit is null', () async {
     final limiter = RateLimiter.useMemory();
 
-    expect(await _statuses(_serving(_Public()), 5), everyElement(200));
+    expect(await _statuses(_serving(_Public()), calls: 5), everyElement(200));
     expect(limiter.counts, isEmpty);
   });
 
@@ -148,9 +148,9 @@ void main() {
     final limiter = RateLimiter.useMemory();
     final route = _Tight('accounts');
 
-    await _statuses(_serving(route, account: 'ana'), 1);
-    await _statuses(_serving(route, account: 'bob'), 1);
-    await _statuses(_serving(route), 1);
+    await _statuses(_serving(route, account: 'ana'), calls: 1);
+    await _statuses(_serving(route, account: 'bob'), calls: 1);
+    await _statuses(_serving(route), calls: 1);
 
     expect(limiter.counts, {
       'accounts:account:ana': 1,
@@ -167,7 +167,7 @@ void main() {
     RateLimiter.initialize();
     final key = 'scribe-test:${Identifier.next()}';
 
-    expect(await _statuses(_serving(_Tight(key)), 3), [200, 200, 429]);
-    expect(await _statuses(_serving(_Tight(key)), 1), [429]);
+    expect(await _statuses(_serving(_Tight(key)), calls: 3), [200, 200, 429]);
+    expect(await _statuses(_serving(_Tight(key)), calls: 1), [429]);
   });
 }

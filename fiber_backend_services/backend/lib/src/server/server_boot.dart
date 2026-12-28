@@ -55,7 +55,7 @@ import 'scribe_server.dart';
 /// final boot = ServerBoot(server);
 /// final environment = boot.initializeEnvironment();
 /// await boot.initializeServices(environment: environment, address: address, port: 8080, isolates: 1);
-/// final listening = await boot.start(address, 8080, development: false);
+/// final listening = await boot.start(address, port: 8080, development: false);
 /// ```
 @internal
 final class ServerBoot {
@@ -160,8 +160,8 @@ final class ServerBoot {
   /// ([Metrics.appended]). Throws an [engine.EngineStartError] when the
   /// engine refuses its settings or its table.
   Future<EngineHttpServer> start(
-    InternetAddress address,
-    int port, {
+    InternetAddress address, {
+    required int port,
     required bool development,
     int isolates = 1,
     int? alchemyApi,
@@ -174,7 +174,7 @@ final class ServerBoot {
       alchemySite: alchemySite,
     );
     final listening = startEngine(
-      settings: _engineSettings(address, port, table, isolates: isolates),
+      settings: _engineSettings(address, port: port, table: table, isolates: isolates),
       routes: table.routes,
       dispatch: table.dispatch,
       address: address,
@@ -196,9 +196,9 @@ final class ServerBoot {
   /// engine started on the same port, which it can bind at once since the
   /// engine sets `SO_REUSEADDR`.
   Future<HttpServer> reload(
-    HttpServer? running,
-    InternetAddress address,
-    int port, {
+    HttpServer? running, {
+    required InternetAddress address,
+    required int port,
     int? alchemyApi,
     String? alchemySite,
   }) async {
@@ -210,7 +210,7 @@ final class ServerBoot {
         alchemySite: alchemySite,
       );
       if (running.swapHandlers(
-        settings: _engineSettings(address, port, table),
+        settings: _engineSettings(address, port: port, table: table),
         routes: table.routes,
         dispatch: table.dispatch,
       )) {
@@ -220,7 +220,7 @@ final class ServerBoot {
     await running?.close(force: true);
     return start(
       address,
-      port,
+      port: port,
       development: true,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
@@ -231,9 +231,9 @@ final class ServerBoot {
   /// [port], from [isolates] isolates, read from the environment as
   /// [start] describes.
   engine.EngineSettings _engineSettings(
-    InternetAddress address,
-    int port,
-    EngineTable table, {
+    InternetAddress address, {
+    required int port,
+    required EngineTable table,
     int isolates = 1,
   }) {
     final environment = Environment.current;
@@ -258,10 +258,10 @@ final class ServerBoot {
   /// first, to the engine the first started, whose native address is
   /// [engineAddress], serving the same table on [address] and [port].
   EngineHttpServer attach(
-    int engineAddress,
-    InternetAddress address,
-    int port,
-  ) {
+    int engineAddress, {
+    required InternetAddress address,
+    required int port,
+  }) {
     return attachEngine(
       engineAddress,
       address: address,

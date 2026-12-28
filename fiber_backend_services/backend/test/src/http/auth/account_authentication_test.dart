@@ -109,8 +109,8 @@ void main() {
 
     final reply = await send(
       pipeline.addHandler(_describe),
-      'GET',
-      '/',
+      method: 'GET',
+      path: '/',
       headers: {'authorization': 'Bearer ${tokens.accessToken}'},
     );
 
@@ -122,7 +122,7 @@ void main() {
       const <String, String>{},
       const {'authorization': 'Basic YWRhOnNlY3JldA=='},
     ]) {
-      final reply = await send(pipeline.addHandler(_describe), 'GET', '/', headers: headers);
+      final reply = await send(pipeline.addHandler(_describe), method: 'GET', path: '/', headers: headers);
 
       expect(reply.status, 200, reason: '$headers');
       expect(reply.body, 'anonymous', reason: '$headers');
@@ -136,8 +136,8 @@ void main() {
     for (final token in ['garbage', tokens.accessToken]) {
       final reply = await send(
         pipeline.addHandler(_describe),
-        'GET',
-        '/',
+        method: 'GET',
+        path: '/',
         headers: {'authorization': 'Bearer $token'},
       );
 
@@ -149,8 +149,13 @@ void main() {
     final tokens = await signedUp();
     final handler = pipeline.addHandler(Endpoints([_Me()]).call);
 
-    final anonymous = await send(handler, 'GET', '/');
-    final reply = await send(handler, 'GET', '/', headers: {'authorization': 'Bearer ${tokens.accessToken}'});
+    final anonymous = await send(handler, method: 'GET', path: '/');
+    final reply = await send(
+      handler,
+      method: 'GET',
+      path: '/',
+      headers: {'authorization': 'Bearer ${tokens.accessToken}'},
+    );
 
     expect(anonymous.status, 401);
     expect(reply.status, 200);

@@ -87,7 +87,7 @@ sealed class _RequestSource {
   /// of a body past either; or null when only Dart can bound it: a body
   /// built in memory or replaced by a middleware, or one handed out
   /// already, which [read] then refuses.
-  Stream<List<int>>? boundedRead(int maxBytes, Duration timeout) => null;
+  Stream<List<int>>? boundedRead(int maxBytes, {required Duration timeout}) => null;
 
   /// The connection the request arrived on, or null for a request no
   /// server received.
@@ -113,23 +113,28 @@ final class _MemorySource extends _RequestSource {
   /// Throws an [ArgumentError] when [method] is empty or [requestedUri] is
   /// not an absolute URL without a fragment.
   factory _MemorySource(
-    String method,
-    Uri requestedUri, {
+    String method, {
+    required Uri requestedUri,
     Map<String, Object>? headers,
     Object? body,
     Encoding? encoding,
   }) {
-    final message = _Body(body, encoding);
+    final message = _Body(body, encoding: encoding);
     return _MemorySource._(
       _checkedMethod(method),
-      _checkedUri(requestedUri),
-      _framed(_expandedHeaders(headers), message),
-      message,
+      requestedUri: _checkedUri(requestedUri),
+      headers: _framed(_expandedHeaders(headers), body: message),
+      body: message,
     );
   }
 
   /// The request of the given parts, already checked.
-  _MemorySource._(this.method, this.requestedUri, this._headers, this._body);
+  _MemorySource._(
+    this.method, {
+    required this.requestedUri,
+    required this._headers,
+    required this._body,
+  });
 
   @override
   final String method;
@@ -173,9 +178,9 @@ final class _MemorySource extends _RequestSource {
     final message = body == null ? _body : _Body(body);
     return _MemorySource._(
       method,
-      requestedUri,
-      _framed(_changedHeaders(_headers, headers), message),
-      message,
+      requestedUri: requestedUri,
+      headers: _framed(_changedHeaders(_headers, changes: headers), body: message),
+      body: message,
     );
   }
 

@@ -38,7 +38,7 @@ Future<HttpServer> _serve(Handler handler) {
   return serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
 }
 
-Future<String> _statusOf(HttpServer server, String request) async {
+Future<String> _statusOf(HttpServer server, {required String request}) async {
   final raw = await Socket.connect('127.0.0.1', server.port);
   addTearDown(raw.destroy);
   raw.write(request);
@@ -46,7 +46,11 @@ Future<String> _statusOf(HttpServer server, String request) async {
   return reply.split('\r\n').first;
 }
 
-Future<void> _flood(Socket raw, int declared, Completer<void> closed) async {
+Future<void> _flood(
+  Socket raw, {
+  required int declared,
+  required Completer<void> closed,
+}) async {
   final chunk = List<int>.filled(64 * 1024, 0x61);
   var sent = 0;
   try {
@@ -228,26 +232,27 @@ void main() {
         expect(
           await _statusOf(
             server,
-            'POST / HTTP/1.1\r\n$upgrade${key}Sec-WebSocket-Version: 13\r\n'
-            'Content-Length: 0\r\n\r\n',
+            request:
+                'POST / HTTP/1.1\r\n$upgrade${key}Sec-WebSocket-Version: 13\r\n'
+                'Content-Length: 0\r\n\r\n',
           ),
           contains('400'),
         );
         expect(
-          await _statusOf(server, 'GET / HTTP/1.1\r\n$upgrade$key\r\n'),
+          await _statusOf(server, request: 'GET / HTTP/1.1\r\n$upgrade$key\r\n'),
           contains('400'),
         );
         expect(
           await _statusOf(
             server,
-            'GET / HTTP/1.1\r\n$upgrade${key}Sec-WebSocket-Version: 12\r\n\r\n',
+            request: 'GET / HTTP/1.1\r\n$upgrade${key}Sec-WebSocket-Version: 12\r\n\r\n',
           ),
           contains('400'),
         );
         expect(
           await _statusOf(
             server,
-            'GET / HTTP/1.1\r\n${upgrade}Sec-WebSocket-Version: 13\r\n\r\n',
+            request: 'GET / HTTP/1.1\r\n${upgrade}Sec-WebSocket-Version: 13\r\n\r\n',
           ),
           contains('400'),
         );
@@ -292,7 +297,7 @@ void main() {
           0,
           0,
         ]);
-        await _flood(raw, declared, closed);
+        await _flood(raw, declared: declared, closed: closed);
         await closed.future.timeout(const Duration(seconds: 5));
 
         expect(ProcessInfo.currentRss - before, lessThan(64 << 20));

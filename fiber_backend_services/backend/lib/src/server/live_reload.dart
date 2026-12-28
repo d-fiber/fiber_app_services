@@ -38,8 +38,9 @@ import 'package:vm_service/vm_service_io.dart';
 import 'package:watcher/watcher.dart';
 
 /// The folders of a project whose changes never call for a reload: tool
-/// output and version control.
-const _ignoredFolders = {'.dart_tool', 'build', '.git'};
+/// output, the output of `scribe build` (`.build`, and `build` of the
+/// releases before it) and version control.
+const _ignoredFolders = ['.dart_tool', '.build', 'build', '.git'];
 
 /// How long the reload waits after a change for the changes that follow
 /// it, so saving several files reloads once.
@@ -142,11 +143,7 @@ final class _HotReload {
   }
 
   /// Whether [event] changed a Dart file outside the ignored folders.
-  bool _callsForReload(WatchEvent event) {
-    if (p.extension(event.path) != '.dart') return false;
-    final relative = p.relative(event.path, from: Directory.current.path);
-    return !p.split(relative).any(_ignoredFolders.contains);
-  }
+  bool _callsForReload(WatchEvent event) => callsForReload(event.path, root: Directory.current.path);
 
   /// Reloads once the changes have settled, or once more after the reload
   /// under way.
@@ -211,4 +208,19 @@ final class _HotReload {
       now.second,
     ].map((part) => '$part'.padLeft(2, '0')).join(':');
   }
+}
+
+/// Whether a change of the file at [path], in the project at [root], calls
+/// for a reload: a Dart file outside the folders of tool output, build
+/// output and version control.
+///
+/// ```dart
+/// callsForReload('/app/backend/lib/index.dart', root: '/app'); // true
+/// callsForReload('/app/.build/bin/app.dart', root: '/app'); // false
+/// ```
+@internal
+bool callsForReload(String path, {required String root}) {
+  if (p.extension(path) != '.dart') return false;
+  final relative = p.relative(path, from: root);
+  return !p.split(relative).any(_ignoredFolders.contains);
 }

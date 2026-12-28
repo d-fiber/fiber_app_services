@@ -48,14 +48,14 @@ part of '../../runtime.dart';
 /// final ledger = _DeliveryLedger(signature, 'msg_1');
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.taken
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.handling
-/// await ledger.settle(200, const Duration(days: 7));
+/// await ledger.settle(200, rememberFor: const Duration(days: 7));
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.handled
 /// ```
 final class _DeliveryLedger {
   /// The ledger entry of the delivery [signed] identifies, among those
   /// of the sender that signs with [signature], under the `prefix` of the
   /// initialized Valkey.
-  _DeliveryLedger(WebhookSignature signature, String signed)
+  _DeliveryLedger(WebhookSignature signature, {required String signed})
     : key = WebhookDeliveries.keyOf(prefix: Valkey.client.url.prefix, secret: signature.secret, signed: signed);
 
   /// The Valkey key of this delivery.
@@ -74,6 +74,6 @@ final class _DeliveryLedger {
   /// Marks this delivery handled for [rememberFor] after an answer of
   /// [status] below 500, and gives it back otherwise, so the retry of the
   /// sender runs the route again.
-  Future<void> settle(int status, Duration rememberFor) =>
+  Future<void> settle(int status, {required Duration rememberFor}) =>
       _deliveries.settle(key, status: status, rememberFor: rememberFor);
 }

@@ -107,13 +107,13 @@ Map<String, List<String>>? _expandedHeaders(Map<String, Object>? headers) {
 /// name, whatever the case, and null removes it.
 ///
 /// ```dart
-/// _changedHeaders(_Headers.of({'a': ['1']}), {'A': null, 'b': '2'});
+/// _changedHeaders(_Headers.of({'a': ['1']}), changes: {'A': null, 'b': '2'});
 /// // {b: [2]}
 /// ```
 Map<String, List<String>> _changedHeaders(
-  Map<String, List<String>> current,
-  Map<String, Object?>? changes,
-) {
+  Map<String, List<String>> current, {
+  required Map<String, Object?>? changes,
+}) {
   if (changes == null || changes.isEmpty) return current;
   final changed = CaseInsensitiveMap<List<String>>.from(current);
   for (final MapEntry(key: name, :value) in changes.entries) {
@@ -147,14 +147,14 @@ List<String> _headerValues(Object value) => switch (value) {
 /// with from the moment it is built.
 ///
 /// ```dart
-/// _framed(null, _Body('hi')); // {content-length: [2]}
-/// _framed(null, _Body(Stream.value([1]))); // {}
+/// _framed(null, body: _Body('hi')); // {content-length: [2]}
+/// _framed(null, body: _Body(Stream.value([1]))); // {}
 /// ```
-_Headers _framed(Map<String, List<String>>? headers, _Body body) {
+_Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
   final length = body.contentLength;
-  final sameEncoding = _namesEncodingOf(headers, body);
+  final sameEncoding = _namesEncodingOf(headers, body: body);
   if (sameEncoding) {
-    if (length == null || _findHeader(headers, 'content-length') == '$length') {
+    if (length == null || _findHeader(headers, name: 'content-length') == '$length') {
       return _Headers.of(headers);
     }
     if (length == 0 && (headers == null || headers.isEmpty)) {
@@ -174,7 +174,7 @@ _Headers _framed(Map<String, List<String>>? headers, _Body body) {
         ).change(parameters: {'charset': charset}).toString(),
     ];
   }
-  final explicitZero = length == 0 && _findHeader(headers, 'content-length') != null;
+  final explicitZero = length == 0 && _findHeader(headers, name: 'content-length') != null;
   if (length != null && !explicitZero) {
     final coding = framed['transfer-encoding'];
     if (coding == null || _joinedValues(coding).toLowerCase() == 'identity') {
@@ -186,10 +186,10 @@ _Headers _framed(Map<String, List<String>>? headers, _Body body) {
 
 /// Whether the `Content-Type` of [headers] already names the charset
 /// [body] was encoded with, or [body] was encoded with none.
-bool _namesEncodingOf(Map<String, List<String>>? headers, _Body body) {
+bool _namesEncodingOf(Map<String, List<String>>? headers, {required _Body body}) {
   final encoding = body.encoding;
   if (encoding == null) return true;
-  final type = _findHeader(headers, 'content-type');
+  final type = _findHeader(headers, name: 'content-type');
   if (type == null) return false;
   final charset = MediaType.parse(type).parameters['charset'];
   return Encoding.getByName(charset) == encoding;
@@ -197,7 +197,7 @@ bool _namesEncodingOf(Map<String, List<String>>? headers, _Body body) {
 
 /// The value of the header [name] in [headers], whatever the case of its
 /// name, its values joined by commas, or null when there is none.
-String? _findHeader(Map<String, List<String>>? headers, String name) {
+String? _findHeader(Map<String, List<String>>? headers, {required String name}) {
   if (headers == null) return null;
   if (headers is _Headers || headers is CaseInsensitiveMap) {
     final values = headers[name];

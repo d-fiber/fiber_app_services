@@ -51,7 +51,7 @@ sealed class Credentials {
 /// A username and a password, sent as `Authorization: Basic <base64>`.
 final class BasicCredentials extends Credentials {
   /// The credentials of [username] with [password].
-  const BasicCredentials(this.username, this.password);
+  const BasicCredentials(this.username, {required this.password});
 
   /// The Basic credentials of [request], or null when it sends none or
   /// they do not decode.
@@ -67,7 +67,7 @@ final class BasicCredentials extends Credentials {
   static BasicCredentials? of(Request request) {
     final read = readBasicCredentials(request.headers['Authorization']);
     if (read == null) return null;
-    return BasicCredentials(read.username, read.password);
+    return BasicCredentials(read.username, password: read.password);
   }
 
   /// The username, everything before the first colon.

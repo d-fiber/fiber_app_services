@@ -66,13 +66,13 @@ part of '../runtime.dart';
 /// the route.
 ///
 /// ```dart
-/// final ledger = await _IdempotencyLedger.of(context, 'POST');
+/// final ledger = await _IdempotencyLedger.of(context, method: 'POST');
 /// if (ledger == null) return endpoint._run(context);
-/// return ledger.answer(() => _resultOf(endpoint, context));
+/// return ledger.answer(() => _resultOf(endpoint, context: context));
 /// ```
 final class _IdempotencyLedger {
   /// The entry [key] of a write whose body hashes to [fingerprint].
-  _IdempotencyLedger._(this.key, this.fingerprint);
+  _IdempotencyLedger._(this.key, {required this.fingerprint});
 
   /// The Valkey key of this write.
   final String key;
@@ -90,9 +90,9 @@ final class _IdempotencyLedger {
   /// Throws a [Refusal.invalid] for a key that is empty or over 255
   /// characters.
   static Future<_IdempotencyLedger?> of(
-    RequestContext context,
-    String method,
-  ) async {
+    RequestContext context, {
+    required String method,
+  }) async {
     final scope = RequestScope.current;
     final uri = context.request.uri;
     final opening = IdempotencyKeys.open(
@@ -114,7 +114,7 @@ final class _IdempotencyLedger {
       case IdempotencyInvalid(:final message, :final field):
         throw Refusal.invalid(message, field: field);
       case IdempotencyKeyed(:final key):
-        return _IdempotencyLedger._(key, await _fingerprintOf(context.request));
+        return _IdempotencyLedger._(key, fingerprint: await _fingerprintOf(context.request));
     }
   }
 

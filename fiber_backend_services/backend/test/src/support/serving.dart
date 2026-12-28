@@ -64,7 +64,12 @@ Handler routesByPath(Map<String, Handler> routes) {
 final class Reply {
   /// The reply with [status], [headers] and [body], and the [cookies] its
   /// `Set-Cookie` headers set, one per header.
-  const Reply(this.status, this.headers, this.body, [this.cookies = const []]);
+  const Reply(
+    this.status, {
+    required this.headers,
+    required this.body,
+    this.cookies = const [],
+  });
 
   /// The status code of the response.
   final int status;
@@ -90,13 +95,13 @@ final class Reply {
 /// it was written.
 ///
 /// ```dart
-/// final reply = await send((context) => Response(body: 'hi'), 'GET', '/');
+/// final reply = await send((context) => Response(body: 'hi'), method: 'GET', path: '/');
 /// reply.body; // hi
 /// ```
 Future<Reply> send(
-  Handler handler,
-  String method,
-  String path, {
+  Handler handler, {
+  required String method,
+  required String path,
   Map<String, String> headers = const {},
   String? body,
   String? poweredByHeader,
@@ -125,9 +130,9 @@ Future<Reply> send(
     );
     return Reply(
       response.statusCode,
-      received,
-      text,
-      response.headers[HttpHeaders.setCookieHeader] ?? const [],
+      headers: received,
+      body: text,
+      cookies: response.headers[HttpHeaders.setCookieHeader] ?? const [],
     );
   } finally {
     client.close(force: true);

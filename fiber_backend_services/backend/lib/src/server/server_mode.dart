@@ -68,9 +68,9 @@ sealed class ServerMode {
   /// Serves the server of [boot] on [address] and [port] from [isolates]
   /// isolates, the services of this one already initialized.
   Future<void> _serve(
-    ServerBoot boot,
-    InternetAddress address,
-    int port, {
+    ServerBoot boot, {
+    required InternetAddress address,
+    required int port,
     required int isolates,
   });
 }
@@ -131,9 +131,9 @@ final class DevelopmentMode extends ServerMode {
 
   @override
   Future<void> _serve(
-    ServerBoot boot,
-    InternetAddress address,
-    int port, {
+    ServerBoot boot, {
+    required InternetAddress address,
+    required int port,
     required int isolates,
   }) async {
     reloadInPlace((running) {
@@ -141,8 +141,8 @@ final class DevelopmentMode extends ServerMode {
       boot.server.registerModels();
       return boot.reload(
         running,
-        address,
-        port,
+        address: address,
+        port: port,
         alchemyApi: alchemyApi,
         alchemySite: alchemySite,
       );
@@ -194,14 +194,14 @@ final class ProductionMode extends ServerMode {
 
   @override
   Future<void> _serve(
-    ServerBoot boot,
-    InternetAddress address,
-    int port, {
+    ServerBoot boot, {
+    required InternetAddress address,
+    required int port,
     required int isolates,
   }) async {
     final listening = await boot.start(
       address,
-      port,
+      port: port,
       development: false,
       isolates: isolates,
     );
@@ -209,7 +209,7 @@ final class ProductionMode extends ServerMode {
       for (var index = 1; index < isolates; index++)
         ServerIsolate.spawn(
           boot.server,
-          listening.port,
+          port: listening.port,
           isolates: isolates,
           engineAddress: listening.engineAddress,
         ),
@@ -240,10 +240,10 @@ const _log = Logger('server');
 /// that names the variable, before a service starts or a migration runs.
 ///
 /// ```dart
-/// await runServer(const App(), const ProductionMode());
+/// await runServer(const App(), mode: const ProductionMode());
 /// ```
 @internal
-Future<void> runServer(ScribeServer server, ServerMode mode) async {
+Future<void> runServer(ScribeServer server, {required ServerMode mode}) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   final port = environment.get<int>('PORT', fallback: mode.fallbackPort);
@@ -251,5 +251,5 @@ Future<void> runServer(ScribeServer server, ServerMode mode) async {
   ServerBoot.maxConcurrentRequests(environment);
   TrustedOrigins.fromEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  await mode._serve(boot, mode.address, port, isolates: isolates);
+  await mode._serve(boot, address: mode.address, port: port, isolates: isolates);
 }

@@ -55,7 +55,7 @@ const _log = Logger('server');
 /// ```dart
 /// final other = await ServerIsolate.spawn(
 ///   server,
-///   8080,
+///   port: 8080,
 ///   isolates: 4,
 ///   engineAddress: listening.engineAddress,
 /// );
@@ -73,8 +73,8 @@ final class ServerIsolate {
   /// Throws the error the isolate stopped on, as a [RemoteError], when it
   /// does not get to serve.
   static Future<ServerIsolate> spawn(
-    ScribeServer server,
-    int port, {
+    ScribeServer server, {
+    required int port,
     required int isolates,
     required int engineAddress,
   }) async {
@@ -167,7 +167,7 @@ Future<void> _serveIsolate(_IsolateStart start) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  final serving = boot.attach(engineAddress, mode.address, port);
+  final serving = boot.attach(engineAddress, address: mode.address, port: port);
   Metrics.appended = serving.metrics;
   final commands = ReceivePort();
   events.send(commands.sendPort);

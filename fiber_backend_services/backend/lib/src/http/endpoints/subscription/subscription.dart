@@ -442,7 +442,7 @@ abstract class Subscription extends Endpoint<void> {
     await hub?.prepare(topics);
     final since = sinceOf(context.request.url.queryParameters['since']);
     final caller = _LiveSockets.callerOf(context.request);
-    if (!_LiveSockets.take(caller, maxSocketsPerCaller)) {
+    if (!_LiveSockets.take(caller, limit: maxSocketsPerCaller)) {
       throw const Refusal.tooManyRequests(
         'Too many open sockets for this caller.',
       );
@@ -450,9 +450,9 @@ abstract class Subscription extends Endpoint<void> {
     final upgrade = subscriptionUpgrade(
       (socket) => _RealtimeSession(
         this,
-        context,
-        socket,
-        hub,
+        context: context,
+        socket: socket,
+        hub: hub,
         follower: context.caller,
         onEnd: () => _LiveSockets.give(caller),
       ).start(topics, since: since, presence: held),
@@ -485,7 +485,7 @@ abstract class Subscription extends Endpoint<void> {
 ///
 /// ```dart
 /// final caller = _LiveSockets.callerOf(request);
-/// if (!_LiveSockets.take(caller, 100)) throw const Refusal.tooManyRequests('...');
+/// if (!_LiveSockets.take(caller, limit: 100)) throw const Refusal.tooManyRequests('...');
 /// // when the socket closes
 /// _LiveSockets.give(caller);
 /// ```
@@ -508,7 +508,7 @@ abstract final class _LiveSockets {
 
   /// Takes one socket for [caller]: false, and nothing taken, when it
   /// already holds [limit].
-  static bool take(String caller, int limit) {
+  static bool take(String caller, {required int limit}) {
     final live = _live[caller] ?? 0;
     if (live >= limit) return false;
     _live[caller] = live + 1;

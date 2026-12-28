@@ -90,10 +90,10 @@ final class Endpoints {
   Future<Response> call(RequestContext context) async {
     final method = context.request.method;
     final endpoint = _byMethod[method];
-    if (endpoint != null) return _answer(endpoint, context);
+    if (endpoint != null) return _answer(endpoint, context: context);
     final get = _byMethod[HttpMethod.get];
     if (method == HttpMethod.head && get != null) {
-      return _headOf(await _answer(get, context));
+      return _headOf(await _answer(get, context: context));
     }
     return methodNotAllowedAnswer.copyWith(
       headers: {HttpHeaders.allowHeader: _allow},
@@ -108,36 +108,36 @@ final class Endpoints {
   /// check, the decoding and the route itself all read it within both; the
   /// engine bounds them first, with the same values ([engineRoutesOf]).
   static Future<Response> _answer(
-    Endpoint<Object?> endpoint,
-    RequestContext context,
-  ) async {
+    Endpoint<Object?> endpoint, {
+    required RequestContext context,
+  }) async {
     context.request
       .._maxBodyBytes = endpoint.maxBodyBytes
       .._bodyTimeout = endpoint.bodyTimeout;
     try {
-      final admission = _Admission(endpoint, context);
+      final admission = _Admission(endpoint, context: context);
       if (await admission.refusal() case final refused?) {
-        return await _refusedHandshake(endpoint, context, refused) ?? refused;
+        return await _refusedHandshake(endpoint, context: context, refused: refused) ?? refused;
       }
       if (endpoint is! Webhook) {
         final ledger = await _IdempotencyLedger.of(
           context,
-          endpoint.method.value,
+          method: endpoint.method.value,
         );
         if (ledger != null) {
           return await ledger.answer(
-            () async => _resultOf(endpoint, context),
+            () async => _resultOf(endpoint, context: context),
           );
         }
       }
       final result = await endpoint._run(context);
       if (endpoint.method == HttpMethod.get && result is Ok) {
-        return await _conditional(context, result.toResponse());
+        return await _conditional(context, response: result.toResponse());
       }
       return result.toResponse();
     } on Refusal catch (refusal) {
       final refused = Failure(refusal).toResponse();
-      return await _refusedHandshake(endpoint, context, refused) ?? refused;
+      return await _refusedHandshake(endpoint, context: context, refused: refused) ?? refused;
     }
   }
 
@@ -164,9 +164,9 @@ final class Endpoints {
   /// so `application/jsonx` is tagged too: a tag never makes an answer
   /// wrong, it only costs a hash.
   static Future<Response> _conditional(
-    RequestContext context,
-    Response response,
-  ) async {
+    RequestContext context, {
+    required Response response,
+  }) async {
     final type = response.headers['content-type'] ?? '';
     if (response.statusCode != 200 || !type.startsWith('application/json')) {
       return response;
@@ -175,13 +175,13 @@ final class Endpoints {
     final own = response.headers['etag'];
     if (own != null) {
       final read = conditionalRead(_unread, presented: presented, own: own);
-      return read.isHeld ? _notModified(response, read.tag) : response;
+      return read.isHeld ? _notModified(response, tag: read.tag) : response;
     }
     final builder = BytesBuilder(copy: false);
     await response.bytes().forEach(builder.add);
     final bytes = builder.takeBytes();
     final read = conditionalRead(bytes, presented: presented);
-    if (read.isHeld) return _notModified(response, read.tag);
+    if (read.isHeld) return _notModified(response, tag: read.tag);
     return Response.bytes(
       body: bytes,
       headers: <String, Object>{...response._headers, 'etag': read.tag},
@@ -190,7 +190,7 @@ final class Endpoints {
 
   /// The `304` that answers in place of [response], tagged [tag], with the
   /// headers of [notModifiedHeaders] it carried, each with all its values.
-  static Response _notModified(Response response, String tag) {
+  static Response _notModified(Response response, {required String tag}) {
     final headers = response._headers;
     return Response(
       statusCode: 304,
@@ -209,9 +209,9 @@ final class Endpoints {
   /// The response of [endpoint] to [context], a thrown [Refusal] answered
   /// as its [Failure], for an [_IdempotencyLedger] to remember.
   static Future<Response> _resultOf(
-    Endpoint<Object?> endpoint,
-    RequestContext context,
-  ) async {
+    Endpoint<Object?> endpoint, {
+    required RequestContext context,
+  }) async {
     try {
       return (await endpoint._run(context)).toResponse();
     } on Refusal catch (refusal) {
@@ -227,10 +227,10 @@ final class Endpoints {
   /// refusal goes in the close code and reason instead
   /// ([Subscription.refusedCodeBase]).
   static Future<Response?> _refusedHandshake(
-    Endpoint<Object?> endpoint,
-    RequestContext context,
-    Response refused,
-  ) async {
+    Endpoint<Object?> endpoint, {
+    required RequestContext context,
+    required Response refused,
+  }) async {
     if (endpoint is! Subscription || context.request.headers['upgrade']?.toLowerCase() != 'websocket') {
       return null;
     }

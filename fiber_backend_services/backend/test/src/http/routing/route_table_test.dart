@@ -53,7 +53,7 @@ final class _Posted extends Post<void> {
       Ok('${context.request.params['id']} ${await context.request.body()}');
 }
 
-Middleware _counting(List<String> calls, String name) {
+Middleware _counting(List<String> calls, {required String name}) {
   return (handler) => (context) {
     calls.add(name);
     return handler(context);
@@ -69,11 +69,11 @@ void main() {
       ]);
 
       expect(
-        (await send(table.call, 'GET', '/users/new')).body,
+        (await send(table.call, method: 'GET', path: '/users/new')).body,
         startsWith('new '),
       );
       expect(
-        (await send(table.call, 'GET', '/users/7')).body,
+        (await send(table.call, method: 'GET', path: '/users/7')).body,
         startsWith('user '),
       );
     });
@@ -85,7 +85,7 @@ void main() {
       ]);
 
       expect(
-        (await send(table.call, 'GET', '/users/x')).body,
+        (await send(table.call, method: 'GET', path: '/users/x')).body,
         startsWith('first '),
       );
     });
@@ -103,8 +103,8 @@ void main() {
 
         final reply = await send(
           table.call,
-          'GET',
-          '/users/ada/posts/7?full=1',
+          method: 'GET',
+          path: '/users/ada/posts/7?full=1',
         );
 
         expect(
@@ -123,15 +123,15 @@ void main() {
       ]);
 
       expect(
-        (await send(table.call, 'GET', '/users')).body,
+        (await send(table.call, method: 'GET', path: '/users')).body,
         'users url= params={} mounted={}',
       );
       expect(
-        (await send(table.call, 'GET', '/users/')).body,
+        (await send(table.call, method: 'GET', path: '/users/')).body,
         'users url= params={} mounted={}',
       );
       expect(
-        (await send(table.call, 'GET', '/')).body,
+        (await send(table.call, method: 'GET', path: '/')).body,
         'root url= params={} mounted={}',
       );
     });
@@ -143,16 +143,19 @@ void main() {
           '/users/<id>',
           endpoints: _echo('user'),
           folder: '/users',
-          middleware: [_counting(calls, 'global'), _counting(calls, 'users')],
+          middleware: [
+            _counting(calls, name: 'global'),
+            _counting(calls, name: 'users'),
+          ],
         ),
         ScribeRoute(
           '/',
           endpoints: _echo('root'),
-          middleware: [_counting(calls, 'global')],
+          middleware: [_counting(calls, name: 'global')],
         ),
       ]);
 
-      await send(table.call, 'GET', '/users/7');
+      await send(table.call, method: 'GET', path: '/users/7');
 
       expect(calls, ['global', 'users']);
     });
@@ -164,11 +167,11 @@ void main() {
           '/users/<id>',
           endpoints: _echo('user'),
           folder: '/users',
-          middleware: [_counting(calls, 'users')],
+          middleware: [_counting(calls, name: 'users')],
         ),
       ]);
 
-      final reply = await send(table.call, 'GET', '/users/7/more');
+      final reply = await send(table.call, method: 'GET', path: '/users/7/more');
 
       expect(reply.status, 404);
       expect(reply.body, missingBody);
@@ -178,7 +181,7 @@ void main() {
     test('answers 405 to a method scribe does not know', () async {
       final table = RouteTable([ScribeRoute('/', endpoints: _echo('root'))]);
 
-      expect((await send(table.call, 'TRACE', '/')).status, 405);
+      expect((await send(table.call, method: 'TRACE', path: '/')).status, 405);
     });
 
     test('lets an enclosing handler go on when it finds nothing', () async {
@@ -188,7 +191,7 @@ void main() {
         return identical(response, RouteTable.routeNotFound) ? Response(body: 'b') : response;
       }
 
-      final reply = await send(handler, 'GET', '/b');
+      final reply = await send(handler, method: 'GET', path: '/b');
 
       expect(reply.body, 'b');
     });
@@ -214,27 +217,27 @@ void main() {
       ]);
 
       expect(
-        (await send(table.call, 'GET', '/codes/404')).body,
+        (await send(table.call, method: 'GET', path: '/codes/404')).body,
         startsWith('code '),
       );
-      expect((await send(table.call, 'GET', '/codes/4040')).status, 404);
+      expect((await send(table.call, method: 'GET', path: '/codes/4040')).status, 404);
       expect(
-        (await send(table.call, 'GET', '/static/css/site.css')).body,
+        (await send(table.call, method: 'GET', path: '/static/css/site.css')).body,
         'static url=static/css/site.css params={rest: css/site.css} mounted={}',
       );
       expect(
-        (await send(table.call, 'GET', '/static/')).body,
+        (await send(table.call, method: 'GET', path: '/static/')).body,
         contains('params={rest: }'),
       );
       expect(
-        (await send(table.call, 'GET', '/files/notes.txt')).body,
+        (await send(table.call, method: 'GET', path: '/files/notes.txt')).body,
         contains('params={name: notes}'),
       );
       expect(
-        (await send(table.call, 'GET', '/files/a%2Fb.txt')).body,
+        (await send(table.call, method: 'GET', path: '/files/a%2Fb.txt')).body,
         contains('params={name: a%2Fb}'),
       );
-      expect((await send(table.call, 'GET', '/axb/1/c')).status, 404);
+      expect((await send(table.call, method: 'GET', path: '/axb/1/c')).status, 404);
     });
 
     test('refuses the patterns the engine refuses', () {
@@ -271,7 +274,7 @@ void main() {
     test('answers HEAD for a GET route with its headers and no body', () async {
       final table = RouteTable([ScribeRoute('/hello', endpoints: _echo('hello'))]);
 
-      final reply = await send(table.call, 'HEAD', '/hello');
+      final reply = await send(table.call, method: 'HEAD', path: '/hello');
 
       expect(reply.status, 200);
       expect(reply.body, isEmpty);
@@ -283,12 +286,13 @@ void main() {
         ScribeRoute('/files/<rest|.*>', endpoints: _echo('files')),
       ]);
 
-      final whole = await send(table.call, 'GET', '/hello/ada');
+      final whole = await send(table.call, method: 'GET', path: '/hello/ada');
       final statuses = [
-        for (final path in ['/hello/', '/hello/a/b', '/hello']) (await send(table.call, 'GET', path)).status,
+        for (final path in ['/hello/', '/hello/a/b', '/hello'])
+          (await send(table.call, method: 'GET', path: path)).status,
       ];
-      final empty = await send(table.call, 'GET', '/files/');
-      final rest = await send(table.call, 'GET', '/files/a/b');
+      final empty = await send(table.call, method: 'GET', path: '/files/');
+      final rest = await send(table.call, method: 'GET', path: '/files/a/b');
 
       expect(whole.body, contains('params={name: ada}'));
       expect(statuses, [404, 404, 404]);
@@ -302,9 +306,9 @@ void main() {
         ScribeRoute('/users', endpoints: _echo('users')),
       ]);
 
-      final dotted = await send(table.call, 'GET', '/a.b/7');
+      final dotted = await send(table.call, method: 'GET', path: '/a.b/7');
       final statuses = [
-        for (final path in ['/aXb/7', '/users/', '/usersx']) (await send(table.call, 'GET', path)).status,
+        for (final path in ['/aXb/7', '/users/', '/usersx']) (await send(table.call, method: 'GET', path: path)).status,
       ];
 
       expect(dotted.body, startsWith('dotted '));
@@ -316,7 +320,7 @@ void main() {
         ScribeRoute('/users/<user>/groups/<group>', endpoints: _echo('group'), folder: '/users/<user>/groups'),
       ]);
 
-      final reply = await send(table.call, 'GET', '/users/ada/groups/a?b=c');
+      final reply = await send(table.call, method: 'GET', path: '/users/ada/groups/a?b=c');
 
       expect(reply.body, contains('url=a?b=c'));
       expect(reply.body, contains('mounted={user: ada}'));
@@ -331,7 +335,7 @@ void main() {
         return handler(context);
       };
 
-      final reply = await send(table.call.use(readFirst), 'POST', '/items/7', body: 'sent');
+      final reply = await send(table.call.use(readFirst), method: 'POST', path: '/items/7', body: 'sent');
 
       expect(reply.body, '7 sent');
     });

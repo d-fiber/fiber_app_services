@@ -153,11 +153,15 @@ const _serveLog = Logger('http');
 ///
 /// ```dart
 /// } on Object catch (error, stackTrace) {
-///   return failedRequest(context.request, error, stackTrace);
+///   return failedRequest(context.request, error: error, stackTrace: stackTrace);
 /// }
 /// ```
 @internal
-Response failedRequest(Request request, Object error, StackTrace stackTrace) {
+Response failedRequest(
+  Request request, {
+  required Object error,
+  required StackTrace stackTrace,
+}) {
   _serveLog.error(
     'a handler failed, answered 500',
     fields: {'method': request._source.method, 'path': request.uri.path},

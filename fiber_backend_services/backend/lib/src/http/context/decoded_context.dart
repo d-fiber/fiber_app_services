@@ -39,7 +39,7 @@ part of '../runtime.dart';
 /// copy.
 base class _DecodedContext<T> implements RequestContext<T> {
   /// [_context] with the decoded body [body].
-  _DecodedContext(this._context, this.body);
+  _DecodedContext(RequestContext context, {required this.body}) : _context = context;
 
   /// The context of the request, which every member but [body] forwards
   /// to.
@@ -56,7 +56,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
 
   @override
   RequestContext<T> provide<V extends Object?>(V Function() create) =>
-      _DecodedContext(_context.provide<V>(create), body);
+      _DecodedContext(_context.provide<V>(create), body: body);
 
   @override
   R read<R>() => _context.read<R>();
@@ -115,7 +115,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
 /// ```
 final class PaginationContext extends _DecodedContext<void> {
   /// The context of a request, wrapped, whose query asks for [page].
-  PaginationContext(RequestContext context, {required this.page}) : super(context, null);
+  PaginationContext(super.context, {required this.page}) : super(body: null);
 
   /// The page the client asks for: [CursorRequest.size] items after the
   /// cursor [CursorRequest.after], or the first ones when it is null.
@@ -138,7 +138,7 @@ final class PaginationContext extends _DecodedContext<void> {
 /// ```
 final class SendContext extends _DecodedContext<void> {
   /// The context of a request, wrapped, for [Subscription.send].
-  SendContext(RequestContext context) : super(context, null);
+  SendContext(super.context) : super(body: null);
 }
 
 /// What [Subscription.receive] takes for each message of the client: the
@@ -161,7 +161,7 @@ final class SendContext extends _DecodedContext<void> {
 final class ReceiveContext<M> extends _DecodedContext<void> {
   /// The context of the request that opened the WebSocket, wrapped, for
   /// the client message [message].
-  ReceiveContext(RequestContext context, {required this.message}) : super(context, null);
+  ReceiveContext(super.context, {required this.message}) : super(body: null);
 
   /// The message the client wrote, decoded from JSON as an [M]: a
   /// `String`, a JSON type such as `Map<String, Object?>` or `int`, or a

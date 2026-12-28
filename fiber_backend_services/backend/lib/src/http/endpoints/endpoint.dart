@@ -291,7 +291,7 @@ abstract class _BodyEndpoint<T> extends Endpoint<T> {
   @override
   Future<Result> _run(RequestContext context) async {
     return call(
-      _DecodedContext(context, await _decodeBody<T>(context.request)),
+      _DecodedContext(context, body: await _decodeBody<T>(context.request)),
     );
   }
 }

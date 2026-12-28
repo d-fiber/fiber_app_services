@@ -49,7 +49,11 @@ Future<int> _freePort() async {
 }
 
 final class _Started {
-  _Started(this.process, this.port, this.output);
+  _Started(
+    this.process, {
+    required this.port,
+    required this.output,
+  });
 
   final Process process;
   final int port;
@@ -105,7 +109,7 @@ final class _Started {
       final request = await client.get('127.0.0.1', port, path);
       headers.forEach(request.headers.set);
       final response = await request.close();
-      return _Fetched(response.statusCode, await utf8.decodeStream(response));
+      return _Fetched(response.statusCode, body: await utf8.decodeStream(response));
     } finally {
       client.close(force: true);
     }
@@ -180,7 +184,7 @@ Future<_Started> _start(
     }),
   );
   await listening.future;
-  return _Started(process, port, output);
+  return _Started(process, port: port, output: output);
 }
 
 /// The exit code of a server that refused to start, and what it wrote.
@@ -195,7 +199,7 @@ final class _Refusal {
 /// The status and the body of an answer of a started server.
 @immutable
 final class _Fetched {
-  const _Fetched(this.status, this.body);
+  const _Fetched(this.status, {required this.body});
 
   final int status;
 
@@ -758,8 +762,8 @@ void main() {
     test('answers the health probes before any route', () async {
       final server = await _start({'ISOLATES': '2'});
 
-      expect(await server.fetch('/_health/live'), const _Fetched(200, '{"status":"live"}'));
-      expect(await server.fetch('/_health/ready'), const _Fetched(200, '{"status":"ready"}'));
+      expect(await server.fetch('/_health/live'), const _Fetched(200, body: '{"status":"live"}'));
+      expect(await server.fetch('/_health/ready'), const _Fetched(200, body: '{"status":"ready"}'));
       expect((await server.fetch('/_health/deep')).status, 404);
       expect(await server.stop(), 0, reason: '${server.output}');
     }, timeout: _slow);
@@ -932,7 +936,7 @@ void main() {
           await server.fetch('/a/b'),
           const _Fetched(
             404,
-            '{"error":{"kind":"missing","message":"Route not found."}}',
+            body: '{"error":{"kind":"missing","message":"Route not found."}}',
           ),
         );
         expect(post.statusCode, 405);

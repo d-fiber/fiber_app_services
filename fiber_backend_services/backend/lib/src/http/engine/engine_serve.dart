@@ -131,9 +131,9 @@ final class EngineDispatch {
           : null;
       final request = Request._(_EngineSource(exchange));
       if (handler == null) {
-        await _answerOnEngine(exchange, RouteTable.routeNotFound);
-      } else if (await _answer(handler, request, exchange) case final response?) {
-        await _answerOnEngine(exchange, response);
+        await _answerOnEngine(exchange, response: RouteTable.routeNotFound);
+      } else if (await _answer(handler, request: request, exchange: exchange) case final response?) {
+        await _answerOnEngine(exchange, response: response);
       }
     } finally {
       _inFlight--;
@@ -148,19 +148,19 @@ final class EngineDispatch {
   /// accepted, and nothing more is to be sent. One thrown by a handler that
   /// answered nothing is answered 500 through [failedRequest].
   static Future<Response?> _answer(
-    Handler handler,
-    Request request,
-    engine.EngineRequest exchange,
-  ) async {
+    Handler handler, {
+    required Request request,
+    required engine.EngineRequest exchange,
+  }) async {
     try {
       return await handler(
-        RequestContext._sharing(request, const _ContextState()),
+        RequestContext._sharing(request, state: const _ContextState()),
       );
     } on WebSocketAccepted catch (error, stackTrace) {
       if (exchange.answered) return null;
-      return failedRequest(request, error, stackTrace);
+      return failedRequest(request, error: error, stackTrace: stackTrace);
     } on Object catch (error, stackTrace) {
-      return failedRequest(request, error, stackTrace);
+      return failedRequest(request, error: error, stackTrace: stackTrace);
     }
   }
 }
@@ -189,9 +189,9 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
   /// The server that started [_server] on [address], answering with
   /// [_dispatch], from the settings and the routes [_table] describes.
   EngineHttpServer.started(
-    engine.EngineServer server,
-    this.address,
-    this._dispatch, {
+    engine.EngineServer server, {
+    required this.address,
+    required this._dispatch,
     required this._table,
   }) : _server = server,
        _worker = null,
@@ -200,9 +200,9 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
   /// The worker of this isolate, attached to a server another isolate
   /// started on [address], answering with [_dispatch].
   EngineHttpServer.attached(
-    engine.EngineWorker worker,
-    this.address,
-    this._dispatch, {
+    engine.EngineWorker worker, {
+    required this.address,
+    required this._dispatch,
     required this.port,
   }) : _worker = worker,
        _server = null,
@@ -258,7 +258,7 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
     required List<engine.EngineRoute> routes,
     required EngineDispatch dispatch,
   }) {
-    if (_table == null || _table != _tableOf(settings, routes)) return false;
+    if (_table == null || _table != _tableOf(settings, routes: routes)) return false;
     _dispatch.adopt(dispatch);
     return true;
   }
@@ -363,18 +363,18 @@ EngineHttpServer startEngine({
   );
   return EngineHttpServer.started(
     server,
-    address,
-    dispatch,
-    table: _tableOf(settings, routes),
+    address: address,
+    dispatch: dispatch,
+    table: _tableOf(settings, routes: routes),
   );
 }
 
 /// [settings] and [routes] as one text, the JSON the engine reads them
 /// in, so that two tables compare by what the engine would see.
 String _tableOf(
-  engine.EngineSettings settings,
-  List<engine.EngineRoute> routes,
-) => jsonEncode({
+  engine.EngineSettings settings, {
+  required List<engine.EngineRoute> routes,
+}) => jsonEncode({
   'server': settings.toJson(),
   'routes': [for (final route in routes) route.toJson()],
 });
@@ -407,7 +407,7 @@ EngineHttpServer attachEngine(
     dispatch.guarded,
     onError: _escaped,
   );
-  return EngineHttpServer.attached(worker, address, dispatch, port: port);
+  return EngineHttpServer.attached(worker, address: address, dispatch: dispatch, port: port);
 }
 
 /// Writes [record], a line the engine asks the host to write, in the log
@@ -494,9 +494,13 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
   final request = context.request;
   if (request._source case _EngineSource(:final exchange)) {
     final params = exchange.head.params;
-    return route._answer(context, [
-      for (final name in route._names) params[name] ?? '',
-    ], request._routingPath);
+    return route._answer(
+      context,
+      values: [
+        for (final name in route._names) params[name] ?? '',
+      ],
+      routingPath: request._routingPath,
+    );
   }
   return route._alone.call(context);
 };
