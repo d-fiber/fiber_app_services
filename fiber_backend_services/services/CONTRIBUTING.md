@@ -8,7 +8,7 @@ A vulnerability is not reported here: `SECURITY.md` says how to report it privat
 ## Branches
 
 Work lands on `main` through a pull request, merged by squash. A release is a tag
-`v<version>` on `main`, which `fiber_scribe_backend`, `scribe_cli` and the `services/`
+`fiber_scribe_services-v<version>` on `main`, which `fiber_scribe_backend`, `scribe_cli` and the `services/`
 package of a scribe project name in their `pubspec.yaml`.
 
 ## Commits
@@ -42,12 +42,18 @@ At the root of the repository:
 
 ```sh
 dart pub get
-dart format --output=none --set-exit-if-changed .
+(cd example && dart pub get)
+dart format --page-width 120 --output=none --set-exit-if-changed .
 dart analyze --fatal-infos
 dart test
+(cd example/backend && dart test)
+(cd example/services && dart test)
 bash .github/headers/check.sh
 bash .github/commits/check.sh origin/main..HEAD
 ```
+
+`dart analyze` at the root reads the example too, once it is resolved. The tests of the
+example read `DATABASE_TEST_URL`, `VALKEY_TEST_URL` and `S3_TEST_URL`.
 
 Part of the tests reach Postgres, Valkey, an SMTP server, S3, Cloud Storage, SQS and
 Pub/Sub. They read their addresses from `DATABASE_TEST_URL`, `VALKEY_TEST_URL`,
@@ -73,6 +79,39 @@ capabilities imported from `fiber_scribe_backend`, are checked where they were w
 The language of the mail and the time zones of the crons are generated from data:
 `dart run tools/generate_languages.dart` and `dart run tools/generate_time_zones.dart`
 write `mail_language.g.dart` and `time_zone.g.dart` again.
+
+## Coverage
+
+The workflow measures the tests of the package and fails under its minimum,
+`MINIMUM_COVERAGE` in `ci.yml`. The measure leaves out the generated code, the `gen/`
+folders and the `*.g.dart` files: `coverage/lcov.info` holds every line,
+`coverage/handwritten.info` the lines written by hand, which the minimum applies to.
+`coverage/` is ignored by git. To measure it on this machine:
+
+```sh
+dart test --coverage-path=coverage/lcov.info --coverage-package=fiber_scribe_services
+awk '/^SF:/ { skip = ($0 ~ /\/gen\// || $0 ~ /\.g\.dart$/) } !skip' coverage/lcov.info > coverage/handwritten.info
+bash .github/ci/check_coverage.sh coverage/handwritten.info 90
+```
+
+## The example
+
+`example/` is a scribe project that uses the package as a project does: a workspace of
+`backend/` and `services/`, its declarations in `example.alchemy/`, and the code
+`scribe generate` writes in `services/lib/gen/`, committed and never edited by hand. It
+takes the package by path, so a change that alters what a project sees updates the
+example in the same pull request, and the workflow analyzes and tests it.
+
+After a change of `example.alchemy/` or of a class it names, write the code again with the
+`scribe` of the version the package follows, and draft a migration when a table changed:
+
+```sh
+cd example
+scribe generate
+scribe db draft <name>
+scribe generate --check
+```
+
 ## Working on scribe at the same time
 
 `fiber_scribe_backend` and `scribe_cli` take this package by git, at a tag. To try a

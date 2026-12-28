@@ -1,0 +1,13 @@
+name: services_example_services
+description: The services of services_example, read by its server through this package.
+version: 1.0.0+1
+publish_to: none
+resolution: workspace
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  fiber_scribe_services:
+    path: ../..
+  meta: ^1.19.0

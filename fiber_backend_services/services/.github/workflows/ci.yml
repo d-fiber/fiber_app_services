@@ -42,7 +42,7 @@ jobs:
           --health-timeout 3s
           --health-retries 30
     env:
-      MINIMUM_COVERAGE: "86"
+      MINIMUM_COVERAGE: "90"
       DATABASE_TEST_URL: postgres://backend_app:backend@localhost:5432/backend?sslmode=disable
       VALKEY_TEST_URL: valkey://:backend@localhost:6379
       SQS_TEST_URL: sqs://us-east-1?endpoint=http://localhost:9324&create=true
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.pub-cache
-          key: pub-${{ matrix.sdk }}-${{ hashFiles('pubspec.yaml') }}
+          key: pub-${{ matrix.sdk }}-${{ hashFiles('**/pubspec.yaml') }}
 
       - name: License headers
         run: bash .github/headers/check.sh
@@ -87,6 +87,10 @@ jobs:
             https://github.com/d-fiber/fiber_scribe.git
 
       - name: Resolve the package
+        run: dart pub get
+
+      - name: Resolve the example
+        working-directory: example
         run: dart pub get
 
       - name: Formatting
@@ -179,7 +183,14 @@ jobs:
         if: matrix.sdk == 'stable'
         run: |
           dart test --coverage-path=coverage/lcov.info --coverage-package=fiber_scribe_services
-          bash .github/ci/check_coverage.sh coverage/lcov.info "$MINIMUM_COVERAGE"
+          awk '/^SF:/ { skip = ($0 ~ /\/gen\// || $0 ~ /\.g\.dart$/) } !skip' coverage/lcov.info > coverage/handwritten.info
+          bash .github/ci/check_coverage.sh coverage/handwritten.info "$MINIMUM_COVERAGE"
+
+      - name: Test the example
+        working-directory: example
+        run: |
+          (cd backend && dart test)
+          (cd services && dart test)
 
   audit:
     name: Dependency audit
@@ -215,10 +226,15 @@ jobs:
       - name: Resolve the package
         run: dart pub get
 
+      - name: Resolve the example
+        working-directory: example
+        run: dart pub get
+
       - uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932
         with:
           scan-args: |-
             --lockfile=pubspec.lock
+            --lockfile=example/pubspec.lock
 
   commits:
     name: Commit messages
