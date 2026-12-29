@@ -31,6 +31,7 @@ import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/auth_settings.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// `auth`, which is initialized when the project declares a role and brings its
@@ -50,6 +51,9 @@ final class AuthSetup implements Capability {
 
   @override
   String get name => 'auth';
+
+  @override
+  Observable<bool> get isInitialized => AuthCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {

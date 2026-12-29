@@ -30,6 +30,7 @@
 import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
 import 'package:fiber_backend_services/src/service/scope/created_service.dart';
 import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/service_impl.dart';
 import 'package:fiber_observable/fiber_observable.dart';
 
 /// What a [ServiceSlot] calls once its service was created, so that its
@@ -109,6 +110,9 @@ final class ServiceSlot<T extends Object> {
   /// Forgets the service, what releases it and what creates it, without
   /// releasing it: `ServiceScope.dispose` does that.
   void empty() {
+    if (_service case final ServiceImpl implementation) {
+      markServiceInitialized(service: implementation, isInitialized: false);
+    }
     _service = null;
     _dispose = null;
     _create = null;
@@ -147,6 +151,9 @@ final class ServiceSlot<T extends Object> {
   void _hold({required T service, required ServiceDispose? dispose}) {
     _service = service;
     _dispose = dispose;
+    if (service case final ServiceImpl implementation) {
+      markServiceInitialized(service: implementation, isInitialized: true);
+    }
     _onCreated(this);
   }
 }

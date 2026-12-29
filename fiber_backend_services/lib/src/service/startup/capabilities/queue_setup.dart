@@ -29,6 +29,7 @@
 
 import 'package:fiber_backend_services/src/queue/queue_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The queues, which are initialized on the broker of `QUEUE_URL` when there is one
@@ -45,6 +46,9 @@ final class QueueSetup implements Capability {
 
   @override
   String get name => 'queue';
+
+  @override
+  Observable<bool> get isInitialized => QueueCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) => QueueCapability.initialize(

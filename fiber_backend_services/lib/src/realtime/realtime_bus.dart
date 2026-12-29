@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/realtime/transport/realtime_transport
 import 'package:fiber_backend_services/src/realtime/transport/valkey_transport.dart';
 import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError;
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The logger of the bus, whose lines carry the scope `realtime`.
@@ -126,6 +126,7 @@ final class RealtimeBus {
   /// opens, by name: for the topics of a table sent in realtime, that its
   /// changes are captured.
   static final Map<String, Future<void> Function()> _preparations = {};
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
 
   RealtimeBus._();
 
@@ -172,8 +173,12 @@ final class RealtimeBus {
   static Future<void> initialize() async {
     final bus = await initializeOver(Valkey.client);
     await disposeCurrent();
-    _current = bus;
+    current = bus;
   }
+
+  /// Whether a bus is [current]: `true` once [initialize] completed or a
+  /// bus was set, `false` again once [disposeCurrent] ran.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// The bus of this process, which [initialize] builds, unless a test set
   /// another one.
@@ -186,7 +191,10 @@ final class RealtimeBus {
         remedy: 'await RealtimeBus.initialize() first, or in a test call RealtimeCapability.useMemory',
       ));
 
-  static set current(RealtimeBus bus) => _current = bus;
+  static set current(RealtimeBus bus) {
+    _current = bus;
+    _isInitialized.set(true);
+  }
 
   /// Closes the bus of this process when one was built, which ends every
   /// stream and closes the sockets of `Subscription` routes with 4503; does
@@ -194,6 +202,7 @@ final class RealtimeBus {
   static Future<void> disposeCurrent() async {
     final bus = _current;
     _current = null;
+    _isInitialized.set(false);
     await bus?.dispose();
   }
 

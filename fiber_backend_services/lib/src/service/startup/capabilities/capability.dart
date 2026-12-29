@@ -31,6 +31,7 @@ import 'package:fiber_backend_services/src/cron/cron_client.dart';
 import 'package:fiber_backend_services/src/environment/environment.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// One capability a scribe server initializes from its environment: how it
@@ -61,6 +62,10 @@ abstract interface class Capability {
   /// Throws a `ConfigurationError` that names the variable when a variable
   /// it needs is missing or unusable.
   Future<void> initialize(CapabilitySetup setup);
+
+  /// Whether the capability is initialized: `true` once [initialize]
+  /// completed, `false` again once [dispose] ran.
+  Observable<bool> get isInitialized;
 
   /// Starts the work the capability runs in the background, once the
   /// database has migrated; does nothing for one that runs none, which the

@@ -32,6 +32,7 @@ import 'package:fiber_backend_services/src/database/realtime/table_realtime.dart
 import 'package:fiber_backend_services/src/database/table/field/field.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The database, which every server initializes, and whose reactions start once
@@ -53,6 +54,9 @@ final class DatabaseSetup implements Capability {
 
   @override
   String get name => 'database';
+
+  @override
+  Observable<bool> get isInitialized => DatabaseCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {

@@ -30,6 +30,7 @@
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
 import 'package:fiber_backend_services/src/sms/sms_capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The SMS, which are initialized when `SMS_URL` is set and bring their queue.
@@ -44,6 +45,9 @@ final class SmsSetup implements Capability {
 
   @override
   String get name => 'sms';
+
+  @override
+  Observable<bool> get isInitialized => SmsCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {

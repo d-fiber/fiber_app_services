@@ -29,6 +29,7 @@
 
 import 'package:fiber_backend_services/src/cron/cron_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The crons, which are initialized when there is one to run: a cron of the project,
@@ -44,6 +45,9 @@ final class CronSetup implements Capability {
 
   @override
   String get name => 'cron';
+
+  @override
+  Observable<bool> get isInitialized => CronCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) => CronCapability.initialize(crons: setup.crons, isDurable: true);

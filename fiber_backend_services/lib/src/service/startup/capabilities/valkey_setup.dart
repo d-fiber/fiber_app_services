@@ -32,6 +32,7 @@ import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// Valkey, with the rate limiter and the cache built on it: what every
@@ -48,6 +49,9 @@ final class ValkeySetup implements Capability {
 
   @override
   String get name => 'valkey';
+
+  @override
+  Observable<bool> get isInitialized => Valkey.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {

@@ -86,6 +86,7 @@ final class ServerBoot {
     Logger.configureFrom(environment);
     await server.initializeServices(isolates: isolates);
     await server.initialize(address: address, port: port);
+    markServerInitialized(server);
   }
 
   /// Sets [Environment.current] to [ScribeServer.fileVariables] under the

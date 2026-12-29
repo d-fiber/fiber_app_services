@@ -41,6 +41,7 @@ import 'package:fiber_backend_services/src/service/startup/capabilities/capabili
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability_migrations.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/server_capabilities.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The setup of the capabilities of a project, before its services, and
@@ -73,6 +74,11 @@ abstract final class CapabilitiesStartup {
   /// The capabilities [initialize] initialized from, by the capability the
   /// engine names.
   static List<Capability> _capabilities = serverCapabilities();
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// Whether the capabilities are initialized: `true` once [initialize]
+  /// completed, `false` again once [dispose] ran.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// Initializes the capabilities the environment configures, with what [project]
   /// declares, for a process of [isolates] isolates that share the pools.
@@ -121,6 +127,7 @@ abstract final class CapabilitiesStartup {
           await DatabaseCapability.migrate();
       }
     }
+    _isInitialized.set(true);
   }
 
   /// Starts the work of each capability [initialize] initialized, in the
@@ -143,5 +150,6 @@ abstract final class CapabilitiesStartup {
     for (final capability in _opened.disposals()) {
       await _capabilities[capability.index].dispose();
     }
+    _isInitialized.set(false);
   }
 }

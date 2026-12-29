@@ -30,6 +30,7 @@
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
 import 'package:fiber_backend_services/src/smtp/address/allowed_domains.dart';
 import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The mail, which is initialized when `MAIL_URL` is set and brings its queue.
@@ -44,6 +45,9 @@ final class MailSetup implements Capability {
 
   @override
   String get name => 'mail';
+
+  @override
+  Observable<bool> get isInitialized => SmtpCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {

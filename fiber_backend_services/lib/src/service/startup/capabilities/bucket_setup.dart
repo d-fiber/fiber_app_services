@@ -29,6 +29,7 @@
 
 import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
 
 /// The storage, which is initialized when `BUCKET_URL` is set and brings its
@@ -42,6 +43,9 @@ final class BucketSetup implements Capability {
 
   @override
   String get name => 'bucket';
+
+  @override
+  Observable<bool> get isInitialized => BucketCapability.isInitialized;
 
   @override
   Future<void> initialize(CapabilitySetup setup) async {
