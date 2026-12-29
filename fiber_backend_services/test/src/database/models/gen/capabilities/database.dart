@@ -1510,9 +1510,7 @@ final class GhostUpdate extends Updates<GhostUpdate> {}
 final ghostTable = TableClient<Ghost, GhostId, GhostWhere, GhostUpdate, GhostDraft>(
   schema: const TableSchema(
     name: 'nowhere',
-    columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true),
-    ],
+    columns: [ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true)],
   ),
   read: _$GhostFromJson,
   write: _$GhostDraftToRow,
@@ -1593,9 +1591,7 @@ final class VaultUpdate extends Updates<VaultUpdate> {}
 final vaultTable = TableClient<Vault, VaultId, VaultWhere, VaultUpdate, VaultDraft>(
   schema: const TableSchema(
     name: '__vault__',
-    columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true),
-    ],
+    columns: [ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true)],
   ),
   read: _$VaultFromJson,
   write: _$VaultDraftToRow,
@@ -1676,9 +1672,7 @@ final class LongUpdate extends Updates<LongUpdate> {}
 final longTable = TableClient<Long, LongId, LongWhere, LongUpdate, LongDraft>(
   schema: const TableSchema(
     name: 'a_table_whose_name_is_too_long_for_a_trigger_function',
-    columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true),
-    ],
+    columns: [ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true)],
   ),
   read: _$LongFromJson,
   write: _$LongDraftToRow,
@@ -1759,9 +1753,7 @@ final class CustomerUpdate extends Updates<CustomerUpdate> {}
 final customerTable = TableClient<Customer, CustomerId, CustomerWhere, CustomerUpdate, CustomerDraft>(
   schema: const TableSchema(
     name: 'customers',
-    columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true),
-    ],
+    columns: [ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', isRequired: true, isPrimary: true)],
   ),
   read: _$CustomerFromJson,
   write: _$CustomerDraftToRow,
@@ -2479,6 +2471,7 @@ final orderLineTable = TableClient<OrderLine, OrderLineId, OrderLineWhere, Order
       ),
       ColumnSchema(name: 'quantity', sqlType: 'integer', catalogType: 'integer', isRequired: true),
     ],
+
     owner: 'owner_id',
   ),
   read: _$OrderLineFromJson,

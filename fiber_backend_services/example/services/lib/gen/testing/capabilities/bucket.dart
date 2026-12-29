@@ -36,7 +36,7 @@ import 'package:fiber_backend_services/testing.dart';
 abstract final class BucketTesting {
   /// Keeps the files in the memory of this process from now on, for a test that runs without a bucket; the index stays
   /// in Postgres.
-  static Future<void> useMemory() => BucketCapability.initializeWith(MemoryObjectStore());
+  static Future<void> useMemory() => BucketCapability.initializeWith(store: MemoryObjectStore());
 
   /// Forgets the store and the templates the declarations claimed.
   static Future<void> reset() => BucketCapability.reset();

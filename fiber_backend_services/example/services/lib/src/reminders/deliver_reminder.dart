@@ -39,6 +39,6 @@ Future<void> deliverReminder(QueueMessage<Reminder> message) async {
   final reminder = message.data;
   final todo = await Database.todos.unscoped(message.system).key(reminder.todoId).get();
   if (todo == null || todo.done) return;
-  await Smtp.reminder.send(todo, to: MailAddress(reminder.email));
+  await Smtp.reminder.send(todo, to: MailAddress(email: reminder.email));
   await Sms.reminder.send(reminder);
 }

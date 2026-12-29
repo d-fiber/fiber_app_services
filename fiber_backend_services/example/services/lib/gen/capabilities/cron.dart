@@ -38,7 +38,7 @@ import 'package:services_example_services/src/todos/purge_done.dart' as src_todo
 abstract final class Cron {
   /// The cron `purge-done`, declared in `scribe.xml`.
   static final CronClient purgeDone = CronClientBuilder('purge-done')
-    ..schedule(Schedule.daily(const [TimeOfDay(3)], zone: TimeZone.europeParis))
+    ..schedule(Schedule.daily(times: const [TimeOfDay(hour: 3)], zone: TimeZone.europeParis))
     ..run(src_todos_purge_done_lib.purgeDone)
     ..retry(2);
 

@@ -33,6 +33,7 @@ import 'package:fiber_backend_services/fiber_backend_services.dart' show Observa
 import 'package:fiber_backend_services/registry.dart'
     show CreatedService, ServiceDispose, ServiceScope, ServiceSlot, ServicesStartup;
 
+import '../gen/project.dart' show projectCapabilities;
 import '../src/billing/invoice_service.dart';
 import '../src/billing/payment_service.dart';
 import '../src/billing/tax/tax_service.dart';
@@ -40,7 +41,6 @@ import '../src/clock/clock_service.dart';
 import '../src/greeting_service.dart';
 import '../src/http/http_client.dart';
 import '../src/report/report_service.dart';
-import 'project.dart' show projectCapabilities;
 
 /// Every service of this package, read through one getter each.
 ///

@@ -108,7 +108,7 @@ void main() {
 
       // Assert
       final mail = mails.sent(Smtp.reminder).single;
-      expect(mail.to, MailAddress('ada@example.com'));
+      expect(mail.to, MailAddress(email: 'ada@example.com'));
       expect(mail.data.title, 'Call mum');
       final text = texts.sent(Sms.reminder).single;
       expect(text.to, '+33612345678');
