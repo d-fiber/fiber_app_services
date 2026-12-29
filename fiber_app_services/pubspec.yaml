@@ -27,7 +27,7 @@ dependencies:
   fiber_services_analytika: ^7.0.0
   fiber_services_blackbox: ^4.0.0
   fiber_services_chrono: ^4.0.0
-  fiber_services_lints: ^7.0.2
+  fiber_services_lints: ^7.1.0
   fiber_services_network_media: ^3.0.0
   flutter:
     sdk: flutter

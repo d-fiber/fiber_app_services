@@ -1,0 +1,8 @@
+include: core_lints.yaml
+
+plugins:
+  fiber_services_lints: ^7.1.0
+
+linter:
+  rules:
+    sort_constructors_first: false

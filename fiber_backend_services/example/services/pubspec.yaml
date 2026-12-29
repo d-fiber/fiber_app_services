@@ -1,0 +1,12 @@
+name: services_example_services
+description: An example scribe project that shows fiber_backend_services at work, a todo list whose services read every capability.
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  fiber_backend_services:
+    path: ../..
+  meta: ^1.19.0

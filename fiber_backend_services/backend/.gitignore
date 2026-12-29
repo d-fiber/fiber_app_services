@@ -1,8 +1,0 @@
-.DS_Store
-
-.dart_tool/
-pubspec.lock
-pubspec_overrides.yaml
-build/
-coverage/
-.claude/

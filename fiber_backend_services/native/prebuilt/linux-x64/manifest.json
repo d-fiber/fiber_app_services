@@ -1,0 +1,7 @@
+{
+  "file": "libengine_ffi.so",
+  "sha256": "6629464300790bd7f96320983b14c43b3a3b705114ba50d1a6bcb9e09a7a932d",
+  "bytes": 13572376,
+  "triple": "x86_64-unknown-linux-gnu",
+  "source": "e804e3b91b1baf9dc977bb7e8308b7aa2ed9025b"
+}

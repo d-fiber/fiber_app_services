@@ -1,0 +1,195 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:test/test.dart';
+
+ColumnSchema _column(String name, String type, {bool primary = false, bool notNull = false}) => ColumnSchema(
+  name: name,
+  sqlType: type,
+  catalogType: type,
+  notNull: primary || notNull,
+  primary: primary,
+);
+
+TableAccess _notes({String? deletedAt}) => TableAccess(
+  TableSchema(
+    'notes',
+    [
+      _column('id', 'uuid', primary: true),
+      _column('owner_id', 'uuid', notNull: true),
+      _column('rank', 'integer', notNull: true),
+      ?(deletedAt == null ? null : _column(deletedAt, 'timestamptz')),
+    ],
+    owner: 'owner_id',
+    deletedAt: deletedAt,
+  ),
+  owner: 'owner_id',
+  keys: const ['id'],
+);
+
+const AccessCaller _member = AccessCaller.account('a1', 'member');
+
+void main() {
+  group('QueryWriter', () {
+    test('compiles a read with its condition, the owner filter and the deletion mark', () {
+      // Arrange
+      final writer = QueryWriter(
+        _notes(deletedAt: 'deleted_at'),
+        _member,
+        const QueryRows(limit: 21, offset: 40),
+        unscoped: false,
+        transaction: false,
+        orderColumns: const ['rank'],
+        orderDescending: const [true],
+        nullsFirst: const {'rank': false},
+      )..compare('rank', 4, 3);
+
+      // Act
+      final answer = writer.compile() as QueryCompiled;
+
+      // Assert
+      expect(
+        answer.sql,
+        r'SELECT to_jsonb(t) AS row FROM "notes" AS t WHERE ("rank" > $1 AND t."owner_id" = $2 AND '
+        r'"deleted_at" IS NULL) ORDER BY "rank" DESC NULLS LAST LIMIT $3 OFFSET $4',
+      );
+      expect(answer.parameters, [3, 'a1', 21, 40]);
+      expect(answer.run.isRead, isTrue);
+      expect([for (final setting in answer.run.settings!) setting.value], ['a1', '', 'member']);
+      expect(answer.run.isBypass, isFalse);
+    });
+
+    test('reads the values of a cursor back as parameters', () {
+      // Arrange
+      final writer = QueryWriter(
+        _notes(),
+        _member,
+        QueryRows(limit: 3, isKeyset: true, after: keysetCursor([7, 'k1'])),
+        unscoped: false,
+        transaction: false,
+        orderColumns: const ['rank'],
+        orderDescending: const [false],
+      );
+
+      // Act
+      final answer = writer.compile() as QueryCompiled;
+
+      // Assert
+      expect(
+        answer.sql,
+        r'SELECT to_jsonb(t) AS row FROM "notes" AS t WHERE ((("rank" > $1) OR ("rank" = $2 AND "id" > $3)) '
+        r'AND t."owner_id" = $4) ORDER BY "rank" ASC, "id" ASC LIMIT $5',
+      );
+      expect(answer.parameters, [7, 7, 'k1', 'a1', 3]);
+    });
+
+    test('refuses a cursor it did not give, a lock outside a transaction and a bad name', () {
+      // Arrange
+      QueryAnswer compile(QueryEnd end, {String column = 'rank'}) =>
+          (QueryWriter(_notes(), _member, end, unscoped: false, transaction: false)..compare(column, 0, 1)).compile();
+
+      // Act
+      final forged = compile(const QueryRows(limit: 2, isKeyset: true, after: 'nope'));
+      final locked = compile(const QueryRows(limit: 2, lock: QueryLock.forUpdate));
+      final named = compile(const QueryExists(), column: 'Rank');
+
+      // Assert
+      expect(forged, isA<QueryForgedCursor>());
+      expect((locked as QueryStateError).message, startsWith('A query that locks its rows'));
+      expect(named, isA<QueryValueError>().having((error) => error.value, 'value', 'Rank'));
+    });
+
+    test('names the values of a write before those of its condition', () {
+      // Arrange
+      final writer = QueryWriter(
+        _notes(),
+        _member,
+        const QueryWrites(AccessWrite.update, increments: ['rank'], isReturning: true),
+        unscoped: false,
+        transaction: false,
+        values: const ['{}', 2],
+      )..compare('id', 0, 'k1');
+
+      // Act
+      final answer = writer.compile() as QueryCompiled;
+
+      // Assert
+      expect(answer.sql, startsWith(r'UPDATE "notes" AS t SET "rank" = t."rank" + $1 WHERE ("id" = $2 AND '));
+      expect(answer.sql, endsWith(' RETURNING to_jsonb(t) AS row'));
+      expect(answer.parameters, [2, 'k1', 'a1']);
+      expect(answer.run.isRead, isFalse);
+    });
+
+    test('filters a related table under its own owner filter', () {
+      // Arrange
+      final writer = QueryWriter(null, _member, const QueryConditionAlone(), unscoped: false, transaction: false)
+        ..all(2)
+        ..text('title', 2, '50%')
+        ..related(_notes(), 'id', 'owner_id', exists: true, count: 0);
+
+      // Act
+      final answer = writer.compile() as QueryCompiled;
+
+      // Assert
+      expect(
+        answer.sql,
+        '("title" ILIKE \$1 ESCAPE \'\\\' AND t."id" IN (SELECT "owner_id" FROM "notes" AS t WHERE '
+        r'(t."owner_id" = $2)))',
+      );
+      expect(answer.parameters, [r'%50\%%', 'a1']);
+    });
+
+    test('refuses a table of owners outside a request, and a write the caller may not make', () {
+      // Arrange
+      final outside = QueryWriter(
+        _notes(),
+        const AccessCaller.outside(),
+        const QueryExists(),
+        unscoped: false,
+        transaction: false,
+      );
+      final anonymous = QueryWriter(
+        _notes(),
+        const AccessCaller.anonymous(),
+        const QueryWrites(AccessWrite.delete),
+        unscoped: false,
+        transaction: false,
+      );
+
+      // Act
+      final unscoped = outside.compile();
+      final denied = anonymous.compile();
+
+      // Assert
+      expect((unscoped as QueryUnscoped).table, 'notes');
+      expect(denied, isA<QueryDenied>());
+    });
+  });
+}
