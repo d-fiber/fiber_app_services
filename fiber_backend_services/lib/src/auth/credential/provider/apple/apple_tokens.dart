@@ -188,7 +188,7 @@ final class AppleTokens {
   /// account or sealed under another `TOKEN_SECRET`, answers false with a
   /// warning naming the account.
   Future<bool> revokeSealed({required AccountId accountId, required String sealed}) async {
-    final opened = _box.open(sealed: sealed, context: accountId);
+    final opened = _box.unseal(sealed: sealed, context: accountId);
     final grant = opened == null ? null : jsonDecode(utf8.decode(opened));
     if (grant case {
       'client': final String clientId,

@@ -104,19 +104,19 @@ void main() {
       final seal = JobCipher.parse(zeros);
       const sealed = 'k1.hr4seCSUzI9u8ZMBhLDujIXlnQCXTdvRM4Zu2iOnHFRCEEEKMt0=';
       expect(
-        seal.open(sealed, 'sms'),
+        seal.unseal(sealed, 'sms'),
         isA<OpenedJob>().having((o) => o.text, 'text', '{"to":"x"}'),
       );
-      expect(seal.open(sealed, 'mail'), isA<UnreadableJob>());
+      expect(seal.unseal(sealed, 'mail'), isA<UnreadableJob>());
       expect(
-        seal.open(sealed.replaceFirst('k1', 'k2'), 'sms'),
+        seal.unseal(sealed.replaceFirst('k1', 'k2'), 'sms'),
         isA<UnknownJobKey>(),
       );
     });
 
     test('keeps an ephemeral seal to this cipher', () {
       final sealed = JobCipher.ephemeral().seal(plain: 'x', purpose: 'sms');
-      expect(JobCipher.ephemeral().open(sealed, 'sms'), isA<UnreadableJob>());
+      expect(JobCipher.ephemeral().unseal(sealed, 'sms'), isA<UnreadableJob>());
     });
 
     test('refuses an empty spec', () => expect(() => JobCipher.parse(''), throwsA(isA<KitFailure>())));
@@ -127,10 +127,10 @@ void main() {
     () => test('opens a box sealed before the kit, only in its context', () {
       final box = SecretBox(secret: 'secret', purpose: 'totp v1');
       const sealed = 'EAash78WZStsPZ2P2nyGiGcr1N39i0V8R3b1orm64A==';
-      expect(box.open(sealed: sealed, context: 'account:1'), utf8.encode('abc'));
-      expect(box.open(sealed: sealed, context: 'account:2'), isNull);
+      expect(box.unseal(sealed: sealed, context: 'account:1'), utf8.encode('abc'));
+      expect(box.unseal(sealed: sealed, context: 'account:2'), isNull);
       expect(
-        box.open(
+        box.unseal(
           sealed: box.seal(plain: [1, 2], context: 'a'),
           context: 'a',
         ),

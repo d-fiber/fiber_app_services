@@ -30,11 +30,8 @@
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `OWN_TABLES`.
-  static const int own = 0x1502;
-}
+/// The operation `OWN_TABLES` of `engine_kit::op` this file calls.
+const int _ownOp = 0x1502;
 
 /// The owners of the tables of scribe, in the order a host creates them:
 /// the database and the reactions first, then each capability.
@@ -66,7 +63,7 @@ const List<String> ownTableOwners = [
 String ownTablesOf(String owner) {
   final KitReader answer;
   try {
-    answer = kitCall(op: _Op.own, write: (arguments) => arguments.text(owner));
+    answer = kitCall(op: _ownOp, write: (arguments) => arguments.text(owner));
   } on KitFailure catch (failure) {
     if (failure.kind == KitFailureKind.invalid) {
       throw ArgumentError(failure.message);

@@ -146,7 +146,7 @@ enum PasskeyOpening {
 }
 
 /// The opening of the registration of a passkey, as
-/// [passkeyRegistrationOpen] judged it.
+/// [checkPasskeyRegistration] judged it.
 final class PasskeyOpened {
   /// Where the registration stands.
   final PasskeyOpening opening;
@@ -169,7 +169,7 @@ final class PasskeyOpened {
 /// final opened = passkeyRegistrationOpen(credential, domain: domain, name: 'Phone');
 /// if (opened.opening == PasskeyOpening.signed) await spend(opened.challenge!);
 /// ```
-PasskeyOpened passkeyRegistrationOpen(String credential, {required PasskeyDomain? domain, required String? name}) {
+PasskeyOpened checkPasskeyRegistration(String credential, {required PasskeyDomain? domain, required String? name}) {
   final reader = kitCall(
     op: _Op.registrationOpen,
     write: (arguments) {

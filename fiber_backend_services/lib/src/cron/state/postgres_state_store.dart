@@ -116,7 +116,7 @@ final class PostgresStateStore implements StateStore {
   Future<List<StoredState>> _read(List<String> names) async {
     final rows = await Postgres.internalSql(sql: _statements.read, parameters: [jsonEncode(names)]);
     final byName = {for (final row in rows) row.get(_name): row};
-    return StateStore.decodedAll(
+    return StateStore.decoded(
       names
           .map(
             (name) => switch (byName[name]) {

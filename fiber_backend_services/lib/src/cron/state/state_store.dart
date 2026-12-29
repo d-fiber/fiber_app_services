@@ -130,7 +130,7 @@ abstract interface class StateStore {
   /// A state that cannot be read, a JSON written by hand or broken, reads
   /// as one no try was recorded for, with its pause, and is logged as
   /// `state not read`.
-  static List<StoredState> decodedAll(List<KeptState> kept) {
+  static List<StoredState> decoded(List<KeptState> kept) {
     final readings = kit.readCronStates(
       kept.map((state) => kit.CronStoredTexts(lastTry: state.lastTry, lastSuccess: state.lastSuccess)).toList(),
     );

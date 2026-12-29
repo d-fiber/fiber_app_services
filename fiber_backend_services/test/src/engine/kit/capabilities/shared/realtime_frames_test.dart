@@ -32,7 +32,7 @@ import 'package:test/test.dart';
 
 void main() {
   test('writes the frames a socket sends its client', () {
-    expect(openFrame(), '{"type":"open"}');
+    expect(startFrame(), '{"type":"open"}');
     expect(
       eventFrame(topic: 'todo:7', data: '{"a":1}', id: '5-0'),
       '{"type":"event","topic":"todo:7","id":"5-0","data":{"a":1}}',

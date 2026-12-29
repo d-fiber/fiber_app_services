@@ -284,7 +284,7 @@ final class ObjectStoreHandle {
   );
 
   /// Opens an upload in parts of [key].
-  Future<PartUploadHandle> openUpload(
+  Future<PartUploadHandle> startUpload(
     String key, {
     required DateTime now,
     required bool isPrivate,
@@ -324,7 +324,7 @@ final class ObjectStoreHandle {
   /// Opens an upload of [key] that any process resumes by the handle this
   /// answers: the identifier of an upload in parts of S3, or the path and
   /// query of a session of Cloud Storage.
-  Future<String> openResumable({
+  Future<String> startResumable({
     required String key,
     required DateTime now,
     required bool isPrivate,
@@ -408,7 +408,7 @@ final class ObjectStoreHandle {
   );
 }
 
-/// An upload in parts, opened by [ObjectStoreHandle.openUpload]: its parts
+/// An upload in parts, opened by [ObjectStoreHandle.startUpload]: its parts
 /// sent in order, then the last, which closes the object.
 final class PartUploadHandle {
   /// The number of the upload in Rust.

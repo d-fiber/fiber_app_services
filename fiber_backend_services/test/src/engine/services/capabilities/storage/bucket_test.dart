@@ -178,7 +178,7 @@ void main() {
     );
     final now = DateTime.utc(2026, 10, 23);
 
-    final handle = await store.openResumable(
+    final handle = await store.startResumable(
       key: '.uploads/k',
       now: now,
       isPrivate: true,

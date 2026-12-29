@@ -59,7 +59,7 @@ part of '../runtime.dart';
 /// //  "method":"GET","path":"/live?token=[redacted]","status":200,...}
 /// ```
 Middleware requestLogger({
-  void Function({required String message, required bool isError})? logger,
+  void Function(String message, bool isError)? logger,
 }) =>
     (handler) => (context) async {
       final startTime = DateTime.now();
@@ -102,14 +102,14 @@ Middleware requestLogger({
 /// failure.
 void _record({
   required AccessEntry entry,
-  required void Function({required String message, required bool isError})? logger,
+  required void Function(String message, bool isError)? logger,
   required String method,
   int? status,
   Object? error,
   StackTrace? stackTrace,
 }) {
   if (logger != null) {
-    logger(message: entry.line, isError: entry.isFailure);
+    logger(entry.line, entry.isFailure);
     return;
   }
   final fields = {

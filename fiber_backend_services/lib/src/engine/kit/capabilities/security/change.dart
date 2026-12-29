@@ -518,7 +518,7 @@ final class ChangeAnswer {
   ChangeAnswer.moved(ChangeMove move) : this._(code: 5, choice: move.index);
 
   /// How the credential of a passkey opened.
-  ChangeAnswer.opened(ChangePasskeyOpening opening) : this._(code: 5, choice: opening.index);
+  ChangeAnswer.passkeyChecked(ChangePasskeyOpening opening) : this._(code: 5, choice: opening.index);
 
   const ChangeAnswer._({
     required this._code,
@@ -1051,7 +1051,7 @@ final class ChangePasskeyChallengeStep extends ChangeLastStep {
   const ChangePasskeyChallengeStep({required this.account, required this.session});
 }
 
-/// Opens the credential presented: answer [ChangeAnswer.opened].
+/// Opens the credential presented: answer [ChangeAnswer.passkeyChecked].
 final class ChangeOpenPasskeyStep extends ChangeStep {
   /// Opens the credential.
   const ChangeOpenPasskeyStep();

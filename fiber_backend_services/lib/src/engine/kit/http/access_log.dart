@@ -29,11 +29,8 @@
 
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `ACCESS_ENTRY`.
-  static const int entry = 0x2201;
-}
+/// The operation `ACCESS_ENTRY` of `engine_kit::op` this file calls.
+const int _entryOp = 0x2201;
 
 /// The line the access log writes for one request, as the kit decides it.
 ///
@@ -93,7 +90,7 @@ AccessEntry accessEntry({
   String? stackTrace,
 }) {
   final answer = kitCall(
-    op: _Op.entry,
+    op: _entryOp,
     write: (arguments) {
       arguments
         ..i64(startTime.microsecondsSinceEpoch)

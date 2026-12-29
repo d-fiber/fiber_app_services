@@ -59,5 +59,5 @@ final class SealedBox {
 
   /// The bytes [sealed] holds for [context], or null when it does not open:
   /// altered, sealed for another context, or under another key.
-  List<int>? open({required String sealed, required String context}) => _box.open(sealed: sealed, context: context);
+  List<int>? unseal({required String sealed, required String context}) => _box.unseal(sealed: sealed, context: context);
 }

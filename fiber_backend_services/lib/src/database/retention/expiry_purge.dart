@@ -56,7 +56,7 @@ Future<Map<String, int>> purgeExpiredRows(int batchSize) async {
   final removed = <String, int>{};
   for (final schema in Migrations.tables) {
     if (schema.expiry case final expiry?) {
-      removed[schema.name] = await _removeInBatches(
+      removed[schema.name] = await _purge(
         sql: postgresExpiryPurgeSql(table: schema.name, column: expiry.column),
         parameters: [expiry.after.inSeconds, batchSize],
         batchSize: batchSize,
@@ -65,7 +65,7 @@ Future<Map<String, int>> purgeExpiredRows(int batchSize) async {
       SqlIdentifier.quote(schema.name);
     }
     if (schema.auditKeep case final keep?) {
-      removed['__audit__:${schema.name}'] = await _removeInBatches(
+      removed['__audit__:${schema.name}'] = await _purge(
         sql: historyPurgeSql,
         parameters: [keep.inSeconds, batchSize, schema.name],
         batchSize: batchSize,
@@ -93,7 +93,7 @@ String get historyPurgeSql => postgresHistoryPurgeSql;
 /// Each run is a statement under `RowScope.system`, so the row-level
 /// security lets every row through, in a transaction of its own, or in the
 /// one of the current zone when there is one.
-Future<int> _removeInBatches({required String sql, required List<Object?> parameters, required int batchSize}) async {
+Future<int> _purge({required String sql, required List<Object?> parameters, required int batchSize}) async {
   var total = 0;
   while (true) {
     final result = await Postgres.execute(

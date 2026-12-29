@@ -90,7 +90,7 @@ final class ValkeyCacheStore implements CacheStore {
   /// of a batch sit in different slots of a Valkey cluster, which refuses an
   /// `MGET` across slots, while a command of one key goes to the node that
   /// holds it. On a single server the batch still costs one round trip.
-  Future<List<String?>> _readKeys(List<String> keys) async {
+  Future<List<String?>> _lookUp(List<String> keys) async {
     if (keys.isEmpty) return const [];
     final replies = await _client.pipeline(keys.map((key) => ['GET', _named(key)]).toList());
     return replies.cast<String?>();
@@ -110,7 +110,7 @@ final class ValkeyCacheStore implements CacheStore {
       _locks.releaseAfter(key: key, token: token, entry: write.key, value: write.value, ttl: write.ttl);
 
   /// Sends one `UNLINK` per key, pipelined and in the order of [keys], for
-  /// the reason [_readKeys] gives: the cache removes the lock of a key right
+  /// the reason [_lookUp] gives: the cache removes the lock of a key right
   /// before its entry, and the order of a pipeline holds on the node that
   /// has both.
   Future<void> _remove(List<String> keys) async {
@@ -155,7 +155,7 @@ final class ValkeyCacheStore implements CacheStore {
 
   @override
   CacheEntries keys(List<String> keys) => CacheEntries(
-    get: () => _readKeys(keys),
+    get: () => _lookUp(keys),
     delete: () => _remove(keys),
   );
 

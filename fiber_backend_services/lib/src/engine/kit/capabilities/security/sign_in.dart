@@ -355,7 +355,7 @@ final class SignInEntry {
 
   /// The last steps of a way in that proved [account]: the ban, the
   /// admission, the second factor, the device and the session.
-  const SignInEntry.open({required SignInAccount account, required SignInCheck check, required String method})
+  const SignInEntry.finish({required SignInAccount account, required SignInCheck check, required String method})
     : this._(code: 4, account: account, check: check, text: method);
 
   /// The ban, the admission, the device and the session of [account],

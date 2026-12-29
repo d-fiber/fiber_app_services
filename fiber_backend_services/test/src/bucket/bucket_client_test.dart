@@ -90,7 +90,7 @@ final class _CheckedStore implements CheckedObjectStore {
   ) => throw UnimplementedError('no listing in a declaration test');
 
   @override
-  Future<PartUpload> openUpload(
+  Future<PartUpload> startUpload(
     String key, {
     required Visibility visibility,
     required String contentType,
@@ -145,7 +145,7 @@ final class _CheckedStore implements CheckedObjectStore {
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required isInline}) =>
+    save: (bytes, contentType, isInline) =>
         _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
   );
@@ -495,7 +495,7 @@ void main() {
     final address = await contracts.signedUrl([
       'c2',
     ], const Duration(minutes: 1));
-    expect(store.readSigned(address), _pdf);
+    expect(store.resolve(address), _pdf);
     expect(() => contracts.url(['c2']), throwsStateError);
     expect((await contracts.key(['c2']).get())?.url, isNull);
     final avatars = _avatars('users/{userId}/avatar');

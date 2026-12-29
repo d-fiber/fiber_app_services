@@ -30,14 +30,11 @@
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:meta/meta.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `ENVIRONMENT_SEALED`.
-  static const int sealed = 0x3201;
-}
+/// The operation `ENVIRONMENT_SEALED` of `engine_kit::op` this file calls.
+const int _sealedOp = 0x3201;
 
 /// What the sealed file gives the environment of a server, as
-/// [openSealedFile] reads it.
+/// [readSealedFile] reads it.
 sealed class SealedFileReading {
   const SealedFileReading._();
 }
@@ -102,9 +99,9 @@ final class SealedFileUnsealed extends SealedFileReading {
 /// openSealedFile('{"environment": "production", "values": {}}', {'SCRIBE_ENVIRONMENT': 'staging'});
 /// // SealedFileNothing
 /// ```
-SealedFileReading openSealedFile(String file, Map<String, String> variables) {
+SealedFileReading readSealedFile(String file, Map<String, String> variables) {
   final answer = kitCall(
-    op: _Op.sealed,
+    op: _sealedOp,
     write: (arguments) {
       arguments
         ..text(file)

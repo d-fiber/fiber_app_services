@@ -42,7 +42,7 @@ void main() {
 
   setUp(() async {
     provider = await FakeOpenId.start();
-    await openAuth(
+    await startAuth(
       [staff, user],
       settings: testSettings(
         openIdProviders: {

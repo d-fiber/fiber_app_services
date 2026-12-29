@@ -216,7 +216,7 @@ final class Email extends JsonModel {
   /// Throws a `NotInitializedError` before `SmtpCapability.initialize`, an
   /// `UnknownSealKey` for a JSON sealed under a key the seal does not hold,
   /// and a [FormatException] for one that does not open otherwise.
-  factory Email.fromJson(Map<String, Object?> json) => Email._read(SmtpCapability.seal.openJson(json, _queue));
+  factory Email.fromJson(Map<String, Object?> json) => Email._read(SmtpCapability.seal.unsealJson(json, _queue));
 
   /// The email [json] holds in clear.
   factory Email._read(Map<String, Object?> json) => Email(

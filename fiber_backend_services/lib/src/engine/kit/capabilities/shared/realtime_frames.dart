@@ -103,7 +103,7 @@ final class FramedPresence {
 /// replyFrame('42'); // {"type":"reply","data":42}
 /// readTrackFrame('{"type":"track","state":1}'); // 1
 /// ```
-String openFrame() => kitCall(op: _Op.open, write: (_) {}).text();
+String startFrame() => kitCall(op: _Op.open, write: (_) {}).text();
 
 /// The `event` frame of [data], the JSON of an event published on
 /// [topic], with [id], its place, for an event its family keeps.

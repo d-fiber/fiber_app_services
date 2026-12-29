@@ -61,7 +61,6 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         errorFrame,
         gapFrame,
         notModifiedHeaders,
-        openFrame,
         presenceJoinFrame,
         presenceLeaveFrame,
         presenceStateFrame,
@@ -70,6 +69,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         refusalAnswer,
         replyFrame,
         sha256Hex,
+        startFrame,
         uploadChunkBytes,
         uploadMaxFileBytes;
 import 'package:fiber_backend_services/src/engine/services.dart'

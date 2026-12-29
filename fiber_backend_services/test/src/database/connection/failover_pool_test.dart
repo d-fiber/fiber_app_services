@@ -56,7 +56,7 @@ Future<DatabasePool> _pool({required List<String> hosts, String target = 'any'})
         '${url.scheme}://${url.userInfo}@${hosts.join(',')}${url.path}'
         '?${url.query}&target_session_attrs=$target&connect_timeout_ms=2000',
   );
-  return DatabasePool(await address.openPool());
+  return DatabasePool(await address.createPool());
 }
 
 Future<String> _readOnlySetting(DatabasePool pool) async =>

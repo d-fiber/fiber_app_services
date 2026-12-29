@@ -124,7 +124,7 @@ final class Sessions {
   /// progress, and the time of the sign-in as its last proof. Inside the
   /// transaction of a sign-up, it disappears with the account if the
   /// sign-up fails. Throws a [StateError] when the row cannot be written.
-  Future<SessionTokens> open({
+  Future<SessionTokens> start({
     required AccountId accountId,
     required String role,
     DeviceId? deviceId,

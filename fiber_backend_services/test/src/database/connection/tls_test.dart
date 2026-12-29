@@ -131,7 +131,7 @@ void main() {
           '?sslmode=$sslmode&connect_timeout_ms=3000',
       certificateAuthority: authority,
     );
-    final pool = DatabasePool(await address.openPool());
+    final pool = DatabasePool(await address.createPool());
     try {
       final rows = await pool.execute(sql: 'SELECT current_database()');
       return rows.single[0]! as String;

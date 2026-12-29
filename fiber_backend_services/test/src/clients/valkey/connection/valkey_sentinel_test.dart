@@ -87,7 +87,7 @@ final class _Proxy {
     _server.listen(_accept);
   }
 
-  static Future<_Proxy> open() async {
+  static Future<_Proxy> start() async {
     final proxy = _Proxy._(
       await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
     );
@@ -199,8 +199,8 @@ void main() => group('a valkey+sentinel:// client', () {
   });
 
   test('follows a failover to the master the Sentinels name next', () async {
-    final first = await _Proxy.open();
-    final second = await _Proxy.open();
+    final first = await _Proxy.start();
+    final second = await _Proxy.start();
     var promoted = first;
     final sentinel = await _sentinel(
       () => _master(host: '127.0.0.1', port: promoted.port),

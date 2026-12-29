@@ -408,7 +408,7 @@ abstract final class Postgres {
   static Future<T> transaction<T>(Future<T> Function() body) {
     final current = ZoneTransaction.current;
     if (current != null) return current.nested(body);
-    return ZoneTransaction.open(
+    return ZoneTransaction.run(
       InitializedPools.require().main,
       body,
       settings: InitializedPools.require().mainSettings,
@@ -449,7 +449,7 @@ abstract final class Postgres {
     }
     for (var attempt = 1; ; attempt++) {
       try {
-        return await ZoneTransaction.open(
+        return await ZoneTransaction.run(
           InitializedPools.require().main,
           body,
           settings: InitializedPools.require().mainSettings,

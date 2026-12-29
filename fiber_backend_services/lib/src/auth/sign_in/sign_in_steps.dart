@@ -270,7 +270,7 @@ final class _SignInRun {
         final trust = await runtime.devices.trust(accountId: held.id, proof: device);
         final trusted = trust.device;
         final token = trust.token;
-        session = await runtime.sessions.open(
+        session = await runtime.sessions.start(
           accountId: held.id,
           role: role.name,
           deviceId: trusted.id,

@@ -247,10 +247,10 @@ export 'package:fiber_backend_services/src/engine/kit/capabilities/security/pass
         PasskeyOpening,
         PasskeyOrigin,
         PasskeyRpId,
+        checkPasskeyRegistration,
         passkeyCreationOptions,
         passkeyOriginsHold,
         passkeyRegistrationCheck,
-        passkeyRegistrationOpen,
         passkeyRpId,
         passkeySignInOptions;
 export 'package:fiber_backend_services/src/engine/kit/capabilities/security/password.dart'
@@ -389,13 +389,13 @@ export 'package:fiber_backend_services/src/engine/kit/capabilities/shared/realti
         eventFrame,
         gapFrame,
         isRealtimePlace,
-        openFrame,
         presenceJoinFrame,
         presenceLeaveFrame,
         presenceStateFrame,
         readSince,
         readTrackFrame,
-        replyFrame;
+        replyFrame,
+        startFrame;
 export 'package:fiber_backend_services/src/engine/kit/capabilities/shared/seal.dart'
     show
         AlteredColumn,
@@ -678,9 +678,9 @@ export 'package:fiber_backend_services/src/engine/kit/process/config/environment
         SealedFileReading,
         SealedFileUnsealed,
         SealedFileValues,
-        openSealedFile;
+        readSealedFile;
 export 'package:fiber_backend_services/src/engine/kit/process/config/sealed.dart'
-    show SealedKeyPair, generateSealedKeys, openSealedValue, sealValue;
+    show SealedKeyPair, generateSealedKeys, readSealedValue, sealValue;
 export 'package:fiber_backend_services/src/engine/kit/process/logging/redaction.dart'
     show isSensitiveKey, redactText, redactionMask;
 export 'package:fiber_backend_services/src/engine/kit/process/logging/trace.dart' show TraceSpan;

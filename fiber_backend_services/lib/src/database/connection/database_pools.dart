@@ -158,7 +158,7 @@ final class DatabasePools {
 
   /// A pool on [address] that answered `SELECT 1`.
   static Future<DatabasePool> _answering(DatabaseUrl address) async {
-    final pool = DatabasePool(await address.openPool());
+    final pool = DatabasePool(await address.createPool());
     try {
       await pool.execute(sql: 'SELECT 1');
     } on Object catch (error) {

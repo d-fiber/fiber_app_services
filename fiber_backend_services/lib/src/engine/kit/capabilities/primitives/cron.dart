@@ -29,11 +29,8 @@
 
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `CRON_KEY`.
-  static const int key = 0x1701;
-}
+/// The operation `CRON_KEY` of `engine_kit::op` this file calls.
+const int _keyOp = 0x1701;
 
 /// The keys the cron [cron] writes in the cache store, named by the kit the
 /// same for every language; the store puts its own prefix before each.
@@ -66,7 +63,7 @@ extension type const CronKeyNames(String cron) {
 
   /// The key of [kind], of the occurrence at [atMs] for the lock.
   String _key({required int kind, int atMs = 0}) => kitCall(
-    op: _Op.key,
+    op: _keyOp,
     write: (arguments) => arguments
       ..text(cron)
       ..u8(kind)

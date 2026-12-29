@@ -133,7 +133,7 @@ final class TableSession<
   AllRows<T, K, W, U, D> get all => AllRows(
     session: this,
     insert: _insert,
-    save: _saveAll,
+    save: _upsert,
     update: _updateKeyed,
     insertMissing: _insertMissing,
     import: _import,
@@ -167,8 +167,11 @@ final class TableSession<
   /// The column [pick] names, from which the rows holding some of its
   /// values are selected: `column((o) => o.status).among(['paid']).get()`,
   /// or the one row of a unique column, `column((o) => o.email).unique(email)`.
-  ColumnRows<T, W, U, D, V> column<V>(Field<W, V> Function(W o) pick) =>
-      ColumnRows(all: all, field: pick(table.columns()), save: _saveOnColumn);
+  ColumnRows<T, W, U, D, V> column<V>(Field<W, V> Function(W o) pick) => ColumnRows(
+    all: all,
+    field: pick(table.columns()),
+    save: (column, value) => _saveOn(columns: [column], value: value),
+  );
 
   /// The `invalid` refusal of [error], a value its column cannot hold,
   /// naming the field.

@@ -47,7 +47,7 @@ void main() {
 
   setUp(() async {
     keys = await FakeKeys.start();
-    await openAuth(
+    await startAuth(
       [user, admin],
       settings: testSettings(googleClientIds: const {'client-1'}),
     );
@@ -334,7 +334,7 @@ void main() {
     'answers that the provider is unavailable when its keys are out of reach',
     () async {
       await closeAuth();
-      await openAuth(
+      await startAuth(
         [user],
         settings: testSettings(googleClientIds: const {'client-1'}),
       );

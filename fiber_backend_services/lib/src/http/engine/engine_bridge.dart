@@ -385,7 +385,7 @@ Future<void> _answerOnEngine({
     );
     return;
   }
-  await _streamOnEngine(exchange: exchange, status: status, headers: headers, stream: body.read());
+  await _relay(exchange: exchange, status: status, headers: headers, stream: body.read());
 }
 
 /// The type of a response that names none, plain text in UTF-8.
@@ -397,7 +397,7 @@ const _plainText = HeaderField(name: 'content-type', value: 'text/plain; charset
 /// A client gone stops the stream, which closes what it reads, such as a
 /// file; a stream that fails aborts the answer, and the failure goes to
 /// the log as an escaped error.
-Future<void> _streamOnEngine({
+Future<void> _relay({
   required engine.EngineRequest exchange,
   required int status,
   required List<HeaderField> headers,

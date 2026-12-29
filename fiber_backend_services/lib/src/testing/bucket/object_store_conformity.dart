@@ -110,7 +110,7 @@ void objectStoreConformity({
     final file = Uint8List.fromList(
       List.generate(part + 1000, (i) => i * 7 % 251),
     );
-    final handle = await resumable.openResumable(key);
+    final handle = await resumable.startResumable(key);
     for (var round = 0; round < (isPartRetaken ? 2 : 1); round++) {
       await resumable.sendResumable(
         key: key,
@@ -153,7 +153,7 @@ void objectStoreConformity({
       markTestSkipped('$description keeps no resumable upload.');
       return;
     }
-    final handle = await resumable.openResumable(key);
+    final handle = await resumable.startResumable(key);
     await resumable.sendResumable(
       key: key,
       handle: handle,

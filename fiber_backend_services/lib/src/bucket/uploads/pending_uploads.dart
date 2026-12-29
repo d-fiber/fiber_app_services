@@ -143,7 +143,7 @@ final class PendingUploads {
   }) async {
     await _sweep();
     final session = newUploadSession();
-    final handle = await _store.openResumable(session.stagingKey);
+    final handle = await _store.startResumable(session.stagingKey);
     final expiresAt = Clock.now().add(lifetime);
     final written = await pendingUploadTable.insert(
       PendingUploadDraft(

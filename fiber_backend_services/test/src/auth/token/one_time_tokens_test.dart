@@ -38,7 +38,7 @@ void main() {
   final user = testRole(name: 'user');
   final tokens = OneTimeTokens('a-token-secret-of-at-least-32-characters!!');
 
-  setUp(() => openAuth([user]));
+  setUp(() => startAuth([user]));
   tearDown(closeAuth);
 
   Future<IssuedCode> freshCode(String device) => tokens.code(

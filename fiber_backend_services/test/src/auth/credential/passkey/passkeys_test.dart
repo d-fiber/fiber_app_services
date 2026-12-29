@@ -37,7 +37,7 @@ import '../../support/virtual_authenticator.dart';
 void main() {
   final user = testRole(name: 'user');
 
-  setUp(() => openAuth([user]));
+  setUp(() => startAuth([user]));
   tearDown(closeAuth);
 
   Future<_Registered> registered() async {

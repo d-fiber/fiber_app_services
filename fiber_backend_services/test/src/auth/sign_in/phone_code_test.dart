@@ -44,7 +44,7 @@ void main() {
     ..phonePrefix('+33')
     ..smsText((sms) => 'Ton code est ${sms.secret}.');
 
-  setUp(() => openAuth([user, thrifty, silent, worded]));
+  setUp(() => startAuth([user, thrifty, silent, worded]));
   tearDown(closeAuth);
 
   Future<SignInResult> askCode({required AuthClient role, required String phone, required DeviceProof device}) =>

@@ -30,11 +30,8 @@
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `CAPTURE_SQL`.
-  static const int sql = 0x1301;
-}
+/// The operation `CAPTURE_SQL` of `engine_kit::op` this file calls.
+const int _sqlOp = 0x1301;
 
 /// A change of a row a capture fires on.
 enum CapturedOperation {
@@ -102,7 +99,7 @@ final class CaptureSql {
     final KitReader answer;
     try {
       answer = kitCall(
-        op: _Op.sql,
+        op: _sqlOp,
         write: (arguments) => arguments
           ..text(schema)
           ..text(table)

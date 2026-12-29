@@ -255,7 +255,7 @@ final class JobCipher {
   ).text();
 
   /// What [sealed] holds for [purpose].
-  JobOpening open(String sealed, String purpose) {
+  JobOpening unseal(String sealed, String purpose) {
     final reader = kitCall(
       op: _Op.jobSealOpen,
       write: (arguments) => arguments
@@ -271,7 +271,7 @@ final class JobCipher {
   }
 }
 
-/// What [JobCipher.open] found in a sealed job.
+/// What [JobCipher.unseal] found in a sealed job.
 sealed class JobOpening {
   /// A finding.
   const JobOpening();
@@ -336,7 +336,7 @@ final class SecretBox {
   ).text();
 
   /// The bytes [sealed] holds for [context], or null when it does not open.
-  Uint8List? open({required String sealed, required String context}) {
+  Uint8List? unseal({required String sealed, required String context}) {
     final reader = kitCall(
       op: _Op.sealedBoxOpen,
       write: (arguments) => arguments

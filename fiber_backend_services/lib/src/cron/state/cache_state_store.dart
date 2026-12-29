@@ -110,7 +110,7 @@ final class CacheStateStore implements StateStore {
         CronKeys(name).paused,
       ],
     ]).get();
-    return StateStore.decodedAll([
+    return StateStore.decoded([
       for (var index = 0; index < names.length; index++)
         KeptState(
           name: names[index],

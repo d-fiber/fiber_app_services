@@ -61,7 +61,7 @@ typedef Handler = FutureOr<Response> Function(RequestContext context);
 typedef Middleware = Handler Function(Handler handler);
 
 /// The way a handler takes a middleware.
-extension HandlerUse on Handler {
+extension HandlerExtension on Handler {
   /// This handler wrapped in [middleware], so a request goes through
   /// [middleware] first.
   ///

@@ -118,7 +118,7 @@ Future<SignInResult> createAccount({
       final trust = await runtime.devices.trust(accountId: account.id, proof: device);
       final trusted = trust.device;
       final token = trust.token;
-      return runtime.sessions.open(
+      return runtime.sessions.start(
         accountId: account.id,
         role: role.name,
         deviceId: trusted.id,

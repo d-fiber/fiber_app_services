@@ -444,9 +444,9 @@ final class ChangeRun {
             );
             return PasskeyCreation(jsonDecode(options) as Map<String, Object?>);
           case kit.ChangeOpenPasskeyStep():
-            final open = kit.passkeyRegistrationOpen(credential ?? '{}', domain: runtime.passkeyDomain, name: name);
+            final open = kit.checkPasskeyRegistration(credential ?? '{}', domain: runtime.passkeyDomain, name: name);
             opened = open;
-            answer = kit.ChangeAnswer.opened(switch (open.opening) {
+            answer = kit.ChangeAnswer.passkeyChecked(switch (open.opening) {
               kit.PasskeyOpening.signed => kit.ChangePasskeyOpening.signed,
               kit.PasskeyOpening.invalidName => kit.ChangePasskeyOpening.invalidName,
               kit.PasskeyOpening.unserved => kit.ChangePasskeyOpening.unserved,

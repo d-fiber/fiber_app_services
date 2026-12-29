@@ -58,7 +58,7 @@ final class _Secret extends JsonModel {
 
   const _Secret(this.text);
 
-  _Secret.fromJson(Map<String, Object?> json) : text = _olderSeal.openJson(json, 'secrets')['text']! as String;
+  _Secret.fromJson(Map<String, Object?> json) : text = _olderSeal.unsealJson(json, 'secrets')['text']! as String;
 
   @override
   Map<String, Object?> toJson() => _newerSeal.sealJson({'text': text}, 'secrets');

@@ -286,7 +286,7 @@ final class DatabaseUrl {
   }
 
   /// A pool on this address, none of whose connections is opened yet.
-  Future<PostgresPoolHandle> openPool() => PostgresPoolHandle.initialize(
+  Future<PostgresPoolHandle> createPool() => PostgresPoolHandle.initialize(
     endpoints: endpoints,
     database: database,
     user: user,

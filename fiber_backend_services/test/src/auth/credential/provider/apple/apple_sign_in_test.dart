@@ -51,7 +51,7 @@ void main() {
     keys = await FakeKeys.start();
     apple = await FakeApple.start();
     AuthCapability.appleBase = apple.base;
-    await openAuth(
+    await startAuth(
       [user],
       settings: testSettings(
         appleClientIds: const {_client},

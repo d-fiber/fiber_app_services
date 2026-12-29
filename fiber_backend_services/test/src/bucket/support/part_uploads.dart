@@ -71,7 +71,7 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
           final key = keyOf('two');
           final first = patterned(length: uploadPartBytes);
           final last = patterned(length: 1000, seed: 7);
-          final upload = await store.openUpload(
+          final upload = await store.startUpload(
             key,
             visibility: Visibility.private,
             contentType: 'video/mp4',
@@ -93,7 +93,7 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
       test('writes an object completed by its only part', () async {
         final key = keyOf('one');
         final only = Uint8List.fromList(utf8.encode('a single short part'));
-        final upload = await store.openUpload(
+        final upload = await store.startUpload(
           key,
           visibility: Visibility.private,
           contentType: 'text/plain',
@@ -109,7 +109,7 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
         final before = Uint8List.fromList(utf8.encode('the object before'));
         await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', isInline: false);
         final first = patterned(length: uploadPartBytes);
-        final upload = await store.openUpload(
+        final upload = await store.startUpload(
           key,
           visibility: Visibility.private,
           contentType: 'video/mp4',

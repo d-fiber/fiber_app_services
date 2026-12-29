@@ -64,7 +64,7 @@ void main() {
           '$padded:0',
     );
     AuthCapability.breachRange = range.uri;
-    await openAuth([careful, user]);
+    await startAuth([careful, user]);
   });
   tearDown(() async {
     await closeAuth();

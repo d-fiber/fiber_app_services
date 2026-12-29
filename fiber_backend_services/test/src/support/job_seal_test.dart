@@ -44,8 +44,8 @@ void main() {
 
     expect(sealed, startsWith('k1.'));
     expect(sealed, isNot(contains('482913')));
-    expect(seal.open(sealed, 'sms'), code);
-    expect(() => seal.open(sealed, 'mail'), throwsFormatException);
+    expect(seal.unseal(sealed, 'sms'), code);
+    expect(() => seal.unseal(sealed, 'mail'), throwsFormatException);
   });
 
   test('seals the same text differently each time', () {
@@ -60,7 +60,7 @@ void main() {
     bytes[20] ^= 1;
 
     expect(
-      () => seal.open('k1.${base64Url.encode(bytes)}', 'sms'),
+      () => seal.unseal('k1.${base64Url.encode(bytes)}', 'sms'),
       throwsA(
         isA<FormatException>().having(
           (error) => error.message,
@@ -76,10 +76,10 @@ void main() {
     final after = JobSeal.parse('k2:${_key(2)},k1:${_key(1)}');
     final old = before.seal(plain: code, purpose: 'sms');
 
-    expect(after.open(old, 'sms'), code);
+    expect(after.unseal(old, 'sms'), code);
     expect(after.seal(plain: code, purpose: 'sms'), startsWith('k2.'));
     expect(
-      () => before.open(after.seal(plain: code, purpose: 'sms'), 'sms'),
+      () => before.unseal(after.seal(plain: code, purpose: 'sms'), 'sms'),
       throwsA(isA<UnknownSealKey>()),
     );
   });
@@ -91,7 +91,7 @@ void main() {
     final column = pgEncrypt(code, 'sms');
 
     expect(
-      () => seal.open(column.substring('fiber1.'.length), 'sms'),
+      () => seal.unseal(column.substring('fiber1.'.length), 'sms'),
       throwsFormatException,
     );
   });
@@ -100,13 +100,13 @@ void main() {
     expect(
       () => JobSeal.parse(
         'k1:${_key(1)}',
-      ).open(JobSeal.parse('k2:${_key(2)}').seal(plain: code, purpose: 'sms'), 'sms'),
+      ).unseal(JobSeal.parse('k2:${_key(2)}').seal(plain: code, purpose: 'sms'), 'sms'),
       throwsA(isA<UnknownSealKey>()),
     );
     expect(
       () => JobSeal.parse(
         'k1:${_key(1)}',
-      ).openJson(JobSeal.parse('k2:${_key(2)}').sealJson({}, 'sms'), 'sms'),
+      ).unsealJson(JobSeal.parse('k2:${_key(2)}').sealJson({}, 'sms'), 'sms'),
       throwsA(isA<UnknownSealKey>()),
     );
   });

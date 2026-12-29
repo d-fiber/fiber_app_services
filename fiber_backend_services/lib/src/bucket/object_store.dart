@@ -95,7 +95,7 @@ const int uploadPartBytes = 8 * 1024 * 1024;
 /// pass over the bytes, 80 ms for 10 MiB.
 ///
 /// A file larger than the memory a request should hold arrives as a stream:
-/// [openUpload] writes it in parts of [uploadPartBytes] as they arrive,
+/// [startUpload] writes it in parts of [uploadPartBytes] as they arrive,
 /// through the multipart upload of S3 or the resumable upload of Cloud
 /// Storage, and an upload given up leaves nothing behind.
 ///
@@ -146,7 +146,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
   ///
   /// The object is not readable, and what was at [key] stays, until
   /// [PartUpload.complete].
-  Future<PartUpload> openUpload(
+  Future<PartUpload> startUpload(
     String key, {
     required Visibility visibility,
     required String contentType,
@@ -161,7 +161,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
 /// A client that sends a large file in parts loses a part, not the file,
 /// when a request fails; the next part may then reach another instance of
 /// the server, or the same one after a restart. The upload therefore lives
-/// in the store, under the text [openResumable] answers, which any process
+/// in the store, under the text [startResumable] answers, which any process
 /// resumes: the identifier of an upload in parts of S3, or the session of
 /// Cloud Storage. The parts wait under their own key of the private bucket
 /// until the last one closes the object; the route then reads it back by
@@ -182,7 +182,7 @@ abstract interface class ResumableObjectStore implements ObjectStore {
   ///
   /// The object is stored as `application/octet-stream`, downloaded rather
   /// than shown, and is not readable until its last part arrives.
-  Future<String> openResumable(String key);
+  Future<String> startResumable(String key);
 
   /// Sends [part], the part numbered [number] from 1 that starts at
   /// [offset] of a file of [total] bytes, to the upload [handle] of [key];
@@ -206,7 +206,7 @@ abstract interface class ResumableObjectStore implements ObjectStore {
   Future<void> abortResumable({required String key, required String handle});
 }
 
-/// An object being written in parts by [CheckedObjectStore.openUpload].
+/// An object being written in parts by [CheckedObjectStore.startUpload].
 ///
 /// Each part but the last holds [uploadPartBytes] exactly, and the last one
 /// at least a byte; a part goes with its SHA-256, which S3 signs. Once
@@ -273,8 +273,8 @@ final class ListedObject {
 /// @override
 /// ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
 ///   get: () => _read(key, visibility),
-///   save: (bytes, {required contentType, required inline}) =>
-///       _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
+///   save: (bytes, contentType, isInline) =>
+///       _write(key, bytes, visibility: visibility, contentType: contentType, isInline: isInline),
 /// );
 /// ```
 final class ObjectEntry {
@@ -282,7 +282,7 @@ final class ObjectEntry {
   final Future<Uint8List?> Function() _get;
 
   /// What [save] runs.
-  final Future<void> Function(Uint8List bytes, {required String contentType, required bool isInline}) _save;
+  final Future<void> Function(Uint8List bytes, String contentType, bool isInline) _save;
 
   /// What [get] runs with `maxBytes`, null for a store that cannot.
   final Future<Uint8List?> Function(int maxBytes)? _getAtMost;
@@ -330,7 +330,7 @@ final class ObjectEntry {
   /// [isInline] says whether a browser shows the object rather than download
   /// it, through `Content-Disposition`.
   Future<void> save(Uint8List bytes, {required String contentType, required bool isInline}) =>
-      _save(bytes, contentType: contentType, isInline: isInline);
+      _save(bytes, contentType, isInline);
 }
 
 /// The objects of an [ObjectStore] at several keys, as [ObjectStore.keys]

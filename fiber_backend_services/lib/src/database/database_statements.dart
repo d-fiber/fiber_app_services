@@ -173,7 +173,7 @@ abstract final class DatabaseStatements {
       isDescribed: !isTrusted,
     );
     if (answer != null) return answer;
-    return ZoneTransaction.open(
+    return ZoneTransaction.run(
       read.pool,
       () => execute(
         sql,
@@ -213,7 +213,7 @@ abstract final class DatabaseStatements {
       types: types,
     );
     if (answer != null) return answer;
-    return ZoneTransaction.open(
+    return ZoneTransaction.run(
       read.pool,
       () => plain(sql, parameters, types: types),
       settings: read.settings,

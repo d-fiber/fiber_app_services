@@ -58,8 +58,8 @@ mixin ServiceResumable implements ResumableObjectStore {
   bool get isPartSigned;
 
   @override
-  Future<String> openResumable(String key) => cloudCall(
-    () => serviceStore.openResumable(
+  Future<String> startResumable(String key) => cloudCall(
+    () => serviceStore.startResumable(
       key: key,
       now: Clock.now(),
       isPrivate: true,

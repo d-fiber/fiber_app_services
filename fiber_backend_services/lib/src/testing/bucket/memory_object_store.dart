@@ -36,7 +36,7 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// An [ObjectStore] held in memory, for the tests of a project.
 ///
 /// Its addresses use the `memory` scheme and cannot be fetched; a signed
-/// one carries its expiry, which [readSigned] honours. It keeps resumable
+/// one carries its expiry, which [resolve] honours. It keeps resumable
 /// uploads too, so a test sends a file in parts to a route `Upload`
 /// without a bucket; [openUploads] says how many are still open.
 ///
@@ -65,7 +65,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
 
   /// The bytes a signed address of this store reads, or null once it has
   /// expired or when nothing is there.
-  Uint8List? readSigned(Uri address) {
+  Uint8List? resolve(Uri address) {
     final expires = DateTime.parse(address.queryParameters['expires']!);
     if (!Clock.now().isBefore(expires)) return null;
     return _objects[_place(visibility: Visibility.private, key: address.path.substring(1))]?.bytes;
@@ -103,7 +103,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
   );
 
   @override
-  Future<String> openResumable(String key) async {
+  Future<String> startResumable(String key) async {
     final handle = '$key#${_nextUpload++}';
     _uploads[handle] = {};
     return handle;
@@ -171,7 +171,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required isInline}) =>
+    save: (bytes, contentType, isInline) =>
         _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getRange: (start, end) => _readRange(key: key, visibility: visibility, start: start, end: end),
   );

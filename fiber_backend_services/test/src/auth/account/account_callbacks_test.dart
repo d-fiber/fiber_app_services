@@ -52,7 +52,7 @@ void main() {
   }
 
   setUp(() async {
-    await openAuth([user]);
+    await startAuth([user]);
     heard.clear();
   });
   tearDown(closeAuth);
@@ -132,7 +132,7 @@ void main() {
   test('forgets its callbacks on reset', () async {
     listen();
     await closeAuth();
-    await openAuth([user]);
+    await startAuth([user]);
     await asRequest(
       () => user.signUp.password(
         email: freshEmail(),

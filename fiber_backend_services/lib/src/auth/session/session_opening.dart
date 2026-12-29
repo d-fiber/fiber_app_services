@@ -101,7 +101,7 @@ enum DeviceCheck {
 /// ```dart
 /// final result = await openSession(role, account, device, check: DeviceCheck.challenge, method: 'password');
 /// ```
-Future<SignInResult> openSession(
+Future<SignInResult> startSession(
   AuthClient role,
   Account account,
   DeviceProof device, {
@@ -109,13 +109,13 @@ Future<SignInResult> openSession(
   required String method,
 }) async => (await runSignIn(
   role: role,
-  entry: kit.SignInEntry.open(account: signInAccount(account)!, check: _check(check), method: method),
+  entry: kit.SignInEntry.finish(account: signInAccount(account)!, check: _check(check), method: method),
   device: device,
   account: account,
 ))!;
 
 /// The second factor [account] must give before a session of [role] opens
-/// on [device], or null when it needs none, as [openSession] asks it.
+/// on [device], or null when it needs none, as [startSession] asks it.
 Future<SignInResult?> secondFactorGate({
   required AuthClient role,
   required Account account,

@@ -47,11 +47,8 @@ library;
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:meta/meta.dart';
 
-/// The numbers of the operations of the checks of an authentication.
-abstract final class _Op {
-  /// `AUTH_GATE_NEXT`.
-  static const int next = 0x1905;
-}
+/// The operation `AUTH_GATE_NEXT` of `engine_kit::op` this file calls.
+const int _nextOp = 0x1905;
 
 /// How a middleware counts the failed proofs of an address.
 enum AuthCounting {
@@ -184,7 +181,7 @@ final class AuthGate {
   /// for, or when the checks are over.
   AuthGateStep next(AuthGateAnswer answer) {
     final step = kitCall(
-      op: _Op.next,
+      op: _nextOp,
       write: (arguments) {
         arguments
           ..u8(counting.index)

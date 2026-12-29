@@ -88,18 +88,18 @@ void main() {
     final sealed = box.seal(plain: _rfcSecret, context: 'account:1');
 
     // Assert
-    expect(box.open(sealed: sealed, context: 'account:1'), _rfcSecret);
-    expect(box.open(sealed: sealed, context: 'account:2'), isNull);
+    expect(box.unseal(sealed: sealed, context: 'account:1'), _rfcSecret);
+    expect(box.unseal(sealed: sealed, context: 'account:2'), isNull);
     expect(
       SealedBox(
         secret: 'another-token-secret-of-32-characters!!!',
         purpose: 'totp v1',
-      ).open(sealed: sealed, context: 'account:1'),
+      ).unseal(sealed: sealed, context: 'account:1'),
       isNull,
     );
     final bytes = base64Url.decode(sealed)..[20] ^= 1;
-    expect(box.open(sealed: base64Url.encode(bytes), context: 'account:1'), isNull);
-    expect(box.open(sealed: 'not base64 at all', context: 'account:1'), isNull);
+    expect(box.unseal(sealed: base64Url.encode(bytes), context: 'account:1'), isNull);
+    expect(box.unseal(sealed: 'not base64 at all', context: 'account:1'), isNull);
     expect(box.seal(plain: _rfcSecret, context: 'account:1'), isNot(sealed));
   });
 }

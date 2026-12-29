@@ -103,7 +103,7 @@ final class ZoneTransaction {
   /// it in a state that is not known. A body that returns although a
   /// statement of its transaction failed outside a guarded write rolls back
   /// too, and throws the error of that statement.
-  static Future<T> open<T>(
+  static Future<T> run<T>(
     DatabasePool pool,
     Future<T> Function() body, {
     List<PostgresSetting> settings = const [],
@@ -143,7 +143,7 @@ final class ZoneTransaction {
   /// transaction of its own on a connection of [pool], in one round trip.
   ///
   /// A statement on a table under row-level security needs its settings
-  /// in a transaction, and [open] would send its `BEGIN` and the settings
+  /// in a transaction, and [run] would send its `BEGIN` and the settings
   /// with the statement, then wait for its answer to send `COMMIT`: two
   /// round trips. Here `BEGIN` and the settings leave just before the
   /// statement and `COMMIT` just after it, without waiting
@@ -151,7 +151,7 @@ final class ZoneTransaction {
   ///
   /// Answers null, sending nothing, when [settings] are empty or a value of
   /// them holds a character that is not written into the text, so that the
-  /// caller goes through [open].
+  /// caller goes through [run].
   ///
   /// ```dart
   /// await ZoneTransaction.once(pool, scope.settings, sql);

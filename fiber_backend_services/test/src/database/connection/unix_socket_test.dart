@@ -63,7 +63,7 @@ void main() {
           '${url.scheme}://${url.userInfo}@${url.path}'
           '?host=${Uri.encodeQueryComponent(directory.path)}',
     );
-    final pool = DatabasePool(await address.openPool());
+    final pool = DatabasePool(await address.createPool());
     try {
       final rows = await pool.execute(sql: 'SELECT current_database()');
       expect(rows.single[0], url.pathSegments.first);

@@ -39,7 +39,7 @@ void main() {
   final failing = testRole(name: 'failing', isSignUpFailing: true);
   final verified = testRole(name: 'verified', isEmailVerified: true);
 
-  setUp(() => openAuth([user, admin, failing, verified]));
+  setUp(() => startAuth([user, admin, failing, verified]));
   tearDown(closeAuth);
 
   test(

@@ -39,16 +39,16 @@ void main() {
   };
 
   test('gives the engine verdict on an opening', () {
-    expect(webSocketOpening(method: 'GET', version: 'HTTP/1.1', headers: valid), WebSocketOpening.valid);
+    expect(checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: valid), WebSocketOpening.valid);
     expect(
-      webSocketOpening(method: 'POST', version: 'HTTP/1.1', headers: valid),
+      checkWebSocketHandshake(method: 'POST', version: 'HTTP/1.1', headers: valid),
       WebSocketOpening.invalid,
     );
     expect(
-      webSocketOpening(method: 'GET', version: 'HTTP/1.0', headers: valid),
+      checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.0', headers: valid),
       WebSocketOpening.invalid,
     );
-    expect(webSocketOpening(method: 'GET', version: 'HTTP/1.1', headers: {}), WebSocketOpening.plain);
+    expect(checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: {}), WebSocketOpening.plain);
   });
 
   test('admits an origin and chooses a subprotocol as the engine does', () {

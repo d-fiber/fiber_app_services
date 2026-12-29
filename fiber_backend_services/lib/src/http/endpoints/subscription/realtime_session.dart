@@ -149,7 +149,7 @@ final class _RealtimeSession {
     Map<String, String> since = const {},
     Presence? presence,
   }) {
-    _sendText(openFrame());
+    _sendText(startFrame());
     final hub = _hub;
     if (hub != null && presence != null) unawaited(_hold(hub, presence: presence));
     if (hub != null && topics.isNotEmpty) {

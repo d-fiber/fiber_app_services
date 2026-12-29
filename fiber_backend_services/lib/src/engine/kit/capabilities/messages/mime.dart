@@ -31,11 +31,8 @@ import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:meta/meta.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `MIME_MESSAGE`.
-  static const int message = 0x0C01;
-}
+/// The operation `MIME_MESSAGE` of `engine_kit::op` this file calls.
+const int _messageOp = 0x0C01;
 
 /// An address of a [MimeEmail], with the name shown beside it when it has
 /// one.
@@ -168,7 +165,7 @@ List<String> mimeSegments(
   String? mixedBoundary,
 }) {
   final answer = kitCall(
-    op: _Op.message,
+    op: _messageOp,
     write: (arguments) {
       writeMimeEmail(arguments: arguments, email: email);
       arguments

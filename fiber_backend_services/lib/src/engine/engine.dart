@@ -75,5 +75,5 @@ export 'package:fiber_backend_services/src/engine/server.dart'
         EngineTls,
         EngineWorker;
 export 'package:fiber_backend_services/src/engine/web_socket/opening_rules.dart'
-    show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
+    show WebSocketOpening, checkWebSocketHandshake, webSocketOriginAdmitted, webSocketProtocol;
 export 'package:fiber_backend_services/src/engine/wire.dart' show Close, HeaderField, LogLevel, LogRecord, RequestHead;

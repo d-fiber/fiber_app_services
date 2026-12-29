@@ -110,7 +110,7 @@ String sealValue({
 /// openSealedValue(sealed, variable: 'PORT',
 ///     environment: 'production', privateKey: keys.privateKey); // 8080
 /// ```
-String? openSealedValue({
+String? readSealedValue({
   required String sealed,
   required String variable,
   required String environment,

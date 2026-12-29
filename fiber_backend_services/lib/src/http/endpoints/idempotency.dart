@@ -95,7 +95,7 @@ final class _IdempotencyLedger {
   }) async {
     final scope = RequestScope.current;
     final uri = context.request.uri;
-    final opening = IdempotencyKeys.open(
+    final opening = IdempotencyKeys.check(
       method: method,
       presented: context.request.headers['idempotency-key'],
       prefix: Valkey.isInitialized.value ? Valkey.client.url.prefix : null,

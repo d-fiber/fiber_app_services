@@ -60,7 +60,7 @@ import 'package:fiber_backend_services/src/types/models/json_model.dart';
 /// [JobSeal.fromEnvironment], which refuses to start without the variable;
 /// their `initializeWith`, which tests call, takes a [JobSeal.ephemeral] unless
 /// given one. `Email` and `SmsMessage` write their JSON through
-/// [sealJson] and read it back through [openJson], so the queue only ever
+/// [sealJson] and read it back through [unsealJson], so the queue only ever
 /// carries `{"sealed": "<key>.<ciphertext>"}`, and a job that does not
 /// open is refused by their `fromJson`. One altered, sealed for another
 /// queue or not sealed at all throws a [FormatException], and the queue
@@ -129,7 +129,7 @@ final class JobSeal {
   /// not hold, and a [FormatException], which names neither the text nor
   /// the key, when it does not open otherwise: altered, sealed for another
   /// queue, or not sealed at all.
-  String open(String sealed, String purpose) => switch (_cipher.open(sealed, purpose)) {
+  String unseal(String sealed, String purpose) => switch (_cipher.unseal(sealed, purpose)) {
     OpenedJob(:final text) => text,
     UnknownJobKey() => throw UnknownSealKey(purpose),
     UnreadableJob() => throw FormatException(
@@ -150,13 +150,13 @@ final class JobSeal {
   /// The JSON [sealed], written by [sealJson] for [purpose], holds.
   ///
   /// Throws a [FormatException] when [sealed] has no field `sealed`, and
-  /// what [open] throws when it does not open.
-  Map<String, Object?> openJson(Map<String, Object?> sealed, String purpose) {
+  /// what [unseal] throws when it does not open.
+  Map<String, Object?> unsealJson(Map<String, Object?> sealed, String purpose) {
     final text = sealed['sealed'];
     if (text is! String) {
       throw FormatException('A job of $purpose is not sealed.');
     }
-    final json = jsonDecode(open(text, purpose));
+    final json = jsonDecode(unseal(text, purpose));
     if (json is! Map<String, Object?>) {
       throw FormatException('A job of $purpose is not an object.');
     }

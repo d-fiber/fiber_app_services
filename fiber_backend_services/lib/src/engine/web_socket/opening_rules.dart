@@ -70,7 +70,7 @@ enum WebSocketOpening {
 /// webSocketOpening('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
 /// // WebSocketOpening.invalid: no Connection, version or key
 /// ```
-WebSocketOpening webSocketOpening({
+WebSocketOpening checkWebSocketHandshake({
   required String method,
   required String version,
   required Map<String, String> headers,

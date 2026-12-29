@@ -61,7 +61,7 @@ abstract final class _Op {
 }
 
 /// Whether a write is kept under an `Idempotency-Key`, as
-/// [IdempotencyKeys.open] decides it.
+/// [IdempotencyKeys.check] decides it.
 sealed class IdempotencyOpening {
   /// An opening.
   const IdempotencyOpening();
@@ -229,7 +229,7 @@ final class IdempotencyKeys {
   /// ```dart
   /// IdempotencyKeys.open(method: 'GET', presented: 'k', prefix: '', path: '/', query: ''); // IdempotencyUnkeyed
   /// ```
-  static IdempotencyOpening open({
+  static IdempotencyOpening check({
     required String method,
     required String? presented,
     required String? prefix,

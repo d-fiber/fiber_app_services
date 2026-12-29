@@ -69,7 +69,7 @@ Map<String, String> sealedVariables({
 }) {
   final file = File('${(directory ?? Directory.current).path}/$sealedFileName');
   if (!file.existsSync()) return const {};
-  return switch (openSealedFile(file.readAsStringSync(), variables)) {
+  return switch (readSealedFile(file.readAsStringSync(), variables)) {
     SealedFileNothing() => const {},
     SealedFileValues(:final values) => values,
     SealedFileMalformed(:final message) => throw FormatException(message),

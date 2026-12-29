@@ -52,7 +52,8 @@ export 'package:fiber_backend_services/src/http/messages/forms.dart' show FormDa
 export 'package:fiber_backend_services/src/http/messages/method.dart' show HttpMethod;
 export 'package:fiber_backend_services/src/http/middleware/provider.dart' show provider;
 export 'package:fiber_backend_services/src/http/middleware/request_scope_middleware.dart' show requestScope;
-export 'package:fiber_backend_services/src/http/routing/pipeline.dart' show Handler, HandlerUse, Middleware, Pipeline;
+export 'package:fiber_backend_services/src/http/routing/pipeline.dart'
+    show Handler, HandlerExtension, Middleware, Pipeline;
 export 'package:fiber_backend_services/src/http/runtime.dart'
     show
         Delete,

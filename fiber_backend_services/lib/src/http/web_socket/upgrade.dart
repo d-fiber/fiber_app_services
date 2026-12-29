@@ -31,7 +31,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:fiber_backend_services/src/engine/engine.dart'
-    show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
+    show WebSocketOpening, checkWebSocketHandshake, webSocketOriginAdmitted, webSocketProtocol;
 import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
@@ -73,7 +73,7 @@ import 'package:meta/meta.dart';
 /// negotiated, so a frame is the size it declares.
 ///
 /// The verdict on the headers, the origin rule and the choice of the
-/// subprotocol are the engine's own ([webSocketOpening],
+/// subprotocol are the engine's own ([checkWebSocketHandshake],
 /// [webSocketOriginAdmitted], [webSocketProtocol]), then the opening is
 /// accepted with these bounds, and the engine carries the socket. A
 /// request no engine received, one built in memory, has no connection to
@@ -188,7 +188,7 @@ Handler _upgrader({
     final request = context.request;
     final headers = request.headers;
     final exchange = engineRequestOf(request);
-    switch (webSocketOpening(
+    switch (checkWebSocketHandshake(
       method: request.method.value,
       version: exchange?.head.version ?? 'HTTP/1.1',
       headers: headers,

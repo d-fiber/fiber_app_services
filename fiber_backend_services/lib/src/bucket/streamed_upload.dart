@@ -173,7 +173,7 @@ final class StreamedUpload {
   };
 
   /// Opens the upload in parts in the bucket of the declaration.
-  Future<PartUpload> _open() => _store.openUpload(
+  Future<PartUpload> _open() => _store.startUpload(
     _path,
     visibility: _visibility,
     contentType: _type.contentType,

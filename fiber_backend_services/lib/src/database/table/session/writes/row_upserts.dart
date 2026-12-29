@@ -58,14 +58,6 @@ base mixin _RowUpserts<
   /// ```
   Future<WriteResult<T>> save(D value) => _saveOn(columns: table.keyColumns, value: value);
 
-  /// Writes [value], replacing the row that holds the same value in the
-  /// unique [column], which keeps its key; [save] when [column] is the
-  /// key. The `save` of `column(pick).unique(value)`.
-  ///
-  /// The conflict target carries `WHERE column IS NOT NULL`, so that a
-  /// unique index limited to the values that are not null serves as well.
-  Future<WriteResult<T>> _saveOnColumn(String column, D value) => _saveOn(columns: [column], value: value);
-
   /// Writes [values], replacing the rows with the same key, all or none,
   /// and answers the rows as stored.
   ///
@@ -75,7 +67,7 @@ base mixin _RowUpserts<
   /// nothing is written.
   ///
   /// Throws an [ArgumentError] past [TableSession.maxBatch] values.
-  Future<WriteResult<List<T>>> _saveAll(List<D> values) async {
+  Future<WriteResult<List<T>>> _upsert(List<D> values) async {
     if (values.isEmpty) return const Written([]);
     try {
       return await Postgres.transaction(() async {

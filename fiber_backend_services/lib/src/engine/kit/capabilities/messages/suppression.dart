@@ -29,11 +29,8 @@
 
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operation of this file, by its number in the contract.
-abstract final class _Op {
-  /// `SUPPRESSION_STATEMENTS`.
-  static const int statements = 0x3601;
-}
+/// The operation `SUPPRESSION_STATEMENTS` of `engine_kit::op` this file calls.
+const int _statementsOp = 0x3601;
 
 /// The statements of `__mail_suppressions__`, the list of addresses the
 /// mail no longer sends to, each kept by its fingerprint, the SHA-256 of
@@ -63,6 +60,6 @@ final class SuppressionStatements {
 final SuppressionStatements suppressionStatements = _read();
 
 SuppressionStatements _read() {
-  final statements = kitCall(op: _Op.statements, write: (_) {}).texts();
+  final statements = kitCall(op: _statementsOp, write: (_) {}).texts();
   return SuppressionStatements(among: statements[0], suppress: statements[1], lift: statements[2]);
 }

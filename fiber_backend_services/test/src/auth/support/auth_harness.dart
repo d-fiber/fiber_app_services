@@ -67,7 +67,7 @@ MailOutbox? _outbox;
 /// The outbox of the SMS `auth` sent during a test, null outside one.
 SmsOutbox? _sms;
 
-/// The SMS `auth` sent since [openAuth], oldest first.
+/// The SMS `auth` sent since [startAuth], oldest first.
 List<SmsMessage> sentSms() => _sms?.messages ?? const [];
 
 /// The six digits of the last SMS sent to [phone].
@@ -118,7 +118,7 @@ final List<Map<String, Object?>> signUpFields = [];
 /// Valkey is read from `VALKEY_TEST_URL`. The emails land in an outbox
 /// that [sentMails] reads, and passwords are hashed with cheap parameters
 /// so the suite stays fast.
-Future<void> openAuth(List<AuthClient> roles, {AuthSettings? settings}) async {
+Future<void> startAuth(List<AuthClient> roles, {AuthSettings? settings}) async {
   await TestDatabase.initialize();
   await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
   RateLimiter.initialize();
@@ -132,7 +132,7 @@ Future<void> openAuth(List<AuthClient> roles, {AuthSettings? settings}) async {
   await DatabaseCapability.migrate();
 }
 
-/// Closes what [openAuth] opened.
+/// Closes what [startAuth] opened.
 Future<void> closeAuth() async {
   await AuthCapability.reset();
   SmtpCapability.reset();
@@ -164,7 +164,7 @@ Future<void> breakMail() async {
   );
 }
 
-/// The emails `auth` sent with scribe's templates since [openAuth], each as
+/// The emails `auth` sent with scribe's templates since [startAuth], each as
 /// the [AuthMail] it was made of, grouped by template in the order of the
 /// list below, and in the order they were sent within a template: a test
 /// that wants the last email of a purpose looks it up by its purpose.
@@ -181,7 +181,7 @@ List<AuthMail> sentMails() => [
     for (final mail in _outbox?.sent(template) ?? const <SentMail<AuthMail>>[]) mail.data,
 ];
 
-/// The emails of [purpose] sent since [openAuth], once at least [count] of
+/// The emails of [purpose] sent since [startAuth], once at least [count] of
 /// them are, waiting up to five seconds for a delivery that runs after its
 /// answer, such as a reset link; fewer when the wait runs out.
 ///
@@ -205,7 +205,7 @@ Future<List<AuthMail>> mailsOf({required TokenPurpose purpose, int count = 1}) a
 Future<String> lastResetLink({int count = 1}) async =>
     (await mailsOf(purpose: TokenPurpose.passwordReset, count: count)).last.secret;
 
-/// The notices `auth` sent with scribe's templates since [openAuth].
+/// The notices `auth` sent with scribe's templates since [startAuth].
 List<AuthNotice> sentNotices() => [
   for (final template in [
     accountExistsEmail,

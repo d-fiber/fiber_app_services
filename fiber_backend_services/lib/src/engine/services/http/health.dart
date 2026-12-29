@@ -31,11 +31,8 @@ import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
 
-/// The operations of `engine_services` this file calls.
-abstract final class _Op {
-  /// `HEALTH_FOLLOW`.
-  static const int follow = 0x2020;
-}
+/// The operation `HEALTH_FOLLOW` of `engine_kit::op` this file calls.
+const int _followOp = 0x2020;
 
 /// Has the readiness probe of the engine, `/_health/ready`, check [pool]
 /// with `SELECT 1`.
@@ -61,7 +58,7 @@ void followValkeyHealth(ValkeyClient client) => _follow(service: 1, handle: clie
 
 /// Follows the [handle] of a pool (0) or a client (1) of [service].
 void _follow({required int service, required int handle}) => kitCall(
-  op: _Op.follow,
+  op: _followOp,
   write: (arguments) => arguments
     ..u8(service)
     ..u64(handle),

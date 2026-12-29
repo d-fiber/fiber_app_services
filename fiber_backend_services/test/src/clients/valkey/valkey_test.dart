@@ -50,7 +50,7 @@ final class _Gate {
 
   _Gate({required this._server, required this._target});
 
-  static Future<_Gate> open() async {
+  static Future<_Gate> start() async {
     final target = Uri.parse(_valkeyUrl);
     final gate = _Gate(
       server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
@@ -233,7 +233,7 @@ void main() {
     test(
       'is ready again once Valkey comes back after a failed start',
       () async {
-        final gate = await _Gate.open();
+        final gate = await _Gate.start();
         addTearDown(gate.dispose);
         final subscriber = ValkeySubscriber(
           url: ValkeyUrl.parse(raw: gate.url),

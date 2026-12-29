@@ -42,7 +42,7 @@ final class _BrokenStore implements CacheStore {
 
   Future<String?> _read(String key) async => _fail();
 
-  Future<List<String?>> _readKeys(List<String> keys) async => _fail();
+  Future<List<String?>> _lookUp(List<String> keys) async => _fail();
 
   Future<void> _write({required String key, required String value, required Duration ttl}) async => _fail();
 
@@ -74,7 +74,7 @@ final class _BrokenStore implements CacheStore {
 
   @override
   CacheEntries keys(List<String> keys) => CacheEntries(
-    get: () => _readKeys(keys),
+    get: () => _lookUp(keys),
     delete: () => _remove(keys),
   );
 

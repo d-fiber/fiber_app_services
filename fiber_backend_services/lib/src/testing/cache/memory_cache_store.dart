@@ -49,7 +49,7 @@ final class MemoryCacheStore implements CacheStore {
 
   Future<String?> _read(String key) async => _live(key);
 
-  Future<List<String?>> _readKeys(List<String> keys) async => keys.map(_live).toList();
+  Future<List<String?>> _lookUp(List<String> keys) async => keys.map(_live).toList();
 
   Future<void> _write({required String key, required String value, required Duration ttl}) async =>
       _entries[key] = _Entry(value: value, until: Clock.now().add(ttl));
@@ -111,7 +111,7 @@ final class MemoryCacheStore implements CacheStore {
 
   @override
   CacheEntries keys(List<String> keys) => CacheEntries(
-    get: () => _readKeys(keys),
+    get: () => _lookUp(keys),
     delete: () => _remove(keys),
   );
 
