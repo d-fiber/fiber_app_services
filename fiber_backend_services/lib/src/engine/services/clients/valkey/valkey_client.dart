@@ -226,10 +226,10 @@ List<int> _bytesOf(Object argument) => switch (argument) {
 /// The outcome [answer] reads next: its reply, or what it failed with, a
 /// [ValkeyCommandFailure], a [ValkeyUnavailable] or a [StateError].
 _Outcome _readOutcome(KitReader answer) => switch (answer.u8()) {
-  0 => _Outcome(_readReply(answer)),
-  1 => _Outcome(null, failure: ValkeyCommandFailure(answer.text())),
-  2 => _Outcome(null, failure: ValkeyUnavailable(answer.text())),
-  _ => _Outcome(null, failure: StateError(answer.text())),
+  0 => _Outcome(reply: _readReply(answer)),
+  1 => _Outcome(reply: null, failure: ValkeyCommandFailure(answer.text())),
+  2 => _Outcome(reply: null, failure: ValkeyUnavailable(answer.text())),
+  _ => _Outcome(reply: null, failure: StateError(answer.text())),
 };
 
 /// The outcome of one command: its reply, or what it failed with.
@@ -240,7 +240,7 @@ final class _Outcome {
   /// What the command failed with, or null when it answered.
   final Object? failure;
 
-  const _Outcome(this.reply, {this.failure});
+  const _Outcome({required this.reply, this.failure});
 }
 
 /// Throws [failure], a failure [_readOutcome] read.

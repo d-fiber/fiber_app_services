@@ -231,7 +231,7 @@ final class _Said {
   /// 0 the reason left out, 2 masked by the engine; 1 is no longer given.
   final int reason;
 
-  const _Said(this.message, {required this.level, required this.isStatus, required this.reason});
+  const _Said({required this.message, required this.level, required this.isStatus, required this.reason});
 }
 
 /// What the host does once it heard something at a stage.
@@ -278,7 +278,7 @@ final class _Rules {
           ? null
           : _Said(
               level: SmsDeliveryLevel.values[answer.u8()],
-              answer.text(),
+              message: answer.text(),
               isStatus: answer.u8() == 1,
               reason: answer.u8(),
             );

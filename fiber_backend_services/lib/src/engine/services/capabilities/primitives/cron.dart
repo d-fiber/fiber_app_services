@@ -489,22 +489,22 @@ final class CronHandle {
       case 0:
         final token = reader.u32();
         final text = reader.text();
-        return _errors.remove(token) ?? _Thrown(StateError(text), StackTrace.current);
+        return _errors.remove(token) ?? _Thrown(error: StateError(text), stackTrace: StackTrace.current);
       case 1:
-        return _Thrown(StateError('a statement failed'), StackTrace.current);
+        return _Thrown(error: StateError('a statement failed'), stackTrace: StackTrace.current);
       case 2:
-        return _Thrown(FormatException(reader.text()), StackTrace.current);
+        return _Thrown(error: FormatException(reader.text()), stackTrace: StackTrace.current);
       default:
         return _Thrown(
-          TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
-          StackTrace.current,
+          error: TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
+          stackTrace: StackTrace.current,
         );
     }
   }
 
   int _keep({required Object error, required StackTrace stackTrace}) {
     final token = ++_next;
-    _errors[token] = _Thrown(error, stackTrace);
+    _errors[token] = _Thrown(error: error, stackTrace: stackTrace);
     return token;
   }
 
@@ -656,5 +656,5 @@ final class _Thrown {
   final StackTrace stackTrace;
 
   /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
+  const _Thrown({required this.error, required this.stackTrace});
 }

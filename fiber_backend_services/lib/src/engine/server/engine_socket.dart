@@ -99,7 +99,7 @@ final class EngineSocket {
   /// closes the socket with 1008 when it is one too many unread.
   void _add({required Object message, required int size}) {
     if (_ended) return;
-    _unread.add(_Unread(message, size: size));
+    _unread.add(_Unread(message: message, size: size));
     _unreadBytes += size;
     if (_unread.length > maxUnreadMessages || _unreadBytes > maxUnreadBytes) {
       _ended = true;
@@ -208,5 +208,5 @@ final class _Unread {
   /// Its size in bytes on the wire.
   final int size;
 
-  const _Unread(this.message, {required this.size});
+  const _Unread({required this.message, required this.size});
 }

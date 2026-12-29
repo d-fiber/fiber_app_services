@@ -226,7 +226,7 @@ final class JobJudge<T extends JsonModel> {
         _log.warning(message: line.message, fields: logged);
       }
     }
-    return _Ended(settlement, isHoldingQueue: verdict.isHoldingQueue);
+    return _Ended(settlement: settlement, isHoldingQueue: verdict.isHoldingQueue);
   }
 
   /// The wait the `retryWhen` of the project chooses before a job that
@@ -262,7 +262,7 @@ final class _Ended {
   final bool isHoldingQueue;
 
   /// The [settlement], the queue waiting with it when [isHoldingQueue].
-  const _Ended(this.settlement, {required this.isHoldingQueue});
+  const _Ended({required this.settlement, required this.isHoldingQueue});
 }
 
 /// A job its rate limit holds back: how it is settled, and whether the

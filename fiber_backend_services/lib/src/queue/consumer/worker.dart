@@ -246,11 +246,15 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   /// reported as uncaught there. So the zone answers a failure as a value,
   /// thrown again on this side.
   Future<R> _inZone<R>(Future<R> Function() work) async {
-    final outcome = await _zone.run(
-      () => Future.sync(work).then<Object?>(_Kept.new, onError: _Thrown.new),
-    );
+    final outcome = await _zone.run<Future<Object>>(() async {
+      try {
+        return _Kept(await work());
+      } on Object catch (error, stackTrace) {
+        return _Thrown(error: error, stackTrace: stackTrace);
+      }
+    });
     if (outcome is _Thrown) Error.throwWithStackTrace(outcome.error, outcome.stackTrace);
-    return (outcome! as _Kept).value as R;
+    return (outcome as _Kept).value as R;
   }
 
   /// Writes [line], with the [error] of the step it goes with.
@@ -406,7 +410,7 @@ final class _Thrown {
   final StackTrace stackTrace;
 
   /// The [error] thrown, with its [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
+  const _Thrown({required this.error, required this.stackTrace});
 }
 
 /// A failure of the engine around a group, written with its text.

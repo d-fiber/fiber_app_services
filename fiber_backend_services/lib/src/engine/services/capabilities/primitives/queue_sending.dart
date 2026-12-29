@@ -796,15 +796,15 @@ final class QueueSendingHandle {
         final token = reader.u32();
         final text = reader.text();
         final kept = isTaken ? _errors.remove(token) : _errors[token];
-        return kept ?? _Thrown(StateError(text), StackTrace.current);
+        return kept ?? _Thrown(error: StateError(text), stackTrace: StackTrace.current);
       case 1:
-        return _Thrown(postgresFailureOf(reader.bytes()), StackTrace.current);
+        return _Thrown(error: postgresFailureOf(reader.bytes()), stackTrace: StackTrace.current);
       case 2:
-        return _Thrown(FormatException(reader.text()), StackTrace.current);
+        return _Thrown(error: FormatException(reader.text()), stackTrace: StackTrace.current);
       default:
         return _Thrown(
-          TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
-          StackTrace.current,
+          error: TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
+          stackTrace: StackTrace.current,
         );
     }
   }
@@ -874,7 +874,7 @@ final class QueueSendingHandle {
       return answer.finish();
     } on Object catch (error, stackTrace) {
       final token = ++_next;
-      _errors[token] = _Thrown(error, stackTrace);
+      _errors[token] = _Thrown(error: error, stackTrace: stackTrace);
       return (KitWriter()
             ..u8(1)
             ..u32(token)
@@ -918,5 +918,5 @@ final class _Thrown {
   final StackTrace stackTrace;
 
   /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
+  const _Thrown({required this.error, required this.stackTrace});
 }

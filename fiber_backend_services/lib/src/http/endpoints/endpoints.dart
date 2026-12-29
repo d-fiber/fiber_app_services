@@ -117,7 +117,7 @@ final class Endpoints {
       .._maxBodyBytes = endpoint.maxBodyBytes
       .._bodyTimeout = endpoint.bodyTimeout;
     try {
-      final admission = _Admission(endpoint, context: context);
+      final admission = _Admission(endpoint: endpoint, context: context);
       if (await admission.refusal() case final refused?) {
         return await _refusedHandshake(endpoint: endpoint, context: context, refused: refused) ?? refused;
       }

@@ -96,14 +96,14 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
 
   /// The relation of the rows of [P] by [_local] to the rows of [_table] by
   /// [_remote], turned into entries by [_shape] and kept by [_condition].
-  const _TableLink(
-    this._table,
-    this._local,
-    this._remote,
-    this._shape,
-    this._condition,
-    this._parent,
-  );
+  const _TableLink({
+    required this._table,
+    required this._local,
+    required this._remote,
+    required this._shape,
+    required this._condition,
+    required this._parent,
+  });
 
   /// What each of [rows] receives from [found], the related rows read, and
   /// [entries], the entry of each of them in the same order.
@@ -196,7 +196,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
     required _Shape<C, E> shape,
     required Condition? condition,
     PW? parent,
-  }) : super(table, parentKey, column, shape, condition, parent);
+  }) : super(table: table, local: parentKey, remote: column, shape: shape, condition: condition, parent: parent);
 
   /// The rows of [table] whose [column] holds the key [parentKey] of a row
   /// of [P], for the code the generator of `scribe_cli` writes.
@@ -323,14 +323,14 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
   /// The relation of a row of [P] to the row of [_table] whose key
   /// [_remote] its column [_local] holds, turned into an entry by [_shape]
   /// and kept by [_condition].
-  const BelongsTo._(
-    super._table,
-    super._local,
-    super._remote,
-    super._shape,
-    super._condition, [
-    super._parent,
-  ]);
+  const BelongsTo._({
+    required super.table,
+    required super.local,
+    required super.remote,
+    required super.shape,
+    required super.condition,
+    required super.parent,
+  });
 
   /// The row of [table] whose key [key] the column [reference] of a row of
   /// [P] holds, for the code the generator of `scribe_cli` writes.
@@ -340,7 +340,7 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
     String reference,
     String key, [
     PW? parent,
-  ]) => BelongsTo._(table, reference, key, _Rows<C>(), null, parent);
+  ]) => BelongsTo._(table: table, local: reference, remote: key, shape: _Rows<C>(), condition: null, parent: parent);
 
   /// The rows of the query whose referenced row meets every condition
   /// [filter] writes.
@@ -359,12 +359,18 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
   /// condition [filter] writes on its typed columns.
   ///
   /// Throws an [ArgumentError] when [filter] writes no condition.
-  BelongsTo<PW, P, C, CW, E> where(Filter<CW> filter) =>
-      BelongsTo._(_table, _local, _remote, _shape, _narrowed(filter), _parent);
+  BelongsTo<PW, P, C, CW, E> where(Filter<CW> filter) => BelongsTo._(
+    table: _table,
+    local: _local,
+    remote: _remote,
+    shape: _shape,
+    condition: _narrowed(filter),
+    parent: _parent,
+  );
 
   /// This relation, its row turned into an entry by [shape].
   BelongsTo<PW, P, C, CW, E2> _shaped<E2>(_Shape<C, E2> shape) =>
-      BelongsTo._(_table, _local, _remote, shape, _condition, _parent);
+      BelongsTo._(table: _table, local: _local, remote: _remote, shape: shape, condition: _condition, parent: _parent);
 
   /// Each row receives the entry of the row its reference names, or null
   /// when that row was not read.

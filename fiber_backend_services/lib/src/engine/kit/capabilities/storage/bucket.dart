@@ -84,7 +84,7 @@ final class _BucketTable {
   final List<BucketFileType> types;
   final String staging;
 
-  const _BucketTable(this.types, {required this.staging});
+  const _BucketTable({required this.types, required this.staging});
 }
 
 final _BucketTable _table = _readTable();
@@ -101,7 +101,7 @@ _BucketTable _readTable() {
         isShownInline: answer.boolean(),
       ),
   ];
-  return _BucketTable(List.unmodifiable(types), staging: answer.text());
+  return _BucketTable(types: List.unmodifiable(types), staging: answer.text());
 }
 
 /// Every type of file a bucket may accept, in the order a host declares

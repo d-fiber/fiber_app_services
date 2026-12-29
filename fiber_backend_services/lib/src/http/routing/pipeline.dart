@@ -93,7 +93,7 @@ class Pipeline {
   const Pipeline();
 
   /// A pipeline that runs [middleware] after the middleware of this one.
-  Pipeline addMiddleware(Middleware middleware) => _ChainedPipeline(middleware, parent: addHandler);
+  Pipeline addMiddleware(Middleware middleware) => _ChainedPipeline(middleware: middleware, parent: addHandler);
 
   /// [handler] wrapped in every middleware of this pipeline, the first one
   /// added outermost.
@@ -110,7 +110,7 @@ final class _ChainedPipeline extends Pipeline {
   final Middleware _parent;
 
   /// The pipeline that runs [_parent] then [_middleware].
-  _ChainedPipeline(this._middleware, {required this._parent});
+  _ChainedPipeline({required this._middleware, required this._parent});
 
   @override
   Handler addHandler(Handler handler) => _parent(_middleware(handler));

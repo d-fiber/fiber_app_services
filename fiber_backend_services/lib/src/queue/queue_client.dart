@@ -472,7 +472,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
         'first must be positive, and max at least first',
       );
     }
-    _backoff = _Backoff(first, max: max);
+    _backoff = _Backoff(first: first, max: max);
   }
 
   /// Chooses the wait before a retry from the error that failed the job.
@@ -589,7 +589,7 @@ final class _Backoff {
   final Duration max;
 
   /// The waits from [first] up to [max].
-  const _Backoff(this.first, {required this.max});
+  const _Backoff({required this.first, required this.max});
 }
 
 /// Every job of a [QueueClient], as [QueueClient.all] selects them.

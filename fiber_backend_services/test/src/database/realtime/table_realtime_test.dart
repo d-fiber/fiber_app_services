@@ -97,7 +97,7 @@ final class _Refusing implements RealtimeTransport {
   int refusals;
   int tries = 0;
 
-  _Refusing(this._listener, {required this.refusals});
+  _Refusing({required this._listener, required this.refusals});
 
   @override
   Future<void> get ready => Future.value();
@@ -376,7 +376,7 @@ void main() {
       Metrics.reset();
       late _Refusing transport;
       RealtimeBus.current = await RealtimeBus.initializeThrough(
-        (listener) => transport = _Refusing(listener, refusals: 2),
+        (listener) => transport = _Refusing(listener: listener, refusals: 2),
       );
       final realtime = await _byStatus();
       final sent = <RealtimeEvent>[];

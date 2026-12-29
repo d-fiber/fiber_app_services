@@ -62,7 +62,7 @@ abstract final class _Op {
 /// The bounds of an upload sent in parts, read once from the kit.
 final _UploadLimits _limits = () {
   final answer = kitCall(op: _Op.limits, write: (_) {});
-  return _UploadLimits(answer.u64(), maxFileBytes: answer.u64());
+  return _UploadLimits(chunkBytes: answer.u64(), maxFileBytes: answer.u64());
 }();
 
 /// The bounds of an upload sent in parts.
@@ -73,7 +73,7 @@ final class _UploadLimits {
   /// The largest file an upload takes.
   final int maxFileBytes;
 
-  const _UploadLimits(this.chunkBytes, {required this.maxFileBytes});
+  const _UploadLimits({required this.chunkBytes, required this.maxFileBytes});
 }
 
 /// The size of every part of an upload but the last, 8 MiB.

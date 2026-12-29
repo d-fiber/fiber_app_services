@@ -54,7 +54,7 @@ final class _Admission {
   final RequestContext _context;
 
   /// The admission of a call of [_endpoint], whose request is [_context].
-  _Admission(this._endpoint, {required this._context});
+  _Admission({required this._endpoint, required this._context});
 
   /// The `429` that refuses the call, or the `503` while the limiter
   /// cannot count it, or null when it may go on.

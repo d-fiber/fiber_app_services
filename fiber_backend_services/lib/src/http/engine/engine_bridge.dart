@@ -67,7 +67,7 @@ final class _EngineSource extends _RequestSource {
 
   /// The connection of this request, from the peer the engine read.
   late final _EngineConnection _connection = _EngineConnection(
-    InternetAddress.tryParse(exchange.head.peerIp) ?? InternetAddress.anyIPv4,
+    remoteAddress: InternetAddress.tryParse(exchange.head.peerIp) ?? InternetAddress.anyIPv4,
     remotePort: exchange.head.peerPort,
   );
 
@@ -263,7 +263,7 @@ final class _EngineConnection implements HttpConnectionInfo {
   final int remotePort;
 
   /// The connection of the peer at [remoteAddress] and [remotePort].
-  _EngineConnection(this.remoteAddress, {required this.remotePort});
+  _EngineConnection({required this.remoteAddress, required this.remotePort});
 
   @override
   int get localPort => 0;

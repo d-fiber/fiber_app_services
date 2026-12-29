@@ -77,7 +77,7 @@ final class _ContextState {
   _ContextState provide<T>(T Function() create) => _ContextState(
     params: params,
     mountedParams: mountedParams,
-    provided: _Provided(T, create: create, parent: provided),
+    provided: _Provided(type: T, create: create, parent: provided),
   );
 
   /// What creates the value of type [T], or null when nothing provided one.
@@ -101,8 +101,8 @@ final class _Provided {
   final _Provided? parent;
 
   /// The value of [type] that [create] returns, provided after [parent].
-  const _Provided(
-    this.type, {
+  const _Provided({
+    required this.type,
     required this.create,
     required this.parent,
   });

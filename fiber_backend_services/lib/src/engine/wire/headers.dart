@@ -69,7 +69,7 @@ final class _EncodedField {
   /// The value, in UTF-8.
   final Uint8List value;
 
-  const _EncodedField(this.name, {required this.value});
+  const _EncodedField({required this.name, required this.value});
 }
 
 /// The bytes of [headers], in the layout `wire::headers` reads: a `u16`
@@ -94,7 +94,7 @@ Uint8List writeHeaders(List<HeaderField> headers) {
     throw ArgumentError.value(headers.length, 'headers', 'too many');
   }
   final encoded = headers
-      .map((field) => _EncodedField(utf8.encode(field.name), value: utf8.encode(field.value)))
+      .map((field) => _EncodedField(name: utf8.encode(field.name), value: utf8.encode(field.value)))
       .toList();
   var size = 2;
   for (final field in encoded) {

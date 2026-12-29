@@ -280,14 +280,14 @@ final class _Cache {
   /// The token of the next value or error.
   int _token = 0;
 
-  _Cache(this._handle, this._lane);
+  _Cache({required this._handle, required this._lane});
 
   factory _Cache._initialize() {
     final initialized = kitCall(op: _Op.initialize, write: (_) {});
     final handle = initialized.u64();
     final lane = initialized.u32();
     initialized.end();
-    return _Cache(handle, lane);
+    return _Cache(handle: handle, lane: lane);
   }
 
   /// The keys of [ids] in [namespace]: for a read, the generation of the
@@ -483,7 +483,7 @@ final class _Cache {
     required void Function(int number, KitWriter arguments) write,
   }) async {
     final number = ++_next;
-    _calls[number] = _Running(call, Zone.current);
+    _calls[number] = _Running(call: call, zone: Zone.current);
     if (_calls.length == 1) _serve();
     try {
       return await ServiceMailbox.call(op, (arguments) => write(number, arguments));
@@ -677,7 +677,7 @@ final class _Running {
   final Zone zone;
 
   /// The call [call], started in [zone].
-  const _Running(this.call, this.zone);
+  const _Running({required this.call, required this.zone});
 }
 
 final class _Kept {

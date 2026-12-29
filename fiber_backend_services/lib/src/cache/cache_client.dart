@@ -183,7 +183,13 @@ final class CacheClient<T extends JsonModel> {
     final jsons = {
       for (final MapEntry(key: id, :value) in values.entries) id: jsonEncode(value.toJson()),
     };
-    await CacheHandle.save(_Call(this, null), namespace: namespace, ttl: ttl, now: Clock.now(), values: jsons);
+    await CacheHandle.save(
+      _Call(cache: this, compute: null),
+      namespace: namespace,
+      ttl: ttl,
+      now: Clock.now(),
+      values: jsons,
+    );
   }
 
   /// Removes the entries under [ids], as [CacheKeys.delete] says.
@@ -217,7 +223,7 @@ final class CacheClient<T extends JsonModel> {
         if (look.isRefreshDue) {
           unawaited(
             CacheHandle.refresh(
-              call: _Call(this, compute),
+              call: _Call(cache: this, compute: compute),
               namespace: namespace,
               id: id,
               ttl: ttl,
@@ -230,7 +236,7 @@ final class CacheClient<T extends JsonModel> {
       }
     }
     final value = await CacheHandle.fill(
-      _Call(this, compute),
+      _Call(cache: this, compute: compute),
       namespace: namespace,
       id: id,
       ttl: ttl,
@@ -287,7 +293,7 @@ final class _Call<T extends JsonModel> implements CacheCall {
   final Future<T> Function()? _compute;
 
   /// A call of [cache], computing with [_compute] when it computes.
-  _Call(this.cache, this._compute);
+  _Call({required this.cache, required this._compute});
 
   @override
   DateTime now() => Clock.now();

@@ -236,7 +236,7 @@ final class DeadJob<T extends JsonModel> {
       return DeadJob._(
         queue: queue,
         message: message,
-        envelope: _Envelope(JobId<T>.trusted(envelope.id), attempt: envelope.attempt),
+        envelope: _Envelope(id: JobId<T>.trusted(envelope.id), attempt: envelope.attempt),
         data: data,
       );
     } on FormatException {
@@ -283,5 +283,5 @@ final class _Envelope<T> {
   final int attempt;
 
   /// The job [id], at its [attempt].
-  const _Envelope(this.id, {required this.attempt});
+  const _Envelope({required this.id, required this.attempt});
 }

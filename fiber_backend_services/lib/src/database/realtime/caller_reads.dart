@@ -79,7 +79,7 @@ abstract final class CallerReads {
   ///
   /// Throws what the transaction throws, for each read it held.
   static Future<R> read<R>({required Caller caller, required Future<R> Function() read}) {
-    final waiting = _Read<R>(caller, read);
+    final waiting = _Read<R>(caller: caller, body: read);
     if (_waiting.isEmpty) Timer.run(_flush);
     _waiting.add(waiting);
     return waiting.done.future;
@@ -113,7 +113,7 @@ final class _Read<R> {
   final Completer<R> done = Completer();
 
   /// The read [run] does under the rights of [caller].
-  _Read(this.caller, this._body);
+  _Read({required this.caller, required this._body});
 
   /// Runs the read in a request scope of [caller], and keeps its answer.
   Future<void> run() async {

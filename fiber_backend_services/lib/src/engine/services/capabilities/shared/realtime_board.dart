@@ -397,7 +397,7 @@ final class PresenceBoardHandle {
   /// [stackTrace], kept for the call until it ends.
   List<int> _failed({required int number, required Object error, required StackTrace? stackTrace}) {
     final token = ++_token;
-    _thrown.putIfAbsent(number, () => {})[token] = _Thrown(error, stackTrace ?? StackTrace.current);
+    _thrown.putIfAbsent(number, () => {})[token] = _Thrown(error: error, stackTrace: stackTrace ?? StackTrace.current);
     return (KitWriter()
           ..u8(1)
           ..u32(token)
@@ -431,7 +431,7 @@ final class _Thrown {
   final StackTrace stackTrace;
 
   /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
+  const _Thrown({required this.error, required this.stackTrace});
 }
 
 /// How an event goes out: over the largest size ([isTooLarge], with

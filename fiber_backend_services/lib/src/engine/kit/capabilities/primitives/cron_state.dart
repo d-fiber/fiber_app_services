@@ -299,7 +299,7 @@ final class _Instant {
   /// The microseconds since the epoch of an instant in UTC.
   final int utcUs;
 
-  const _Instant(this.parts, {required this.utcUs});
+  const _Instant({required this.parts, required this.utcUs});
 
   /// The [DateTime] it names, a local time placed in the local zone.
   DateTime placed() => switch (parts) {
@@ -312,8 +312,8 @@ final class _Instant {
 /// a local time.
 _Instant? _readInstant(KitReader answer) => switch (answer.u8()) {
   0 => null,
-  1 => _Instant(null, utcUs: answer.i64()),
-  _ => _Instant([for (var left = answer.u32(); left > 0; left--) answer.i64()], utcUs: 0),
+  1 => _Instant(parts: null, utcUs: answer.i64()),
+  _ => _Instant(parts: [for (var left = answer.u32(); left > 0; left--) answer.i64()], utcUs: 0),
 };
 
 /// Writes [instant]: its microseconds since the epoch, then its wall

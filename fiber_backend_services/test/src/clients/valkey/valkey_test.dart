@@ -48,13 +48,13 @@ final class _Gate {
   final Uri _target;
   bool passing = false;
 
-  _Gate(this._server, this._target);
+  _Gate({required this._server, required this._target});
 
   static Future<_Gate> open() async {
     final target = Uri.parse(_valkeyUrl);
     final gate = _Gate(
-      await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-      target,
+      server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+      target: target,
     );
     gate._server.listen(gate._accept);
     return gate;

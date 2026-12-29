@@ -189,7 +189,7 @@ final class _Mailbox {
     if (_lanes.containsKey(lane) || _tasksJoin(_number, lane) == 0) {
       throw StateError('This isolate already serves the lane $lane.');
     }
-    final joined = _Lane(this, lane, handler);
+    final joined = _Lane(mailbox: this, lane: lane, handler: handler);
     _lanes[lane] = joined;
     _keepAlive();
     return joined;
@@ -319,7 +319,10 @@ final class _Mailbox {
     final data = ByteData.sublistView(bytes);
     final lane = _lanes[data.getUint32(0, Endian.little)];
     if (lane == null) return;
-    final task = _Task(data.getUint32(4, Endian.little), Uint8List.fromList(Uint8List.sublistView(bytes, 8)));
+    final task = _Task(
+      attempt: data.getUint32(4, Endian.little),
+      payload: Uint8List.fromList(Uint8List.sublistView(bytes, 8)),
+    );
     _tasks[id] = task;
     Future<List<int>>.sync(() => lane.handler(task)).then(
       (answer) => _settle(id: id, task: task, status: 0, bytes: answer),
@@ -379,7 +382,7 @@ final class _Lane implements ServiceLane {
   final FutureOr<List<int>> Function(ServiceTask task) handler;
 
   /// The lane [lane] of [_mailbox], whose tasks [handler] runs.
-  _Lane(this._mailbox, this.lane, this.handler);
+  _Lane({required this._mailbox, required this.lane, required this.handler});
 
   @override
   void leave() {
@@ -398,7 +401,7 @@ final class _Task implements ServiceTask {
   final Completer<void> _cancelled = Completer();
 
   /// The task handed for the [attempt]th time with [payload].
-  _Task(this.attempt, this.payload);
+  _Task({required this.attempt, required this.payload});
 
   @override
   Future<void> get cancelled => _cancelled.future;
