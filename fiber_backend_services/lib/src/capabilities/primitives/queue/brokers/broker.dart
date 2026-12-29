@@ -100,6 +100,9 @@ abstract interface class Broker {
 
   /// How many messages [queue] holds, or null when this broker cannot tell
   /// without another service.
+  ///
+  /// The count of SQS is approximate and comes after its writes: right
+  /// after a publish it can still leave the new message out.
   Future<int?> waiting(String queue);
 
   /// Closes the connections, failing the calls still waiting.

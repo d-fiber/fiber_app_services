@@ -48,7 +48,8 @@ import '../brokers/broker.dart';
 /// message is hidden, even for under a second, an acknowledged one never
 /// comes back, an unanswered one comes back counted once more; an
 /// extension counts from itself and is not a delivery; the count of
-/// waiting messages is right when the broker can tell. Each test declares
+/// waiting messages reaches the right number within a few seconds when the
+/// broker can tell, since SQS counts after its writes. Each test declares
 /// a queue of its own, so the suite runs against a shared server.
 /// [visibility] is the shortest hiding the broker honours: SQS and Pub/Sub
 /// count in whole seconds.
@@ -210,7 +211,12 @@ void brokerConformity(
     test('counts what waits, when it can tell', () async {
       await broker.publish(queue, 'one');
       await broker.publish(queue, 'two');
-      final waiting = await broker.waiting(queue);
+      final elapsed = Stopwatch()..start();
+      var waiting = await broker.waiting(queue);
+      while (waiting != null && waiting < 2 && elapsed.elapsed < const Duration(seconds: 5)) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        waiting = await broker.waiting(queue);
+      }
       if (waiting != null) expect(waiting, 2);
     });
   });
