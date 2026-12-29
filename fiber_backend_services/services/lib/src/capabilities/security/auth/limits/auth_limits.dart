@@ -1,0 +1,189 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:engine/kit.dart' as kit;
+
+import '../../../../process/policy/policy.dart';
+import '../../../../types/scope/request_scope.dart';
+import '../../../primitives/rate_limit/rate_bucket.dart';
+import '../../../primitives/rate_limit/rate_decision.dart';
+import '../../../primitives/rate_limit/rate_limit.dart';
+import '../../../primitives/rate_limit/rate_limiter.dart';
+
+/// The limits of the authentication flows, all closed when Valkey cannot
+/// measure them: without a measure, no password is tried.
+///
+/// They are counted through `RateLimiter.port`, in Valkey once the
+/// `Services.initialize()` initialized the limiter, in the memory of the process
+/// otherwise. A limit of failures only counts each attempt before it is
+/// checked, and `RateLimiter.refundPort` gives the call back once it
+/// succeeded: a peek before the check would let every attempt sent at once
+/// read the same allowance.
+///
+/// Each flow counts two buckets: the caller's address, which protects the
+/// service, and the digest of the account it aims at, which protects that
+/// person from a third party hammering it. A limit on addresses keeps a low
+/// ceiling, since an address is shared by an office or a school.
+abstract final class AuthLimits {
+  /// Sign-in attempts from one address.
+  static RateLimit signInCaller(String role) => _read('sign_in_caller', role: role);
+
+  /// Failed sign-ins against one account; a sign-in that succeeds gives
+  /// its attempt back, so it costs its target nothing.
+  static RateLimit signInTarget(String role) => _read('sign_in_target', role: role);
+
+  /// Sign-ups from one address, tighter than sign-ins: a sign-up sends an
+  /// email, so it costs and reaches someone.
+  static RateLimit signUpCaller(String role) => _read('sign_up_caller', role: role);
+
+  /// Sign-ups for one address.
+  static RateLimit signUpTarget(String role) => _read('sign_up_target', role: role);
+
+  /// Sign-in codes sent to one account, keyed on the account.
+  ///
+  /// A code takes five guesses before it is removed, and only the last one
+  /// sent works, so this limit bounds the guesses against an account: five
+  /// codes an hour give twenty-five guesses, one chance in forty thousand
+  /// to find a code of six digits. It also keeps someone who knows the
+  /// password from flooding the owner's inbox with codes.
+  static RateLimit codeSent(String role) => _read('code_sent', role: role);
+
+  /// Wrong current passwords given to change the password of one account,
+  /// or to prove its owner again, keyed on the account: a stolen access
+  /// token must not let its holder guess the password at will.
+  static RateLimit passwordChange(String role) => _read('password_change', role: role);
+
+  /// Email proofs sent to one account, keyed on the account, so that a
+  /// route exposing the request cannot flood an inbox.
+  static RateLimit get emailVerification => _read('email_verification');
+
+  /// Sign-in codes asked from one address, tighter than sign-ins with a
+  /// password: each one sends an email.
+  static RateLimit emailCodeCaller(String role) => _read('email_code_caller', role: role);
+
+  /// Sign-in codes sent to one address, keyed on its digest, whether an
+  /// account holds it or not: five an hour bound the guesses against it
+  /// to twenty-five, and keep anyone from flooding its inbox.
+  static RateLimit emailCodeTarget(String role) => _read('email_code_target', role: role);
+
+  /// SMS codes asked from one address, an SMS costing money: five an hour.
+  static RateLimit phoneCodeCaller(String role) => _read('phone_code_caller', role: role);
+
+  /// SMS codes sent to one number, keyed on its digest: three a quarter of
+  /// an hour, so that nobody floods a phone or runs up a bill on one
+  /// number.
+  static RateLimit phoneCodeTarget(String role) => _read('phone_code_target', role: role);
+
+  /// Every SMS of one role in an hour, all numbers and addresses together,
+  /// [perHour] at most: the last guard against a fraud that rotates both.
+  static RateLimit smsBudget(String role, int perHour) => _read('sms_budget', role: role, limit: perHour);
+
+  /// The one bucket of [smsBudget], which every SMS of the role shares.
+  static const String everyone = 'role';
+
+  /// Changes of the email or the phone asked for one account, keyed on the
+  /// account: three an hour, so a session cannot send codes to addresses in
+  /// a loop.
+  static RateLimit contactChange(String role) => _read('contact_change', role: role);
+
+  /// Wrong second factors given for one account, keyed on the account: a
+  /// code of six digits accepted over three steps leaves three chances in a
+  /// million per guess, and five guesses a quarter of an hour keep it that
+  /// way for whoever stole the password.
+  static RateLimit secondFactor(String role) => _read('second_factor', role: role);
+
+  /// Passkeys started for one account, keyed on the account: ten an hour.
+  static RateLimit passkeyRegistration(String role) => _read('passkey_registration', role: role);
+
+  /// Password reset requests from one address.
+  static RateLimit resetCaller(String role) => _read('reset_caller', role: role);
+
+  /// Password reset requests for one address.
+  static RateLimit resetTarget(String role) => _read('reset_target', role: role);
+
+  /// The decision of the first of [limits] that refuses its bucket, or null
+  /// when every one lets the call through.
+  ///
+  /// Each limit counts the call, in order, and the ones after a refusal
+  /// count nothing, so a call refused by its caller's limit does not spend
+  /// the budget of the person it aims at.
+  ///
+  /// ```dart
+  /// final limited = await AuthLimits.firstLimited([
+  ///   BucketLimit(AuthLimits.signUpCaller('user'), bucket: AuthLimits.callerBucket()),
+  ///   BucketLimit(AuthLimits.signUpTarget('user'), bucket: AuthLimits.targetBucket(email)),
+  /// ]);
+  /// ```
+  static Future<Limited?> firstLimited(
+    List<BucketLimit> limits,
+  ) async {
+    for (final limit in limits) {
+      if (await RateLimiter.port(limit.limit, limit.bucket) case final Limited limited) {
+        return limited;
+      }
+    }
+    return null;
+  }
+
+  /// The limit [name] of the policy table of the engine, counted on the key
+  /// the engine gives to [name] in [role], closed when it cannot be
+  /// measured; [limit] when given, otherwise the count of the table.
+  static RateLimit _read(String name, {String role = '', int? limit}) => RateLimit(
+    key: kit.authLimitKey(name, role: role)!,
+    limit: limit ?? Policy.count('auth.$name.limit'),
+    window: Policy.duration('auth.$name.window_ms'),
+    penalty: Policy.duration('auth.$name.penalty_ms'),
+    maxPenalty: Policy.duration('auth.$name.max_penalty_ms'),
+    failOpen: false,
+  );
+
+  /// The bucket of the caller of the request in progress.
+  static String callerBucket() => RateBucket.address(RequestScope.current?.ip);
+
+  /// The bucket of the account an address names, by its digest, so that
+  /// the address never appears in Valkey.
+  static String targetBucket(String email) => kit.authTargetBucket(email);
+
+  /// The bucket of the account [accountId], for the limits counted once
+  /// the account is known.
+  static String accountBucket(String accountId) => kit.authAccountBucket(accountId);
+}
+
+/// A limit and the bucket it counts on, one of those
+/// [AuthLimits.firstLimited] checks in turn.
+final class BucketLimit {
+  /// The [limit] counted on [bucket].
+  const BucketLimit(this.limit, {required this.bucket});
+
+  /// The limit.
+  final RateLimit limit;
+
+  /// The bucket it counts on: a caller, a target or everyone.
+  final String bucket;
+}

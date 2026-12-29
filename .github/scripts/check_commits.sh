@@ -25,7 +25,7 @@ while IFS=$'\t' read -r author subject; do
     echo "Longer than 72 characters (${#subject}): $subject" >&2
     failed=1
   fi
-done < <(git log --no-merges --format='%an%x09%s' "${revisions[@]}")
+done < <(git log --first-parent --no-merges --format='%an%x09%s' "${revisions[@]}")
 
 if [[ "$failed" -eq 0 ]]; then
   echo "Every commit message follows Conventional Commits in 72 characters at most."

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+    <name>services_example</name>
+    <id>se_244522103784835</id>
+    <apiEndpoint>http://localhost:8080</apiEndpoint>
+    <environment>development</environment>
+</project>

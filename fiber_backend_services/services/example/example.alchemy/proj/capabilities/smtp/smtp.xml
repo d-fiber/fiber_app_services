@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<capability name="smtp" enabled="true">
+    <email name="reminder">
+        <model>Todo</model>
+        <subject>A todo is still open</subject>
+        <text>"{{title}}" is still to do.</text>
+        <html>&lt;p>&lt;strong>{{title}}&lt;/strong> is still to do.&lt;/p></html>
+    </email>
+</capability>

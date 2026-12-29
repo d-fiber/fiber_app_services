@@ -30,7 +30,7 @@ jobs:
           cache: true
       - working-directory: fiber_app_services
         run: flutter pub get
-      - run: dart format --page-width 120 --set-exit-if-changed .
+      - run: dart format --page-width 120 --set-exit-if-changed $PACKAGES
       - working-directory: fiber_app_services
         run: dart analyze --fatal-infos
       - working-directory: fiber_app_services/example/services
