@@ -27,42 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'dart:async';
-
 import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
 import 'package:fiber_services/testing.dart';
 import 'package:flutter/foundation.dart';
-
-/// The permissions of [fake], whose reads answer only once [gate] completes.
-final class _SlowReads implements PermissionsPlatform {
-  final FakePermissions fake;
-  final Completer<void> gate = Completer<void>();
-
-  _SlowReads(this.fake);
-
-  @override
-  Future<PermissionState> read(PermissionKind kind) async {
-    await gate.future;
-    return fake.read(kind);
-  }
-
-  @override
-  Future<PermissionState> request(PermissionRequest request) => fake.request(request);
-
-  @override
-  Future<PermissionState> selectMore(PermissionKind kind) => fake.selectMore(kind);
-
-  @override
-  Future<bool> openSettings({PermissionKind? kind}) => fake.openSettings(kind: kind);
-
-  @override
-  Stream<PermissionState> get changes => fake.changes;
-
-  @override
-  void follow(List<PermissionKind> kinds) => fake.follow(kinds);
-}
 
 void main() {
   late FakePermissions fake;
@@ -82,38 +49,6 @@ void main() {
 
     // Assert
     expect(Permissions.instance.camera.status.value, PermissionStatus.granted);
-  });
-
-  test('a request made while the start still reads waits for the status read', () async {
-    // Arrange
-    fake.camera.status = PermissionStatus.granted;
-    final slow = _SlowReads(fake);
-    Permissions.instance.debugPlatform(slow);
-    unawaited(Permissions.instance.start([PermissionKind.camera]));
-
-    // Act
-    final requested = Permissions.instance.camera.request();
-    slow.gate.complete();
-    final status = await requested;
-
-    // Assert
-    expect(status, PermissionStatus.granted);
-    expect(fake.camera.requests, isEmpty);
-  });
-
-  test('the status read by a start not awaited reaches the stream', () async {
-    // Arrange
-    fake.camera.status = PermissionStatus.granted;
-    final slow = _SlowReads(fake);
-    Permissions.instance.debugPlatform(slow);
-    unawaited(Permissions.instance.start([PermissionKind.camera]));
-    final first = Permissions.instance.camera.status.stream.firstWhere((status) => status.isAllowed);
-
-    // Act
-    slow.gate.complete();
-
-    // Assert
-    expect(await first, PermissionStatus.granted);
   });
 
   test('a request takes the answer of the user, and its status follows', () async {

@@ -1,8 +1,6 @@
 ## 12.0.2
 
-* The start of the services no longer waits for the platform channel before the first frame (#111). On Android, the first call awaited on that channel waits for the main thread, still busy showing the activity, and added about 40 ms to the first frame on an Android emulator.
-  * The system side of the background jobs is set up without being awaited in profile and release builds, and what the app misses for it is still written to the logs. Debug builds still wait for it and throw `JobsErrorCode.backgroundNotConfigured`. A plan of wakes goes out on the same channel afterwards, so it reaches the system side after the entry point.
-  * The statuses of the permissions the services use are read without being awaited. A `request()` waits for the read of its permission. A `status` is `PermissionStatus.notDetermined` until that read lands, and its stream then gives the status read. A service that reads `status.value` once in its `initialize()` should follow `status.stream` instead.
+* The start of the services no longer waits for the system side of the background jobs in profile and release builds (#111). On Android, that first call on the platform channel waits for the main thread, still busy showing the activity, and delayed the first frame. What the app misses for the background jobs is still written to the logs. Debug builds still wait for it and throw `JobsErrorCode.backgroundNotConfigured`. A plan of wakes goes out on the same channel afterwards, so it reaches the system side after the entry point, and `Jobs.dispose()` waits for a connection still under way.
 
 ## 12.0.1
 

@@ -72,10 +72,6 @@ final class Permissions {
   StreamSubscription<PermissionState>? _changes;
   final Map<PermissionKind, PermissionPart> _parts = {};
   final Map<PermissionKind, Completer<PermissionStatus>> _pending = {};
-
-  /// The reads of a status under way, which a request of the same
-  /// permission waits for.
-  final Map<PermissionKind, Future<void>> _reads = {};
   Future<void> _queue = Future<void>.value();
   final List<PermissionKind> _followed = [];
 
@@ -159,15 +155,10 @@ final class Permissions {
   Future<bool> openSettings() => _openSettingsOf(null);
 
   /// Reads [kinds], the permissions the services of a package use, and
-  /// follows them as the user changes them in the settings; completes once
-  /// every status was read.
+  /// follows them as the user changes them in the settings.
   ///
-  /// The generated `FiberServices.initialize` calls it before the
-  /// `initialize()` of the services and does not wait for it: the first
-  /// call on the platform channel would wait for the main thread of the
-  /// app, still busy showing the app, and delay the first frame. A
-  /// `request()` waits for the read of its permission, and a `status`
-  /// gives the status read as soon as it is, through its stream.
+  /// The generated `FiberServices.initialize` calls it before the `initialize()`
+  /// of the services, so that every status is known when they start.
   @internal
   Future<void> start(List<PermissionKind> kinds) async {
     _listen();
@@ -191,7 +182,6 @@ final class Permissions {
     _platform = platform ?? _real;
     _parts.clear();
     _pending.clear();
-    _reads.clear();
     _followed.clear();
     _queue = Future<void>.value();
   }
@@ -220,16 +210,7 @@ final class Permissions {
     return part;
   }
 
-  /// Reads the status of [kind], kept in [_reads] while it runs.
-  Future<void> _read(PermissionKind kind) {
-    final reading = _readNow(kind);
-    _reads[kind] = reading;
-    return reading.whenComplete(() {
-      if (identical(_reads[kind], reading)) _reads.remove(kind);
-    });
-  }
-
-  Future<void> _readNow(PermissionKind kind) async {
+  Future<void> _read(PermissionKind kind) async {
     final part = _parts[kind] ?? _partOf(kind);
     if (!part.isSupported) return;
     part.apply(await _platform.read(kind));
@@ -248,13 +229,10 @@ final class Permissions {
 
   void _onChanged(PermissionState state) => _parts[state.kind]?.apply(state);
 
-  Future<PermissionStatus> _ask(PermissionRequest request) async {
-    if (_reads[request.kind] case final reading?) {
-      await reading.then((_) {}, onError: (_) {});
-    }
+  Future<PermissionStatus> _ask(PermissionRequest request) {
     final part = _partOf(request.kind);
-    if (!part.isSupported) return PermissionStatus.unavailable;
-    if (!part.needsAsking(request)) return part.status.value;
+    if (!part.isSupported) return Future.value(PermissionStatus.unavailable);
+    if (!part.needsAsking(request)) return Future.value(part.status.value);
     if (_pending[request.kind] case final Completer<PermissionStatus> pending) return pending.future;
     final done = Completer<PermissionStatus>();
     _pending[request.kind] = done;

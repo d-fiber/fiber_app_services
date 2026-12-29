@@ -27,8 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'dart:async';
-
 import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_observable/fiber_observable.dart';
@@ -91,11 +89,9 @@ final class ServicesStartup {
 
   /// Opens the database, starts `Logan` and the preferences, starts the jobs of [jobRegistry] paused, their
   /// tasks reading their service through [jobServices] and run by the
-  /// system through `fiberBackgroundJobs` of [backgroundJobsLibrary], starts
-  /// reading the statuses of [permissions], runs [createServices] without
-  /// waiting for them, then resumes the jobs. Neither the statuses nor the
-  /// system side of the background jobs hold the first frame back: a
-  /// `request()` waits for the status of its permission.
+  /// system through `fiberBackgroundJobs` of [backgroundJobsLibrary], runs
+  /// [createServices] once the statuses of [permissions] are read, then
+  /// resumes the jobs.
   ///
   /// `Analytika` is not started here: a service of the app starts it with
   /// `await Analytika.initialize(device: const DaemonAnalytikaDevice())`,
@@ -211,7 +207,7 @@ final class ServicesStartup {
       backgroundLibrary: plan.database == null ? plan.backgroundJobsLibrary : null,
       diagnostics: WakeDiagnostics(log: plan.log, chrono: plan.chrono, blackbox: plan.blackbox),
     );
-    unawaited(Permissions.instance.start(plan.permissions).catchError(_reportUnread));
+    await Permissions.instance.start(plan.permissions);
     await Chrono.timeRoot(member: _servicesStart, origin: CallOrigin.startup, call: () async => plan.createServices());
     Jobs.resume();
     _isInitialized.set(true);
@@ -239,11 +235,6 @@ final class ServicesStartup {
     keepFor: plan.log.keepFor,
     isPrintingToConsole: plan.log.isPrintingToConsole,
   );
-
-  /// Writes to the logs that the statuses of the permissions could not be
-  /// read when the services started.
-  static void _reportUnread(Object error, StackTrace stackTrace) =>
-      Logan.warning(message: 'The permissions could not be read.', error: error, stackTrace: stackTrace);
 
   /// Writes [issue] to the logs; it names keys of preferences, never their
   /// values.
