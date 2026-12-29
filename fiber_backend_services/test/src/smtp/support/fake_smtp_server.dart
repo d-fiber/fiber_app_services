@@ -59,7 +59,12 @@ final class FakeSmtpServer {
   final List<List<String>> messages = [];
 
   /// The server listening on [_server], which serves each connection.
-  FakeSmtpServer._(this._server, this.answer, this.greeting, this.lineDelay) {
+  FakeSmtpServer._({
+    required this._server,
+    required this.answer,
+    required this.greeting,
+    required this.lineDelay,
+  }) {
     _server.listen(_serve);
   }
 
@@ -71,10 +76,10 @@ final class FakeSmtpServer {
     String greeting = '220 fake ESMTP\r\n',
     Duration lineDelay = Duration.zero,
   }) async => FakeSmtpServer._(
-    await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-    answer ?? (_) => null,
-    greeting,
-    lineDelay,
+    server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+    answer: answer ?? (_) => null,
+    greeting: greeting,
+    lineDelay: lineDelay,
   );
 
   /// The address of a mailer on this server, in the clear, as a server on

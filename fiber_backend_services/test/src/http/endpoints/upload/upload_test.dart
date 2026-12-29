@@ -55,7 +55,7 @@ final class _Note implements JsonModel {
 
 final class _Clip extends Upload<_Note?> {
   int calls = 0;
-  bool failOnce = false;
+  bool isFailingOnce = false;
   final List<String> startsSeen = [];
 
   @override
@@ -72,8 +72,8 @@ final class _Clip extends Upload<_Note?> {
   @override
   Future<Result> call(UploadContext<_Note?> context) async {
     calls++;
-    if (failOnce) {
-      failOnce = false;
+    if (isFailingOnce) {
+      isFailingOnce = false;
       throw StateError('the disk is full');
     }
     final digest = await sha256.bind(context.file.bytes()).first;
@@ -106,7 +106,7 @@ final class _Server {
   final HttpServer _server;
   final HttpClient _client;
 
-  _Server._(this._server, {required this._client});
+  _Server._({required this._server, required this._client});
 
   static Future<_Server> start(Map<String, Endpoints> routes) async {
     final table = RouteTable([
@@ -114,7 +114,7 @@ final class _Server {
         ScribeRoute(pattern: path, endpoints: endpoints),
     ]);
     final server = await serve(table.call, address: InternetAddress.loopbackIPv4, port: 0);
-    return _Server._(server, client: HttpClient());
+    return _Server._(server: server, client: HttpClient());
   }
 
   Future<_Answer> post({required String path, Map<String, String> headers = const {}, List<int>? body}) async {
@@ -389,7 +389,7 @@ void main() {
   test(
     'keeps the file after a 500 so that the last part runs call again',
     () async {
-      clip.failOnce = true;
+      clip.isFailingOnce = true;
       final file = _file(20);
       final token = _tokenOf(
         (await server.begin(

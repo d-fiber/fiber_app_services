@@ -146,13 +146,13 @@ void main() {
         origin: origin,
         trusted: const [origin],
       );
-      final isUnknownMethod = isCrossSite(method: 'TRACE', site: 'same-site');
+      final isTraceCrossSite = isCrossSite(method: 'TRACE', site: 'same-site');
 
       // Assert
       expect(isRead, isFalse);
       expect(isSocket, isTrue);
       expect(isTrusted, isFalse);
-      expect(isUnknownMethod, isTrue);
+      expect(isTraceCrossSite, isTrue);
     });
   });
 

@@ -78,7 +78,7 @@ final class CountingCacheStore implements CacheStore {
 
   Future<String?> _read(String key) => _store.key(key).get();
 
-  Future<List<String?>> _readKeys(List<String> keys) => _store.keys(keys).get();
+  Future<List<String?>> _lookUp(List<String> keys) => _store.keys(keys).get();
 
   Future<void> _write({required String key, required String value, required Duration ttl}) =>
       _store.key(key).save(value, ttl: ttl);
@@ -113,7 +113,7 @@ final class CountingCacheStore implements CacheStore {
 
   @override
   CacheEntries keys(List<String> keys) => CacheEntries(
-    get: () => _readKeys(keys),
+    get: () => _lookUp(keys),
     delete: () => _remove(keys),
   );
 

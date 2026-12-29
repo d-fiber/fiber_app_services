@@ -30,22 +30,22 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-ColumnSchema _column({required String name, required String type, bool primary = false, bool notNull = false}) =>
+ColumnSchema _column({required String name, required String type, bool isPrimary = false, bool isRequired = false}) =>
     ColumnSchema(
       name: name,
       sqlType: type,
       catalogType: type,
-      isRequired: primary || notNull,
-      isPrimary: primary,
+      isRequired: isPrimary || isRequired,
+      isPrimary: isPrimary,
     );
 
 TableAccess _notes({String? deletedAt}) => TableAccess(
   schema: TableSchema(
     name: 'notes',
     columns: [
-      _column(name: 'id', type: 'uuid', primary: true),
-      _column(name: 'owner_id', type: 'uuid', notNull: true),
-      _column(name: 'rank', type: 'integer', notNull: true),
+      _column(name: 'id', type: 'uuid', isPrimary: true),
+      _column(name: 'owner_id', type: 'uuid', isRequired: true),
+      _column(name: 'rank', type: 'integer', isRequired: true),
       ?(deletedAt == null ? null : _column(name: deletedAt, type: 'timestamptz')),
     ],
     owner: 'owner_id',

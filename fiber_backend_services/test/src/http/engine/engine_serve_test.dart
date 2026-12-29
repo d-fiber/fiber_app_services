@@ -146,13 +146,13 @@ void main() {
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: routes,
       dispatch: dispatch,
     );
 
-    expect(swapped, isTrue);
+    expect(isSwapped, isTrue);
     expect(await _get(client: client, port: server.port), 'new');
   });
 
@@ -163,13 +163,13 @@ void main() {
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: routes,
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse, reason: 'the engine reads its bounds once');
+    expect(isSwapped, isFalse, reason: 'the engine reads its bounds once');
     expect(await _get(client: client, port: server.port), 'old');
   });
 
@@ -179,7 +179,7 @@ void main() {
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: const engine.EngineSettings(
         address: '127.0.0.1',
         port: 0,
@@ -190,7 +190,7 @@ void main() {
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse);
+    expect(isSwapped, isFalse);
     expect(await _get(client: client, port: server.port), 'old');
   });
 
@@ -200,7 +200,7 @@ void main() {
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: [
         ...routes,
@@ -209,7 +209,7 @@ void main() {
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse);
+    expect(isSwapped, isFalse);
     expect(await _get(client: client, port: server.port), 'old');
   });
 

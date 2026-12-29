@@ -31,10 +31,11 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show PostgresEncryption;
 import 'package:test/test.dart';
 
-Matcher _refusal({required String variable, required String expected, bool scheme = false}) => isA<AddressRefusal>()
-    .having((r) => r.variable, 'variable', variable)
-    .having((r) => r.expected, 'expected', expected)
-    .having((r) => r.isForeignScheme, 'unsupportedScheme', scheme);
+Matcher _refusal({required String variable, required String expected, bool isForeignScheme = false}) =>
+    isA<AddressRefusal>()
+        .having((r) => r.variable, 'variable', variable)
+        .having((r) => r.expected, 'expected', expected)
+        .having((r) => r.isForeignScheme, 'unsupportedScheme', isForeignScheme);
 
 void main() {
   test('reads a database address as scribe read it in Dart', () {
@@ -100,7 +101,7 @@ void main() {
         _refusal(
           variable: 'DATABASE_URL',
           expected: 'postgres:// or postgresql://',
-          scheme: true,
+          isForeignScheme: true,
         ),
       ),
     );

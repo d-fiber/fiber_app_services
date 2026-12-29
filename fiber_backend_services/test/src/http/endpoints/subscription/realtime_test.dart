@@ -275,10 +275,10 @@ void main() {
       () async {
         final hub = await RealtimeBus.initializeMemory();
         addTearDown(hub.dispose);
-        var todoEnded = false;
-        var chatEnded = false;
-        hub.events([Topic(name: 'todo', key: '7')]).listen((_) {}, onDone: () => todoEnded = true);
-        hub.events([Topic(name: 'chat')]).listen((_) {}, onDone: () => chatEnded = true);
+        var isTodoEnded = false;
+        var isChatEnded = false;
+        hub.events([Topic(name: 'todo', key: '7')]).listen((_) {}, onDone: () => isTodoEnded = true);
+        hub.events([Topic(name: 'chat')]).listen((_) {}, onDone: () => isChatEnded = true);
         await pumpEventQueue();
 
         expect(hub.follows('todo'), isTrue);
@@ -286,8 +286,8 @@ void main() {
         hub.endFollowersOf('todo');
         await pumpEventQueue();
 
-        expect(todoEnded, isTrue);
-        expect(chatEnded, isFalse);
+        expect(isTodoEnded, isTrue);
+        expect(isChatEnded, isFalse);
         expect(hub.follows('todo'), isFalse);
         expect(hub.follows('chat'), isTrue);
       },
@@ -381,14 +381,14 @@ void main() {
           final ready = Completer<void>();
           RealtimeBus.prepareWith('todos', () => ready.future);
           addTearDown(() => RealtimeBus.prepareWith('todos', () async {}));
-          var opened = false;
+          var isOpened = false;
           final connecting = _connect(server: server, path: '/todos/7/live').then((socket) {
-            opened = true;
+            isOpened = true;
             return socket;
           });
           await Future<void>.delayed(const Duration(milliseconds: 100));
 
-          expect(opened, isFalse, reason: 'the family is not ready yet');
+          expect(isOpened, isFalse, reason: 'the family is not ready yet');
           ready.complete();
           await connecting;
         },

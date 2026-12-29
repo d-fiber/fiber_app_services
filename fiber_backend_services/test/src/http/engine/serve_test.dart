@@ -540,7 +540,7 @@ void main() => group('serve', () {
     final lines = <String>[];
     Handler handler = (_) => Response(statusCode: 204);
     handler = handler.use(
-      requestLogger(logger: (message, isError) => lines.add(message)),
+      requestLogger(logger: (message, _) => lines.add(message)),
     );
 
     await send(handler, method: 'GET', path: '/logged');
@@ -554,7 +554,7 @@ void main() => group('serve', () {
     final lines = <String>[];
     Handler handler = (_) => Response(statusCode: 204);
     handler = handler.use(
-      requestLogger(logger: (message, isError) => lines.add(message)),
+      requestLogger(logger: (message, _) => lines.add(message)),
     );
 
     await send(handler, method: 'GET', path: '/live?access_token=abc123&page=2');

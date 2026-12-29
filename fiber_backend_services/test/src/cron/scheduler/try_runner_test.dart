@@ -293,7 +293,7 @@ void main() {
 
     test('keeps the slot of work past its timeout until it ends', () async {
       final release = Completer<void>();
-      var waited = false;
+      var isWaited = false;
       final scheduler = await Scheduler.initialize(
         crons: [
           everyMinute(
@@ -301,7 +301,7 @@ void main() {
             timeout: const Duration(milliseconds: 50),
             work: () => release.future,
           ),
-          everyMinute(name: 'queued', work: () async => waited = release.isCompleted),
+          everyMinute(name: 'queued', work: () async => isWaited = release.isCompleted),
         ],
         concurrency: 1,
       );
@@ -319,7 +319,7 @@ void main() {
       );
       release.complete();
       await scheduler.settled();
-      expect(waited, isTrue);
+      expect(isWaited, isTrue);
     });
 
     test('runs no occurrence here beside work past its timeout', () async {

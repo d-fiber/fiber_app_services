@@ -82,11 +82,11 @@ void main() {
   });
 
   test('keeps the last success when a later try fails', () async {
-    var fail = false;
+    var isFailing = false;
     final cron = everyMinute(
       name: 'flaky',
       work: () async {
-        if (fail) throw StateError('down');
+        if (isFailing) throw StateError('down');
       },
     );
     await CronCapability.initialize(crons: [cron], isDurable: true);
@@ -94,7 +94,7 @@ void main() {
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();
-    fail = true;
+    isFailing = true;
     harness.clock.advance(const Duration(minutes: 1));
     scheduler.tick();
     await scheduler.settled();

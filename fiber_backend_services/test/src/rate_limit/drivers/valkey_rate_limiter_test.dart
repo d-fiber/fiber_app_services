@@ -55,14 +55,14 @@ RateLimit _limit({
   Duration window = const Duration(seconds: 10),
   Duration penalty = const Duration(milliseconds: 300),
   Duration maxPenalty = const Duration(seconds: 10),
-  bool failOpen = true,
+  bool isFailOpen = true,
 }) => RateLimit(
   key: 'test:${Identifier.next()}',
   limit: limit,
   window: window,
   penalty: penalty,
   maxPenalty: maxPenalty,
-  isFailOpen: failOpen,
+  isFailOpen: isFailOpen,
 );
 
 Future<void> _exhaust({required ValkeyRateLimiter limiter, required RateLimit limit}) async {
@@ -82,11 +82,11 @@ final class _ScriptedValkey {
   final List<Socket> _connections = [];
   int commands = 0;
 
-  _ScriptedValkey._(this._socket, this._replies);
+  _ScriptedValkey._({required this._socket, required this._replies});
 
   static Future<_ScriptedValkey> start(List<String> replies) async {
     final socket = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-    final server = _ScriptedValkey._(socket, [...replies]);
+    final server = _ScriptedValkey._(socket: socket, replies: [...replies]);
     socket.listen((connection) {
       server._connections.add(connection);
       connection.listen((_) {
@@ -401,7 +401,7 @@ void main() {
     test(
       'refuses the call for the penalty when the limit fails closed',
       () async {
-        final limit = _limit(failOpen: false);
+        final limit = _limit(isFailOpen: false);
         final hit = await blind.hit(limit, 'bucket');
         final peek = await blind.peek(limit: limit, bucket: 'bucket');
 
@@ -510,7 +510,7 @@ void main() {
           await client.dispose();
           await valkey.dispose();
         });
-        final closed = _limit(failOpen: false);
+        final closed = _limit(isFailOpen: false);
         final limiter = ValkeyRateLimiter(client);
         expect(
           _retryAfter(await limiter.hit(closed, 'bucket')),

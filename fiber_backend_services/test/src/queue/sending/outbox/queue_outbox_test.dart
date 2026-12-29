@@ -74,14 +74,14 @@ final class _SlowBroker implements Broker {
 
 final class _RefusingBroker implements Broker {
   final MemoryBroker inner;
-  final bool refuseDead;
+  final bool isDeadRefused;
 
-  _RefusingBroker({required this.inner, this.refuseDead = false});
+  _RefusingBroker({required this.inner, this.isDeadRefused = false});
 
   @override
   Future<void> publish({required String queue, required String body}) async {
-    final dead = queue.endsWith(QueueClient.deadSuffix);
-    if (body.contains('refused') && (!dead || refuseDead)) {
+    final isDead = queue.endsWith(QueueClient.deadSuffix);
+    if (body.contains('refused') && (!isDead || isDeadRefused)) {
       throw const FormatException('message refused by the broker');
     }
     await inner.publish(queue: queue, body: body);
@@ -305,7 +305,7 @@ void main() async {
         [QueueOutbox.maxFailures],
       );
       await expectLater(
-        (await outboxOn(_RefusingBroker(inner: broker, refuseDead: true))).relay(),
+        (await outboxOn(_RefusingBroker(inner: broker, isDeadRefused: true))).relay(),
         throwsFormatException,
       );
       expect(await _outboxFailures(), [

@@ -190,14 +190,14 @@ Future<int> _post({
   required String path,
   required List<int> body,
   Map<String, String> headers = const {},
-  bool chunked = false,
+  bool isChunked = false,
 }) async {
   final client = HttpClient();
   try {
     final request = await client.post('127.0.0.1', _server.port, path);
     final requestHeaders = request.headers;
     headers.forEach(requestHeaders.set);
-    if (chunked) {
+    if (isChunked) {
       requestHeaders.chunkedTransferEncoding = true;
       for (var at = 0; at < body.length; at += 256) {
         request.add(body.sublist(at, (at + 256).clamp(0, body.length)));
@@ -253,7 +253,7 @@ void main() {
       final status = await _post(
         path: '/echo',
         body: utf8.encode('{"a":"${'x' * 4000}"}'),
-        chunked: true,
+        isChunked: true,
       );
 
       expect(status, anyOf(413, -1));
@@ -277,7 +277,7 @@ void main() {
         final status = await _post(
           path: path,
           body: utf8.encode('x' * 4000),
-          chunked: true,
+          isChunked: true,
         );
 
         expect(status, anyOf(413, -1));
@@ -304,7 +304,7 @@ void main() {
 
       expect(await _post(path: '/reads-form', body: body, headers: headers), 413);
       expect(
-        await _post(path: '/reads-form', body: body, headers: headers, chunked: true),
+        await _post(path: '/reads-form', body: body, headers: headers, isChunked: true),
         anyOf(413, -1),
       );
     });

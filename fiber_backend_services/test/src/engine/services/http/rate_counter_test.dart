@@ -31,14 +31,14 @@ import 'package:test/test.dart';
 
 import '../../support/valkey.dart';
 
-CountedRule _rule({int limit = 2, bool failOpen = true, Duration window = const Duration(minutes: 1)}) => CountedRule(
+CountedRule _rule({int limit = 2, bool isFailOpen = true, Duration window = const Duration(minutes: 1)}) => CountedRule(
   key: 'test',
   limit: limit,
   window: window,
   penalty: const Duration(seconds: 3),
   maxPenalty: const Duration(minutes: 1),
   strikeMemory: const Duration(hours: 1),
-  isFailOpen: failOpen,
+  isFailOpen: isFailOpen,
 );
 
 void main() {
@@ -122,7 +122,7 @@ void main() {
 
     // Act
     final open = await counter.hit(rule: _rule(), bucket: 'bucket');
-    final closed = await counter.hit(rule: _rule(failOpen: false), bucket: 'bucket');
+    final closed = await counter.hit(rule: _rule(isFailOpen: false), bucket: 'bucket');
 
     // Assert
     expect(open, isA<RateCountAllowed>());

@@ -77,7 +77,7 @@ Future<Reply> _job({required String method, String? secret}) {
 
 const _account = AuthenticatedCaller(id: 'ana', role: 'member');
 
-Handler _serving({required AllowedCaller caller, bool signedIn = false}) {
+Handler _serving({required AllowedCaller caller, bool isSignedIn = false}) {
   final router = RouteTable([
     ScribeRoute(pattern: '/who', endpoints: Endpoints([_Who(caller)])),
   ]);
@@ -85,16 +85,16 @@ Handler _serving({required AllowedCaller caller, bool signedIn = false}) {
       .addMiddleware(requestScope())
       .addMiddleware(
         (handler) => (context) {
-          if (signedIn) RequestScope.current!.identify(_account);
+          if (isSignedIn) RequestScope.current!.identify(_account);
           return handler(context);
         },
       )
       .addHandler(router.call);
 }
 
-Future<Reply> _ask({required AllowedCaller caller, bool signedIn = false, Map<String, String> headers = const {}}) =>
+Future<Reply> _ask({required AllowedCaller caller, bool isSignedIn = false, Map<String, String> headers = const {}}) =>
     send(
-      _serving(caller: caller, signedIn: signedIn),
+      _serving(caller: caller, isSignedIn: isSignedIn),
       method: 'GET',
       path: '/who',
       headers: headers,
@@ -125,7 +125,7 @@ void main() {
     });
 
     test('takes the account a middleware recorded', () async {
-      final reply = await _ask(caller: AllowedCaller.authenticated, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.authenticated, isSignedIn: true);
 
       expect(reply.status, 200);
       expect(reply.body, 'AuthenticatedCaller');
@@ -163,7 +163,7 @@ void main() {
     );
 
     test('refuses an account on a route for services', () async {
-      final reply = await _ask(caller: AllowedCaller.service, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.service, isSignedIn: true);
 
       expect(reply.status, 401);
     });
