@@ -33,7 +33,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-import 'codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The failure of a call of the kit.
 ///

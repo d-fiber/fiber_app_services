@@ -29,9 +29,9 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../../kit/process/config/address_refusal.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/process/config/address_refusal.dart';
 
 /// The host and the port of one Valkey server, a Sentinel or a node of a
 /// cluster.

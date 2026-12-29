@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../errors/refusal.dart';
-import 'query_number.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
 
 /// Which page of a list a caller asks for: the [size] rows that come after
 /// the row [after] names, or the first ones.

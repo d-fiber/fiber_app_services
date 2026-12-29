@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../call/call.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// The fixed statements of upkeep, as the kit writes them, read once.
 final List<String> _fixed = () {

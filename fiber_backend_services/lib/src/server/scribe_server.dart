@@ -29,12 +29,12 @@
 
 import 'dart:io';
 
-import '../../backend.dart';
-import '../../registry.dart' show ProjectCapabilities, ServicesStartup;
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/registry.dart' show ProjectCapabilities, ServicesStartup;
 
-import '../http/routing/pipeline.dart';
-import '../http/runtime.dart';
-import 'server_mode.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/server_mode.dart';
 
 /// The server of a scribe project: what is initialized before it listens, the
 /// routes it serves, and how it starts, stops and reloads.

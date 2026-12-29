@@ -36,10 +36,10 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-import '../../kit/call/call.dart';
-import '../../kit/call/codec.dart';
-import '../../native.dart';
-import '../../wire.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/native.dart';
+import 'package:fiber_backend_services/src/engine/wire.dart';
 
 /// The mailbox of this isolate, through which the services of
 /// `fiber_scribe_core/services` answer the calls that wait on the network.

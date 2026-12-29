@@ -67,9 +67,9 @@ library;
 
 export 'package:fiber_observable/fiber_observable.dart';
 
-export 'capabilities.dart';
-export 'process.dart';
-export 'src/service/errors/service_setup_error.dart';
-export 'src/service/service.dart';
-export 'src/service/service_impl.dart';
-export 'types.dart';
+export 'package:fiber_backend_services/capabilities.dart';
+export 'package:fiber_backend_services/process.dart';
+export 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
+export 'package:fiber_backend_services/src/service/service.dart';
+export 'package:fiber_backend_services/src/service/service_impl.dart';
+export 'package:fiber_backend_services/types.dart';

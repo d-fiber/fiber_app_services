@@ -32,10 +32,10 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 
-import '../../../call/call.dart';
-import '../../../call/codec.dart';
-import '../schema/layout.dart';
-import '../schema/table_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/table_schema.dart';
 
 part 'query_statement.dart';
 

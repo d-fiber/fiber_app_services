@@ -32,7 +32,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-import '../../../engine/services.dart'
+import 'package:fiber_backend_services/src/engine/services.dart'
     show
         CloudConfigurationInvalid,
         CloudConfigurationMissing,
@@ -40,9 +40,9 @@ import '../../../engine/services.dart'
         CloudHttpRefused,
         CloudHttpTimedOut,
         CloudHttpUnavailable;
-import '../../../process/logging/trace_context.dart';
-import '../../../types/errors/programming_error.dart';
-import 'cloud_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
 
 /// The HTTP client every call to a cloud provider goes through.
 ///

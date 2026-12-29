@@ -42,7 +42,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-import 'kit/process/logging/trace.dart';
+import 'package:fiber_backend_services/src/engine/kit/process/logging/trace.dart';
 
 part 'wire/layout.dart';
 part 'wire/request_head.dart';

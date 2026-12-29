@@ -31,11 +31,11 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import 'valkey_exception.dart';
-import 'valkey_url.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 
 /// The number of hash slots a cluster divides its keys among, 16384.
 const int valkeySlotCount = 16384;

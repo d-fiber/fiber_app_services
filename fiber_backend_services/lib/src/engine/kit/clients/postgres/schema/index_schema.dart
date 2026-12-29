@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// An index a table declares, written by the generator of
 /// `scribe_cli` from its `indexes` or its `unique`.

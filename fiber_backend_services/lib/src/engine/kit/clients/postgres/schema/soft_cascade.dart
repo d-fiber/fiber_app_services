@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// The soft delete of a row of [parent] carried to the rows of [child]
 /// that reference it: a trigger on [parent] marks them deleted at the same

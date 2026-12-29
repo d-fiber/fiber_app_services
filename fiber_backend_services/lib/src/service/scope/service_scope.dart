@@ -29,11 +29,12 @@
 
 import 'package:fiber_observable/fiber_observable.dart';
 
-import '../../engine/kit.dart' show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled;
-import '../errors/service_setup_error.dart';
-import 'lifecycle_callbacks.dart';
-import 'release.dart';
-import 'service_slot.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart'
+    show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled;
+import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/scope/release.dart';
+import 'package:fiber_backend_services/src/service/scope/service_slot.dart';
 
 /// The services of a project, one [ServiceSlot] each, for the code
 /// `scribe generate` writes.

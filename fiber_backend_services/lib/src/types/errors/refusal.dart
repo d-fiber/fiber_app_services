@@ -34,7 +34,7 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-import '../../engine/kit.dart' show refusalAnswer;
+import 'package:fiber_backend_services/src/engine/kit.dart' show refusalAnswer;
 
 /// What kind of refusal a [Refusal] is, and the status it answers with.
 ///

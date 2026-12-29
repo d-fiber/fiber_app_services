@@ -32,9 +32,9 @@ import 'dart:async';
 import 'package:meta/meta.dart';
 import 'package:test/test.dart';
 
-import '../../../server.dart';
-import '../context_double.dart';
-import 'status.dart';
+import 'package:fiber_backend_services/server.dart';
+import 'package:fiber_backend_services/src/testing/context_double.dart';
+import 'package:fiber_backend_services/src/testing/matchers/status.dart';
 
 /// Expects [handler] to answer 405 to every method but [allowedMethods].
 ///

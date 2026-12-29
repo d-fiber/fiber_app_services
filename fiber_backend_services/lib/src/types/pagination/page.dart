@@ -29,7 +29,7 @@
 
 import 'package:meta/meta.dart';
 
-import 'page_request.dart';
+import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
 
 /// A page of a list, and whether another one follows.
 ///

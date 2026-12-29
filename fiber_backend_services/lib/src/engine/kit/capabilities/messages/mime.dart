@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {

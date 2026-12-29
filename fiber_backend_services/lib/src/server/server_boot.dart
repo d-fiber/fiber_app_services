@@ -32,14 +32,14 @@ import 'dart:math';
 
 import 'package:meta/meta.dart';
 
-import '../../backend.dart';
-import '../engine/engine.dart' as engine;
-import '../http/auth/account_authentication.dart';
-import '../http/middleware/request_scope_middleware.dart';
-import '../http/routing/pipeline.dart';
-import '../http/runtime.dart';
-import 'engine_table.dart';
-import 'scribe_server.dart';
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/http/auth/account_authentication.dart';
+import 'package:fiber_backend_services/src/http/middleware/request_scope_middleware.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/engine_table.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
 
 /// What a [ScribeServer] does once [ScribeServer.run] is called: it sets
 /// the environment, initializes the services of an isolate, and starts, reloads

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
 
 /// Creates a lazy service, the first time it is read.
 typedef ServiceCreate<T extends Object> = CreatedService<T> Function();

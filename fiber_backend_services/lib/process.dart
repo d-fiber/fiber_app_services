@@ -41,7 +41,8 @@
 /// ```
 library;
 
-export 'src/process/config/environment.dart' show Environment;
-export 'src/process/logging/logger.dart' show LogFormat, LogLevel, Logger;
-export 'src/process/logging/trace_context.dart' show TraceContext;
-export 'src/process/metrics/metrics.dart' show Counter, Gauge, Histogram, Metric, Metrics;
+export 'package:fiber_backend_services/src/environment/environment.dart' show Environment;
+export 'package:fiber_backend_services/src/diagnostics/logging/logger.dart' show LogFormat, LogLevel, Logger;
+export 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart' show TraceContext;
+export 'package:fiber_backend_services/src/diagnostics/metrics/metrics.dart'
+    show Counter, Gauge, Histogram, Metric, Metrics;

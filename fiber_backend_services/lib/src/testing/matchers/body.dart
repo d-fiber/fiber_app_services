@@ -29,7 +29,7 @@
 
 import 'package:test/test.dart';
 
-import '../../../server.dart';
+import 'package:fiber_backend_services/server.dart';
 
 /// Expects the body of [result], decoded as JSON, to equal [body];
 /// [result] is a [Response] or any other [Result].

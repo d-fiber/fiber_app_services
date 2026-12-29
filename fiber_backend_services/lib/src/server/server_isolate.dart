@@ -33,11 +33,11 @@ import 'dart:isolate';
 
 import 'package:meta/meta.dart';
 
-import '../../backend.dart';
-import 'scribe_server.dart';
-import 'server_boot.dart';
-import 'server_mode.dart';
-import 'shutdown.dart';
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:fiber_backend_services/src/server/server_boot.dart';
+import 'package:fiber_backend_services/src/server/server_mode.dart';
+import 'package:fiber_backend_services/src/server/shutdown.dart';
 
 /// The log of the isolates of a server, whose lines carry the scope
 /// `server`.

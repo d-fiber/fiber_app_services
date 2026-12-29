@@ -29,10 +29,10 @@
 
 import 'dart:async';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../../clients/postgres/postgres.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart';
 
 /// The operations of the delayed jobs and the outbox, `0x2060` to `0x206F`.
 abstract final class _Op {

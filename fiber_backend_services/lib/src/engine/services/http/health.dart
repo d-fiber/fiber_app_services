@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../kit/call/call.dart';
-import '../clients/postgres/postgres.dart';
-import '../clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {

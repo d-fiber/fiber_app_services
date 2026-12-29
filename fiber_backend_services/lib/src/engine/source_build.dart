@@ -33,7 +33,7 @@ library;
 
 import 'dart:io';
 
-import 'prebuilt.dart';
+import 'package:fiber_backend_services/src/engine/prebuilt.dart';
 
 /// The crate of the workspace that holds the C interface Dart loads.
 const engineCrate = 'engine-ffi';

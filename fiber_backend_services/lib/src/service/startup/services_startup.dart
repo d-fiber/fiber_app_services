@@ -29,9 +29,9 @@
 
 import 'package:fiber_observable/fiber_observable.dart';
 
-import '../../capabilities/setup/capabilities_startup.dart';
-import '../../capabilities/setup/project_capabilities.dart';
-import '../../engine/kit.dart'
+import 'package:fiber_backend_services/src/service/startup/capabilities/capabilities_startup.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         ServerStartup,
         StartupDisposeAlone,
@@ -40,7 +40,7 @@ import '../../engine/kit.dart'
         StartupJoin,
         StartupRun,
         StartupStep;
-import '../scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
 
 /// What the generated `Services.initialize()` and `Services.dispose()` run:
 /// the setup of the capabilities, the start of the services, and their

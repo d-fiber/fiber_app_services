@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../engine/services.dart' as engine;
+import 'package:fiber_backend_services/src/engine/services.dart' as engine;
 
-import '../../../process/config/kit_address.dart';
-import '../../../types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/environment/kit_address.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 
-export '../../../engine/services.dart' show ValkeyNode, ValkeyTopology;
+export 'package:fiber_backend_services/src/engine/services.dart' show ValkeyNode, ValkeyTopology;
 
 /// The address of Valkey, read from `VALKEY_URL`, whose refusal names the
 /// variable as every address of scribe does.

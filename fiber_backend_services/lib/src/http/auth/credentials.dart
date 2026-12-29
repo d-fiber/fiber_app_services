@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../engine/kit.dart' show readBasicCredentials, readBearerToken, readCookies;
+import 'package:fiber_backend_services/src/engine/kit.dart' show readBasicCredentials, readBearerToken, readCookies;
 
-import '../runtime.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
 
 /// What a request sends to say who it comes from.
 ///

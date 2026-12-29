@@ -27,17 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../call/call.dart';
-import '../../../call/codec.dart';
-import 'column_schema.dart';
-import 'foreign_key.dart';
-import 'index_schema.dart';
-import 'membership_schema.dart';
-import 'on_change.dart';
-import 'policy_schema.dart';
-import 'soft_cascade.dart';
-import 'table_schema.dart';
-import 'type_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/column_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/index_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/membership_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on_change.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/soft_cascade.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/table_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/type_schema.dart';
 
 /// The operations of `engine_kit::op` the schema calls, `0x12xx`.
 abstract final class SchemaOp {

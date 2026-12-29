@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operation of a conditional read, by its number in the contract.
 abstract final class _Op {

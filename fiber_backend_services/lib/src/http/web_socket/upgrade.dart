@@ -32,10 +32,11 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart';
 
-import '../../engine/engine.dart' show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import 'route_socket.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart'
+    show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
 
 /// A handler that upgrades a request to a WebSocket and hands the
 /// [RouteSocket] to [onConnection].

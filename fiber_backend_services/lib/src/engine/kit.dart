@@ -80,11 +80,12 @@
 /// ```
 library;
 
-export 'kit/call/call.dart' show KitFailure, KitFailureKind;
-export 'kit/capabilities/messages/address.dart'
+export 'package:fiber_backend_services/src/engine/kit/call/call.dart' show KitFailure, KitFailureKind;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/address.dart'
     show MailAddressParts, isAllowedMailDomain, mailAddressProblem, readMailDomains, splitMailAddress;
-export 'kit/capabilities/messages/contact.dart' show maskContactPhone, normalizeContactEmail, normalizeContactPhone;
-export 'kit/capabilities/messages/delivery.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/contact.dart'
+    show maskContactPhone, normalizeContactEmail, normalizeContactPhone;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/delivery.dart'
     show
         MailDelivery,
         MailDeliveryAddress,
@@ -101,8 +102,9 @@ export 'kit/capabilities/messages/delivery.dart'
         MailDeliverySuppress,
         MailDeliveryTell,
         MailDeliveryWriteMarker;
-export 'kit/capabilities/messages/mime.dart' show MimeAddress, MimeAttachment, MimeEmail, mimeSegments;
-export 'kit/capabilities/messages/sms.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/mime.dart'
+    show MimeAddress, MimeAttachment, MimeEmail, mimeSegments;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/sms.dart'
     show
         SmsAllowReading,
         SmsDelivery,
@@ -117,9 +119,10 @@ export 'kit/capabilities/messages/sms.dart'
         SmsVerdict,
         checkSms,
         readSmsAllow;
-export 'kit/capabilities/messages/suppression.dart' show SuppressionStatements, suppressionStatements;
-export 'kit/capabilities/primitives/cron.dart' show CronKeyNames;
-export 'kit/capabilities/primitives/cron_state.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/messages/suppression.dart'
+    show SuppressionStatements, suppressionStatements;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/primitives/cron.dart' show CronKeyNames;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/primitives/cron_state.dart'
     show
         CronStateRead,
         CronStateReading,
@@ -131,11 +134,11 @@ export 'kit/capabilities/primitives/cron_state.dart'
         cronStateTexts,
         cronTryEnded,
         readCronStates;
-export 'kit/capabilities/primitives/schedule.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/primitives/schedule.dart'
     show CalendarTime, CronSchedule, ScheduleDays, TimeZones, jitteredStart, timeZones;
-export 'kit/capabilities/security/auth_rules.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/auth_rules.dart'
     show AuthLink, authAccountBucket, authLimitKey, authLink, authLinkPage, authTargetBucket, isAcceptableSecret;
-export 'kit/capabilities/security/change.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/change.dart'
     show
         ChangeAcceptedStep,
         ChangeAccount,
@@ -208,9 +211,9 @@ export 'kit/capabilities/security/change.dart'
         ChangeWriteBanStep,
         isAcceptablePassword,
         isBanHolding;
-export 'kit/capabilities/security/device.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/device.dart'
     show DeviceStanding, DeviceTrust, StoredDevice, deviceStanding, newDeviceTrust;
-export 'kit/capabilities/security/jose.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/jose.dart'
     show
         AccessTokenClaims,
         AccessTokenKeys,
@@ -234,8 +237,9 @@ export 'kit/capabilities/security/jose.dart'
         appleGrantSubject,
         isAcceptableOpenIdIssuer,
         verifyIdToken;
-export 'kit/capabilities/security/mfa.dart' show MfaApp, MfaFactors, MfaRecoveryCode, NewMfaApp;
-export 'kit/capabilities/security/passkey.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/mfa.dart'
+    show MfaApp, MfaFactors, MfaRecoveryCode, NewMfaApp;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/passkey.dart'
     show
         NewPasskey,
         PasskeyDomain,
@@ -249,9 +253,9 @@ export 'kit/capabilities/security/passkey.dart'
         passkeyRegistrationOpen,
         passkeyRpId,
         passkeySignInOptions;
-export 'kit/capabilities/security/password.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/password.dart'
     show BreachRange, hashPassword, isBreachListed, passwordNeedsRehash, verifyPassword;
-export 'kit/capabilities/security/session.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/session.dart'
     show
         AliveSessions,
         NewSessionSecret,
@@ -267,7 +271,7 @@ export 'kit/capabilities/security/session.dart'
         SessionsAlive,
         isRecentSession,
         newSessionSecret;
-export 'kit/capabilities/security/sign_in.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/sign_in.dart'
     show
         SignInAccount,
         SignInAccountStep,
@@ -345,7 +349,7 @@ export 'kit/capabilities/security/sign_in.dart'
         SignInUnservedStep,
         SignInUsePasskeyStep,
         SignInVerifyStep;
-export 'kit/capabilities/security/token.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/token.dart'
     show
         IssuedToken,
         TokenKind,
@@ -360,10 +364,10 @@ export 'kit/capabilities/security/token.dart'
         TokenSpendStep,
         issueToken,
         tokenDecoy;
-export 'kit/capabilities/security/totp.dart' show totpCode, totpMatchingStep;
-export 'kit/capabilities/security/webauthn.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/totp.dart' show totpCode, totpMatchingStep;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/security/webauthn.dart'
     show RelyingParty, WebAuthnData, coseKeyAlgorithm, verifyCoseSignature, webAuthnAttestedData;
-export 'kit/capabilities/setup.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/setup.dart'
     show
         InitializeCapabilityStep,
         InitializedCapabilities,
@@ -375,9 +379,9 @@ export 'kit/capabilities/setup.dart'
         SetupTables,
         capabilitiesPlan,
         capabilityTables;
-export 'kit/capabilities/shared/realtime.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/shared/realtime.dart'
     show PresenceField, PresenceTold, presenceField, presenceJoin, presenceLeave, readPresenceChange, readPresenceField;
-export 'kit/capabilities/shared/realtime_frames.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/shared/realtime_frames.dart'
     show
         FramedPresence,
         compareRealtimePlaces,
@@ -392,7 +396,7 @@ export 'kit/capabilities/shared/realtime_frames.dart'
         readSince,
         readTrackFrame,
         replyFrame;
-export 'kit/capabilities/shared/seal.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/shared/seal.dart'
     show
         AlteredColumn,
         ColumnCipher,
@@ -408,7 +412,7 @@ export 'kit/capabilities/shared/seal.dart'
         UnknownJobKey,
         UnreadableJob,
         deriveKey;
-export 'kit/capabilities/storage/bucket.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/storage/bucket.dart'
     show
         BucketFileType,
         IndexedKey,
@@ -423,8 +427,9 @@ export 'kit/capabilities/storage/bucket.dart'
         reconcileSlice,
         removableOrphans,
         uploadStagingPrefix;
-export 'kit/capabilities/storage/cache.dart' show CacheText, cacheRefreshesEarly, cacheServedUntil;
-export 'kit/capabilities/storage/content.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/storage/cache.dart'
+    show CacheText, cacheRefreshesEarly, cacheServedUntil;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/storage/content.dart'
     show
         CleanedFile,
         CleanedPart,
@@ -438,8 +443,9 @@ export 'kit/capabilities/storage/content.dart'
         fileMatches,
         isValidBlurHash,
         stripFileMetadata;
-export 'kit/capabilities/storage/key.dart' show KeyTemplateParts, fillKeyTemplate, parseKeyTemplate;
-export 'kit/capabilities/storage/upload.dart'
+export 'package:fiber_backend_services/src/engine/kit/capabilities/storage/key.dart'
+    show KeyTemplateParts, fillKeyTemplate, parseKeyTemplate;
+export 'package:fiber_backend_services/src/engine/kit/capabilities/storage/upload.dart'
     show
         NewUploadSession,
         UploadAppend,
@@ -463,9 +469,9 @@ export 'kit/capabilities/storage/upload.dart'
         uploadMaxFileBytes,
         uploadSessionOf,
         uploadStartRefusal;
-export 'kit/clients/cloud/signing.dart'
+export 'package:fiber_backend_services/src/engine/kit/clients/cloud/signing.dart'
     show AwsKeys, AwsRequestSigner, GoogleUrlRequest, googleStringToSign, googleUrlRequest, sha256Hex;
-export 'kit/clients/postgres/access/table_access.dart'
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/access/table_access.dart'
     show
         AccessCaller,
         AccessClaim,
@@ -532,8 +538,9 @@ export 'kit/clients/postgres/access/table_access.dart'
         columnOneOfProblem,
         columnRangeProblem,
         tableExport;
-export 'kit/clients/postgres/evolution/own_tables.dart' show ownTableOwners, ownTablesOf;
-export 'kit/clients/postgres/evolution/verification.dart'
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/evolution/own_tables.dart'
+    show ownTableOwners, ownTablesOf;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/evolution/verification.dart'
     show
         SchemaVerification,
         VerificationAnswer,
@@ -544,22 +551,31 @@ export 'kit/clients/postgres/evolution/verification.dart'
         VerificationStep,
         VerificationWarning,
         VerifiedDifference;
-export 'kit/clients/postgres/reaction/capture.dart' show CaptureSql, CapturedOperation;
-export 'kit/clients/postgres/reaction/reaction_table.dart' show reactionParents, reactionRetryDelay;
-export 'kit/clients/postgres/rules.dart' show SqlStateVerdict, SqlVerb, sqlStateVerdict, sqlVerb;
-export 'kit/clients/postgres/schema/column_schema.dart' show ColumnSchema;
-export 'kit/clients/postgres/schema/foreign_key.dart' show CompositeForeignKey, ForeignKey;
-export 'kit/clients/postgres/schema/generated.dart' show Generated;
-export 'kit/clients/postgres/schema/identity.dart' show Identity;
-export 'kit/clients/postgres/schema/index_schema.dart' show IndexColumn, IndexSchema;
-export 'kit/clients/postgres/schema/layout.dart' show boundedName;
-export 'kit/clients/postgres/schema/membership_schema.dart' show MembershipSchema;
-export 'kit/clients/postgres/schema/on_change.dart' show OnChange;
-export 'kit/clients/postgres/schema/policy_schema.dart' show PolicyGrantee, PolicySchema, PolicyTest;
-export 'kit/clients/postgres/schema/soft_cascade.dart' show SoftCascade;
-export 'kit/clients/postgres/schema/table_schema.dart' show ExclusionSchema, ExpirySchema, TableSchema;
-export 'kit/clients/postgres/schema/type_schema.dart' show CompositeField, CompositeSchema, EnumSchema;
-export 'kit/clients/postgres/schema/upkeep.dart'
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/reaction/capture.dart'
+    show CaptureSql, CapturedOperation;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/reaction/reaction_table.dart'
+    show reactionParents, reactionRetryDelay;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/rules.dart'
+    show SqlStateVerdict, SqlVerb, sqlStateVerdict, sqlVerb;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/column_schema.dart' show ColumnSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart'
+    show CompositeForeignKey, ForeignKey;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/generated.dart' show Generated;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/identity.dart' show Identity;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/index_schema.dart'
+    show IndexColumn, IndexSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart' show boundedName;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/membership_schema.dart'
+    show MembershipSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on_change.dart' show OnChange;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart'
+    show PolicyGrantee, PolicySchema, PolicyTest;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/soft_cascade.dart' show SoftCascade;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/table_schema.dart'
+    show ExclusionSchema, ExpirySchema, TableSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/type_schema.dart'
+    show CompositeField, CompositeSchema, EnumSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/upkeep.dart'
     show
         postgresEstimatedRowsSql,
         postgresExpiryPurgeSql,
@@ -567,8 +583,8 @@ export 'kit/clients/postgres/schema/upkeep.dart'
         postgresHistoryReadSql,
         postgresRefreshSql,
         quotePostgresName;
-export 'kit/clients/postgres/schema/view_schema.dart' show ViewSchema;
-export 'kit/clients/postgres/values.dart'
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/view_schema.dart' show ViewSchema;
+export 'package:fiber_backend_services/src/engine/kit/clients/postgres/values.dart'
     show
         PostgresRangeKind,
         PostgresRangeReading,
@@ -581,10 +597,10 @@ export 'kit/clients/postgres/values.dart'
         readPostgresTimestamp,
         readPostgresTimestamptz,
         writePostgresBytea;
-export 'kit/http/access_log.dart' show AccessEntry, accessEntry;
-export 'kit/http/auth/credentials.dart'
+export 'package:fiber_backend_services/src/engine/kit/http/access_log.dart' show AccessEntry, accessEntry;
+export 'package:fiber_backend_services/src/engine/kit/http/auth/credentials.dart'
     show BasicAuthorization, isCrossSite, readBasicCredentials, readBearerToken, readCookies;
-export 'kit/http/auth/gate.dart'
+export 'package:fiber_backend_services/src/engine/kit/http/auth/gate.dart'
     show
         AuthCounting,
         AuthGate,
@@ -600,8 +616,9 @@ export 'kit/http/auth/gate.dart'
         AuthGateSettle,
         AuthGateSkip,
         AuthGateStep;
-export 'kit/http/conditional.dart' show ConditionalRead, conditionalRead, notModifiedHeaders;
-export 'kit/http/messages/form.dart'
+export 'package:fiber_backend_services/src/engine/kit/http/conditional.dart'
+    show ConditionalRead, conditionalRead, notModifiedHeaders;
+export 'package:fiber_backend_services/src/engine/kit/http/messages/form.dart'
     show
         FormEncoding,
         FormEvent,
@@ -622,9 +639,10 @@ export 'kit/http/messages/form.dart'
         UrlEncodedRefusal,
         formEncoding,
         readUrlEncoded;
-export 'kit/http/rate_limit.dart' show RateAllowed, RateBuckets, RateLimited, RateRule, RateVerdict, rateAddressBucket;
-export 'kit/http/webhook.dart' show verifyHmacWebhook, verifyStandardWebhook;
-export 'kit/process/config/address.dart'
+export 'package:fiber_backend_services/src/engine/kit/http/rate_limit.dart'
+    show RateAllowed, RateBuckets, RateLimited, RateRule, RateVerdict, rateAddressBucket;
+export 'package:fiber_backend_services/src/engine/kit/http/webhook.dart' show verifyHmacWebhook, verifyStandardWebhook;
+export 'package:fiber_backend_services/src/engine/kit/process/config/address.dart'
     show
         BrevoAddress,
         BucketAddress,
@@ -651,8 +669,8 @@ export 'kit/process/config/address.dart'
         readMailAddress,
         readQueueAddress,
         readSmsAddress;
-export 'kit/process/config/address_refusal.dart' show AddressRefusal;
-export 'kit/process/config/environment.dart'
+export 'package:fiber_backend_services/src/engine/kit/process/config/address_refusal.dart' show AddressRefusal;
+export 'package:fiber_backend_services/src/engine/kit/process/config/environment.dart'
     show
         SealedFileBadKey,
         SealedFileMalformed,
@@ -661,10 +679,12 @@ export 'kit/process/config/environment.dart'
         SealedFileUnsealed,
         SealedFileValues,
         openSealedFile;
-export 'kit/process/config/sealed.dart' show SealedKeyPair, generateSealedKeys, openSealedValue, sealValue;
-export 'kit/process/logging/redaction.dart' show isSensitiveKey, redactText, redactionMask;
-export 'kit/process/logging/trace.dart' show TraceSpan;
-export 'kit/process/metrics.dart'
+export 'package:fiber_backend_services/src/engine/kit/process/config/sealed.dart'
+    show SealedKeyPair, generateSealedKeys, openSealedValue, sealValue;
+export 'package:fiber_backend_services/src/engine/kit/process/logging/redaction.dart'
+    show isSensitiveKey, redactText, redactionMask;
+export 'package:fiber_backend_services/src/engine/kit/process/logging/trace.dart' show TraceSpan;
+export 'package:fiber_backend_services/src/engine/kit/process/metrics.dart'
     show
         MetricRecorded,
         MetricRefusal,
@@ -678,7 +698,7 @@ export 'kit/process/metrics.dart'
         renderPrometheus,
         resetProcessMetrics,
         setProcessMetric;
-export 'kit/process/policy.dart'
+export 'package:fiber_backend_services/src/engine/kit/process/policy.dart'
     show
         JobCase,
         JobDiscardedCase,
@@ -692,8 +712,9 @@ export 'kit/process/policy.dart'
         jobVerdict,
         policyTable,
         serializableRetry;
-export 'kit/service/scope.dart' show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled, ScopeStart;
-export 'kit/service/startup.dart'
+export 'package:fiber_backend_services/src/engine/kit/service/scope.dart'
+    show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled, ScopeStart;
+export 'package:fiber_backend_services/src/engine/kit/service/startup.dart'
     show
         ServerStartup,
         StartupDispose,
@@ -705,8 +726,9 @@ export 'kit/service/startup.dart'
         StartupRun,
         StartupStart,
         StartupStep;
-export 'kit/types/digest.dart' show Sha256Stream, hmacSha256, hmacSha256Hex, sha256Digest;
-export 'kit/types/formats.dart'
+export 'package:fiber_backend_services/src/engine/kit/types/digest.dart'
+    show Sha256Stream, hmacSha256, hmacSha256Hex, sha256Digest;
+export 'package:fiber_backend_services/src/engine/kit/types/formats.dart'
     show
         EnvelopeRead,
         RefusalAnswer,
@@ -717,5 +739,5 @@ export 'kit/types/formats.dart'
         keysetValues,
         logLine,
         refusalAnswer;
-export 'kit/types/values.dart'
+export 'package:fiber_backend_services/src/engine/kit/types/values.dart'
     show backoffAfter, backoffSpread, identifierNext, identifierTime, isSameSecret, wholeNumber;

@@ -55,9 +55,9 @@ library;
 
 import 'package:meta/meta.dart';
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
-import 'passkey.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/capabilities/security/passkey.dart';
 
 /// The numbers of the operations of a sign-in.
 abstract final class _Op {

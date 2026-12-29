@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
-import '../errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 
 /// The whole number the query parameter [name] holds, or [fallback] when it
 /// is absent or empty.

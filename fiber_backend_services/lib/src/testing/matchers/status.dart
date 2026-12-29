@@ -31,7 +31,7 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-import '../../../server.dart';
+import 'package:fiber_backend_services/server.dart';
 
 /// Matches a [Response] whose status is 405, the method is not allowed.
 Matcher get isMethodNotAllowed => hasStatus(HttpStatus.methodNotAllowed);

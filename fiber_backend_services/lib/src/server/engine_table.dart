@@ -29,12 +29,12 @@
 
 import 'package:meta/meta.dart';
 
-import '../engine/engine.dart' as engine;
-import '../http/alchemy/alchemy.dart';
-import '../http/messages/method.dart';
-import '../http/runtime.dart';
-import 'scribe_server.dart';
-import 'server_boot.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/http/alchemy/alchemy.dart';
+import 'package:fiber_backend_services/src/http/messages/method.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:fiber_backend_services/src/server/server_boot.dart';
 
 /// The table a [ScribeServer] serves on the engine: its routes, in the
 /// order the engine numbers them, and the dispatch that holds the handler

@@ -29,12 +29,12 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'foreign_key.dart';
-import 'generated.dart';
-import 'identity.dart';
-import 'layout.dart';
-import 'policy_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/generated.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/identity.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
 
 /// A column of a table as it is declared, written
 /// by the generator of `scribe_cli`.

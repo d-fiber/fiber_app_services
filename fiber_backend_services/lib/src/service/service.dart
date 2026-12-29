@@ -29,7 +29,7 @@
 
 import 'package:meta/meta_meta.dart';
 
-import 'service_impl.dart';
+import 'package:fiber_backend_services/src/service/service_impl.dart';
 
 /// Marks a class as a service of the project, created by
 /// `Services.initialize()` and read through a getter of the generated

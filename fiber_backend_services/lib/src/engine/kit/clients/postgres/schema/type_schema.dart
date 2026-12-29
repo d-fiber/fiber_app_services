@@ -29,7 +29,7 @@
 
 import 'package:meta/meta.dart';
 
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// A Postgres enum a table uses, with the values of its Dart enum.
 ///

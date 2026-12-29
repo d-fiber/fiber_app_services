@@ -29,10 +29,10 @@
 
 import 'dart:async';
 
-import '../../../../kit/call/codec.dart';
-import '../../../call/mailbox.dart';
-import '../valkey_exception.dart';
-import '../valkey_url.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 
 /// A connection of its own that listens to every Valkey channel matching a
 /// pattern, and reopens itself when it breaks.

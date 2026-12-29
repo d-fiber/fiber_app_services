@@ -33,9 +33,9 @@ import 'package:timezone/data/latest.dart' as zones;
 import 'package:timezone/timezone.dart' as tz;
 
 /// Where the generated type is written, from the root of the package.
-const String _output = 'lib/src/capabilities/primitives/cron/schedule/time_zone.g.dart';
+const String _output = 'lib/src/cron/schedule/time_zone.g.dart';
 
-/// Writes `lib/src/capabilities/primitives/cron/schedule/time_zone.g.dart`:
+/// Writes `lib/src/cron/schedule/time_zone.g.dart`:
 /// the `TimeZone` type, with one constant per zone of the IANA database the
 /// `timezone` package carries.
 ///
@@ -49,7 +49,7 @@ const String _output = 'lib/src/capabilities/primitives/cron/schedule/time_zone.
 /// here and by the test only; the rules of each zone come from the kit of
 /// `package:engine`, which embeds the same release of the database. Run it
 /// from the package after raising `timezone`, then format and commit the
-/// file. `test/src/capabilities/primitives/cron/schedule/time_zone_test.dart`
+/// file. `test/src/cron/schedule/time_zone_test.dart`
 /// fails while the file, the database of `timezone` and the one of the kit
 /// disagree.
 ///

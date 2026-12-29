@@ -32,9 +32,9 @@ import 'dart:math';
 
 import 'package:fiber_observable/fiber_observable.dart';
 
-import '../../clients/postgres/database/database.dart';
-import '../../clients/postgres/sql/sql_identifier.dart';
-import '../../types/scope/system.dart';
+import 'package:fiber_backend_services/src/database/database.dart';
+import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
 
 /// A real Postgres for tests, in a schema of its own, dropped afterwards.
 ///

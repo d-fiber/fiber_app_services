@@ -30,7 +30,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:fiber_backend_services/src/process/logging/trace_context.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 import 'package:test/test.dart';
 
 import '../../../support/clients.dart';

@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'caller.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
 
 /// What belongs to the request being served, reachable without passing it on.
 ///

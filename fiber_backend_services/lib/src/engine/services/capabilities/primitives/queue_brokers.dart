@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../../clients/cloud/signed_calls.dart';
-import '../../clients/http/cloud_http_client.dart';
-import '../../clients/valkey/valkey_exception.dart';
-import '../../clients/valkey/valkey_url.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/cloud/signed_calls.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {

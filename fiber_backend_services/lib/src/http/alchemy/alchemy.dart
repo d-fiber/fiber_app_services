@@ -32,11 +32,11 @@ import 'dart:io';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
 
-import '../messages/method.dart';
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import '../web_socket/route_socket.dart';
-import '../web_socket/upgrade.dart';
+import 'package:fiber_backend_services/src/http/messages/method.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
+import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
 
 /// The path under which `scribe dev` serves alchemy, `/_alchemy`, which
 /// no route of a project answers, in development as in production.

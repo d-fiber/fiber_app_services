@@ -30,7 +30,7 @@
 import 'dart:io';
 
 /// Where the generated type is written, from the root of the package.
-const String _output = 'lib/src/capabilities/smtp/message/mail_language.g.dart';
+const String _output = 'lib/src/smtp/message/mail_language.g.dart';
 
 /// The list the constants are read from: ISO 639-1, two letters and the
 /// English name of each language.
@@ -45,7 +45,7 @@ const Map<String, String> _renamed = {
 /// The letters outside ASCII in the English names, and their plain form.
 const Map<String, String> _plain = {'å': 'a', 'ü': 'u'};
 
-/// Writes `lib/src/capabilities/smtp/message/mail_language.g.dart`: the `MailLanguage` type,
+/// Writes `lib/src/smtp/message/mail_language.g.dart`: the `MailLanguage` type,
 /// with one constant per language of ISO 639-1.
 ///
 /// A language written as a string, `'fr'` or `'FR'` or `'french'`, can
@@ -58,7 +58,7 @@ const Map<String, String> _plain = {'å': 'a', 'ü': 'u'};
 /// English names, in lower camel case.
 ///
 /// It runs from the package after a change to the list, and the file it writes
-/// is then formatted and committed; `test/src/capabilities/smtp/message/mail_language_test.dart`
+/// is then formatted and committed; `test/src/smtp/message/mail_language_test.dart`
 /// fails while the two disagree.
 ///
 /// ```sh

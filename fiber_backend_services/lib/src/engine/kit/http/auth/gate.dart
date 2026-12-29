@@ -46,7 +46,7 @@ library;
 
 import 'package:meta/meta.dart';
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The numbers of the operations of the checks of an authentication.
 abstract final class _Op {

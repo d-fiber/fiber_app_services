@@ -29,9 +29,9 @@
 
 import 'dart:typed_data';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/capabilities/messages/mime.dart';
-import '../../call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/capabilities/messages/mime.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {

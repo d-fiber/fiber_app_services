@@ -32,8 +32,8 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/capabilities/primitives/rate_limit/drivers/valkey_rate_limiter.dart';
-import 'package:fiber_backend_services/src/capabilities/shared/realtime/realtime_bus.dart';
+import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
+import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/clients/valkey/pubsub/valkey_subscriber.dart';
 import 'package:meta/meta.dart';

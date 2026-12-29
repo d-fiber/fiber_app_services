@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../errors/refusal.dart';
-import 'system.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
 
 /// Who is making the current request, once something has proven it.
 ///

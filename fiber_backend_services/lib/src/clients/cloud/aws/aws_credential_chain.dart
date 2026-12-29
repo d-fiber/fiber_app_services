@@ -31,12 +31,12 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 
-import '../../../engine/services.dart' show AwsCredentialChainHandle;
-import '../../../types/errors/programming_error.dart';
-import '../../../types/values/clock.dart';
-import '../http/cloud_client.dart';
-import '../http/cloud_exception.dart';
-import 'aws_credentials.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show AwsCredentialChainHandle;
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credentials.dart';
 
 /// Finds the AWS credentials of this process, and renews them before they
 /// expire.

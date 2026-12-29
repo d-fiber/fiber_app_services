@@ -36,7 +36,7 @@ import 'dart:math' as math;
 
 import 'package:meta/meta.dart';
 
-import '../../backend.dart';
+import 'package:fiber_backend_services/backend.dart';
 
 /// The most isolates a server serves on, 64.
 ///

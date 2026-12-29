@@ -35,7 +35,7 @@ import 'dart:typed_data';
 
 import 'package:meta/meta.dart';
 
-import '../../engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 
 /// A WebSocket open with one client: the messages it sends, what the route
 /// sends back, and the close of either side.

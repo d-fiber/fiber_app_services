@@ -29,9 +29,9 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'layout.dart';
-import 'on_change.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on_change.dart';
 
 /// A foreign key, from a column to a column of another table, written by
 /// the generator of `scribe_cli` from the `Ref` of a column.

@@ -29,7 +29,7 @@
 
 import 'package:mocktail/mocktail.dart';
 
-import '../../server.dart';
+import 'package:fiber_backend_services/server.dart';
 
 /// The mocked context a [TestRequestContext] hands to a route, whose
 /// decoded body is a [T].

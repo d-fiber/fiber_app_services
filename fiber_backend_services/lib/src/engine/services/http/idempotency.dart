@@ -29,12 +29,12 @@
 
 import 'dart:typed_data';
 
-import '../../kit/call/call.dart';
-import '../../kit/call/codec.dart';
-import '../../wire.dart' show HeaderField;
-import '../call/mailbox.dart';
-import '../clients/valkey/valkey_client.dart';
-import '../clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/wire.dart' show HeaderField;
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {

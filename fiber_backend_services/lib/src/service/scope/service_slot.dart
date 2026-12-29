@@ -29,9 +29,9 @@
 
 import 'package:fiber_observable/fiber_observable.dart';
 
-import '../errors/service_setup_error.dart';
-import 'created_service.dart';
-import 'lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
+import 'package:fiber_backend_services/src/service/scope/created_service.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
 
 /// What a [ServiceSlot] calls once its service was created, so that its
 /// scope releases it before the services created earlier.

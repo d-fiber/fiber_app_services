@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// Which callers a [PolicySchema] grants, the cases of an access of a
 /// declared table: `anyone`, `signedIn` or `{ role: name }`.

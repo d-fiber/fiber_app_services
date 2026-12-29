@@ -29,7 +29,7 @@
 
 import 'package:meta/meta.dart';
 
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// An address of a service the engine refuses, reported against the
 /// variable it comes from: the one refusal of every address a project

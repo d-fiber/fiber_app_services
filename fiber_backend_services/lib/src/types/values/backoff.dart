@@ -29,7 +29,7 @@
 
 import 'package:meta/meta.dart';
 
-import '../../engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// A wait that doubles after each failure in a row, from a first wait up to a
 /// longest one.

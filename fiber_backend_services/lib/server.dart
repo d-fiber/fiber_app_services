@@ -62,6 +62,6 @@
 /// ```
 library;
 
-export 'fiber_backend_services.dart';
+export 'package:fiber_backend_services/fiber_backend_services.dart';
 
-export 'http.dart';
+export 'package:fiber_backend_services/http.dart';

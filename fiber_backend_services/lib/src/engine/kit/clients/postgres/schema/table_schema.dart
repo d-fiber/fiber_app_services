@@ -29,15 +29,15 @@
 
 import 'package:meta/meta.dart';
 
-import 'column_schema.dart';
-import 'foreign_key.dart';
-import 'index_schema.dart';
-import 'layout.dart';
-import 'membership_schema.dart';
-import 'policy_schema.dart';
-import 'soft_cascade.dart';
-import 'type_schema.dart';
-import 'view_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/column_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/index_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/membership_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/soft_cascade.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/type_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/view_schema.dart';
 
 /// A table as it is declared, written by the
 /// generator of `scribe_cli`, which `Postgres.verify` compares with the

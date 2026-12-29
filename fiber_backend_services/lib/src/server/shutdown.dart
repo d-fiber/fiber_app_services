@@ -37,10 +37,10 @@ import 'dart:io';
 
 import 'package:meta/meta.dart';
 
-import '../../backend.dart';
-import '../../registry.dart' show ServicesStartup;
-import '../http/runtime.dart';
-import '../http/web_socket/upgrade.dart';
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/registry.dart' show ServicesStartup;
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
 
 /// Waits for SIGTERM or SIGINT, then shuts [server] down without cutting
 /// what is in flight, and completes once it is down.

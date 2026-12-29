@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../fiber_backend_services.dart' show AuthCapability, AuthenticatedCaller;
+import 'package:fiber_backend_services/fiber_backend_services.dart' show AuthCapability, AuthenticatedCaller;
 
-import '../routing/pipeline.dart';
-import 'authentication.dart';
-import 'credentials.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/auth/authentication.dart';
+import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 
 /// The middleware that proves the caller of each request by its
 /// `Authorization: Bearer` access token, which the server puts around the

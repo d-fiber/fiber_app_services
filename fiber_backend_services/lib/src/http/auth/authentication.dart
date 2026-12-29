@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../backend.dart';
-import '../../engine/kit.dart'
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         AuthCounting,
         AuthGate,
@@ -44,10 +44,10 @@ import '../../engine/kit.dart'
         AuthGateSettle,
         AuthGateSkip,
         isCrossSite;
-import '../middleware/trusted_origins.dart';
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import 'credentials.dart';
+import 'package:fiber_backend_services/src/http/middleware/trusted_origins.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 
 /// Whether a request must be authenticated, asked before reading its
 /// credentials.

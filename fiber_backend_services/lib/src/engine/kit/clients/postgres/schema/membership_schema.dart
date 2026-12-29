@@ -29,8 +29,8 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../call/codec.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// How the rows of a table are shared among the members of a group: the
 /// rows whose [column] names a group are reached by every account that

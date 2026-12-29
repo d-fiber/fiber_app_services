@@ -29,10 +29,10 @@
 
 import 'package:meta/meta.dart';
 
-import '../../../engine/services.dart' show GoogleSignedApi;
-import '../../../types/values/clock.dart';
-import '../http/cloud_client.dart';
-import 'google_service_account.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show GoogleSignedApi;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
 
 /// The HTTP API of one Google service, every call carrying the access
 /// token of the service account, or no token against an emulator.

@@ -47,4 +47,4 @@
 /// ```
 library;
 
-export '../../../engine/services.dart' show ValkeyClient;
+export 'package:fiber_backend_services/src/engine/services.dart' show ValkeyClient;

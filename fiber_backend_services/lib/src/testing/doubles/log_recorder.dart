@@ -29,7 +29,7 @@
 
 import 'dart:convert';
 
-import '../../process/logging/logger.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 
 /// Collects the lines a [Logger] writes, for a test to read back.
 ///

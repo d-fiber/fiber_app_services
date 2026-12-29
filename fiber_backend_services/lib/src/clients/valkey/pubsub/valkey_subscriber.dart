@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../engine/services.dart' as engine;
+import 'package:fiber_backend_services/src/engine/services.dart' as engine;
 
-import '../../../process/logging/logger.dart';
-import '../../../process/policy/policy.dart';
-import '../valkey_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/environment/policy.dart';
+import 'package:fiber_backend_services/src/clients/valkey/valkey_exception.dart';
 
 /// The journal of the subscriber: broken subscriptions and failed
 /// message handlers.

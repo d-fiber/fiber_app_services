@@ -26,9 +26,9 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
-import '../../kit/call/codec.dart';
-import '../call/mailbox.dart';
-import 'rate_counter.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/http/rate_counter.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {

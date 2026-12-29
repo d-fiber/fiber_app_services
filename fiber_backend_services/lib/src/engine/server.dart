@@ -41,8 +41,8 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-import 'native.dart';
-import 'wire.dart';
+import 'package:fiber_backend_services/src/engine/native.dart';
+import 'package:fiber_backend_services/src/engine/wire.dart';
 
 part 'server/engine_body_sink.dart';
 part 'server/engine_request.dart';
