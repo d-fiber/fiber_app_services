@@ -74,6 +74,47 @@ final class _FakeWakes implements JobsWakeScheduler {
   Future<void> schedule(WakePlan plan) async => plans.add(plan);
 }
 
+/// Answers the connection to the system side only once [answer] completes.
+final class _SlowWakes implements JobsWakeScheduler {
+  final Completer<String?> answer = Completer<String?>();
+  int connections = 0;
+
+  @override
+  Future<String?> connect({
+    required String library,
+    required String name,
+    WakeDiagnostics diagnostics = const WakeDiagnostics(),
+  }) {
+    connections++;
+    return answer.future;
+  }
+
+  @override
+  Future<void> schedule(WakePlan plan) async {}
+}
+
+/// Starts the queue of the app with its background jobs on the system side
+/// of [wakes], waiting for that side when [isWaitingForWakes].
+Future<void> _startWithBackground({required _SlowWakes wakes, required bool isWaitingForWakes}) async {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  addTearDown(() async {
+    if (!wakes.answer.isCompleted) wakes.answer.complete(null);
+    await Jobs.dispose();
+    await Logan.dispose();
+    await Database.dispose();
+  });
+  await Database.initialize(database: sqlite3.openInMemory(), keys: MemoryKeyStore());
+  await startLogForTest();
+  await Jobs.initializeWith(
+    registry: testJobRegistry,
+    options: _inline,
+    environment: _environment(database: null, clock: JobsTestClock(_start), wakes: wakes),
+    isPaused: true,
+    backgroundLibrary: 'package:app/gen/services.g.dart',
+    isWaitingForWakes: isWaitingForWakes,
+  );
+}
+
 /// The environment of a queue on [database] at the time of [clock].
 JobsEnvironment _environment({
   required CommonDatabase? database,
@@ -525,6 +566,67 @@ void main() {
 
       // Assert
       expect(seen.last, 1);
+    });
+  });
+
+  group('the connection to the system side at the start', () {
+    test('out of debug, the start does not wait for it', () async {
+      // Arrange
+      final wakes = _SlowWakes();
+
+      // Act
+      await _startWithBackground(wakes: wakes, isWaitingForWakes: false);
+
+      // Assert
+      expect(wakes.connections, 1);
+      expect(wakes.answer.isCompleted, isFalse);
+      expect(Jobs.isInitialized.value, isTrue);
+    });
+
+    test('out of debug, what the app misses leaves the queue started', () async {
+      // Arrange
+      final wakes = _SlowWakes();
+      await _startWithBackground(wakes: wakes, isWaitingForWakes: false);
+
+      // Act
+      wakes.answer.complete('Add the worker to the manifest.');
+      await pumpEventQueue();
+
+      // Assert
+      expect(Jobs.isInitialized.value, isTrue);
+    });
+
+    test('in debug, the start waits for it and throws what the app misses', () async {
+      // Arrange
+      final wakes = _SlowWakes()..answer.complete('Add the worker to the manifest.');
+
+      // Act
+      final started = _startWithBackground(wakes: wakes, isWaitingForWakes: true);
+
+      // Assert
+      await expectLater(
+        started,
+        throwsA(isA<JobsException>().having((error) => error.code, 'code', JobsErrorCode.backgroundNotConfigured)),
+      );
+      expect(Jobs.isInitialized.value, isFalse);
+    });
+
+    test('dispose waits for a connection still under way', () async {
+      // Arrange
+      final wakes = _SlowWakes();
+      await _startWithBackground(wakes: wakes, isWaitingForWakes: false);
+      var isDisposed = false;
+
+      // Act
+      final disposing = Jobs.dispose().then((_) => isDisposed = true);
+      await pumpEventQueue();
+      final isDisposedBeforeAnswer = isDisposed;
+      wakes.answer.complete(null);
+      await disposing;
+
+      // Assert
+      expect(isDisposedBeforeAnswer, isFalse);
+      expect(isDisposed, isTrue);
     });
   });
 

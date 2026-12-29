@@ -1,3 +1,7 @@
+## 12.0.2
+
+* The start of the services no longer waits for the system side of the background jobs in profile and release builds (#111). On Android, that first call on the platform channel waits for the main thread, still busy showing the activity, and delayed the first frame. What the app misses for the background jobs is still written to the logs. Debug builds still wait for it and throw `JobsErrorCode.backgroundNotConfigured`. A plan of wakes goes out on the same channel afterwards, so it reaches the system side after the entry point, and `Jobs.dispose()` waits for a connection still under way.
+
 ## 12.0.1
 
 * `Services.reset()` ends what a service follows on `daemon` from its `initialize()`: the streams of the parts and events it listens to, and its `Daemon.follow`. A device change in the next test no longer reaches the instance of the test before (#107).
