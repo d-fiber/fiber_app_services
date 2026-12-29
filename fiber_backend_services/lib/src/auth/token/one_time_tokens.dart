@@ -61,8 +61,8 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// ```dart
 /// final tokens = OneTimeTokens(settings.tokenSecret);
 /// final link = await tokens.link(accountId, 'user', TokenPurpose.passwordReset, 'ada@example.com');
-/// await tokens.spendLink(link, TokenPurpose.passwordReset); // the token
-/// await tokens.spendLink(link, TokenPurpose.passwordReset); // null
+/// await tokens.spendLink(link: link, purpose: TokenPurpose.passwordReset); // the token
+/// await tokens.spendLink(link: link, purpose: TokenPurpose.passwordReset); // null
 /// ```
 final class OneTimeTokens {
   /// The token secret of the server, the key of the HMAC.

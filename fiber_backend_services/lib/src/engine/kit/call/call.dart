@@ -86,7 +86,7 @@ enum KitFailureKind {
 /// Throws a [KitFailure] when the kit refuses the call.
 ///
 /// ```dart
-/// final reader = kitCall(0x010D, (arguments) => arguments
+/// final reader = kitCall(op: 0x010D, write: (arguments) => arguments
 ///   ..text('secret')
 ///   ..text('access-token v1'));
 /// reader.bytes().length; // 32

@@ -79,7 +79,7 @@ final class AppleGrant {
 /// final apple = await AppleTokens.initialize(signing, tokenSecret: settings.tokenSecret);
 /// final grant = await apple.exchange(code, clientId: 'com.example.app');
 /// final sealed = apple.seal(accountId, 'com.example.app', grant!);
-/// final revoked = await apple.revokeSealed(accountId, sealed);
+/// final revoked = await apple.revokeSealed(accountId: accountId, sealed: sealed);
 /// ```
 final class AppleTokens {
   /// The key and identifiers that sign the client secrets.

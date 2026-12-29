@@ -58,7 +58,7 @@ import 'package:meta/meta.dart';
 ///     final states = await CronCapability.states();
 ///     final unwell = states.any((s) => s.isOverdue || s.lastStatus == CronStatus.failed);
 ///     return Ok(
-///       [for (final state in states) state.toJson()],
+///       value: [for (final state in states) state.toJson()],
 ///       status: unwell ? 503 : 200,
 ///     );
 ///   }

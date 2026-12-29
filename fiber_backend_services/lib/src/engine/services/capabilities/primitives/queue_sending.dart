@@ -106,7 +106,7 @@ final class QueueJobGate {
 /// A job of a push, its envelope [body] and its [gate], if any.
 ///
 /// ```dart
-/// final job = DepartingJob(body, gate: const QueueJobGate.unique('k', span: Duration(minutes: 5)));
+/// final job = DepartingJob(body: body, gate: const QueueJobGate.unique('k', span: Duration(minutes: 5)));
 /// ```
 final class DepartingJob {
   /// The envelope of the job.
@@ -269,8 +269,8 @@ List<Object> _readParameters(KitReader answer) => [
 /// throws the failure that came first once the group is over.
 ///
 /// ```dart
-/// final departure = QueueDeparture(host, isDurable: true, prefix: '');
-/// await departure.send('mail', [DepartingJob(body)], delay: Duration.zero);
+/// final departure = QueueDeparture(host: host, isDurable: true, prefix: '');
+/// await departure.send('mail', [DepartingJob(body: body)], delay: Duration.zero);
 /// ```
 final class QueueDeparture {
   /// What does the I/O.
@@ -408,7 +408,7 @@ final class QueueDeparture {
 /// writes the tables of the queues the same way.
 ///
 /// ```dart
-/// final park = QueueStatement.park('mail', body, delay: const Duration(seconds: 30));
+/// final park = QueueStatement.park(queue: 'mail', body: body, delay: const Duration(seconds: 30));
 /// await connection.execute(park.sql, park.parameters);
 /// ```
 final class QueueStatement {
@@ -510,7 +510,7 @@ final class QueueDrainStep {
 /// receives nothing, or after a thousand rounds.
 ///
 /// ```dart
-/// final step = queueDrainNext(0, handled: 0, received: 3); // not over, 3 handled
+/// final step = queueDrainNext(round: 0, handled: 0, received: 3); // not over, 3 handled
 /// ```
 QueueDrainStep queueDrainNext({required int round, required int handled, required int received}) {
   final answer = kitCall(

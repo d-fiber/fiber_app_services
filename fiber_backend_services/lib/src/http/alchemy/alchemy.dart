@@ -93,7 +93,7 @@ const alchemyPath = '/_alchemy';
 ///
 /// ```dart
 /// final handler = withAlchemy(
-///   server.handler,
+///   project: server.handler,
 ///   api: 49152,
 ///   site: '/scribe/alchemy/site/compiled',
 /// );

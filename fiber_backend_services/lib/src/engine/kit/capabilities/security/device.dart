@@ -40,7 +40,7 @@
 /// ```dart
 /// final trust = newDeviceTrust(DateTime.now());
 /// // write trust.tokenHash and trust.trustedUntil in the row, hand trust.token to the client
-/// deviceStanding(DateTime.now(), stored: StoredDevice(trust.tokenHash, trustedUntil: trust.trustedUntil), token: trust.token);
+/// deviceStanding(now: DateTime.now(), stored: StoredDevice(tokenHash: trust.tokenHash, trustedUntil: trust.trustedUntil), token: trust.token);
 /// // DeviceStanding.trusted
 /// ```
 library;

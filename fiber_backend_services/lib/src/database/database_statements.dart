@@ -245,8 +245,8 @@ abstract final class DatabaseStatements {
   ///
   /// ```dart
   /// await DatabaseStatements.internalSql(
-  ///   r'DELETE FROM __trigger_outbox__ WHERE id = ANY($1::bigint[])',
-  ///   [ids],
+  ///   sql: r'DELETE FROM __trigger_outbox__ WHERE id = ANY($1::bigint[])',
+  ///   parameters: [ids],
   /// );
   /// ```
   static Future<List<Row>> internalSql({

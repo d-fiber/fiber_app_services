@@ -77,8 +77,8 @@ enum EngineAnswer {
 /// wins.
 ///
 /// ```dart
-/// const todo = EngineRoute(['GET', 'DELETE'], '/todos/<id>');
-/// const feed = EngineRoute([], '/feed', socket: EngineSocketOptions());
+/// const todo = EngineRoute(methods: ['GET', 'DELETE'], pattern: '/todos/<id>');
+/// const feed = EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions());
 /// ```
 final class EngineRoute {
   /// The methods, in capitals; empty answers every one.

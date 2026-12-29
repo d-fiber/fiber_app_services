@@ -68,7 +68,7 @@ part of '../runtime.dart';
 /// ```dart
 /// final ledger = await _IdempotencyLedger.of(context, method: 'POST');
 /// if (ledger == null) return endpoint._run(context);
-/// return ledger.answer(() => _resultOf(endpoint, context: context));
+/// return ledger.answer(() => _resultOf(endpoint: endpoint, context: context));
 /// ```
 final class _IdempotencyLedger {
   /// The Valkey key of this write.

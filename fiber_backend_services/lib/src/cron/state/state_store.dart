@@ -57,8 +57,8 @@ const Logger _log = Logger('cron');
 /// state writes through it, and `Scheduler` reads and pauses through it.
 ///
 /// ```dart
-/// await StateStore.current.started(attempt, Clock.now());
-/// await StateStore.current.ended(attempt, outcome);
+/// await StateStore.current.started(attempt: attempt, at: Clock.now());
+/// await StateStore.current.ended(attempt: attempt, outcome: outcome);
 /// final stored = await StateStore.current.keys(['auth-sweep', 'nightly-report']).get();
 /// ```
 abstract interface class StateStore {
@@ -96,7 +96,7 @@ abstract interface class StateStore {
   /// costs more than this.
   ///
   /// ```dart
-  /// StateStore.startedJson(attempt, at); // {"occurrence":...,"status":"running",...}
+  /// StateStore.startedJson(attempt: attempt, at: at); // {"occurrence":...,"status":"running",...}
   /// ```
   static String startedJson({required CronTry attempt, required DateTime at}) => jsonEncode({
     'occurrence': attempt.occurrence.toIso8601String(),
@@ -110,7 +110,7 @@ abstract interface class StateStore {
   /// and the instant of its success when it succeeded.
   ///
   /// ```dart
-  /// final kept = StateStore.endedTexts(attempt, outcome);
+  /// final kept = StateStore.endedTexts(attempt: attempt, outcome: outcome);
   /// await sql(statements.ended, [name, kept.json, kept.success]);
   /// ```
   static kit.CronTryEndedTexts endedTexts({required CronTry attempt, required Outcome outcome}) => kit.cronTryEnded(
@@ -155,7 +155,7 @@ abstract interface class StateStore {
 /// try, the instant of its last success and its pause.
 ///
 /// ```dart
-/// final kept = KeptState('auth-sweep', lastTry: json, lastSuccess: null, isPaused: false);
+/// final kept = KeptState(name: 'auth-sweep', lastTry: json, lastSuccess: null, isPaused: false);
 /// ```
 final class KeptState {
   /// The name of the cron.

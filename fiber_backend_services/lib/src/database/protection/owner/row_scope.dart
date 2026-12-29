@@ -47,7 +47,7 @@ import 'package:meta/meta.dart';
 /// them. An empty setting stands for null.
 ///
 /// ```dart
-/// await Postgres.execute(sql, parameters, scope: RowScope.owner(id, role: role));
+/// await Postgres.execute(sql, parameters, scope: RowScope.owner(owner: id, role: role));
 /// await Postgres.execute(sql, parameters, scope: RowScope.system());
 /// ```
 @internal

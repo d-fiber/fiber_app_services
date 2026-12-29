@@ -41,7 +41,7 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// final backlog = await Postgres.changeBacklog();
-/// if (backlog.failed > 0) log.warning('reactions failed', fields: {'changes': backlog.failed});
+/// if (backlog.failed > 0) log.warning(message: 'reactions failed', fields: {'changes': backlog.failed});
 /// ```
 @immutable
 final class ChangeBacklog {

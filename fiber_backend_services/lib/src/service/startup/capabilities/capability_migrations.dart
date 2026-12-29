@@ -117,7 +117,7 @@ final class CapabilityMigrations {
 /// project through [app].
 ///
 /// ```dart
-/// registerCapabilityTables(SetupTables.cron);
+/// registerCapabilityTables(tables: SetupTables.cron);
 /// ```
 @internal
 void registerCapabilityTables({required SetupTables tables, void Function()? app}) => switch (tables) {

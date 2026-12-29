@@ -58,7 +58,7 @@ abstract final class _Op {
 ///
 /// ```dart
 /// ScheduleDays.weekdays(const [1, 2, 3, 4, 5]); // Monday to Friday
-/// const ScheduleDays.nthWeekday(2, 5);          // the second Friday
+/// const ScheduleDays.nthWeekday(rank: 2, weekday: 5);          // the second Friday
 /// ScheduleDays.lastBusinessDay;
 /// ```
 final class ScheduleDays {
@@ -243,7 +243,7 @@ final class CronSchedule {
 ///
 /// ```dart
 /// jitteredStart(
-///   'report',
+///   name: 'report',
 ///   max: const Duration(minutes: 10),
 ///   occurrence: DateTime.utc(2026, 10, 1, 10),
 ///   following: DateTime.utc(2026, 10, 1, 11),

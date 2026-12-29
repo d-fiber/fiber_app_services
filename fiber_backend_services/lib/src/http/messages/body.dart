@@ -43,7 +43,7 @@ part of '../runtime.dart';
 /// does.
 ///
 /// ```dart
-/// final body = _Body('hi');
+/// final body = _Body(body: 'hi');
 /// body.contentLength; // 2
 /// await body.read().first; // [104, 105]
 /// body.read(); // throws a StateError
@@ -141,8 +141,8 @@ final class _Body {
   /// takes it this way and falls back on [read] for a stream.
   ///
   /// ```dart
-  /// _Body('hi').takeBytes(); // [104, 105]
-  /// _Body(Stream.value([1])).takeBytes(); // null
+  /// _Body(body: 'hi').takeBytes(); // [104, 105]
+  /// _Body(body: Stream.value([1])).takeBytes(); // null
   /// ```
   List<int>? takeBytes() {
     final bytes = _bytes;

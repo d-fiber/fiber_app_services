@@ -66,9 +66,9 @@ const Logger _log = Logger('realtime');
 /// The bus owns one, which `Subscription` reaches through it:
 ///
 /// ```dart
-/// final members = await board.join(presence, ref);
+/// final members = await board.join(presence: presence, ref: ref);
 /// board.changes('room:7').listen(send);
-/// await board.leave(presence, ref);
+/// await board.leave(ref);
 /// ```
 @internal
 final class PresenceBoard {

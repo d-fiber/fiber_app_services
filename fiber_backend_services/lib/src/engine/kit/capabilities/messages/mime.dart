@@ -42,7 +42,7 @@ const int _messageOp = 0x0C01;
 /// break.
 ///
 /// ```dart
-/// const MimeAddress('ada@example.com', name: 'Ada Lovelace');
+/// const MimeAddress(email: 'ada@example.com', name: 'Ada Lovelace');
 /// ```
 final class MimeAddress {
   /// The address itself, `ada@example.com`.
@@ -59,7 +59,7 @@ final class MimeAddress {
 /// between two segments of [mimeSegments].
 ///
 /// ```dart
-/// const MimeAttachment('invoice.pdf', 'application/pdf');
+/// const MimeAttachment(filename: 'invoice.pdf', contentType: 'application/pdf');
 /// ```
 final class MimeAttachment {
   /// The name the recipient sees.
@@ -77,8 +77,8 @@ final class MimeAttachment {
 /// ```dart
 /// final email = MimeEmail(
 ///   id: '0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e0f',
-///   from: const MimeAddress('no-reply@fiber.dev'),
-///   to: const [MimeAddress('ada@example.com')],
+///   from: const MimeAddress(email: 'no-reply@fiber.dev'),
+///   to: const [MimeAddress(email: 'ada@example.com')],
 ///   subject: 'Hello',
 ///   sentAt: DateTime.utc(2026, 10, 1, 7, 5, 9),
 ///   text: 'Hi',
@@ -183,7 +183,7 @@ List<String> mimeSegments(
 /// The `Date` is the second of [MimeEmail.sentAt], its fraction dropped.
 ///
 /// ```dart
-/// kitCall(op, (arguments) => writeMimeEmail(arguments, email));
+/// kitCall(op: op, write: (arguments) => writeMimeEmail(arguments: arguments, email: email));
 /// ```
 @internal
 void writeMimeEmail({required KitWriter arguments, required MimeEmail email}) {

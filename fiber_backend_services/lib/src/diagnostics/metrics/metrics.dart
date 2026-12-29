@@ -315,7 +315,7 @@ final class Gauge extends Metric {
 ///   'app_export_seconds',
 ///   help: 'Time to build an export.',
 /// );
-/// duration.observe(0.42);
+/// duration.observe(value: 0.42);
 /// ```
 final class Histogram extends Metric {
   /// The histogram [name], with [help] and [labels].

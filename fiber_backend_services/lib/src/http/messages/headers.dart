@@ -147,8 +147,8 @@ List<String> _headerValues(Object value) => switch (value) {
 /// with from the moment it is built.
 ///
 /// ```dart
-/// _framed(null, body: _Body('hi')); // {content-length: [2]}
-/// _framed(null, body: _Body(Stream.value([1]))); // {}
+/// _framed(null, body: _Body(body: 'hi')); // {content-length: [2]}
+/// _framed(null, body: _Body(body: Stream.value([1]))); // {}
 /// ```
 _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
   final length = body.contentLength;

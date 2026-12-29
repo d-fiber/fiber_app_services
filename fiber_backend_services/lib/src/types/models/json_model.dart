@@ -60,7 +60,7 @@ library;
 /// class UserAdd extends Post<User> {
 ///   @override
 ///   Future<Result> call(RequestContext<User> context) async =>
-///       Ok(context.body, status: 201);
+///       Ok(value: context.body, status: 201);
 /// }
 /// ```
 abstract class JsonModel {

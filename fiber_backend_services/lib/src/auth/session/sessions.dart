@@ -66,7 +66,7 @@ const Logger _log = Logger('auth');
 /// session identifier is not enough to close someone's session.
 ///
 /// ```dart
-/// final sessions = Sessions(SessionKeys(settings.sessionSecret));
+/// final sessions = Sessions(SessionKeys(current: settings.sessionSecret));
 /// final tokens = await sessions.start(accountId: account.id, role: 'user');
 /// await sessions.refresh(tokens.refreshToken, (id) async => 'user');
 /// ```

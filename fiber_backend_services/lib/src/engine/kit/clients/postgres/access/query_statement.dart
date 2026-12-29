@@ -450,10 +450,10 @@ final class QueryForgedCursor extends QueryAnswer {
 /// statement.
 ///
 /// ```dart
-/// final writer = QueryWriter(access, const AccessCaller.outside(), const QueryRows(limit: 1001), unscoped: true, transaction: false)
+/// final writer = QueryWriter(access: access, caller: const AccessCaller.outside(), end: const QueryRows(limit: 1001), unscoped: true, transaction: false)
 ///   ..all(2)
-///   ..compare('status', 0, 'paid')
-///   ..nullCheck('note', isNull: true);
+///   ..compare(column: 'status', operator: 0, value: 'paid')
+///   ..nullCheck(column: 'note', isNull: true);
 /// final answer = writer.compile() as QueryCompiled;
 /// answer.sql; // SELECT ... WHERE ((("status" = $1 AND "note" IS NULL))) LIMIT $2
 /// ```

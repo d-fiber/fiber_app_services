@@ -60,13 +60,13 @@ part 'attachment/stored_attachment.dart';
 ///   ..subject((order) => 'Your receipt')
 ///   ..text((order) => 'Your receipt is attached.')
 ///   ..attach((order) => MailAttachment(
-///         receiptPdf(order),
+///         bytes: receiptPdf(order),
 ///         filename: 'receipt-${order.number}.pdf',
 ///         contentType: 'application/pdf',
 ///       ))
 ///   ..attach((order) => MailAttachment.stored(
-///         Bucket.invoices,
-///         [order.accountId, order.id],
+///         bucket: Bucket.invoices,
+///         arguments: [order.accountId, order.id],
 ///         filename: 'invoice-${order.number}.pdf',
 ///       ));
 /// ```

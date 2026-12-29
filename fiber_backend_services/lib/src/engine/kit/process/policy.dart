@@ -250,8 +250,8 @@ JobVerdict jobVerdict(
 /// failure must come out.
 ///
 /// ```dart
-/// serializableRetry('40001', 1); // between 5 and 25 ms
-/// serializableRetry('23505', 1); // null
+/// serializableRetry(code: '40001', attempt: 1); // between 5 and 25 ms
+/// serializableRetry(code: '23505', attempt: 1); // null
 /// ```
 Duration? serializableRetry({required String code, required int attempt}) {
   final answer = kitCall(

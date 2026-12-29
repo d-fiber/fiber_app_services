@@ -42,7 +42,7 @@ import 'package:test/test.dart';
 ///
 /// ```dart
 /// await expectNotAllowedMethods(
-///   Endpoints([TodoGet(), TodoPost()]).call,
+///   handler: Endpoints([TodoGet(), TodoPost()]).call,
 ///   contextBuilder: (method) => TestRequestContext(path: '/', method: method),
 ///   allowedMethods: [HttpMethod.get, HttpMethod.head, HttpMethod.post],
 /// );

@@ -42,7 +42,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// The kit of the engine derives the key and seals.
 ///
 /// ```dart
-/// final box = SealedBox(settings.tokenSecret, 'totp v1');
+/// final box = SealedBox(secret: settings.tokenSecret, purpose: 'totp v1');
 /// final sealed = box.seal(secret, 'account:$id');
 /// box.unseal(sealed, 'account:$id'); // secret
 /// ```

@@ -40,7 +40,7 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// cannot be written.
 ///
 /// ```dart
-/// await banAccount(accountId, reason: 'fraud', until: null);
+/// await banAccount(accountId: accountId, reason: 'fraud', until: null);
 /// ```
 Future<void> banAccount({required AccountId accountId, required String reason, DateTime? until}) async {
   final run = ChangeRun(entry: kit.ChangeEntry.banAccount, account: accountId, reason: reason, until: until);

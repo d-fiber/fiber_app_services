@@ -51,7 +51,7 @@ import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
 /// [delayed] and [keys].
 ///
 /// ```dart
-/// await departure.send('receipts', [OutgoingJob(id, body, gate)], Duration.zero);
+/// await departure.send('receipts', [OutgoingJob(id: id, body: body, gate: gate)], Duration.zero);
 /// ```
 final class Departure {
   /// The broker a job is published to.

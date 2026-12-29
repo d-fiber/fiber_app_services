@@ -138,7 +138,7 @@ final class PrometheusSeries {
 ///     kind: PrometheusKind.counter,
 ///     bounds: const [],
 ///     labels: const ['template'],
-///     series: [PrometheusSeries(const ['welcome'], const [3])],
+///     series: [PrometheusSeries(values: const ['welcome'], numbers: const [3])],
 ///   ),
 /// ]);
 /// // # HELP app_sent_total Emails sent.
@@ -236,7 +236,7 @@ enum MetricRecorded {
 ///   kind: PrometheusKind.counter,
 ///   labels: ['template'],
 /// );
-/// addToProcessMetric(sent, values: ['welcome'], amount: 1);
+/// addToProcessMetric(handle: sent, values: ['welcome'], amount: 1);
 /// processMetricsPage(); // ... app_sent_total{template="welcome"} 1
 /// ```
 ///

@@ -102,8 +102,8 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
   ///
   /// ```dart
   /// await orderTable.all.update([
-  ///   KeyedUpdate(first.id, (o) => o.status('shipped')),
-  ///   KeyedUpdate(second.id, (o) => o.status('cancelled')),
+  ///   KeyedUpdate(key: first.id, values: (o) => o.status('shipped')),
+  ///   KeyedUpdate(key: second.id, values: (o) => o.status('cancelled')),
   /// ]);
   /// ```
   ///
@@ -131,7 +131,7 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
   /// answers how many it wrote.
   ///
   /// ```dart
-  /// final imported = await productTable.all.import(parseCsv(file));
+  /// final imported = await productTable.all.import(values: parseCsv(file));
   /// ```
   ///
   /// For an import of more rows than [insert] takes: each batch is one

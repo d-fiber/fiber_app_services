@@ -43,9 +43,9 @@ import 'package:meta/meta.dart';
 /// The loop builds the first try of an occurrence, and [next] the ones after.
 ///
 /// ```dart
-/// final first = CronTry(sweep, DateTime.utc(2026, 10, 1, 3));
+/// final first = CronTry(cron: sweep, occurrence: DateTime.utc(2026, 10, 1, 3));
 /// final second = first.next;  // the same occurrence, number 2
-/// log.warning('attempt failed', fields: second.fields);
+/// log.warning(message: 'attempt failed', fields: second.fields);
 /// ```
 @immutable
 final class CronTry {

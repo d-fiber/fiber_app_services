@@ -132,8 +132,8 @@ abstract final class PostgresTypes {
 /// of a Unix socket when [isSocket].
 ///
 /// ```dart
-/// const PostgresEndpoint('db', port: 5432);
-/// const PostgresEndpoint('/var/run/postgresql', port: 5432, isSocket: true);
+/// const PostgresEndpoint(host: 'db', port: 5432);
+/// const PostgresEndpoint(host: '/var/run/postgresql', port: 5432, isSocket: true);
 /// ```
 final class PostgresEndpoint {
   /// The host name or address, or the directory of the socket.
@@ -318,7 +318,7 @@ final class PostgresAnswer extends UnmodifiableListView<PostgresRow> {
 /// disposed of.
 ///
 /// ```dart
-/// final pool = await PostgresPoolHandle.initialize(endpoints: [const PostgresEndpoint('db', port: 5432)], database: 'app', user: 'app');
+/// final pool = await PostgresPoolHandle.initialize(endpoints: [const PostgresEndpoint(host: 'db', port: 5432)], database: 'app', user: 'app');
 /// final answer = await pool.execute(r'SELECT $1::int + 1 AS next', parameters: [41]);
 /// answer.single.toColumnMap(); // {next: 42}
 /// ```
@@ -476,7 +476,7 @@ final class PostgresPoolHandle {
   /// parameters.
   ///
   /// ```dart
-  /// await pool.once('SELECT * FROM orders', settings: [const PostgresSetting('fiber.owner', 'a1')]);
+  /// await pool.once(sql: 'SELECT * FROM orders', settings: [const PostgresSetting(name: 'fiber.owner', value: 'a1')]);
   /// ```
   Future<PostgresAnswer?> once({
     required String sql,
@@ -809,7 +809,7 @@ final class PostgresSetting {
 /// every statement after, and the end rolls it back and throws it.
 ///
 /// ```dart
-/// final transaction = await PostgresTransaction.begin(pool);
+/// final transaction = await PostgresTransaction.begin(pool: pool);
 /// await transaction.execute(PostgresTransaction.root, 'INSERT INTO notes VALUES (1)');
 /// await transaction.end(isCommitted: true);
 /// ```

@@ -403,7 +403,7 @@ final class WriteStatement extends AccessWritten {
 /// row-level security the statement runs.
 ///
 /// ```dart
-/// final access = TableAccess(schema, owner: 'owner_id', keys: const ['id']);
+/// final access = TableAccess(schema: schema, owner: 'owner_id', keys: const ['id']);
 /// switch (access.reach(const AccessCaller.account('a1', 'member'), unscoped: false, write: false)) {
 ///   case ReachedRows(:final condition):
 ///     print(condition.segments.length);
@@ -636,7 +636,7 @@ List<AccessSetting> _readSettings(KitReader answer) => [
 /// the owner filter when [isSystem]: the row-level security reads them.
 ///
 /// ```dart
-/// final settings = accessSettings(const AccessCaller.outside(), system: true);
+/// final settings = accessSettings(caller: const AccessCaller.outside(), system: true);
 /// // fiber.owner '', fiber.scope 'system', fiber.role ''
 /// ```
 List<AccessSetting> accessSettings({required AccessCaller caller, required bool isSystem}) => _readSettings(
@@ -720,7 +720,7 @@ TableExport? tableExport(TableSchema schema) {
 /// null; characters are counted as Postgres counts them.
 ///
 /// ```dart
-/// columnLengthProblem('𝔸𝔹𝔸', 2); // holds at most 2 characters, not 3
+/// columnLengthProblem(value: '𝔸𝔹𝔸', length: 2); // holds at most 2 characters, not 3
 /// ```
 String? columnLengthProblem({required String value, required int length}) => _bound(
   kind: 0,

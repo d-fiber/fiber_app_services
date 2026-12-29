@@ -54,7 +54,7 @@ abstract final class _Op {
 /// The domain of the passkeys of a project and the origins of its pages.
 ///
 /// ```dart
-/// const domain = PasskeyDomain('example.com', origins: ['https://example.com']);
+/// const domain = PasskeyDomain(rpId: 'example.com', origins: ['https://example.com']);
 /// ```
 final class PasskeyDomain {
   /// The domain the passkeys are made for.
@@ -79,7 +79,7 @@ final class PasskeyDomain {
 /// passkey it holds for the domain, and the user must be verified.
 ///
 /// ```dart
-/// final options = jsonDecode(passkeySignInOptions(challenge, rpId: 'example.com'));
+/// final options = jsonDecode(passkeySignInOptions(challenge: challenge, rpId: 'example.com'));
 /// ```
 String passkeySignInOptions({required String challenge, required String rpId}) => kitCall(
   op: _Op.signInOptions,
@@ -98,7 +98,7 @@ String passkeySignInOptions({required String challenge, required String rpId}) =
 ///
 /// ```dart
 /// final options = passkeyCreationOptions(
-///   challenge,
+///   challenge: challenge,
 ///   rpId: 'example.com',
 ///   rpName: 'Example',
 ///   account: accountId,
@@ -293,7 +293,7 @@ final class PasskeyOrigin {
 /// app of Android.
 ///
 /// ```dart
-/// passkeyOriginsHold('example.com', origins: [PasskeyOrigin('https://example.com', scheme: 'https', host: 'example.com')]); // true
+/// passkeyOriginsHold(rpId: 'example.com', origins: [PasskeyOrigin(origin: 'https://example.com', scheme: 'https', host: 'example.com')]); // true
 /// ```
 bool passkeyOriginsHold({required String rpId, required List<PasskeyOrigin> origins}) => kitCall(
   op: _Op.origins,

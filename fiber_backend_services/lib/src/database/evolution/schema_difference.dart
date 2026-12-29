@@ -44,8 +44,8 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// final missing = SchemaDifference(
-///   'orders.note does not exist',
-///   'ALTER TABLE "orders" ADD COLUMN "note" text;',
+///   what: 'orders.note does not exist',
+///   sql: 'ALTER TABLE "orders" ADD COLUMN "note" text;',
 /// );
 /// '$missing'; // '- orders.note does not exist:\nALTER TABLE "orders" ADD COLUMN "note" text;'
 /// SchemaDifference.parse('$missing').sql; // 'ALTER TABLE "orders" ADD COLUMN "note" text;'

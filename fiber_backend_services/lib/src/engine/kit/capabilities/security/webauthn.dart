@@ -63,8 +63,8 @@ abstract final class _Op {
 /// instance registers signs in on any other.
 ///
 /// ```dart
-/// final party = RelyingParty('example.com', origins: ['https://example.com']);
-/// party.challengeOf(clientData, 'webauthn.get'); // the challenge, or null
+/// final party = RelyingParty(rpId: 'example.com', origins: ['https://example.com']);
+/// party.challengeOf(clientData: clientData, type: 'webauthn.get'); // the challenge, or null
 /// party.authenticatorData(bytes)?.signCount;
 /// ```
 final class RelyingParty {
@@ -195,7 +195,7 @@ int? coseKeyAlgorithm(List<int> cose) {
 /// RS256. A key that does not read verifies nothing.
 ///
 /// ```dart
-/// verifyCoseSignature(storedKey, [...authenticatorData, ...clientDataHash], signature);
+/// verifyCoseSignature(cose: storedKey, message: [...authenticatorData, ...clientDataHash], signature: signature);
 /// ```
 bool verifyCoseSignature({
   required List<int> cose,

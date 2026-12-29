@@ -163,7 +163,7 @@ final class BucketClient {
   ///
   /// ```dart
   /// switch (await Bucket.avatars.upload(bytes, [userId], filename: 'me.png')) {
-  ///   case Stored(:final object): return Ok(object);
+  ///   case Stored(:final object): return Ok(value: object);
   ///   case TooLarge() || UploadRejected(): ...
   /// }
   /// ```
@@ -232,8 +232,8 @@ final class BucketClient {
   ///
   /// ```dart
   /// final result = await Bucket.videos.uploadStream(
-  ///   request.read(),
-  ///   [userId, videoId],
+  ///   body: request.read(),
+  ///   arguments: [userId, videoId],
   ///   filename: 'holiday.mp4',
   ///   length: request.contentLength,
   /// );

@@ -101,8 +101,8 @@ KeyTemplateParts parseKeyTemplate(
 /// an argument is not one a segment takes.
 ///
 /// ```dart
-/// fillKeyTemplate(['avatars', '{account}'], ['ada']); // avatars/ada
-/// fillKeyTemplate(['a', '{x}', '{y}'], ['1'], isPrefix: true); // a/1/
+/// fillKeyTemplate(segments: ['avatars', '{account}'], arguments: ['ada']); // avatars/ada
+/// fillKeyTemplate(segments: ['a', '{x}', '{y}'], arguments: ['1'], isPrefix: true); // a/1/
 /// ```
 String fillKeyTemplate({
   required List<String> segments,

@@ -62,7 +62,7 @@ final class PrebuiltError implements Exception {
 /// stops the build rather than handing over a library of another target.
 ///
 /// ```dart
-/// prebuiltTarget(OS.linux, Architecture.x64); // linux-x64
+/// prebuiltTarget(os: OS.linux, architecture: Architecture.x64); // linux-x64
 /// ```
 String prebuiltTarget({required OS os, required Architecture architecture}) {
   final cpu = switch (architecture) {
@@ -83,7 +83,7 @@ String prebuiltTarget({required OS os, required Architecture architecture}) {
 /// hands to cargo.
 ///
 /// ```dart
-/// rustTarget(OS.macOS, Architecture.arm64); // aarch64-apple-darwin
+/// rustTarget(os: OS.macOS, architecture: Architecture.arm64); // aarch64-apple-darwin
 /// ```
 String rustTarget({required OS os, required Architecture architecture}) {
   final cpu = switch (architecture) {
@@ -108,7 +108,7 @@ String rustTarget({required OS os, required Architecture architecture}) {
 /// never loads.
 ///
 /// ```dart
-/// final library = prebuiltLibrary(Directory('native/prebuilt'), target: 'linux-x64');
+/// final library = prebuiltLibrary(prebuilt: Directory('native/prebuilt'), target: 'linux-x64');
 /// ```
 File prebuiltLibrary({required Directory prebuilt, required String target}) {
   final folder = Directory('${prebuilt.path}/$target');

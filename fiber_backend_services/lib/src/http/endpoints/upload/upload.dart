@@ -69,13 +69,13 @@ part of '../../runtime.dart';
 ///   @override
 ///   Future<Result<StoredObject>> call(UploadContext<VideoNote?> context) async {
 ///     final file = context.file;
-///     switch (await Bucket.videos.uploadStream(file.bytes(), [context.account!.id], filename: file.name, length: file.size)) {
+///     switch (await Bucket.videos.uploadStream(body: file.bytes(), arguments: [context.account!.id], filename: file.name, length: file.size)) {
 ///       case Stored(:final object):
-///         return Ok(object, status: 201);
+///         return Ok(value: object, status: 201);
 ///       case TooLarge(:final limit):
 ///         return Failure(Refusal.tooLarge('The video is larger than $limit.'));
 ///       case UploadRejected(:final reason):
-///         return Failure(Refusal.invalid(reason, field: 'name'));
+///         return Failure(Refusal.invalid(message: reason, field: 'name'));
 ///     }
 ///   }
 /// }
@@ -332,7 +332,7 @@ const Logger _uploadLog = Logger('http:upload');
 /// two passes takes two streams.
 ///
 /// ```dart
-/// final result = await Bucket.videos.uploadStream(file.bytes(), [id], filename: file.name, length: file.size);
+/// final result = await Bucket.videos.uploadStream(body: file.bytes(), arguments: [id], filename: file.name, length: file.size);
 /// ```
 final class ReceivedFile {
   /// The name of the file, as the client sent it.
@@ -362,7 +362,7 @@ final class ReceivedFile {
 /// ```dart
 /// @override
 /// void start(UploadStartContext<void> context) {
-///   if (!context.name.endsWith('.mp4')) throw const Refusal.invalid('Expected an MP4.', field: 'name');
+///   if (!context.name.endsWith('.mp4')) throw const Refusal.invalid(message: 'Expected an MP4.', field: 'name');
 /// }
 /// ```
 final class UploadStartContext<T> extends _DecodedContext<T> {

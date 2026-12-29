@@ -39,8 +39,8 @@ part of '../runtime.dart';
 /// a WebSocket upgrade, returns a [Response], which is a result too.
 ///
 /// ```dart
-/// return Ok(todo); // 200, the JSON of todo.toJson()
-/// return Ok(todo, status: 201);
+/// return Ok(value: todo); // 200, the JSON of todo.toJson()
+/// return Ok(value: todo, status: 201);
 /// return const Failure(Refusal.missing('No todo numbered 7.'));
 /// return Response(body: 'raw', headers: {'x-kind': 'raw'});
 /// ```
@@ -64,9 +64,9 @@ sealed class Result<T extends Object?> {
 /// object: a model with a `toJson` is returned as it is.
 ///
 /// ```dart
-/// Ok('Welcome!'); // 200 text/plain
-/// Ok({'id': 1}); // 200 application/json
-/// const Ok(null, status: 204); // 204, no body
+/// Ok(value: 'Welcome!'); // 200 text/plain
+/// Ok(value: {'id': 1}); // 200 application/json
+/// const Ok(value: null, status: 204); // 204, no body
 /// ```
 final class Ok<T> extends Result<T> {
   /// What the route produced: null, a string, or a value JSON encodes.

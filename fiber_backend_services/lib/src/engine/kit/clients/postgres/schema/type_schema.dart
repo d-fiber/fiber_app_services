@@ -43,7 +43,7 @@ import 'package:meta/meta.dart';
 /// The generated code lists it in `TableSchema.enums`:
 ///
 /// ```dart
-/// const EnumSchema('order_status', ['draft', 'paid', 'shipped']).createSql;
+/// const EnumSchema(name: 'order_status', values: ['draft', 'paid', 'shipped']).createSql;
 /// // CREATE TYPE "order_status" AS ENUM ('draft', 'paid', 'shipped');
 /// ```
 @immutable
@@ -80,7 +80,7 @@ final class EnumSchema {
 /// The generated code lists it in `TableSchema.composites`:
 ///
 /// ```dart
-/// const CompositeSchema('address', [CompositeField('street', type: 'text'), CompositeField('zip', type: 'text')])
+/// const CompositeSchema(name: 'address', fields: [CompositeField(name: 'street', type: 'text'), CompositeField(name: 'zip', type: 'text')])
 ///     .createSql;
 /// // CREATE TYPE "address" AS ("street" text, "zip" text);
 /// ```
@@ -109,7 +109,7 @@ final class CompositeSchema {
 /// A field of a [CompositeSchema]: its [name] and its SQL [type].
 ///
 /// ```dart
-/// const street = CompositeField('street', type: 'text');
+/// const street = CompositeField(name: 'street', type: 'text');
 /// ```
 @immutable
 final class CompositeField {

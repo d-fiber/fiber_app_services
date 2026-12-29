@@ -49,7 +49,7 @@ import 'package:meta/meta.dart';
 /// await signUp(email: 'ada@example.com');
 ///
 /// final sent = outbox.sent(welcome).single;
-/// expect(sent.to, MailAddress('ada@example.com'));
+/// expect(sent.to, MailAddress(email: 'ada@example.com'));
 /// expect(sent.data.email, 'ada@example.com');
 /// expect(sent.email.subject, 'Welcome');
 /// ```

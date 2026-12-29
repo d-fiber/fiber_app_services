@@ -69,7 +69,7 @@ import 'package:meta/meta.dart';
 /// open without a database.
 ///
 /// ```dart
-/// await delayed.park('reminders', body, const Duration(hours: 24));
+/// await delayed.park(queue: 'reminders', body: body, delay: const Duration(hours: 24));
 /// await delayed.cancel(jobId);
 /// ```
 final class ValkeyDelayedJobs implements DelayedJobs {

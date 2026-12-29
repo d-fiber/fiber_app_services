@@ -138,7 +138,7 @@ final class Passwords {
   /// `password`.
   ///
   /// ```dart
-  /// await Auth.user.passwords.set(context.caller.account!, 'a long password');
+  /// await Auth.user.passwords.set(caller: context.caller.account!, password: 'a long password');
   /// ```
   Future<AccountChange> set({required AuthenticatedCaller caller, required String password}) =>
       runChange(kit.ChangeEntry.setPassword, role: role, caller: caller, text: password);

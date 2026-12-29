@@ -50,7 +50,7 @@ abstract final class _Op {
 /// capture must fit the 63 bytes of a name.
 ///
 /// ```dart
-/// reactionParents('orders', ordersSchema); // ['customers']
+/// reactionParents(table: 'orders', schema: ordersSchema); // ['customers']
 /// ```
 List<String> reactionParents({required String table, required TableSchema schema}) {
   final answer = schemaCall(

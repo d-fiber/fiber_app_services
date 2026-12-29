@@ -56,7 +56,7 @@ import 'package:meta/meta.dart';
 ///   visibility: const Duration(minutes: 1),
 ///   wait: const Duration(seconds: 5),
 /// );
-/// await broker.acknowledge('emails', messages.single);
+/// await broker.acknowledge(queue: 'emails', message: messages.single);
 /// ```
 abstract interface class Broker {
   /// Makes sure [queue] exists, creating it when this broker is allowed to.

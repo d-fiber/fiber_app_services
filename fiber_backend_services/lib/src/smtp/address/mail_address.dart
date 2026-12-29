@@ -46,7 +46,7 @@ import 'package:meta/meta.dart';
 /// text that may not be one.
 ///
 /// ```dart
-/// MailAddress('ada@example.com', name: 'Ada Lovelace');
+/// MailAddress(email: 'ada@example.com', name: 'Ada Lovelace');
 /// MailAddress.parse('Ada Lovelace <ada@example.com>');
 /// MailAddress.tryParse(input) ?? fallback;  // for text that may not be an address
 /// ```

@@ -44,7 +44,7 @@ import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 ///
 /// ```dart
 /// try {
-///   await broker.acknowledge(queue, message);
+///   await broker.acknowledge(queue: queue, message: message);
 /// } on Object catch (error, stackTrace) {
 ///   _log.failure('job not acknowledged', {'queue': queue}, error, stackTrace);
 /// }

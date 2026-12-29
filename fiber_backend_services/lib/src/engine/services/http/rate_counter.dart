@@ -186,7 +186,7 @@ final class RateRecovered extends RateEvent {
 /// to [onEvent].
 ///
 /// ```dart
-/// final counter = RateCounter.valkey(client, onEvent: print);
+/// final counter = RateCounter.valkey(client: client, onEvent: print);
 /// if (await counter.hit(rule, 'ip:203.0.113.7') case RateCountLimited(:final wait)) {
 ///   print('blocked for $wait');
 /// }

@@ -60,7 +60,7 @@ const String sealedFileName = 'environment.sealed.json';
 /// ```dart
 /// // environment.sealed.json holds {"environment": "production",
 /// //   "values": {"MAIL_FROM": "scribe:v1:..."}}
-/// sealedVariables({'SCRIBE_PRIVATE_KEY_PRODUCTION': key});
+/// sealedVariables(variables: {'SCRIBE_PRIVATE_KEY_PRODUCTION': key});
 /// // {MAIL_FROM: hello@example.com}
 /// ```
 Map<String, String> sealedVariables({

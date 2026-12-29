@@ -52,7 +52,7 @@ import 'package:meta/meta.dart';
 /// Postgres writes a `point`. It parses back from that same text:
 ///
 /// ```dart
-/// final store = PgPoint(2.35, 48.85);
+/// final store = PgPoint(x: 2.35, y: 48.85);
 /// PgPoint.parse('(2.35,48.85)') == store; // true
 /// store.toString(); // '(2.35,48.85)'
 /// ```

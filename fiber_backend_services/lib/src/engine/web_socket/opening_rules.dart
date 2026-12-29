@@ -67,7 +67,7 @@ enum WebSocketOpening {
 /// so a socket opens on the same requests whichever way it is declared.
 ///
 /// ```dart
-/// checkWebSocketHandshake('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
+/// checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: {'upgrade': 'websocket'});
 /// // WebSocketOpening.invalid: no Connection, version or key
 /// ```
 WebSocketOpening checkWebSocketHandshake({
@@ -99,8 +99,8 @@ WebSocketOpening checkWebSocketHandshake({
 /// its origins alone, without case, otherwise.
 ///
 /// ```dart
-/// webSocketOriginAdmitted('https://app.test', scheme: 'https', host: 'app.test'); // true
-/// webSocketOriginAdmitted('https://evil.test', scheme: 'https', host: 'app.test'); // false
+/// webSocketOriginAdmitted(origin: 'https://app.test', scheme: 'https', host: 'app.test'); // true
+/// webSocketOriginAdmitted(origin: 'https://evil.test', scheme: 'https', host: 'app.test'); // false
 /// ```
 bool webSocketOriginAdmitted({
   required String origin,
@@ -124,7 +124,7 @@ bool webSocketOriginAdmitted({
 /// of the client, offers, or null.
 ///
 /// ```dart
-/// webSocketProtocol('bearer.abc, scribe', ['scribe']); // scribe
+/// webSocketProtocol(requested: 'bearer.abc, scribe', preferred: ['scribe']); // scribe
 /// ```
 String? webSocketProtocol({required String? requested, required List<String> preferred}) => kitCall(
   op: _Op.protocol,

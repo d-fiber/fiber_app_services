@@ -43,7 +43,7 @@ part of '../runtime.dart';
 /// webhook. [Endpoints] builds one for each call.
 ///
 /// ```dart
-/// final admission = _Admission(endpoint, context);
+/// final admission = _Admission(endpoint: endpoint, context: context);
 /// if (await admission.refusal() case final refused?) return refused;
 /// ```
 final class _Admission {

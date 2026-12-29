@@ -85,7 +85,7 @@ abstract final class _Op {
 ///
 /// ```dart
 /// final cipher = ColumnCipher.parse('k1:${base64.encode(key)}');
-/// final stored = cipher.encrypt('1 85 05', 'patients.id')!;
+/// final stored = cipher.encrypt(value: '1 85 05', context: 'patients.id')!;
 /// cipher.decrypt(stored, 'patients.id'); // DecryptedColumn('1 85 05')
 /// ```
 final class ColumnCipher {
@@ -179,7 +179,7 @@ final class AlteredColumn extends ColumnValue {
 ///
 /// ```dart
 /// final key = SearchIndexKey.parse(base64.encode(key))!;
-/// key.index('ada@example.com', 'customers.email'); // the same text each time
+/// key.index(value: 'ada@example.com', context: 'customers.email'); // the same text each time
 /// ```
 final class SearchIndexKey {
   /// The handle of the key in the kit.
@@ -307,7 +307,7 @@ final class UnreadableJob extends JobOpening {
 /// context such as the row as associated data.
 ///
 /// ```dart
-/// final box = SecretBox(tokenSecret, 'totp v1');
+/// final box = SecretBox(secret: tokenSecret, purpose: 'totp v1');
 /// final sealed = box.seal(secret, 'account:$id');
 /// box.unseal(sealed, 'account:$id'); // secret
 /// ```

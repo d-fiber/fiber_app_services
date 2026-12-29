@@ -51,7 +51,7 @@ import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 /// through `SmtpCapability.unsuppress`.
 ///
 /// ```dart
-/// await SmtpCapability.unsuppress(MailAddress('ada@example.com')); // the mailbox exists again
+/// await SmtpCapability.unsuppress(MailAddress(email: 'ada@example.com')); // the mailbox exists again
 /// ```
 abstract interface class SuppressionList {
   /// The addresses of [addresses] this list holds back.

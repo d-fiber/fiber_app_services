@@ -86,7 +86,7 @@ part 'auth_client_builder.dart';
 /// final result = await Auth.user.signIn.password(
 ///   email: 'ada@example.com',
 ///   password: 'a long password',
-///   device: DeviceProof('device-0001'),
+///   device: DeviceProof(id: 'device-0001'),
 /// );
 /// ```
 final class AuthClient {

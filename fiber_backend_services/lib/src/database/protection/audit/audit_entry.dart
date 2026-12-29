@@ -41,7 +41,7 @@ import 'package:meta/meta.dart';
 /// Each entry of a history carries one, which a caller filters on:
 ///
 /// ```dart
-/// final changes = await Postgres.history(system, 'orders', order.id);
+/// final changes = await Postgres.history(system: system, table: 'orders', key: order.id);
 /// final edits = changes.where((c) => c.operation == AuditOperation.update);
 /// ```
 enum AuditOperation {
@@ -86,7 +86,7 @@ enum AuditOperation {
 /// The history of one row comes back newest change first:
 ///
 /// ```dart
-/// final changes = await Postgres.history(system, 'orders', orderId);
+/// final changes = await Postgres.history(system: system, table: 'orders', key: orderId);
 /// for (final change in changes) {
 ///   print('${change.at} ${change.operation.name} by ${change.actor ?? 'system'}');
 /// }

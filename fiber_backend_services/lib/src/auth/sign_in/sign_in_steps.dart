@@ -83,7 +83,7 @@ const Set<TokenPurpose> _codes = {
 /// the work of a sign-in through a provider.
 ///
 /// ```dart
-/// final result = await runSignIn(role, kit.SignInEntry.password(email), device, password: password);
+/// final result = await runSignIn(role: role, entry: kit.SignInEntry.password(email), device: device, password: password);
 /// ```
 Future<SignInResult?> runSignIn({
   required AuthClient role,

@@ -80,7 +80,7 @@ final class Environment {
   /// one of them, so a host overrides a sealed value without rebuilding.
   ///
   /// ```dart
-  /// Environment.withFile({'PORT': '8080'}, sealed: {'PORT': '9090'})
+  /// Environment.withFile(file: {'PORT': '8080'}, sealed: {'PORT': '9090'})
   ///     .get<int>('PORT'); // 8080
   /// ```
   factory Environment.withFile({

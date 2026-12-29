@@ -42,7 +42,7 @@ abstract final class _Op {
 /// [step] of an authenticator app (RFC 6238, HMAC-SHA1, thirty seconds).
 ///
 /// ```dart
-/// totpCode(utf8.encode('12345678901234567890'), 1); // 287082
+/// totpCode(secret: utf8.encode('12345678901234567890'), step: 1); // 287082
 /// ```
 String totpCode({required List<int> secret, required int step}) => kitCall(
   op: _Op.code,
@@ -59,7 +59,7 @@ String totpCode({required List<int> secret, required int step}) => kitCall(
 /// the time taken says nothing of which one matched.
 ///
 /// ```dart
-/// totpMatchingStep(secret, '287082', DateTime.utc(1970, 1, 1, 0, 0, 59)); // 1
+/// totpMatchingStep(secret: secret, code: '287082', now: DateTime.utc(1970, 1, 1, 0, 0, 59)); // 1
 /// ```
 int? totpMatchingStep({required List<int> secret, required String code, required DateTime now}) {
   final reader = kitCall(

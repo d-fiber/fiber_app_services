@@ -46,8 +46,8 @@ import 'package:meta/meta.dart';
 /// It is written as a constant and given to a schedule.
 ///
 /// ```dart
-/// Schedule.daily(const [TimeOfDay(8), TimeOfDay(20, 30)], zone: TimeZone.europeParis);
-/// Schedule.weekdays(const TimeOfDay(9, 0));
+/// Schedule.daily(times: const [TimeOfDay(hour: 8), TimeOfDay(hour: 20, minute: 30)], zone: TimeZone.europeParis);
+/// Schedule.weekdays(const TimeOfDay(hour: 9, minute: 0));
 /// ```
 @immutable
 final class TimeOfDay {
@@ -64,9 +64,9 @@ final class TimeOfDay {
   /// 59.
   ///
   /// ```dart
-  /// const TimeOfDay(8);      // 08:00
-  /// const TimeOfDay(18, 30); // 18:30
-  /// const TimeOfDay(24);     // does not compile
+  /// const TimeOfDay(hour: 8);      // 08:00
+  /// const TimeOfDay(hour: 18, minute: 30); // 18:30
+  /// const TimeOfDay(hour: 24);     // does not compile
   /// ```
   const TimeOfDay({required this.hour, this.minute = 0})
     : assert(hour >= 0 && hour <= 23, 'an hour goes from 0 to 23'),

@@ -84,7 +84,7 @@ bool isValkeyStorePrefix(String prefix) {
 /// [StateError] once the client is closed.
 ///
 /// ```dart
-/// final locks = ValkeyStoreLocks(client, prefix: 'app-');
+/// final locks = ValkeyStoreLocks(client: client, prefix: 'app-');
 /// await locks.claimOrKeep('q:unique:mail:42', jobId, hold: const Duration(hours: 1)); // true
 /// ```
 final class ValkeyStoreLocks {

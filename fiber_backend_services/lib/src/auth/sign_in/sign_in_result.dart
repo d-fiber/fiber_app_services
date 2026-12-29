@@ -133,7 +133,7 @@ final class ChallengeRequired extends SignInResult {
 ///     when reason == SignInRefusal.tooManyAttempts =>
 ///   Failure(limiterUnavailable
 ///       ? Refusal.unavailable(message: 'Try again later.', retryAfter: retryAfter)
-///       : Refusal.tooManyRequests('Too many attempts.', retryAfter: retryAfter)),
+///       : Refusal.tooManyRequests(message: 'Too many attempts.', retryAfter: retryAfter)),
 /// ```
 final class SignInRefused extends SignInResult {
   /// Why no session opens.

@@ -56,7 +56,7 @@ part of '../runtime.dart';
 ///   @override
 ///   Future<Result> call(RequestContext<User> context) async {
 ///     final greeting = context.read<String>(); // Welcome
-///     return Ok(context.body, status: 201);
+///     return Ok(value: context.body, status: 201);
 ///   }
 /// }
 /// ```

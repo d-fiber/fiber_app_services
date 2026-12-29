@@ -49,8 +49,8 @@ final _key = RegExp(r'^[A-Za-z0-9_.@-]{1,128}$');
 /// so `todo:7` cannot be mistaken for another name and key.
 ///
 /// ```dart
-/// Topic('todo', '7').id; // todo:7
-/// Topic('todos').id; // todos
+/// Topic(name: 'todo', key: '7').id; // todo:7
+/// Topic(name: 'todos').id; // todos
 /// ```
 @immutable
 base class Topic {

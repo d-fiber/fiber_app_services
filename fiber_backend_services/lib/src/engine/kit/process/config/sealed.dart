@@ -79,7 +79,7 @@ SealedKeyPair generateSealedKeys() {
 /// is not 32 bytes in base64url without padding.
 ///
 /// ```dart
-/// final sealed = sealValue('8080', variable: 'PORT',
+/// final sealed = sealValue(value: '8080', variable: 'PORT',
 ///     environment: 'production', publicKey: keys.publicKey);
 /// sealed.startsWith('scribe:v1:'); // true
 /// ```
@@ -107,7 +107,7 @@ String sealValue({
 /// 32 bytes in base64url without padding.
 ///
 /// ```dart
-/// readSealedValue(sealed, variable: 'PORT',
+/// readSealedValue(sealed: sealed, variable: 'PORT',
 ///     environment: 'production', privateKey: keys.privateKey); // 8080
 /// ```
 String? readSealedValue({

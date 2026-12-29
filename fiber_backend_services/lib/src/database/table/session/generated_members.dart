@@ -78,7 +78,7 @@ extension GeneratedTableClientExtension<
 ///
 /// ```dart
 /// Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
-///     updateAtVersion(row.id, row.version, values);
+///     updateAtVersion(key: row.id, version: row.version, values: values);
 /// ```
 extension GeneratedTableSessionExtension<
   T extends JsonModel,

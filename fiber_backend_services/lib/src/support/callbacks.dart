@@ -48,7 +48,7 @@ import 'package:fiber_backend_services/src/support/failure_log.dart';
 /// stops it. With no callback, [tell] returns before anything is built.
 ///
 /// ```dart
-/// final failed = Callbacks<CronEvent>('failed', const Logger('cron'));
+/// final failed = Callbacks<CronEvent>(name: 'failed', log: const Logger('cron'));
 /// failed.add((event) async => alerts.send(event.cron));
 /// await failed.tell(() => event, {'cron': event.cron});
 /// ```

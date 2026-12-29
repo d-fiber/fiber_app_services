@@ -41,9 +41,9 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// refuses every request with a 401 instead of failing it with a 500.
 ///
 /// ```dart
-/// sameSecret('s3cret', 's3cret'); // true
-/// sameSecret('s3cret', 's3cre'); // false
-/// sameSecret('', ''); // false
+/// sameSecret(secret: 's3cret', presented: 's3cret'); // true
+/// sameSecret(secret: 's3cret', presented: 's3cre'); // false
+/// sameSecret(secret: '', presented: ''); // false
 /// ```
 bool sameSecret({required String secret, required String presented}) =>
     kit.isSameSecret(secret: secret, presented: presented);

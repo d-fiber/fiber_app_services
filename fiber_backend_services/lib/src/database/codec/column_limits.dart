@@ -69,8 +69,8 @@ final class ColumnValueError implements Exception {
 /// characters as Postgres counts them, not in UTF-16 units.
 ///
 /// ```dart
-/// pgLimitLength('𝔸𝔹', 2, 'code'); // '𝔸𝔹', two characters in four UTF-16 units
-/// pgLimitLength('𝔸𝔹𝔸', 2, 'code'); // throws
+/// pgLimitLength(value: '𝔸𝔹', length: 2, field: 'code'); // '𝔸𝔹', two characters in four UTF-16 units
+/// pgLimitLength(value: '𝔸𝔹𝔸', length: 2, field: 'code'); // throws
 /// ```
 T pgLimitLength<T extends String>({required T value, required int length, required String field}) => _checked(
   value: value,

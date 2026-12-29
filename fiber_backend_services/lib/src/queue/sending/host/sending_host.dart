@@ -57,7 +57,7 @@ import 'package:meta/meta.dart';
 /// reaches the host: the engine writes it on the session.
 ///
 /// ```dart
-/// final host = SendingHost(broker, set: delayedSet);
+/// final host = SendingHost(broker: broker, set: delayedSet);
 /// final sending = QueueSendingHandle(host, isDurable: false, prefix: '', turnTimeout: QueueOutbox.defaultTurnTimeout);
 /// ```
 @internal

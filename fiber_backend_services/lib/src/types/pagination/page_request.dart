@@ -43,7 +43,7 @@ import 'package:meta/meta.dart';
 /// that is read by cursor, with `CursorRequest`.
 ///
 /// ```dart
-/// PageRequest.fromQuery({'offset': '40', 'size': '20'}); // the third page of twenty
+/// PageRequest.fromQuery(query: {'offset': '40', 'size': '20'}); // the third page of twenty
 /// PageRequest(offset: 100000000, size: 20); // throws a Refusal
 /// ```
 @immutable

@@ -49,7 +49,7 @@ import 'package:meta/meta.dart';
 /// SmtpClient<Account> welcome(SmtpClientBuilder<Account> m) => m
 ///   ..subject((account) => 'Welcome')
 ///   ..text((account) => 'Your account is ready.')
-///   ..translation(MailLanguage.french, subject: ..., text: ...);
+///   ..translation(language: MailLanguage.french, subject: ..., text: ...);
 ///
 /// await Smtp.welcome.send(account, to: to, language: MailLanguage.french);
 /// await Smtp.welcome.send(account, to: to, language: MailLanguage.portuguese.inRegion('BR'));

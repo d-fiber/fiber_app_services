@@ -50,7 +50,7 @@
 /// same place, and `QueueClient.cancel` reaches it.
 ///
 /// ```dart
-/// await delayed.park('reminders', body, const Duration(hours: 24));
+/// await delayed.park(queue: 'reminders', body: body, delay: const Duration(hours: 24));
 /// await delayed.cancel(jobId);
 /// await delayed.promote(); // publishes what is due
 /// ```

@@ -49,7 +49,7 @@ import 'package:meta/meta.dart';
 /// `Departure` hands the job and its [engineGate] to the engine.
 ///
 /// ```dart
-/// const gate = UniqueGate('account-42', Duration(hours: 1));
+/// const gate = UniqueGate(key: 'account-42', span: Duration(hours: 1));
 /// gate.engineGate.isDebounce; // false
 /// ```
 @immutable

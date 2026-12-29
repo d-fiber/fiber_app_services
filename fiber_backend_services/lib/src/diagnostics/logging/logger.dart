@@ -94,7 +94,7 @@ typedef LogSink = void Function(String line);
 ///
 /// ```dart
 /// const log = Logger('auth:sign-in');
-/// log.info('session issued', fields: {'account_id': id});
+/// log.info(message: 'session issued', fields: {'account_id': id});
 /// ```
 final class Logger {
   /// The package and subject this logger writes for, in lower case.

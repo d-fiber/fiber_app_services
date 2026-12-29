@@ -244,7 +244,7 @@ final class CronStateUnread extends CronStateReading {
 /// the local time.
 ///
 /// ```dart
-/// final states = readCronStates([CronStoredTexts(lastTry, lastSuccess: lastSuccess)]);
+/// final states = readCronStates([CronStoredTexts(lastTry: lastTry, lastSuccess: lastSuccess)]);
 /// ```
 List<CronStateReading> readCronStates(List<CronStoredTexts> stored) {
   final answer = kitCall(

@@ -73,7 +73,7 @@ import 'package:meta/meta.dart';
 ///   ..run((run) => Database.tokens.unscoped(run.system).where((o) => o.expiresAt.lt(Clock.now())).delete());
 ///
 /// final dailyDigest = CronClientBuilder('daily-digest')
-///   ..schedule(Schedule.weekdays(const TimeOfDay(8), zone: TimeZone.europeParis))
+///   ..schedule(Schedule.weekdays(const TimeOfDay(hour: 8), zone: TimeZone.europeParis))
 ///   ..run(sendDigest)
 ///   ..timeout(const Duration(minutes: 30))
 ///   ..retry(3)
@@ -229,7 +229,7 @@ final class CronClient {
 ///
 /// ```dart
 /// final dailyDigest = CronClientBuilder('daily-digest')
-///   ..schedule(Schedule.weekdays(const TimeOfDay(8), zone: TimeZone.europeParis))
+///   ..schedule(Schedule.weekdays(const TimeOfDay(hour: 8), zone: TimeZone.europeParis))
 ///   ..run(sendDigest)
 ///   ..timeout(const Duration(minutes: 30))
 ///   ..retry(3);
@@ -248,7 +248,7 @@ final class CronClientBuilder extends CronClient {
   /// It is required: `CronCapability.initialize` refuses a cron without one.
   ///
   /// ```dart
-  /// c..schedule(Schedule.daily(const [TimeOfDay(3)]));
+  /// c..schedule(Schedule.daily(times: const [TimeOfDay(hour: 3)]));
   /// ```
   ///
   /// Throws a [DuplicateDeclarationError] for a second schedule, and a

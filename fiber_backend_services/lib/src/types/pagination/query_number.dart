@@ -41,8 +41,8 @@ import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 /// whole number.
 ///
 /// ```dart
-/// readQueryNumber({'size': '30'}, 'size', 20); // 30
-/// readQueryNumber({}, 'size', 20); // 20
+/// readQueryNumber(query: {'size': '30'}, name: 'size', fallback: 20); // 30
+/// readQueryNumber(query: {}, name: 'size', fallback: 20); // 20
 /// ```
 int readQueryNumber({required Map<String, String> query, required String name, required int fallback}) {
   final raw = query[name];

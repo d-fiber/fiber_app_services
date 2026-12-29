@@ -73,8 +73,8 @@ const Set<String> _readWhole = {'text', 'csv'};
 /// name.
 ///
 /// ```dart
-/// fileMatches('png', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
-/// fileMatches('jpeg', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // true
+/// fileMatches(kind: 'png', bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
+/// fileMatches(kind: 'jpeg', bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF])); // true
 /// ```
 bool fileMatches({required String kind, required Uint8List bytes}) {
   final checked = _readWhole.contains(kind) || bytes.length <= _signatureLength

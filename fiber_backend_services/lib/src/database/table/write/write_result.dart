@@ -44,7 +44,7 @@ import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 /// ```dart
 /// switch (await orderTable.insert(draft)) {
 ///   case Written(:final value):
-///     return Ok(value, status: 201);
+///     return Ok(value: value, status: 201);
 ///   case Rejected(:final refusal):
 ///     return Failure(refusal);
 /// }

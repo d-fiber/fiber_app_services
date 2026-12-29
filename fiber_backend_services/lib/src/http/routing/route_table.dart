@@ -55,7 +55,7 @@ part of '../runtime.dart';
 /// ```dart
 /// final user = Endpoints([UserGet()]);
 /// ScribeRoute(
-///   '/users/<id>/posts',
+///   pattern: '/users/<id>/posts',
 ///   endpoints: Endpoints([PostsGet()]),
 ///   folder: '/users/<id>',
 ///   middleware: [users.middleware],
@@ -169,8 +169,8 @@ final class ScribeRoute {
 ///
 /// ```dart
 /// final routes = RouteTable([
-///   ScribeRoute('/', endpoints: Endpoints([Home()])),
-///   ScribeRoute('/users/<id>', endpoints: Endpoints([UserGet()]), folder: '/users'),
+///   ScribeRoute(pattern: '/', endpoints: Endpoints([Home()])),
+///   ScribeRoute(pattern: '/users/<id>', endpoints: Endpoints([UserGet()]), folder: '/users'),
 /// ]);
 /// await serve(routes.call, address: InternetAddress.anyIPv4, port: 8080);
 /// ```
@@ -239,7 +239,7 @@ final class RouteTable {
 /// which is what a folder of a [ScribeRoute] gives a route.
 ///
 /// ```dart
-/// final site = mountedAt('/_alchemy', handler: files);
+/// final site = mountedAt(prefix: '/_alchemy', handler: files);
 /// // GET /_alchemy/index.html reaches files with the url index.html
 /// ```
 @internal

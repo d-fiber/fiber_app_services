@@ -61,7 +61,7 @@ ${HttpMethod.values.map((method) => method.value).join(', ')}.''';
 ///
 /// ```dart
 /// final request = Request.post(
-///   Uri.parse('http://localhost/items'),
+///   uri: Uri.parse('http://localhost/items'),
 ///   body: '{"name": "pen"}',
 /// );
 /// await request.json(); // {name: pen}

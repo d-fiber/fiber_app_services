@@ -95,7 +95,7 @@ Map<String, Object?> _exported({
 /// decrypted.
 ///
 /// ```dart
-/// await for (final exported in Database.exportOwner(system, customerId)) {
+/// await for (final exported in Database.exportOwner(system: system, ownerId: customerId)) {
 ///   archive.add(exported.table, exported.row);
 /// }
 /// ```

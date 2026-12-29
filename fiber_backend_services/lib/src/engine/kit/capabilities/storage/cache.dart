@@ -112,7 +112,7 @@ final class CacheText {
 /// than a tenth past that.
 ///
 /// ```dart
-/// cacheServedUntil(expiresAt, now: now, ttl: ttl, generation: 'g', current: 'h'); // null
+/// cacheServedUntil(expiresAt: expiresAt, now: now, ttl: ttl, generation: 'g', current: 'h'); // null
 /// ```
 DateTime? cacheServedUntil({
   required DateTime expiresAt,

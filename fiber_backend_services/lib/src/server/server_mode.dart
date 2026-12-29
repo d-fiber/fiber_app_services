@@ -237,7 +237,7 @@ const _log = Logger('server');
 /// that names the variable, before a service starts or a migration runs.
 ///
 /// ```dart
-/// await runServer(const App(), mode: const ProductionMode());
+/// await runServer(server: const App(), mode: const ProductionMode());
 /// ```
 @internal
 Future<void> runServer({required ScribeServer server, required ServerMode mode}) async {

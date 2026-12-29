@@ -43,7 +43,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// final result = await Auth.user.signUp.password(
 ///   email: 'ada@example.com',
 ///   password: 'a long password',
-///   device: DeviceProof('device-0001'),
+///   device: DeviceProof(id: 'device-0001'),
 ///   fields: {'first_name': 'Ada'},
 /// );
 /// ```

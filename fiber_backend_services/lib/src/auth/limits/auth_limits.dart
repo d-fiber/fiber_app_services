@@ -135,8 +135,8 @@ abstract final class AuthLimits {
   ///
   /// ```dart
   /// final limited = await AuthLimits.firstLimited([
-  ///   BucketLimit(AuthLimits.signUpCaller('user'), bucket: AuthLimits.callerBucket()),
-  ///   BucketLimit(AuthLimits.signUpTarget('user'), bucket: AuthLimits.targetBucket(email)),
+  ///   BucketLimit(limit: AuthLimits.signUpCaller('user'), bucket: AuthLimits.callerBucket()),
+  ///   BucketLimit(limit: AuthLimits.signUpTarget('user'), bucket: AuthLimits.targetBucket(email)),
   /// ]);
   /// ```
   static Future<Limited?> firstLimited(

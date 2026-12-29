@@ -139,7 +139,7 @@ const Logger _log = Logger('realtime');
 ///
 /// ```dart
 /// final todoRealtime = TableRealtime<Todo, TodoWhere>(
-///   'todos',
+///   name: 'todos',
 ///   table: 'todos',
 ///   key: 'id',
 ///   primaryKey: const ['id'],
@@ -349,7 +349,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// checks what a caller sees.
   ///
   /// ```dart
-  /// final seen = (await todoRealtime.eventsSeenBy(bob, todo.id)).first;
+  /// final seen = (await todoRealtime.eventsSeenBy(caller: bob, value: todo.id)).first;
   /// ```
   Future<Stream<RealtimeEvent>> eventsSeenBy({required Caller caller, Object? value}) async {
     final followed = topic(value);

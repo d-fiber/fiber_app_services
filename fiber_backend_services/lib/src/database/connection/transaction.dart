@@ -154,7 +154,7 @@ final class ZoneTransaction {
   /// caller goes through [run].
   ///
   /// ```dart
-  /// await ZoneTransaction.once(pool, scope.settings, sql);
+  /// await ZoneTransaction.once(pool: pool, settings: scope.settings, sql: sql);
   /// ```
   static Future<PostgresAnswer?> once({
     required DatabasePool pool,

@@ -70,7 +70,7 @@ import 'package:meta/meta.dart';
 /// with the migrations of the project. A small one reads:
 ///
 /// ```dart
-/// const schema = TableSchema('notes', [
+/// const schema = TableSchema(name: 'notes', columns: [
 ///   ColumnSchema(
 ///     name: 'id',
 ///     sqlType: 'uuid',
@@ -454,7 +454,7 @@ final class _Sheet {
 /// The generated code lists it in `TableSchema.exclusions`:
 ///
 /// ```dart
-/// const ExclusionSchema('slot', columns: ['room_id']); // one room, slots apart
+/// const ExclusionSchema(range: 'slot', columns: ['room_id']); // one room, slots apart
 /// ```
 @immutable
 final class ExclusionSchema {
@@ -477,7 +477,7 @@ final class ExclusionSchema {
 /// sets it in `TableSchema.expiry`:
 ///
 /// ```dart
-/// const ExpirySchema('created_at', after: Duration(days: 30));
+/// const ExpirySchema(column: 'created_at', after: Duration(days: 30));
 /// ```
 @immutable
 final class ExpirySchema {

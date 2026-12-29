@@ -34,7 +34,7 @@ part of 'condition.dart';
 /// at its index.
 ///
 /// ```dart
-/// writeTemplate(statement, head, [TableSession.encodeJson(rows)]);
+/// writeTemplate(statement: statement, template: head, values: [TableSession.encodeJson(rows)]);
 /// ```
 @internal
 void writeTemplate({required SqlStatement statement, required SqlTemplate template, required List<Object?> values}) {

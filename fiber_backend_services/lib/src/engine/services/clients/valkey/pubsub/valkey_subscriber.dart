@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey
 /// it never takes a connection of a client.
 ///
 /// ```dart
-/// final subscriber = ValkeySubscriber(url, 'rt:*', (channel, payload) {
+/// final subscriber = ValkeySubscriber(url: url, pattern: 'rt:*', onMessage: (channel, payload) {
 ///   print('$channel: $payload');
 /// });
 /// await subscriber.ready;

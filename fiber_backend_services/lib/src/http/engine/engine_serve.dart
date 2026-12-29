@@ -49,8 +49,8 @@ const _fallbackRoute = 0xFFFFFFFF;
 /// [WebSocketAccepted], after which the request is answered already.
 ///
 /// ```dart
-/// final dispatch = EngineDispatch([(context) => Response(body: 'hi')]);
-/// EngineServer.start(routes: [EngineRoute(['GET'], '/')], onRequest: dispatch.guarded);
+/// final dispatch = EngineDispatch(handlers: [(context) => Response(body: 'hi')]);
+/// EngineServer.start(routes: [EngineRoute(methods: ['GET'], pattern: '/')], onRequest: dispatch.guarded);
 /// ```
 @internal
 final class EngineDispatch {
@@ -90,7 +90,7 @@ final class EngineDispatch {
   /// started with, and [inFlight] keeps counting it.
   ///
   /// ```dart
-  /// running.adopt(EngineDispatch([(context) => Response(body: 'new')]));
+  /// running.adopt(EngineDispatch(handlers: [(context) => Response(body: 'new')]));
   /// ```
   void adopt(EngineDispatch other) {
     _handlers = other._handlers;
@@ -337,8 +337,8 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
 /// ```dart
 /// final server = startEngine(
 ///   settings: const EngineSettings(port: 8080),
-///   routes: [EngineRoute(['GET'], '/')],
-///   dispatch: EngineDispatch([(context) => Response(body: 'hi')]),
+///   routes: [EngineRoute(methods: ['GET'], pattern: '/')],
+///   dispatch: EngineDispatch(handlers: [(context) => Response(body: 'hi')]),
 ///   address: InternetAddress.anyIPv4,
 /// );
 /// ```
@@ -386,7 +386,7 @@ String _tableOf(
 ///
 /// ```dart
 /// final worker = attachEngine(
-///   address,
+///   engineAddress: address,
 ///   address: InternetAddress.anyIPv6,
 ///   port: 8080,
 ///   dispatch: dispatch,
@@ -453,8 +453,8 @@ void logEngineRecord(engine.LogRecord record) {
 /// the origin itself.
 ///
 /// ```dart
-/// engineRoutesOf(ScribeRoute('/todos/<id>', endpoints: Endpoints([TodoGet()])));
-/// // [EngineRoute(['GET'], '/todos/<id>', ...)]
+/// engineRoutesOf(ScribeRoute(pattern: '/todos/<id>', endpoints: Endpoints([TodoGet()])));
+/// // [EngineRoute(methods: ['GET'], pattern: '/todos/<id>', socket: ...)]
 /// ```
 @internal
 List<engine.EngineRoute> engineRoutesOf(ScribeRoute route) => route.endpoints._byMethod.values
@@ -505,7 +505,7 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
 /// reserved route of a server, placed before the routes of the project.
 ///
 /// ```dart
-/// final live = EngineEntry(engine.EngineRoute(const ['GET'], '/_health/live'), handler: notFound);
+/// final live = EngineEntry(route: engine.EngineRoute(methods: const ['GET'], pattern: '/_health/live'), handler: notFound);
 /// ```
 @internal
 final class EngineEntry {
@@ -524,7 +524,7 @@ final class EngineEntry {
 /// same order.
 ///
 /// ```dart
-/// final table = engineTableOf(buildRoutes(), wrap: (handler) => handler);
+/// final table = engineTableOf(routes: buildRoutes(), wrap: (handler) => handler);
 /// table.routes.length == table.handlers.length; // true
 /// ```
 @internal
@@ -545,7 +545,7 @@ final class EngineRoutes {
 ///
 /// ```dart
 /// final table = engineTableOf(
-///   buildRoutes(),
+///   routes: buildRoutes(),
 ///   wrap: (handler) => scope.addHandler(handler),
 /// );
 /// ```

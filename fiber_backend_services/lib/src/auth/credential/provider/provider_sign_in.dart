@@ -109,7 +109,7 @@ Future<SignInResult> providerNonceOf(
 /// answers [SignInRefusal.providerUnavailable].
 ///
 /// ```dart
-/// final result = await signInWithProvider(role, IdentityProvider.apple, idToken, nonce, device, const {}, code: code);
+/// final result = await signInWithProvider(role: role, provider: IdentityProvider.apple, idToken: idToken, nonce: nonce, device: device, fields: const {}, code: code);
 /// ```
 Future<SignInResult> signInWithProvider({
   required AuthClient role,

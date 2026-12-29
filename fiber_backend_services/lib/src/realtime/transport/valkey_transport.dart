@@ -61,7 +61,7 @@ import 'package:meta/meta.dart';
 /// `RealtimeBus.initializeOver` builds one.
 ///
 /// ```dart
-/// final transport = ValkeyTransport(Valkey.client, listener);
+/// final transport = ValkeyTransport(client: Valkey.client, listener: listener);
 /// await transport.ready;
 /// ```
 @internal

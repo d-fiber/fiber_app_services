@@ -84,8 +84,8 @@ MailAddressParts splitMailAddress(String text) {
 /// bracket or a quote, which would let it write another address.
 ///
 /// ```dart
-/// mailAddressProblem('ada@example.com'); // null
-/// mailAddressProblem('ada@localhost'); // The email is not a plain address.
+/// mailAddressProblem(email: 'ada@example.com'); // null
+/// mailAddressProblem(email: 'ada@localhost'); // The email is not a plain address.
 /// ```
 String? mailAddressProblem({required String email, String? name}) => kitCall(
   op: _Op.problem,
@@ -112,8 +112,8 @@ List<String>? readMailDomains(List<String> entries) {
 /// them, whatever its case.
 ///
 /// ```dart
-/// isAllowedMailDomain('mail.example.com', ['example.com']); // true
-/// isAllowedMailDomain('badexample.com', ['example.com']); // false
+/// isAllowedMailDomain(domain: 'mail.example.com', allowed: ['example.com']); // true
+/// isAllowedMailDomain(domain: 'badexample.com', allowed: ['example.com']); // false
 /// ```
 bool isAllowedMailDomain({required String domain, required List<String> allowed}) => kitCall(
   op: _Op.allowed,

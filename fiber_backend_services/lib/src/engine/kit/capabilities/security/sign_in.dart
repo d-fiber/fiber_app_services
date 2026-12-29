@@ -43,7 +43,7 @@
 /// them.
 ///
 /// ```dart
-/// final steps = SignInSteps(role, const SignInEntry.password('ada@example.com'));
+/// final steps = SignInSteps(role: role, entry: const SignInEntry.password('ada@example.com'));
 /// try {
 ///   var step = steps.next(const SignInAnswer.nothing()); // SignInLimitStep
 ///   step = steps.next(const SignInAnswer.whether(isTrue: true)); // SignInRefuseLimitedStep

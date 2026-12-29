@@ -238,7 +238,7 @@ final class RealtimeBus {
   /// it, which a route answers with a 503.
   ///
   /// ```dart
-  /// await bus.publish(Topic('todo', '7'), {'id': 7, 'done': true});
+  /// await bus.publish(Topic(name: 'todo', key: '7'), {'id': 7, 'done': true});
   /// ```
   Future<void> publish(Topic topic, Object? data) => publishEncoded(topic: topic, payload: jsonEncode(data));
 
@@ -250,7 +250,7 @@ final class RealtimeBus {
   /// a [Refusal.unavailable] when Valkey cannot take it.
   ///
   /// ```dart
-  /// await bus.publishEncoded(Topic('todos'), '{"done":true}');
+  /// await bus.publishEncoded(topic: Topic(name: 'todos'), payload: '{"done":true}');
   /// ```
   @internal
   Future<void> publishEncoded({required Topic topic, required String payload}) {
@@ -407,7 +407,7 @@ final class RealtimeBus {
   /// cancelled.
   ///
   /// ```dart
-  /// bus.events([Topic('todo', '7')]).listen((event) => print(event.data));
+  /// bus.events([Topic(name: 'todo', key: '7')]).listen((event) => print(event.data));
   /// ```
   Stream<RealtimeEvent> events(Iterable<Topic> topics) {
     final ids = topics.map((topic) => topic.id).toSet();

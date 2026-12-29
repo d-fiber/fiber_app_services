@@ -51,7 +51,7 @@ import 'package:meta/meta.dart';
 /// after each one.
 ///
 /// ```dart
-/// const backoff = Backoff(Duration(seconds: 10), max: Duration(minutes: 5));
+/// const backoff = Backoff(first: Duration(seconds: 10), max: Duration(minutes: 5));
 /// backoff.after(1); // 10 seconds
 /// backoff.after(3); // 40 seconds
 /// backoff.after(9); // 5 minutes, the cap

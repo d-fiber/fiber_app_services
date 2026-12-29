@@ -38,7 +38,7 @@ import 'package:fiber_backend_services/src/types/values/identifier.dart';
 /// and a cache one per key it computes.
 ///
 /// ```dart
-/// final lock = DistributedLock('cron:cleanup:2026-10-01T03:00Z',
+/// final lock = DistributedLock(key: 'cron:cleanup:2026-10-01T03:00Z',
 ///     hold: const Duration(minutes: 10));
 /// if (await lock.claim()) {
 ///   try { ... } finally { await lock.release(); }

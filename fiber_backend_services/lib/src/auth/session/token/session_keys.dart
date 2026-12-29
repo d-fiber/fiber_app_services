@@ -49,7 +49,7 @@ import 'package:meta/meta.dart';
 /// seconds, once per rotation, which is cheaper than keeping two chains.
 ///
 /// ```dart
-/// final keys = SessionKeys(settings.sessionSecret, previous: settings.previousSessionSecret);
+/// final keys = SessionKeys(current: settings.sessionSecret, previous: settings.previousSessionSecret);
 /// final token = accessToken.sign(keys.signing);
 /// AccessToken.verify(token, keys);
 /// ```

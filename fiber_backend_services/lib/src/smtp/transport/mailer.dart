@@ -45,7 +45,7 @@ import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
 /// `SmtpCapability.initialize` picks the driver from the URL; a test passes its own.
 ///
 /// ```dart
-/// SmtpCapability.initializeWith(MemoryMailer(), from: MailAddress('no-reply@fiber.dev'));
+/// SmtpCapability.initializeWith(MemoryMailer(), from: MailAddress(email: 'no-reply@fiber.dev'));
 /// ```
 abstract interface class Mailer {
   /// Hands [email], whose sender is set, to the service, with its

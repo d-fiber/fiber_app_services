@@ -375,7 +375,7 @@ abstract class Subscription extends Endpoint<void> {
   /// ```dart
   /// @override
   /// Presence? presence(SendContext context) => Presence(
-  ///   Realtime.room.topic(context.param('id')),
+  ///   topic: Realtime.room.topic(context.param('id')),
   ///   key: context.caller.account!.id,
   ///   state: {'name': 'Ada'},
   /// );
@@ -484,7 +484,7 @@ abstract class Subscription extends Endpoint<void> {
 ///
 /// ```dart
 /// final caller = _LiveSockets.callerOf(request);
-/// if (!_LiveSockets.take(caller, limit: 100)) throw const Refusal.tooManyRequests('...');
+/// if (!_LiveSockets.take(caller: caller, limit: 100)) throw const Refusal.tooManyRequests(message: '...');
 /// // when the socket closes
 /// _LiveSockets.give(caller);
 /// ```

@@ -49,7 +49,7 @@ part of '../runtime.dart';
 /// source never changes once built, save for its body being read.
 ///
 /// ```dart
-/// final source = _MemorySource('GET', Uri.parse('http://localhost/a'));
+/// final source = _MemorySource(method: 'GET', requestedUri: Uri.parse('http://localhost/a'));
 /// source.isBodyCarried; // false
 /// ```
 sealed class _RequestSource {

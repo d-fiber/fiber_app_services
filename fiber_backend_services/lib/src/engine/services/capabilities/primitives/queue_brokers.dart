@@ -93,7 +93,7 @@ abstract final class _Op {
 /// ```dart
 /// for (final message in await broker.receive(queue, now: now, max: 10, visibility: lease, wait: wait)) {
 ///   await run(message.body);
-///   await broker.acknowledge(queue, message.receipt, now: now);
+///   await broker.acknowledge(queue: queue, receipt: message.receipt, now: now);
 /// }
 /// ```
 final class BrokerMessage {
@@ -119,7 +119,7 @@ final class BrokerMessage {
 /// a [StateError] that says how to create it.
 ///
 /// ```dart
-/// final broker = QueueBrokerHandle.sqs(sqs, endpoint: endpoint, region: 'eu-west-3', prefix: 'app-', create: true);
+/// final broker = QueueBrokerHandle.sqs(api: sqs, endpoint: endpoint, region: 'eu-west-3', prefix: 'app-', create: true);
 /// await broker.publish('mail', body, now: DateTime.now());
 /// ```
 final class QueueBrokerHandle {

@@ -54,7 +54,7 @@ import 'package:fiber_backend_services/src/support/whole_seconds.dart';
 /// several slots is never refused.
 ///
 /// ```dart
-/// CacheStore.use(ValkeyCacheStore(Valkey.client, prefix: 'staging-'));
+/// CacheStore.use(ValkeyCacheStore(client: Valkey.client, prefix: 'staging-'));
 /// ```
 final class ValkeyCacheStore implements CacheStore {
   /// The Valkey client every command of this store goes through.

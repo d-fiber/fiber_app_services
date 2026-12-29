@@ -115,8 +115,8 @@ final class UploadRefusal {
 /// a backslash, and is neither `.` nor `..`; an empty file is refused.
 ///
 /// ```dart
-/// uploadStartRefusal('clip.mp4', 10, maxFileBytes: 100); // null
-/// uploadStartRefusal('clip.mp4', 101, maxFileBytes: 100)?.kind; // tooLarge
+/// uploadStartRefusal(name: 'clip.mp4', size: 10, maxFileBytes: 100); // null
+/// uploadStartRefusal(name: 'clip.mp4', size: 101, maxFileBytes: 100)?.kind; // tooLarge
 /// ```
 UploadRefusal? uploadStartRefusal({
   required String name,
@@ -179,7 +179,7 @@ final class UploadRefused extends UploadChunk {
 /// is a `conflict`.
 ///
 /// ```dart
-/// planUploadChunk(size: 10, received: 0, offset: 0, length: 10); // UploadAppend(1, last: true)
+/// planUploadChunk(size: 10, received: 0, offset: 0, length: 10); // UploadAppend(part: 1, last: true)
 /// ```
 UploadChunk planUploadChunk({
   required int size,

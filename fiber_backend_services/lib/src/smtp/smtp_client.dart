@@ -66,7 +66,7 @@ import 'package:meta/meta.dart';
 ///   ..text((account) => 'Your account is ready.')
 ///   ..html((account) => '<p>Your account is ready.</p>');
 ///
-/// await Smtp.welcome.send(account, to: MailAddress(account.email));
+/// await Smtp.welcome.send(account, to: MailAddress(email: account.email));
 /// ```
 final class SmtpClient<T> {
   /// A valid name: 3 to 63 lowercase letters, digits or dashes, starting
@@ -147,11 +147,11 @@ final class SmtpClient<T> {
   /// than [MailAttachment.maxBytesInQueue].
   ///
   /// ```dart
-  /// await Smtp.welcome.send(account, to: MailAddress(account.email));
+  /// await Smtp.welcome.send(account, to: MailAddress(email: account.email));
   /// await Smtp.invoice.send(
   ///   order,
-  ///   to: MailAddress(order.email),
-  ///   bcc: [MailAddress('accounting@example.com')],
+  ///   to: MailAddress(email: order.email),
+  ///   bcc: [MailAddress(email: 'accounting@example.com')],
   /// );
   /// ```
   Future<void> send(
@@ -380,7 +380,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   ///
   /// ```dart
   /// m..translation(
-  ///   MailLanguage.french,
+  ///   language: MailLanguage.french,
   ///   subject: (account) => 'Bienvenue',
   ///   text: (account) => 'Votre compte est prêt.',
   ///   html: (account) => '<p>Votre compte est prêt.</p>',
@@ -404,7 +404,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   ///
   /// ```dart
   /// m..attach((order) => MailAttachment(
-  ///       invoicePdf(order),
+  ///       bytes: invoicePdf(order),
   ///       filename: 'invoice-${order.number}.pdf',
   ///       contentType: 'application/pdf',
   ///     ));

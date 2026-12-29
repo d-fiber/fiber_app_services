@@ -130,7 +130,7 @@ final class AwsCredentialSet {
 /// The host gives the time of each ask, so that its tests drive the clock.
 ///
 /// ```dart
-/// final chain = AwsCredentialChainHandle(Platform.environment, http);
+/// final chain = AwsCredentialChainHandle(variables: Platform.environment, client: http);
 /// final credentials = await chain.current(DateTime.now());
 /// ```
 final class AwsCredentialChainHandle {
@@ -210,7 +210,7 @@ final class AwsCredentialChainHandle {
 /// `x-amz-content-sha256`; every other service encodes them twice.
 ///
 /// ```dart
-/// final sqs = AwsSignedApi(chain, http, region: 'eu-west-3', service: 'sqs');
+/// final sqs = AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 'sqs');
 /// final answer = await sqs.send('POST', endpoint, now: DateTime.now(), body: body);
 /// ```
 final class AwsSignedApi {
@@ -293,7 +293,7 @@ final class AwsSignedApi {
 /// and its address, read once.
 ///
 /// ```dart
-/// final account = GoogleMetadataAccount(http, host: 'metadata.google.internal');
+/// final account = GoogleMetadataAccount(client: http, host: 'metadata.google.internal');
 /// final token = await account.token(DateTime.now());
 /// ```
 final class GoogleMetadataAccount {
@@ -343,7 +343,7 @@ final class GoogleMetadataAccount {
 /// emulator reached without one, run in Rust.
 ///
 /// ```dart
-/// final storage = GoogleSignedApi(http, account);
+/// final storage = GoogleSignedApi(client: http, account: account);
 /// final answer = await storage.send('GET', uri, now: DateTime.now());
 /// ```
 final class GoogleSignedApi {

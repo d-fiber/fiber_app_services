@@ -75,8 +75,8 @@ const Logger _log = Logger('mail');
 /// `lib/gen/capabilities/smtp.dart`.
 ///
 /// ```dart
-/// await Smtp.welcome.send(account, to: MailAddress(account.email));
-/// await Smtp.unsuppress(MailAddress('ada@example.com'));
+/// await Smtp.welcome.send(account, to: MailAddress(email: account.email));
+/// await Smtp.unsuppress(MailAddress(email: 'ada@example.com'));
 /// ```
 ///
 /// It hears the deliveries from the `initialize()` of a service:
@@ -293,7 +293,7 @@ abstract final class SmtpCapability {
   /// before [initialize].
   ///
   /// ```dart
-  /// await SmtpCapability.unsuppress(MailAddress('ada@example.com'));
+  /// await SmtpCapability.unsuppress(MailAddress(email: 'ada@example.com'));
   /// ```
   static Future<void> unsuppress(MailAddress address) async {
     if (_state.delivery == null) {

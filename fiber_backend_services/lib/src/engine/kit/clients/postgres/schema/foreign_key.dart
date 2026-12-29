@@ -47,7 +47,7 @@ import 'package:meta/meta.dart';
 /// The generated code sets it on `ColumnSchema.references`:
 ///
 /// ```dart
-/// const ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade);
+/// const ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade);
 /// // REFERENCES "__accounts__" ("id") ON DELETE CASCADE
 /// ```
 @immutable

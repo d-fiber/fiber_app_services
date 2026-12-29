@@ -256,7 +256,7 @@ final class MailDeliveryEnd extends MailDeliveryStep {
 /// ```dart
 /// final delivery = MailDelivery(
 ///   id: email.id,
-///   recipients: [const MailDeliveryAddress('ada@example.com')],
+///   recipients: [const MailDeliveryAddress(email: 'ada@example.com')],
 ///   isSuppressed: false,
 /// );
 /// var step = delivery.next(const MailDeliveryAnswer.nothing());

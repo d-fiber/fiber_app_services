@@ -66,7 +66,7 @@ Uint8List sha256Digest(List<int> bytes) =>
 /// The HMAC-SHA256 of [message] keyed with [key], 32 bytes (RFC 2104).
 ///
 /// ```dart
-/// hmacSha256(utf8.encode('text'), key: utf8.encode('key')).length; // 32
+/// hmacSha256(message: utf8.encode('text'), key: utf8.encode('key')).length; // 32
 /// ```
 Uint8List hmacSha256({required List<int> message, required List<int> key}) => kitCall(
   op: _Op.hmacSha256,
@@ -79,7 +79,7 @@ Uint8List hmacSha256({required List<int> message, required List<int> key}) => ki
 /// hexadecimal.
 ///
 /// ```dart
-/// hmacSha256Hex(utf8.encode('what do ya want for nothing?'), key: utf8.encode('Jefe'));
+/// hmacSha256Hex(message: utf8.encode('what do ya want for nothing?'), key: utf8.encode('Jefe'));
 /// // '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'
 /// ```
 String hmacSha256Hex({required List<int> message, required List<int> key}) => kitCall(

@@ -346,7 +346,7 @@ final class HavingValue<W extends Where<W>, V> {
 ///
 /// ```dart
 /// final perDay = await orderTable.all
-///     .groupByTime((o) => o.createdAt, TimeUnit.day)
+///     .groupByTime(column: (o) => o.createdAt, unit: TimeUnit.day)
 ///     .select((g) => (day: g.time((o) => o.createdAt, TimeUnit.day), orders: g.count()));
 /// ```
 enum TimeUnit {

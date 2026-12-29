@@ -199,7 +199,7 @@ final class DatabaseAddress {
 /// `SET LOCAL` writes it.
 ///
 /// ```dart
-/// const DatabaseSetting('TimeZone', 'UTC');
+/// const DatabaseSetting(name: 'TimeZone', value: 'UTC');
 /// ```
 final class DatabaseSetting {
   /// The name of the setting, such as `statement_timeout`.

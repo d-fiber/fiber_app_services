@@ -90,7 +90,7 @@ bool verifyPassword({required String password, required String encoded}) => kitC
 /// [iterations], or is not a PHC string the kit reads.
 ///
 /// ```dart
-/// passwordNeedsRehash(stored, memoryKib: 19456, iterations: 2); // false
+/// passwordNeedsRehash(encoded: stored, memoryKib: 19456, iterations: 2); // false
 /// ```
 bool passwordNeedsRehash({
   required String encoded,

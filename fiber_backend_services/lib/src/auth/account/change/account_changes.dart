@@ -50,7 +50,7 @@ import 'package:fiber_backend_services/src/types/scope/caller.dart';
 /// ```dart
 /// final caller = context.caller.account!;
 /// final sent = await Auth.user.account.requestEmailChange(caller, 'ada@new.example') as CodeSent;
-/// await Auth.user.account.confirmEmailChange(caller, sent.challenge, '123456');
+/// await Auth.user.account.confirmEmailChange(caller: caller, challenge: sent.challenge, code: '123456');
 /// await Auth.user.account.delete(caller);
 /// ```
 final class AccountChanges {

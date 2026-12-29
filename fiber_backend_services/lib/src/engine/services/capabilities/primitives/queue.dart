@@ -110,8 +110,8 @@ final class ValkeyQueueKeys {
 /// [StateError] once the client is closed.
 ///
 /// ```dart
-/// final delayed = ValkeyDelayedSet(client, const ValkeyQueueKeys('app:'));
-/// await delayed.park('mail', body, id: 'job-1', delay: const Duration(minutes: 5));
+/// final delayed = ValkeyDelayedSet(client: client, keys: const ValkeyQueueKeys('app:'));
+/// await delayed.park(queue: 'mail', body: body, id: 'job-1', delay: const Duration(minutes: 5));
 /// ```
 final class ValkeyDelayedSet {
   /// The client the scripts run on.
@@ -223,7 +223,7 @@ final class ValkeyDelayedSet {
 /// the [member] [ValkeyDelayedSet.claim] gave and the [id] of its job.
 ///
 /// ```dart
-/// await delayed.remove([DelayedDone(member, id: job.id)]);
+/// await delayed.remove([DelayedDone(member: member, id: job.id)]);
 /// ```
 final class DelayedDone {
   /// The member of the set, as [ValkeyDelayedSet.claim] gave it.

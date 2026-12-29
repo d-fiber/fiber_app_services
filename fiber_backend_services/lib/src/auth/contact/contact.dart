@@ -57,8 +57,8 @@ part 'phone_contact.dart';
 /// what an account holds.
 ///
 /// ```dart
-/// final address = Contact.phone.normalize(role, '+33 6 12 34 56 78');
-/// final holder = await Contact.phone.holder('user', address!);
+/// final address = Contact.phone.normalize(role: role, raw: '+33 6 12 34 56 78');
+/// final holder = await Contact.phone.holder(role: 'user', address: address!);
 /// ```
 sealed class Contact {
   /// The email of an account, proven by a code sent by email.

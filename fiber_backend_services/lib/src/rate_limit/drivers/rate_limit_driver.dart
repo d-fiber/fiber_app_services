@@ -48,9 +48,9 @@ import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 /// ```dart
 /// final RateLimitDriver driver = MemoryRateLimiter();
 /// await driver.hit(limit, 'ip:203.0.113.7'); // Allowed(limit.limit - 1)
-/// await driver.peek(limit, 'ip:203.0.113.7'); // Allowed(limit.limit - 1)
-/// await driver.refund(limit, 'ip:203.0.113.7');
-/// await driver.peek(limit, 'ip:203.0.113.7'); // Allowed(limit.limit)
+/// await driver.peek(limit: limit, bucket: 'ip:203.0.113.7'); // Allowed(limit.limit - 1)
+/// await driver.refund(limit: limit, bucket: 'ip:203.0.113.7');
+/// await driver.peek(limit: limit, bucket: 'ip:203.0.113.7'); // Allowed(limit.limit)
 /// ```
 abstract interface class RateLimitDriver {
   /// The counter of the engine this driver counts on.

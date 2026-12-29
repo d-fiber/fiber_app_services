@@ -128,7 +128,7 @@ abstract final class Postgres {
   /// ```dart
   /// final databaseRetention = CronClientBuilder('database-retention')
   ///   ..schedule(Schedule.every(const Duration(hours: 1)))
-  ///   ..run((run) => DatabaseCapability.purgeExpired(run.system));
+  ///   ..run((run) => DatabaseCapability.purgeExpired(system: run.system));
   /// ```
   static Future<Map<String, int>> purgeExpired({required System system, int batchSize = 1000}) async {
     recordBypass(system: system, table: null, sql: 'DELETE purgeExpired');
@@ -471,7 +471,7 @@ abstract final class Postgres {
   /// right of a person to the data held about them.
   ///
   /// ```dart
-  /// await for (final (table, row) in Postgres.exportOwner(system, accountId)) {
+  /// await for (final (table, row) in Postgres.exportOwner(system: system, ownerId: accountId)) {
   ///   archive.add(table, row);
   /// }
   /// ```

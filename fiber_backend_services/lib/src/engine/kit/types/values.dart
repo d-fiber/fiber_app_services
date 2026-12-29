@@ -86,7 +86,7 @@ int? identifierTime(String text) {
 /// most [max].
 ///
 /// ```dart
-/// backoffAfter(1000, 30000, 3); // 4000
+/// backoffAfter(first: 1000, max: 30000, failures: 3); // 4000
 /// ```
 int backoffAfter({required int first, required int max, required int failures}) => kitCall(
   op: _Op.backoffAfter,
@@ -125,8 +125,8 @@ int? wholeNumber(String text) {
 /// [secret] is empty, so that a secret left unset never matches.
 ///
 /// ```dart
-/// isSameSecret('s3cret', 's3cret'); // true
-/// isSameSecret('', ''); // false
+/// isSameSecret(secret: 's3cret', presented: 's3cret'); // true
+/// isSameSecret(secret: '', presented: ''); // false
 /// ```
 bool isSameSecret({required String secret, required String presented}) => kitCall(
   op: _Op.sameSecret,

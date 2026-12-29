@@ -46,7 +46,7 @@
 /// A zone is given to a schedule read on local clocks.
 ///
 /// ```dart
-/// Schedule.daily(const [TimeOfDay(8)], zone: TimeZone.europeParis);
+/// Schedule.daily(times: const [TimeOfDay(hour: 8)], zone: TimeZone.europeParis);
 /// TimeZone.americaNewYork.name; // 'America/New_York'
 /// ```
 ///

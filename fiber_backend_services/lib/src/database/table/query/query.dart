@@ -308,7 +308,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   ///
   /// ```dart
   /// final perMonth = await orderTable.all
-  ///     .groupByTime((o) => o.createdAt, TimeUnit.month)
+  ///     .groupByTime(column: (o) => o.createdAt, unit: TimeUnit.month)
   ///     .select((g) => (month: g.time((o) => o.createdAt, TimeUnit.month), orders: g.count()));
   /// ```
   ///

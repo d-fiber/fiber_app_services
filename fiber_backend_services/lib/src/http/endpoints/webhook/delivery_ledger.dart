@@ -45,7 +45,7 @@ part of '../../runtime.dart';
 /// (`WebhookDeliveries`), the same for every instance.
 ///
 /// ```dart
-/// final ledger = _DeliveryLedger(signature, 'msg_1');
+/// final ledger = _DeliveryLedger(signature: signature, signed: 'msg_1');
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.taken
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.handling
 /// await ledger.settle(200, rememberFor: const Duration(days: 7));

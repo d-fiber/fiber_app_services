@@ -81,7 +81,7 @@ String quotePostgresName(String name) {
 /// not a lower-case identifier.
 ///
 /// ```dart
-/// await Postgres.execute(postgresExpiryPurgeSql('sessions', 'created_at'), [3600, 1000]);
+/// await Postgres.execute(postgresExpiryPurgeSql(table: 'sessions', column: 'created_at'), [3600, 1000]);
 /// ```
 String postgresExpiryPurgeSql({required String table, required String column}) {
   final answer = kitCall(
@@ -105,7 +105,7 @@ String postgresExpiryPurgeSql({required String table, required String column}) {
 /// lower-case identifier.
 ///
 /// ```dart
-/// postgresRefreshSql('daily_totals', isConcurrent: true); // 'REFRESH MATERIALIZED VIEW CONCURRENTLY "daily_totals"'
+/// postgresRefreshSql(view: 'daily_totals', isConcurrent: true); // 'REFRESH MATERIALIZED VIEW CONCURRENTLY "daily_totals"'
 /// ```
 String postgresRefreshSql({required String view, required bool isConcurrent}) {
   final answer = kitCall(

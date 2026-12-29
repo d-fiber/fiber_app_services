@@ -38,8 +38,8 @@ import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 ///
 /// ```dart
 /// return switch (await Auth.user.account.requestEmailChange(caller, email)) {
-///   CodeSent(:final challenge) => Ok({'challenge': challenge}, status: 202),
-///   Changed() => Ok(const {}),
+///   CodeSent(:final challenge) => Ok(value: {'challenge': challenge}, status: 202),
+///   Changed() => Ok(value: const {}),
 ///   ChangeRefused(:final reason) => Failure(Refusal.denied(reason.name)),
 /// };
 /// ```

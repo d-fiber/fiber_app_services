@@ -36,7 +36,7 @@ import 'package:meta/meta.dart';
 /// cluster.
 ///
 /// ```dart
-/// url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)); // true
+/// url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)); // true
 /// ```
 @immutable
 final class ValkeyNode {
@@ -240,8 +240,8 @@ final class ValkeyUrl {
   ///
   /// ```dart
   /// final url = ValkeyUrl.parse('valkeys+cluster://node-1.cache.example.com');
-  /// url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)); // true
-  /// url.trusts(const ValkeyNode('attacker.test', port: 6379)); // false
+  /// url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)); // true
+  /// url.trusts(const ValkeyNode(host: 'attacker.test', port: 6379)); // false
   /// ```
   bool trusts(ValkeyNode node) => kitCall(
     op: _Op.trusts,
@@ -264,7 +264,7 @@ final class ValkeyUrl {
   /// database and the settings of this address.
   ///
   /// ```dart
-  /// url.at(const ValkeyNode('10.0.0.7', port: 6379)).topology; // ValkeyTopology.server
+  /// url.at(const ValkeyNode(host: '10.0.0.7', port: 6379)).topology; // ValkeyTopology.server
   /// ```
   ValkeyUrl at(ValkeyNode node) => _derive(
     (arguments) => arguments

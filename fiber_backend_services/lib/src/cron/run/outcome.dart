@@ -48,11 +48,11 @@ import 'package:meta/meta.dart';
 /// ```dart
 /// switch (outcome) {
 ///   case Succeeded():
-///     log.info('ran in ${outcome.duration}');
+///     log.info(message: 'ran in ${outcome.duration}');
 ///   case Failed(:final error):
-///     log.error('failed', error: error);
+///     log.error(message: 'failed', error: error);
 ///   case TimedOut():
-///     log.error('timed out');
+///     log.error(message: 'timed out');
 /// }
 /// ```
 @immutable

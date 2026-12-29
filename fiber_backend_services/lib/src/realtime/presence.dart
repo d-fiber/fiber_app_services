@@ -53,7 +53,7 @@ import 'package:meta/meta.dart';
 /// ```dart
 /// @override
 /// Presence? presence(SendContext context) => Presence(
-///   Realtime.room.topic(context.param('id')),
+///   topic: Realtime.room.topic(context.param('id')),
 ///   key: context.caller.account!.id,
 ///   state: {'name': 'Ada'},
 ///   isTracking: true,

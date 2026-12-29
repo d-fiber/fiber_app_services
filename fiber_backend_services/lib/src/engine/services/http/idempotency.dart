@@ -190,7 +190,7 @@ final class IdempotencyReplay extends IdempotencyEntry {
 /// ```dart
 /// final keys = IdempotencyKeys(client);
 /// final key = keys.keyOf(prefix: 'app:', account: '42', address: '203.0.113.7', method: 'POST', target: '/orders?', presented: 'k-1');
-/// switch (await keys.take(key, fingerprint)) { ... }
+/// switch (await keys.take(key: key, fingerprint: fingerprint)) { ... }
 /// ```
 final class IdempotencyKeys {
   /// The client the commands run on.

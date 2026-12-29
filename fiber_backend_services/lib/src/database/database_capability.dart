@@ -152,7 +152,7 @@ abstract final class DatabaseCapability {
   /// [system] proves; [batchSize] rows go at a time.
   ///
   /// ```dart
-  /// final removed = await DatabaseCapability.purgeExpired(run.system);
+  /// final removed = await DatabaseCapability.purgeExpired(system: run.system);
   /// ```
   static Future<Map<String, int>> purgeExpired({
     required System system,
@@ -178,7 +178,7 @@ abstract final class DatabaseCapability {
   /// A row changed more than [limit] times answers its latest changes.
   ///
   /// ```dart
-  /// final changes = await DatabaseCapability.history(system, 'orders', id);
+  /// final changes = await DatabaseCapability.history(system: system, table: 'orders', key: id);
   /// changes.first.operation; // the latest change, AuditOperation.delete
   /// ```
   static Future<List<AuditEntry>> history({

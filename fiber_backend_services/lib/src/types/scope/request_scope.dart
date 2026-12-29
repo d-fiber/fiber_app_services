@@ -41,7 +41,7 @@ import 'package:fiber_backend_services/src/types/scope/caller.dart';
 ///
 /// ```dart
 /// final scope = RequestScope.current;
-/// log.info('served', fields: {'caller': '${scope?.caller}'});
+/// log.info(message: 'served', fields: {'caller': '${scope?.caller}'});
 /// ```
 final class RequestScope {
   /// The key the scope is stored under in its zone, private so that no one

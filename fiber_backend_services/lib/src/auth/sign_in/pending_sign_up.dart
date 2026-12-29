@@ -39,7 +39,7 @@ const int maxPendingFields = 16 * 1024;
 /// [maxPendingFields] bytes.
 ///
 /// ```dart
-/// pendingSignUp(null, {'first_name': 'Ada'}); // {"fields":{"first_name":"Ada"}}
+/// pendingSignUp(hash: null, fields: {'first_name': 'Ada'}); // {"fields":{"first_name":"Ada"}}
 /// ```
 String? pendingSignUp({required String? hash, required Map<String, Object?> fields}) {
   if (!_isJson(fields)) return null;

@@ -79,8 +79,8 @@ final class ImpersonatedDevice extends DeviceStanding {
 ///
 /// ```dart
 /// final devices = Devices();
-/// final (device, token) = await devices.trust(accountId, DeviceProof('device-0001'));
-/// await devices.standing(accountId, DeviceProof('device-0001', token: token)); // TrustedDevice
+/// final (device, token) = await devices.trust(accountId: accountId, proof: DeviceProof(id: 'device-0001'));
+/// await devices.standing(accountId: accountId, proof: DeviceProof(id: 'device-0001', token: token)); // TrustedDevice
 /// ```
 final class Devices {
   /// How long a device stays trusted without signing in.

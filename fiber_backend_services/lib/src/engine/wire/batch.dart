@@ -46,7 +46,7 @@ const _eventHead = 13;
 /// silence.
 ///
 /// ```dart
-/// forEachEvent(batch, (kind, id, bytes) => print('$kind for $id'));
+/// forEachEvent(batch: batch, handle: (kind, id, bytes) => print('$kind for $id'));
 /// ```
 void forEachEvent({
   required Uint8List batch,

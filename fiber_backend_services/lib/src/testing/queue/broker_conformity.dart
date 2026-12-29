@@ -58,8 +58,8 @@ import 'package:test/test.dart';
 /// ```dart
 /// void main() {
 ///   brokerConformity(
-///     'ValkeyBroker',
-///     () => ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl())),
+///     description: 'ValkeyBroker',
+///     create: () => ValkeyBroker(ValkeyUrl.parse(valkeyTestUrl())),
 ///     visibility: const Duration(milliseconds: 300),
 ///   );
 /// }

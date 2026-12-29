@@ -45,7 +45,7 @@ import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 /// [SignInResult]: tokens, a challenge to confirm by code, or a refusal.
 ///
 /// ```dart
-/// final device = DeviceProof('device-0001', token: storedDeviceToken);
+/// final device = DeviceProof(id: 'device-0001', token: storedDeviceToken);
 /// final result = await Auth.user.signIn.password(
 ///   email: 'ada@example.com',
 ///   password: 'a long password',

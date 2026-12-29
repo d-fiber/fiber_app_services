@@ -173,7 +173,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
 ///
 /// ```dart
 /// final handle = await store.startResumable('.uploads/4f2a');
-/// await store.sendResumable('.uploads/4f2a', handle, part, number: 1, offset: 0, total: part.length);
+/// await store.sendResumable(key: '.uploads/4f2a', handle: handle, part: part, number: 1, offset: 0, total: part.length);
 /// final head = await store.key('.uploads/4f2a', visibility: Visibility.private).get(start: 0, end: 1024);
 /// ```
 abstract interface class ResumableObjectStore implements ObjectStore {

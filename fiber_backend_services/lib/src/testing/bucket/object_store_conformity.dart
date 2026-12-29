@@ -52,7 +52,7 @@ import 'package:test/test.dart';
 /// range, where Cloud Storage itself drops the bytes it holds.
 ///
 /// ```dart
-/// objectStoreConformity('S3ObjectStore', () => S3ObjectStore(url), isOverHttp: true);
+/// objectStoreConformity(description: 'S3ObjectStore', create: () => S3ObjectStore(url), isOverHttp: true);
 /// ```
 void objectStoreConformity({
   required String description,

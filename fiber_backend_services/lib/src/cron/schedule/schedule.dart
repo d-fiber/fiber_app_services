@@ -63,9 +63,9 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// c..schedule(Schedule.every(const Duration(minutes: 30)));
-/// c..schedule(Schedule.daily(const [TimeOfDay(8)], zone: TimeZone.europeParis));
-/// c..schedule(Schedule.weekdays(const TimeOfDay(9)));
-/// c..schedule(Schedule.monthly(const MonthDay.nearestBusinessDay(25), at: const TimeOfDay(6)));
+/// c..schedule(Schedule.daily(times: const [TimeOfDay(hour: 8)], zone: TimeZone.europeParis));
+/// c..schedule(Schedule.weekdays(const TimeOfDay(hour: 9)));
+/// c..schedule(Schedule.monthly(day: const MonthDay.nearestBusinessDay(25), at: const TimeOfDay(hour: 6)));
 /// ```
 @immutable
 sealed class Schedule {
@@ -121,8 +121,8 @@ sealed class Schedule {
   /// 08:00 local time, a report at 18:30. A time given twice fires once.
   ///
   /// ```dart
-  /// Schedule.daily(const [TimeOfDay.midnight]);                                // 00:00 UTC
-  /// Schedule.daily(const [TimeOfDay(8), TimeOfDay(20, 30)], zone: TimeZone.europeParis);
+  /// Schedule.daily(times: const [TimeOfDay.midnight]);                                // 00:00 UTC
+  /// Schedule.daily(times: const [TimeOfDay(hour: 8), TimeOfDay(hour: 20, minute: 30)], zone: TimeZone.europeParis);
   /// ```
   ///
   /// Throws an [ArgumentError] for an empty list, or a time built at run
@@ -138,7 +138,7 @@ sealed class Schedule {
   /// At [at], Monday to Friday, on the clocks of [zone].
   ///
   /// ```dart
-  /// Schedule.weekdays(const TimeOfDay(9), zone: TimeZone.europeParis);
+  /// Schedule.weekdays(const TimeOfDay(hour: 9), zone: TimeZone.europeParis);
   /// ```
   ///
   /// Throws an [ArgumentError] for a time built at run time outside 00:00
@@ -149,8 +149,8 @@ sealed class Schedule {
   /// At [at], on each of [days], on the clocks of [zone].
   ///
   /// ```dart
-  /// Schedule.weekly(const [Weekday.monday], at: const TimeOfDay(7));
-  /// Schedule.weekly(const [Weekday.saturday, Weekday.sunday], at: const TimeOfDay(10));
+  /// Schedule.weekly(days: const [Weekday.monday], at: const TimeOfDay(hour: 7));
+  /// Schedule.weekly(days: const [Weekday.saturday, Weekday.sunday], at: const TimeOfDay(hour: 10));
   /// ```
   ///
   /// Throws an [ArgumentError] for an empty list of days, or a time built
@@ -174,9 +174,9 @@ sealed class Schedule {
   /// not come, is skipped.
   ///
   /// ```dart
-  /// Schedule.monthly(MonthDay.last, at: const TimeOfDay(18));
-  /// Schedule.monthly(const MonthDay.nth(2, Weekday.friday), at: const TimeOfDay(9));
-  /// Schedule.monthly(const MonthDay.on(1), at: TimeOfDay.midnight, zone: TimeZone.europeParis);
+  /// Schedule.monthly(day: MonthDay.last, at: const TimeOfDay(hour: 18));
+  /// Schedule.monthly(day: const MonthDay.nth(rank: 2, weekday: Weekday.friday), at: const TimeOfDay(hour: 9));
+  /// Schedule.monthly(day: const MonthDay.on(1), at: TimeOfDay.midnight, zone: TimeZone.europeParis);
   /// ```
   ///
   /// Throws an [ArgumentError] for a day or a time built at run time

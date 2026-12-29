@@ -43,7 +43,7 @@
 /// is one.
 ///
 /// ```dart
-/// final found = await differencesOf(pool, Migrations.tables);
+/// final found = await differencesOf(pool: pool, schemas: Migrations.tables);
 /// ```
 library;
 

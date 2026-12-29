@@ -95,7 +95,7 @@ final class ValkeyRealtimeHeard {
 /// An event a replay gives back: its place, its topic and its payload.
 ///
 /// ```dart
-/// final replay = await realtime.keptAfter('todos', '1-0', limit: 100);
+/// final replay = await realtime.keptAfter(family: 'todos', after: '1-0', limit: 100);
 /// replay.events.first.data; // {"done":true}
 /// ```
 final class ValkeyKeptEvent {
@@ -116,7 +116,7 @@ final class ValkeyKeptEvent {
 /// the place asked and the last of them.
 ///
 /// ```dart
-/// final replay = await realtime.keptAfter('todos', '1-0', limit: 100);
+/// final replay = await realtime.keptAfter(family: 'todos', after: '1-0', limit: 100);
 /// if (!replay.isComplete) resync();
 /// ```
 final class ValkeyReplay {
@@ -148,8 +148,8 @@ final class ValkeyReplay {
 ///
 /// ```dart
 /// final realtime = ValkeyRealtime(client);
-/// final id = await realtime.publishKept('todo:7', '{}', family: 'todo', keep: 1000);
-/// final replay = await realtime.keptAfter('todo', id, limit: 100);
+/// final id = await realtime.publishKept(topic: 'todo:7', payload: '{}', family: 'todo', keep: 1000);
+/// final replay = await realtime.keptAfter(family: 'todo', after: id, limit: 100);
 /// ```
 final class ValkeyRealtime {
   /// The client the commands go through.

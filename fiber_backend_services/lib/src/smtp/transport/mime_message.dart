@@ -58,7 +58,7 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// which the delivery always does before the mailer.
 ///
 /// ```dart
-/// final segments = mimeSegments(mimeEmail(email.sentBy(sender)));
+/// final segments = mimeSegments(mimeEmail(email: email.sentBy(sender)));
 /// ```
 MimeEmail mimeEmail({required Email email, DateTime? at}) => MimeEmail(
   id: email.id,

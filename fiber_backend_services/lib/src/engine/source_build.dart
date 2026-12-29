@@ -57,7 +57,7 @@ const engineCrates = ['engine', 'host', 'kit', 'services', 'ffi'];
 ///
 /// ```dart
 /// await compileFromSource(
-///   Uri.directory('/work/fiber_scribe_core'),
+///   source: Uri.directory('/work/fiber_scribe_core'),
 ///   cargo: 'cargo',
 ///   triple: 'aarch64-apple-darwin',
 ///   targetDirectory: Uri.directory('/tmp/cargo'),

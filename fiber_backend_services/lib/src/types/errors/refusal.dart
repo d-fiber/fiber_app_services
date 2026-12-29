@@ -85,7 +85,7 @@ enum RefusalKind {
 /// return const Failure(Refusal.missing('No todo numbered 7.'));
 /// // 404 {"error":{"kind":"missing","message":"No todo numbered 7."}}
 ///
-/// throw const Refusal.invalid('Expected a title.', field: 'title');
+/// throw const Refusal.invalid(message: 'Expected a title.', field: 'title');
 /// // 400 {"error":{"kind":"invalid","message":"...","field":"title"}}
 /// ```
 final class Refusal implements Exception {
@@ -106,7 +106,7 @@ final class Refusal implements Exception {
   /// generated SDK, waits that long rather than guessing.
   ///
   /// ```dart
-  /// throw Refusal.tooManyRequests('Too many attempts.', retryAfter: wait);
+  /// throw Refusal.tooManyRequests(message: 'Too many attempts.', retryAfter: wait);
   /// ```
   final Duration? retryAfter;
 

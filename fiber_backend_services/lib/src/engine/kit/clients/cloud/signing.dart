@@ -51,7 +51,7 @@ abstract final class _Op {
 /// The keys an AWS request is signed with, which the host reads and renews.
 ///
 /// ```dart
-/// const keys = AwsKeys('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
+/// const keys = AwsKeys(accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
 /// ```
 final class AwsKeys {
   /// The identifier of the key, which the credential scope names.

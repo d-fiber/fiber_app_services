@@ -59,7 +59,7 @@ part of '../runtime.dart';
 ///   Future<Result> call(RequestContext<void> context) async {
 ///     final todo = context.read<TodoList>().find(context.param('id'));
 ///     if (todo == null) return const Failure(Refusal.missing('No todo.'));
-///     return Ok(todo);
+///     return Ok(value: todo);
 ///   }
 /// }
 ///
@@ -67,7 +67,7 @@ part of '../runtime.dart';
 /// class UserAdd extends Post<User> {
 ///   @override
 ///   Future<Result> call(RequestContext<User> context) async {
-///     return Ok(context.body, status: 201);
+///     return Ok(value: context.body, status: 201);
 ///   }
 /// }
 /// ```

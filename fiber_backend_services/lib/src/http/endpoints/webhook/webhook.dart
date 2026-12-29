@@ -72,7 +72,7 @@ part of '../../runtime.dart';
 ///   @override
 ///   Future<Result> call(RequestContext<EmailEvent> context) async {
 ///     await recordDelivery(context.body);
-///     return const Ok(null);
+///     return const Ok(value: null);
 ///   }
 /// }
 /// ```

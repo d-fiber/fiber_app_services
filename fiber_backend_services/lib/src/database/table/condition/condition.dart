@@ -76,8 +76,8 @@ part 'structured_comparison.dart';
 /// by hand:
 ///
 /// ```dart
-/// final open = const Comparison('status', ComparisonOperator.equal, 'open') &
-///     const NullCheck('note', isNull: true);
+/// final open = const Comparison(column: 'status', comparator: ComparisonOperator.equal, value: 'open') &
+///     const NullCheck(column: 'note', isNull: true);
 /// compileCondition(open).sql; // ("status" = $1 AND "note" IS NULL)
 /// ```
 @immutable
@@ -134,7 +134,7 @@ QueryCompiled compiledOf(QueryAnswer answer) => switch (answer) {
 /// Throws as [compiledOf] says.
 ///
 /// ```dart
-/// compileCondition(const NullCheck('note', isNull: true)).sql; // "note" IS NULL
+/// compileCondition(const NullCheck(column: 'note', isNull: true)).sql; // "note" IS NULL
 /// ```
 @internal
 QueryCompiled compileCondition(Condition condition) {
@@ -158,7 +158,7 @@ QueryCompiled compileCondition(Condition condition) {
 /// stayed where it was.
 ///
 /// ```dart
-/// columnsRead(Comparison('done', ComparisonOperator.equal, false)); // {done}
+/// columnsRead(Comparison(column: 'done', comparator: ComparisonOperator.equal, value: false)); // {done}
 /// ```
 @internal
 Set<String>? columnsRead(Condition condition) => switch (condition) {

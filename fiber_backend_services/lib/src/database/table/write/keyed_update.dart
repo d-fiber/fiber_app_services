@@ -32,8 +32,8 @@
 ///
 /// ```dart
 /// await noteTable.all.update([
-///   KeyedUpdate(first.id, values: (o) => o.body('each')),
-///   KeyedUpdate(second.id, values: (o) => o.body('each')),
+///   KeyedUpdate(key: first.id, values: (o) => o.body('each')),
+///   KeyedUpdate(key: second.id, values: (o) => o.body('each')),
 /// ]);
 /// ```
 final class KeyedUpdate<K, U> {

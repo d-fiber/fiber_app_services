@@ -39,7 +39,7 @@
 /// class Welcome extends Get<void> {
 ///   @override
 ///   Future<Result> call(RequestContext<void> context) async =>
-///       const Ok('Welcome!');
+///       const Ok(value: 'Welcome!');
 /// }
 /// ```
 library;

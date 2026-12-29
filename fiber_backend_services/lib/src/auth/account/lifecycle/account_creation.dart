@@ -79,7 +79,7 @@ final class NewCredential {
 /// a call the caller wants to spend before hashing a password.
 ///
 /// ```dart
-/// final result = await createAccount(role, account, const NewCredential('password', secret: hash), device, fields, 'password');
+/// final result = await createAccount(role: role, account: account, credential: const NewCredential(provider: 'password', secret: hash), device: device, fields: fields, method: 'password');
 /// ```
 Future<SignInResult> createAccount({
   required AuthClient role,

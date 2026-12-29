@@ -51,7 +51,7 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// const orderMigrations = [
-///   Migration('create_orders', '''
+///   Migration(name: 'create_orders', sql: '''
 ///     CREATE TABLE orders (
 ///       id uuid PRIMARY KEY,
 ///       owner_id uuid NOT NULL,

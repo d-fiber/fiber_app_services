@@ -44,7 +44,7 @@ abstract final class _Op {
 /// it already holds that body, so that it is answered `304` without one.
 ///
 /// ```dart
-/// final read = conditionalRead(bytes, presented: request.headers['if-none-match']);
+/// final read = conditionalRead(body: bytes, presented: request.headers['if-none-match']);
 /// if (read.isHeld) return Response(statusCode: 304, headers: {'etag': read.tag});
 /// ```
 final class ConditionalRead {
@@ -80,7 +80,7 @@ final List<String> notModifiedHeaders = List.unmodifiable(kitCall(op: _Op.kept, 
 /// holds nothing; no header holds nothing.
 ///
 /// ```dart
-/// final read = conditionalRead(utf8.encode('{}'), presented: '*');
+/// final read = conditionalRead(body: utf8.encode('{}'), presented: '*');
 /// read.isHeld; // true
 /// ```
 ConditionalRead conditionalRead({required Uint8List body, String? presented, String? own}) {

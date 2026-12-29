@@ -75,7 +75,7 @@ import 'package:fiber_backend_services/src/queue/sending/host/sending_host.dart'
 ///
 /// ```dart
 /// final delayed = await PostgresDelayedJobs.initialize(broker);
-/// await delayed.park('reminders', body, const Duration(days: 30));
+/// await delayed.park(queue: 'reminders', body: body, delay: const Duration(days: 30));
 /// await delayed.promote(); // 0 until the thirty days have passed
 /// ```
 final class PostgresDelayedJobs implements DelayedJobs {

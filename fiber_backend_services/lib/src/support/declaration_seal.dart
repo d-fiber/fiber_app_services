@@ -39,7 +39,7 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 /// with the same wording for all of them.
 ///
 /// ```dart
-/// final seal = DeclarationSeal('queue', 'emails',
+/// final seal = DeclarationSeal(kind: 'queue', name: 'emails',
 ///     sealed: 'is already open', until: 'QueueCapability.initialize');
 /// seal.check('timeout', null); // passes
 /// seal.seal();

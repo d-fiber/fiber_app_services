@@ -87,7 +87,7 @@ abstract interface class Capability {
 ///
 /// ```dart
 /// final setup = CapabilitySetup(
-///   environment,
+///   environment: environment,
 ///   isolates: 4,
 ///   queues: server.queues,
 ///   crons: server.crons,

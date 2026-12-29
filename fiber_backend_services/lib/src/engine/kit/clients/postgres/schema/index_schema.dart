@@ -48,7 +48,7 @@ import 'package:meta/meta.dart';
 /// The generated code lists it in `TableSchema.indexes`:
 ///
 /// ```dart
-/// const index = IndexSchema([IndexColumn('owner_id'), IndexColumn('created_at', isDescending: true)]);
+/// const index = IndexSchema(columns: [IndexColumn(name: 'owner_id'), IndexColumn(name: 'created_at', isDescending: true)]);
 ///
 /// index.createSql('orders');
 /// // CREATE INDEX "orders_owner_id_created_at" ON "orders" ("owner_id", "created_at" DESC);
@@ -101,7 +101,7 @@ final class IndexSchema {
 /// descending.
 ///
 /// ```dart
-/// const newest = IndexColumn('created_at', isDescending: true);
+/// const newest = IndexColumn(name: 'created_at', isDescending: true);
 /// ```
 @immutable
 final class IndexColumn {

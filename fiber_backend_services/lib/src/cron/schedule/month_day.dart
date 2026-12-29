@@ -58,9 +58,9 @@ import 'package:meta/meta.dart';
 /// checks its numbers.
 ///
 /// ```dart
-/// Schedule.monthly(MonthDay.last, at: const TimeOfDay(18));
-/// Schedule.monthly(const MonthDay.nth(2, Weekday.friday), at: const TimeOfDay(9));
-/// Schedule.monthly(const MonthDay.nearestBusinessDay(15), at: const TimeOfDay(8));
+/// Schedule.monthly(day: MonthDay.last, at: const TimeOfDay(hour: 18));
+/// Schedule.monthly(day: const MonthDay.nth(rank: 2, weekday: Weekday.friday), at: const TimeOfDay(hour: 9));
+/// Schedule.monthly(day: const MonthDay.nearestBusinessDay(15), at: const TimeOfDay(hour: 8));
 /// const MonthDay.on(32); // does not compile
 /// ```
 @immutable
@@ -95,7 +95,7 @@ sealed class MonthDay {
   /// fewer is skipped.
   ///
   /// ```dart
-  /// const MonthDay.nth(1, Weekday.monday); // the first Monday
+  /// const MonthDay.nth(rank: 1, weekday: Weekday.monday); // the first Monday
   /// ```
   const factory MonthDay.nth({required int rank, required Weekday weekday}) = _NthOfWeekday;
 

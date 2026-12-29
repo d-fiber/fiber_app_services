@@ -99,7 +99,7 @@ abstract final class SchemaOp {
 /// that names it, and any other failure as the [KitFailure] it is.
 ///
 /// ```dart
-/// final sql = schemaCall(SchemaOp.enumType, (arguments) => writeEnum(arguments, mood)).text();
+/// final sql = schemaCall(op: SchemaOp.enumType, write: (arguments) => writeEnum(arguments, mood)).text();
 /// ```
 KitReader schemaCall({required int op, required void Function(KitWriter arguments) write}) {
   try {

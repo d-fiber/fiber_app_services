@@ -455,7 +455,7 @@ final class RealtimeRoute {
 /// when [isKept].
 ///
 /// ```dart
-/// realtimeRoute('{"done":true}', isKept: true).keep; // 10000
+/// realtimeRoute(payload: '{"done":true}', isKept: true).keep; // 10000
 /// ```
 RealtimeRoute realtimeRoute({required String payload, required bool isKept}) {
   final answer = kitCall(
@@ -479,7 +479,7 @@ RealtimeRoute realtimeRoute({required String payload, required bool isKept}) {
 /// is not a place or is older than what the family keeps.
 ///
 /// ```dart
-/// realtimeReplayLimit('1761000000000-0', keep: const Duration(hours: 1), now: DateTime.now());
+/// realtimeReplayLimit(after: '1761000000000-0', keep: const Duration(hours: 1), now: DateTime.now());
 /// ```
 int? realtimeReplayLimit({required String after, required Duration? keep, required DateTime now}) {
   final answer = kitCall(

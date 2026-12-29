@@ -71,7 +71,7 @@ final class CursorRequest {
   /// out of the bounds of [CursorRequest.new], is refused.
   ///
   /// ```dart
-  /// CursorRequest.fromQuery({'after': next, 'size': '50'});
+  /// CursorRequest.fromQuery(query: {'after': next, 'size': '50'});
   /// ```
   factory CursorRequest.fromQuery({
     required Map<String, String> query,

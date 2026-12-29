@@ -58,7 +58,7 @@ typedef VerificationAnswer = List<List<List<String?>>>?;
 /// its statements; any other failure ends the verification.
 ///
 /// ```dart
-/// final verification = SchemaVerification(schemas, columnKeys: true, searchKey: false);
+/// final verification = SchemaVerification(tables: schemas, columnKeys: true, searchKey: false);
 /// var step = verification.next(const []);
 /// while (step case VerificationRun(:final groups)) {
 ///   step = verification.next([for (final group in groups) await run(group)]);

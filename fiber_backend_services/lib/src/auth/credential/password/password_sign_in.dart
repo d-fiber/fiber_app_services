@@ -49,7 +49,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// not trusted yet, and the session.
 ///
 /// ```dart
-/// final result = await signInWithPassword(role, 'ada@example.com', 'a long password', device);
+/// final result = await signInWithPassword(role: role, email: 'ada@example.com', password: 'a long password', device: device);
 /// ```
 Future<SignInResult> signInWithPassword({
   required AuthClient role,

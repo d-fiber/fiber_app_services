@@ -109,7 +109,7 @@ Future<AccountChange> runChange(
 /// way.
 ///
 /// ```dart
-/// final run = ChangeRun(kit.ChangeEntry.requestReset, role: role, text: email);
+/// final run = ChangeRun(entry: kit.ChangeEntry.requestReset, role: role, text: email);
 /// await run.run();
 /// final decision = run.decision;
 /// ```

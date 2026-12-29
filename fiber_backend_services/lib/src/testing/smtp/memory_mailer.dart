@@ -42,7 +42,7 @@ import 'package:fiber_backend_services/src/smtp/transport/mailer.dart';
 ///
 /// ```dart
 /// final mailer = MemoryMailer();
-/// SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+/// SmtpCapability.initializeWith(mailer, from: MailAddress(email: 'no-reply@fiber.dev'));
 /// await SmtpCapability.deliver(email);
 /// expect(mailer.sent.single.subject, 'Welcome');
 /// expect(mailer.sent.single.attachments.single.filename, 'invoice.pdf');

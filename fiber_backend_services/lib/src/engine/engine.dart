@@ -43,7 +43,7 @@
 /// void main() {
 ///   EngineServer.start(
 ///     settings: const EngineSettings(port: 8080),
-///     routes: const [EngineRoute(['GET'], '/hello/<name>')],
+///     routes: const [EngineRoute(methods: ['GET'], pattern: '/hello/<name>')],
 ///     onRequest: (request) => request.respond(
 ///       200,
 ///       body: utf8.encode('Hello, ${request.head.params['name']}'),

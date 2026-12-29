@@ -211,8 +211,8 @@ final class _HotReload {
 /// output and version control.
 ///
 /// ```dart
-/// callsForReload('/app/backend/lib/index.dart', root: '/app'); // true
-/// callsForReload('/app/.build/bin/app.dart', root: '/app'); // false
+/// callsForReload(path: '/app/backend/lib/index.dart', root: '/app'); // true
+/// callsForReload(path: '/app/.build/bin/app.dart', root: '/app'); // false
 /// ```
 @internal
 bool callsForReload({required String path, required String root}) {

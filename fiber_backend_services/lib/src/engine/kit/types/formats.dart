@@ -71,7 +71,7 @@ String keysetCursor(List<Object?> values) =>
 /// null, an object or a list.
 ///
 /// ```dart
-/// keysetValues('WyJhZGEiLDEsdHJ1ZV0=', 3); // [ada, 1, true]
+/// keysetValues(cursor: 'WyJhZGEiLDEsdHJ1ZV0=', count: 3); // [ada, 1, true]
 /// ```
 List<Object?>? keysetValues({required String cursor, required int count}) {
   final values = kitCall(
@@ -105,7 +105,7 @@ final class RefusalAnswer {
 /// Throws a [KitFailure] for a kind `engine_kit` does not know.
 ///
 /// ```dart
-/// refusalAnswer('conflict', 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
+/// refusalAnswer(kind: 'conflict', message: 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
 /// ```
 RefusalAnswer refusalAnswer({required String kind, required String message, String? field, Duration? retryAfter}) {
   final answer = kitCall(

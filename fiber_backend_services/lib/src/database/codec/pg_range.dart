@@ -51,8 +51,8 @@ import 'package:meta/meta.dart';
 /// A bounded, an open-ended and an empty range are written this way:
 ///
 /// ```dart
-/// const PgRange(1, 10); // [1,10)
-/// PgRange(DateTime.utc(2026, 10, 1), null); // from that day, without end
+/// const PgRange(lower: 1, upper: 10); // [1,10)
+/// PgRange(lower: DateTime.utc(2026, 10, 1), upper: null); // from that day, without end
 /// const PgRange<int>.empty(); // empty
 /// ```
 @immutable

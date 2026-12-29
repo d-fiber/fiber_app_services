@@ -430,7 +430,7 @@ final class AliveSessions {
 /// is not recent.
 ///
 /// ```dart
-/// final isRecent = isRecentSession(now, expiresAt: row.expiresAt, authenticatedAt: row.authenticatedAt);
+/// final isRecent = isRecentSession(now: now, expiresAt: row.expiresAt, authenticatedAt: row.authenticatedAt);
 /// ```
 bool isRecentSession({required DateTime now, DateTime? expiresAt, DateTime? authenticatedAt}) => kitCall(
   op: _Op.recent,

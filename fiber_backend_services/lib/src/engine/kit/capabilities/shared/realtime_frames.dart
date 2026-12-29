@@ -72,7 +72,7 @@ abstract final class _Op {
 /// presence it is, and its state as JSON.
 ///
 /// ```dart
-/// presenceJoinFrame('room:1', const FramedPresence('r1', key: 'ana', state: 'null'));
+/// presenceJoinFrame(topic: 'room:1', member: const FramedPresence(ref: 'r1', key: 'ana', state: 'null'));
 /// ```
 final class FramedPresence {
   /// The reference of the socket.

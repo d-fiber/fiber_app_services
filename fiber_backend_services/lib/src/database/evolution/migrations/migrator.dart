@@ -86,7 +86,7 @@ const Logger _log = Logger('database:migrations');
 /// await Migrator(pool).run(
 ///   own: ['database'],
 ///   migrations: {
-///     'app': [Migration('create_notes', 'CREATE TABLE notes (id uuid PRIMARY KEY)')],
+///     'app': [Migration(name: 'create_notes', sql: 'CREATE TABLE notes (id uuid PRIMARY KEY)')],
 ///   },
 /// );
 /// ```

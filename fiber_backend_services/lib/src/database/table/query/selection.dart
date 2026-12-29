@@ -93,7 +93,7 @@ final class Selection<W extends Where<W>> {
   ///
   /// ```dart
   /// orderTable.all
-  ///     .groupByTime((o) => o.createdAt, TimeUnit.month)
+  ///     .groupByTime(column: (o) => o.createdAt, unit: TimeUnit.month)
   ///     .select((g) => (month: g.time((o) => o.createdAt, TimeUnit.month), orders: g.count()))
   /// ```
   ///

@@ -34,7 +34,7 @@ import 'package:test/test.dart';
 /// [result] is a [Response] or any other [Result].
 ///
 /// ```dart
-/// expectJsonBody(await TodoGet().call(context, null), body: {'id': 42});
+/// expectJsonBody(result: await TodoGet().call(context, null), body: {'id': 42});
 /// ```
 void expectJsonBody({required Result result, required Object? body}) =>
     expect(result.toResponse().json(), completion(equals(body)));
@@ -43,7 +43,7 @@ void expectJsonBody({required Result result, required Object? body}) =>
 /// [Response] or any other [Result].
 ///
 /// ```dart
-/// expectBody(response, body: 'Welcome to scribe!');
+/// expectBody(result: response, body: 'Welcome to scribe!');
 /// ```
 void expectBody({required Result result, required String body}) =>
     expect(result.toResponse().body(), completion(equals(body)));

@@ -103,8 +103,8 @@ final class AllowedDomains {
   /// or a subdomain of one.
   ///
   /// ```dart
-  /// AllowedDomains(const ['fiber.dev']).allows(MailAddress('ada@team.fiber.dev')); // true
-  /// AllowedDomains(const ['fiber.dev']).allows(MailAddress('ada@notfiber.dev'));   // false
+  /// AllowedDomains(const ['fiber.dev']).allows(MailAddress(email: 'ada@team.fiber.dev')); // true
+  /// AllowedDomains(const ['fiber.dev']).allows(MailAddress(email: 'ada@notfiber.dev'));   // false
   /// ```
   bool allows(MailAddress address) => kit.isAllowedMailDomain(domain: address.domain, allowed: domains.toList());
 }

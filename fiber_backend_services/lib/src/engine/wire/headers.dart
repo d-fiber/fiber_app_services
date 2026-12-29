@@ -37,7 +37,7 @@ part of '../wire.dart';
 /// are sent.
 ///
 /// ```dart
-/// exchange.respond(200, headers: const [HeaderField('content-type', 'text/plain')]);
+/// exchange.respond(200, headers: const [HeaderField(name: 'content-type', value: 'text/plain')]);
 /// ```
 @immutable
 final class HeaderField {
@@ -87,7 +87,7 @@ final class _EncodedField {
 /// layout cannot count and no response carries.
 ///
 /// ```dart
-/// writeHeaders(const [HeaderField('x-name', 'café')]); // the engine answers 500
+/// writeHeaders(const [HeaderField(name: 'x-name', value: 'café')]); // the engine answers 500
 /// ```
 Uint8List writeHeaders(List<HeaderField> headers) {
   if (headers.length > 0xFFFF) {

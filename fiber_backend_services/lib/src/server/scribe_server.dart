@@ -87,7 +87,7 @@ import 'package:meta/meta.dart';
 ///   Map<String, String> get fileVariables => {'VALKEY_URL': '...'};
 ///
 ///   @override
-///   Handler routes() => RouteTable([ScribeRoute('/', endpoints: Endpoints([Welcome()]))]).call;
+///   Handler routes() => RouteTable([ScribeRoute(pattern: '/', endpoints: Endpoints([Welcome()]))]).call;
 /// }
 ///
 /// Future<void> main() => const App().run(const ProductionMode());

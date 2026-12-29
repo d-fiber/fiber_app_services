@@ -131,8 +131,8 @@ final class ObjectEntry {
 /// address whose validity is under a second or over seven days.
 ///
 /// ```dart
-/// final store = ObjectStoreHandle.s3(s3, region: 'eu-west-3', public: 'pub', private: 'priv');
-/// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', isInline: true);
+/// final store = ObjectStoreHandle.s3(api: s3, region: 'eu-west-3', public: 'pub', private: 'priv');
+/// await store.put(key: 'a.txt', bytes: bytes, now: DateTime.now(), isPrivate: true, contentType: 'text/plain', isInline: true);
 /// ```
 final class ObjectStoreHandle {
   /// The number of the store in Rust.

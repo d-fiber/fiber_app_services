@@ -193,7 +193,7 @@ Future<AdmissionOutcome> admit({
 /// reserves, an [AdmissionPass] otherwise.
 ///
 /// ```dart
-/// if (await unprovenQuota(counter, UnprovenQuotaStep.block, ip) case AdmissionRefused refused) { ... }
+/// if (await unprovenQuota(counter: counter, step: UnprovenQuotaStep.block, address: ip) case AdmissionRefused refused) { ... }
 /// ```
 Future<AdmissionOutcome> unprovenQuota({
   required RateCounter counter,

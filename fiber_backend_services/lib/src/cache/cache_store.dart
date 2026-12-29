@@ -37,7 +37,7 @@ import 'package:meta/meta.dart';
 /// compares what a store was asked to write.
 ///
 /// ```dart
-/// const write = CacheWrite('sessions/42', value: '{"v":1}', ttl: Duration(minutes: 5));
+/// const write = CacheWrite(key: 'sessions/42', value: '{"v":1}', ttl: Duration(minutes: 5));
 /// ```
 @immutable
 final class CacheWrite {

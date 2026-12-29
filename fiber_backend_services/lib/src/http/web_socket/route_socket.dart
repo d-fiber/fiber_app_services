@@ -131,7 +131,7 @@ final class RouteSocket {
 /// socket was accepted with, and says so when a message is sent past it.
 ///
 /// ```dart
-/// final socket = engineRouteSocket(request.acceptWebSocket()!, protocol: 'scribe');
+/// final socket = engineRouteSocket(socket: request.acceptWebSocket()!, protocol: 'scribe');
 /// ```
 @internal
 RouteSocket engineRouteSocket({required engine.EngineSocket socket, required String? protocol}) =>

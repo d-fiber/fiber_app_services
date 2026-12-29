@@ -100,7 +100,7 @@ final class PresenceTold {
 /// written as given, never encoded again.
 ///
 /// ```dart
-/// presenceField('ana', '{"name":"Ana"}', 1761000000000);
+/// presenceField(key: 'ana', state: '{"name":"Ana"}', until: 1761000000000);
 /// // {"key":"ana","state":{"name":"Ana"},"until":1761000000000}
 /// ```
 String presenceField({required String key, required String state, required int until}) => kitCall(
@@ -115,7 +115,7 @@ String presenceField({required String key, required String state, required int u
 /// [state], the JSON of its state.
 ///
 /// ```dart
-/// presenceJoin('r1', 'ana', 'null'); // {"join":{"ref":"r1","key":"ana","state":null}}
+/// presenceJoin(ref: 'r1', key: 'ana', state: 'null'); // {"join":{"ref":"r1","key":"ana","state":null}}
 /// ```
 String presenceJoin({required String ref, required String key, required String state}) => kitCall(
   op: _Op.join,
@@ -128,7 +128,7 @@ String presenceJoin({required String ref, required String key, required String s
 /// The change that tells the socket [ref] left the presence of [key].
 ///
 /// ```dart
-/// presenceLeave('r1', 'ana'); // {"leave":{"ref":"r1","key":"ana"}}
+/// presenceLeave(ref: 'r1', key: 'ana'); // {"leave":{"ref":"r1","key":"ana"}}
 /// ```
 String presenceLeave({required String ref, required String key}) => kitCall(
   op: _Op.leave,

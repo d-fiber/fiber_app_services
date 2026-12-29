@@ -65,7 +65,7 @@ abstract final class _Op {
 /// pass, any other failure as a [CloudHttpRefused].
 ///
 /// ```dart
-/// final driver = await SmsDriverHandle.initializeBrevo(client, base: Uri.https('api.brevo.com'), key: key, sender: 'Fiber');
+/// final driver = await SmsDriverHandle.initializeBrevo(client: client, base: Uri.https('api.brevo.com'), key: key, sender: 'Fiber');
 /// await driver.send(to: '+33612345678', text: 'Your code is 4242', now: DateTime.now());
 /// ```
 final class SmsDriverHandle {

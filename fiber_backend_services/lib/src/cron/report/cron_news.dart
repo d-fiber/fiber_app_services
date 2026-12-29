@@ -50,7 +50,7 @@ import 'package:meta/meta.dart';
 /// await observer.hear(TryStarted(attempt, Clock.now()));
 /// switch (news) {
 ///   case TryEnded(:final outcome):
-///     log.info('ended', fields: {'status': outcome.status.name});
+///     log.info(message: 'ended', fields: {'status': outcome.status.name});
 ///   case TryStarted() || TryRetried() || TrySkipped():
 ///     return;
 /// }

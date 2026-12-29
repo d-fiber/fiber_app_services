@@ -58,7 +58,7 @@ const Logger _log = Logger('mail');
 /// again, so the queue tries the job later.
 ///
 /// ```dart
-/// final delivery = Delivery(mailer, from: MailAddress('no-reply@example.com'), callbacks: DeliveryCallbacks());
+/// final delivery = Delivery(mailer: mailer, from: MailAddress(email: 'no-reply@example.com'), callbacks: DeliveryCallbacks());
 /// await delivery.deliver(email);
 /// ```
 final class Delivery {

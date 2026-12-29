@@ -281,7 +281,7 @@ final class AccessTokenClaims {
 /// keys is refused before its signature is looked at.
 ///
 /// ```dart
-/// final keys = AccessTokenKeys(tokenSecret);
+/// final keys = AccessTokenKeys(current: tokenSecret);
 /// final token = keys.sign(claims);
 /// keys.verify(token, now: DateTime.now())?.subject;
 /// ```
@@ -580,7 +580,7 @@ final class KeyCache {
 /// of the team [teamId], issued at [now] and valid five minutes.
 ///
 /// ```dart
-/// final secret = appleClientSecret(signer, teamId: 'TEAM123456', keyId: 'KEY1234567', clientId: 'com.example.app', now: now);
+/// final secret = appleClientSecret(signer: signer, teamId: 'TEAM123456', keyId: 'KEY1234567', clientId: 'com.example.app', now: now);
 /// ```
 String appleClientSecret({
   required Es256Signer signer,

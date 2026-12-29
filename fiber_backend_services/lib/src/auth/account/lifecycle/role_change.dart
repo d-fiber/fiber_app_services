@@ -49,7 +49,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// was not given.
 ///
 /// ```dart
-/// final result = await moveToRole(AccountId(id), Auth.admin);
+/// final result = await moveToRole(accountId: AccountId(id), role: Auth.admin);
 /// ```
 Future<AccountChange> moveToRole({required AccountId accountId, required AuthClient role}) async {
   if (!identical(AuthCapability.runtime.roles[role.name], role)) {

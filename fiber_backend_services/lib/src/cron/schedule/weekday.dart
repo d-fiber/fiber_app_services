@@ -39,8 +39,8 @@
 /// A weekly or monthly schedule takes it by name.
 ///
 /// ```dart
-/// Schedule.weekly(const [Weekday.monday, Weekday.thursday], at: const TimeOfDay(9));
-/// Schedule.monthly(const MonthDay.nth(2, Weekday.friday), at: const TimeOfDay(9));
+/// Schedule.weekly(days: const [Weekday.monday, Weekday.thursday], at: const TimeOfDay(hour: 9));
+/// Schedule.monthly(day: const MonthDay.nth(rank: 2, weekday: Weekday.friday), at: const TimeOfDay(hour: 9));
 /// ```
 enum Weekday {
   /// Monday.

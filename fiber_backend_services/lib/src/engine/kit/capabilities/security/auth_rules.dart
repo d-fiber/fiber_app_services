@@ -32,9 +32,9 @@
 /// the links its emails carry, and the length of its secrets.
 ///
 /// ```dart
-/// authLimitKey('sign_up_caller', role: 'user'); // auth:user:sign-up:caller
+/// authLimitKey(name: 'sign_up_caller', role: 'user'); // auth:user:sign-up:caller
 /// authTargetBucket('ada@example.com'); // target:<the SHA-256 of the address>
-/// authLink('passwordReset', basePath: '/app', secret: 'id.secret')?.path; // /app/reset-password
+/// authLink(purpose: 'passwordReset', basePath: '/app', secret: 'id.secret')?.path; // /app/reset-password
 /// isAcceptableSecret('x' * 32); // true
 /// ```
 library;

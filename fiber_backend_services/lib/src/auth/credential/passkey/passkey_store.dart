@@ -44,7 +44,7 @@ import 'package:fiber_backend_services/src/types/values/identifier.dart';
 ///
 /// ```dart
 /// final passkey = await store.add(accountId, checked, name: 'Phone');
-/// await store.used(passkey!.id, signCount: 12, isCounted: true); // true
+/// await store.used(id: passkey!.id, signCount: 12, isCounted: true); // true
 /// ```
 final class PasskeyStore {
   /// The most passkeys one account keeps, `passkeys.per_account` of the

@@ -51,7 +51,7 @@ import 'package:test/test.dart';
 /// ```dart
 /// group('MemoryCacheStore', () {
 ///   cacheStoreConformity(
-///     MemoryCacheStore.new,
+///     create: MemoryCacheStore.new,
 ///     elapse: (duration) async => clock.advance(duration),
 ///   );
 /// });

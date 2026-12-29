@@ -70,7 +70,7 @@
 /// import 'package:fiber_backend_services/src/engine/kit.dart';
 ///
 /// final cipher = ColumnCipher.parse('k1:${base64.encode(key)}');
-/// final stored = cipher.encrypt('sk_live_123', 'orders.api_token')!;
+/// final stored = cipher.encrypt(value: 'sk_live_123', context: 'orders.api_token')!;
 /// switch (cipher.decrypt(stored, 'orders.api_token')) {
 ///   case DecryptedColumn(:final value):
 ///     print(value); // sk_live_123

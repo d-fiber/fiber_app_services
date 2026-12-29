@@ -56,7 +56,7 @@
 /// class HelloGet extends Get<void> {
 ///   @override
 ///   Future<Result> call(RequestContext<void> context) async {
-///     return Ok({'hello': context.param('name')});
+///     return Ok(value: {'hello': context.param('name')});
 ///   }
 /// }
 /// ```

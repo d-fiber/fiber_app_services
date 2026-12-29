@@ -52,7 +52,7 @@ typedef RetryWait = Duration? Function(Object error, int attempt);
 ///
 /// ```dart
 /// const policy = JobRetry(retries: 3, first: Duration(seconds: 1), max: Duration(minutes: 5));
-/// policy.chosenAfter(StateError('busy'), 2); // null: no wait chosen
+/// policy.chosenAfter(error: StateError('busy'), attempt: 2); // null: no wait chosen
 /// policy.delayFor(2); // between 1 and 2 seconds
 /// ```
 @immutable

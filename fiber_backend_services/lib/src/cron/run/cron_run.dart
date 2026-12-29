@@ -49,7 +49,7 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// final nightlySweep = CronClientBuilder('nightly-sweep')
-///   ..schedule(Schedule.daily(const [TimeOfDay.midnight]))
+///   ..schedule(Schedule.daily(times: const [TimeOfDay.midnight]))
 ///   ..run((run) async {
 ///     for (final batch in await orphans.batches()) {
 ///       if (run.cancelled) return;                              // timeout or shutdown

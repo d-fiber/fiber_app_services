@@ -44,9 +44,9 @@
 ///
 /// ```dart
 /// final steps = ChangeSteps(
-///   ChangeEntry.removeApp,
+///   entry: ChangeEntry.removeApp,
 ///   role: 'user',
-///   caller: const ChangeCaller('acc', role: 'user', session: 'ses'),
+///   caller: const ChangeCaller(account: 'acc', role: 'user', session: 'ses'),
 /// );
 /// try {
 ///   var step = steps.next(const ChangeAnswer.nothing()); // ChangeAliveStep
@@ -90,8 +90,8 @@ bool isAcceptablePassword(String password) =>
 /// [now]: until its end, excluded.
 ///
 /// ```dart
-/// isBanHolding(DateTime.now(), until: null); // true
-/// isBanHolding(DateTime.now(), until: DateTime(2000)); // false
+/// isBanHolding(now: DateTime.now(), until: null); // true
+/// isBanHolding(now: DateTime.now(), until: DateTime(2000)); // false
 /// ```
 bool isBanHolding({required DateTime now, required DateTime? until}) => kitCall(
   op: _Op.banHolding,
