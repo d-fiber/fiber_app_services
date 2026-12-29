@@ -1,5 +1,191 @@
 # Changelog
 
+## Unreleased
+
+One major: the package is laid out by capability, imports itself with `package:` URIs, and passes
+fiber_lint 2.0.2 with no finding, its public API included. The entry points (`backend.dart`,
+`capabilities.dart`, `http.dart`, `process.dart`, `registry.dart`, `server.dart`, `testing.dart`,
+`types.dart`, `generated.dart`) are unchanged; only `lib/src` moved.
+
+- **Breaking**: `lib/src` is grouped by capability (`auth/`, `bucket/`, `cache/`, `cron/`, `database/`,
+  `queue/`, `rate_limit/`, `realtime/`, `sms/`, `smtp/`, `service/`, ...) instead of `capabilities/`,
+  `clients/` and `process/`. An import of a `src/` file moves to the new folder; the entry points
+  above are the supported way in.
+- **Breaking**: a function, method or constructor with two parameters or more takes them by name; one
+  with a single parameter takes it by position. A callback type takes positional parameters
+  (`ObjectStore` save: `(bytes, contentType, isInline)`, `requestLogger(logger: (message, isError))`).
+- **Breaking**: a boolean reads `is` + an affirmative (table below).
+- **Breaking**: names that said `open` or put the selection in the operation are renamed (table below).
+- **Breaking**: `ServiceImpl`, `ScribeServer`, `RealtimeBus` and `CapabilitiesStartup` expose
+  `Observable<bool> isInitialized` (static on `RealtimeBus` and `CapabilitiesStartup`).
+- The one-value `_Op` holders of the engine binding are plain constants.
+
+| Before | After |
+| --- | --- |
+| `SealedBox.open` | `SealedBox.unseal` |
+| `openSession` | `startSession` |
+| `Sessions.open` | `Sessions.start` |
+| `ObjectStore.openUpload` | `ObjectStore.startUpload` |
+| `ObjectStore.openResumable` | `ObjectStore.startResumable` |
+| `DatabaseUrl.openPool` | `DatabaseUrl.createPool` |
+| `ZoneTransaction.open` | `ZoneTransaction.run` |
+| `ChangeAnswer.opened` | `ChangeAnswer.passkeyChecked` |
+| `passkeyRegistrationOpen` | `checkPasskeyRegistration` |
+| `SignInEntry.open` | `SignInEntry.finish` |
+| `openFrame` | `startFrame` |
+| `JobCipher.open`, `SecretBox.open` | `JobCipher.unseal`, `SecretBox.unseal` |
+| `openSealedFile` | `readSealedFile` |
+| `openSealedValue` | `readSealedValue` |
+| `ObjectStoreHandle.openUpload` | `ObjectStoreHandle.startUpload` |
+| `ObjectStoreHandle.openResumable` | `ObjectStoreHandle.startResumable` |
+| `IdempotencyKeys.open` | `IdempotencyKeys.check` |
+| `webSocketOpening` | `checkWebSocketHandshake` |
+| `JobSeal.open` | `JobSeal.unseal` |
+| `JobSeal.openJson` | `JobSeal.unsealJson` |
+| `StoredState.decodedAll` | `StoredState.decoded` |
+| `MemoryObjectStore.readSigned` | `MemoryObjectStore.resolve` |
+| `HandlerUse` | `HandlerExtension` |
+
+| Boolean before | After |
+| --- | --- |
+| `acceptAnyCertificate` | `isAnyCertificateAccepted` |
+| `acceptsDelay` | `isDelayAccepted` |
+| `accessLog` | `isAccessLogged` |
+| `allowed` | `isAllowed` |
+| `always` | `isAlways` |
+| `answered` | `isAnswered` |
+| `anywhere` | `isAnywhere` |
+| `asText` | `isText` |
+| `audited` | `isAudited` |
+| `auth` | `isAuth` |
+| `bodyStreams` | `isBodyStreamed` |
+| `bodyTaken` | `isBodyTaken` |
+| `bounded` | `isBounded` |
+| `bucket` | `isBucket` |
+| `bySystem` | `isBySystem` |
+| `canSendSms` | `isSmsAllowed` |
+| `cancelled` | `isCancelled` |
+| `carriesBody` | `isBodyCarried` |
+| `certificateAuthority` | `isCertificateAuthority` |
+| `challengesNewDevices` | `isNewDeviceChallenged` |
+| `challengesUnknown` | `isUnseenDeviceChallenged` |
+| `clean` | `isClean` |
+| `columnKeys` | `isColumnKeys` |
+| `complete` | `isComplete` |
+| `configured` | `isConfigured` |
+| `cors` | `isCors` |
+| `create` | `isCreating` |
+| `created` | `isCreated` |
+| `cron` | `isCron` |
+| `descending` | `isDescending` |
+| `describe` | `isDescribed` |
+| `development` | `isDevelopment` |
+| `discard` | `isDiscarded` |
+| `dropped` | `isDropped` |
+| `durable` | `isDurable` |
+| `emailVerified` | `isEmailVerified` |
+| `encodePathTwice` | `isPathEncodedTwice` |
+| `encrypted` | `isEncrypted` |
+| `enforcesAccess` | `isAccessEnforced` |
+| `exact` | `isExact` |
+| `exists` | `isExisting` |
+| `explicitZero` | `isExplicitZero` |
+| `exposesPassword` | `isPasswordExposed` |
+| `failOpen` | `isFailOpen` |
+| `fallback` | `isFallback` |
+| `flag` | `isFlag` |
+| `followed` | `isFollowed` |
+| `fromDelayed` | `isFromDelayed` |
+| `fromOutbox` | `isFromOutbox` |
+| `fromReplica` | `isFromReplica` |
+| `guarded` | `isGuarded` |
+| `hasCode` | `isCodePresent` |
+| `hasCrons` | `isCronDeclared` |
+| `hasMigrations` | `isMigrationDeclared` |
+| `hasModels` | `isModelDeclared` |
+| `hasMore` | `isMoreAvailable` |
+| `hasQueues` | `isQueueDeclared` |
+| `hasRoles` | `isRoleDeclared` |
+| `holdsNul` | `isNulHeld` |
+| `holdsQueue` | `isQueueHeld` |
+| `https` | `isHttps` |
+| `identified` | `isIdentified` |
+| `ignoreCase` | `isCaseIgnored` |
+| `inTransaction` | `isInTransaction` |
+| `indexed` | `isIndexed` |
+| `inline` | `isInline` |
+| `json` | `isJson` |
+| `keep` | `isKept` |
+| `keepsMetadata` | `isMetadataKept` |
+| `last` | `isLast` |
+| `limiterUnavailable` | `isLimiterDown` |
+| `listed` | `isListed` |
+| `lowerInclusive` | `isLowerInclusive` |
+| `mail` | `isMail` |
+| `mails` | `isMailing` |
+| `materialized` | `isMaterialized` |
+| `more` | `isMore` |
+| `notNull` | `isRequired` |
+| `opensWebSocket` | `isWebSocketOpened` |
+| `overHttp` | `isOverHttp` |
+| `overdue` | `isOverdue` |
+| `paused` | `isPaused` |
+| `perCaller` | `isPerCaller` |
+| `poll` | `isPolling` |
+| `primary` | `isPrimary` |
+| `private` | `isPrivate` |
+| `provesDevice` | `isDeviceProven` |
+| `queue` | `isQueue` |
+| `ran` | `isRun` |
+| `reads` | `isReading` |
+| `readsWhole` | `isReadWhole` |
+| `rejectsBreachedPasswords` | `isBreachedPasswordRejected` |
+| `requiresMfa` | `isMfaRequired` |
+| `resubscribed` | `isResubscribed` |
+| `reusePort` | `isPortReused` |
+| `s3` | `isS3` |
+| `sameEncoding` | `isSameEncoding` |
+| `scoped` | `isScoped` |
+| `searchKey` | `isSearchKey` |
+| `secret` | `isSecret` |
+| `secure` | `isSecure` |
+| `securityHeaders` | `isSecurityHeaders` |
+| `sends` | `isSending` |
+| `serializable` | `isSerializable` |
+| `shared` | `isShared` |
+| `sharesOneBucket` | `isOneBucketShared` |
+| `signedIn` | `isSignedIn` |
+| `signsDelivery` | `isDeliverySigned` |
+| `signsParts` | `isPartSigned` |
+| `simple` | `isSimple` |
+| `socket` | `isSocket` |
+| `stored` | `isStored` |
+| `system` | `isSystem` |
+| `taken` | `isTaken` |
+| `takesPartsAgain` | `isPartRetaken` |
+| `tlsFromStart` | `isTlsFromStart` |
+| `tracks` | `isTracking` |
+| `transaction` | `isTransaction` |
+| `transactionPooler` | `isTransactionPooler` |
+| `transactional` | `isTransactional` |
+| `trusted` | `isTrusted` |
+| `unique` | `isUnique` |
+| `unscoped` | `isUnscoped` |
+| `unsupportedScheme` | `isForeignScheme` |
+| `upgradesWithStartTls` | `isStartTlsUpgraded` |
+| `upperInclusive` | `isUpperInclusive` |
+| `value` | `isValue` |
+| `verdict` | `isVerdict` |
+| `verifiesEmailFirst` | `isEmailVerifiedFirst` |
+| `warn` | `isWarning` |
+| `whole` | `isWhole` |
+| `wholeTable` | `isWholeTable` |
+| `withDeleted` | `isWithDeleted` |
+| `withReplica` | `isWithReplica` |
+| `withTimeZone` | `isWithTimeZone` |
+| `write` | `isWriting` |
+| `written` | `isWritten` |
+
 ## 10.0.1
 
 - `TableRealtime.announce` is public API: the generated `TableClient` of a project passes it as its
