@@ -154,7 +154,7 @@ final class AdmissionVerify extends AdmissionOutcome {
 /// final outcome = await admit(
 ///   counter,
 ///   caller: AdmittedCaller.service,
-///   identified: false,
+///   isIdentified: false,
 ///   address: '203.0.113.7',
 ///   secret: secret,
 ///   presented: request.headers['x-internal-secret'],

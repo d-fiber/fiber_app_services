@@ -166,7 +166,7 @@ final class PasskeyOpened {
 /// client data, which must be a creation from one of the origins.
 ///
 /// ```dart
-/// final opened = passkeyRegistrationOpen(credential, domain: domain, name: 'Phone');
+/// final opened = checkPasskeyRegistration(credential, domain: domain, name: 'Phone');
 /// if (opened.opening == PasskeyOpening.signed) await spend(opened.challenge!);
 /// ```
 PasskeyOpened checkPasskeyRegistration(String credential, {required PasskeyDomain? domain, required String? name}) {

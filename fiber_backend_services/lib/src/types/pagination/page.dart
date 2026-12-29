@@ -43,7 +43,7 @@ import 'package:meta/meta.dart';
 /// final request = PageRequest(offset: 0, size: 2);
 /// final page = Page.of(['a', 'b', 'c'], request);
 /// page.items; // ['a', 'b']
-/// page.hasMore; // true
+/// page.isMoreAvailable; // true
 /// ```
 @immutable
 final class Page<T> {

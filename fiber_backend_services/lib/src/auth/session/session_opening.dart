@@ -38,8 +38,8 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// decides whether an unknown device is challenged, reported, or trusted.
 ///
 /// ```dart
-/// DeviceCheck.challenge.challengesUnknown; // true
-/// DeviceCheck.proven.provesDevice; // true
+/// DeviceCheck.challenge.isUnseenDeviceChallenged; // true
+/// DeviceCheck.proven.isDeviceProven; // true
 /// ```
 enum DeviceCheck {
   /// A password proved the person but nothing proved the device: an
@@ -99,7 +99,7 @@ enum DeviceCheck {
 /// `AuthCapability.onSignedIn` with [method].
 ///
 /// ```dart
-/// final result = await openSession(role, account, device, check: DeviceCheck.challenge, method: 'password');
+/// final result = await startSession(role, account, device, check: DeviceCheck.challenge, method: 'password');
 /// ```
 Future<SignInResult> startSession(
   AuthClient role,

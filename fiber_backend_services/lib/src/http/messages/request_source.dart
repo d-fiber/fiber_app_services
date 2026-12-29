@@ -50,7 +50,7 @@ part of '../runtime.dart';
 ///
 /// ```dart
 /// final source = _MemorySource('GET', Uri.parse('http://localhost/a'));
-/// source.carriesBody; // false
+/// source.isBodyCarried; // false
 /// ```
 sealed class _RequestSource {
   /// A source, for the subclasses.

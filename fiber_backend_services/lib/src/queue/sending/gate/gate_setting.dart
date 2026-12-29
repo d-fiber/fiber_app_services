@@ -40,7 +40,7 @@ import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
 /// ```dart
 /// final setting = DebounceSetting<Email>((email) => email.to, quiet: minute);
 /// setting.gateOf(email); // a DebounceGate keyed on the recipient
-/// setting.acceptsDelay; // false
+/// setting.isDelayAccepted; // false
 /// ```
 sealed class GateSetting<T> {
   /// The key of a job: two jobs with the same key share the gate.

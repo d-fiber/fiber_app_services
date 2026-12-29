@@ -39,7 +39,7 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// time of the clock of scribe.
 ///
 /// ```dart
-/// final upload = ServicePartUpload(await store.openUpload('k', now: Clock.now(), private: true, contentType: 'text/plain', inline: true));
+/// final upload = ServicePartUpload(await store.startUpload('k', now: Clock.now(), private: true, contentType: 'text/plain', isInline: true));
 /// await upload.complete(bytes, sha256: checksum);
 /// ```
 final class ServicePartUpload implements PartUpload {

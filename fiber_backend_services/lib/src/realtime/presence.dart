@@ -56,7 +56,7 @@ import 'package:meta/meta.dart';
 ///   Realtime.room.topic(context.param('id')),
 ///   key: context.caller.account!.id,
 ///   state: {'name': 'Ada'},
-///   tracks: true,
+///   isTracking: true,
 /// );
 /// ```
 @immutable

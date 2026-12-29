@@ -223,7 +223,7 @@ final class SearchIndexKey {
 /// ```dart
 /// final seal = JobCipher.parse('k1:${base64.encode(key)}');
 /// final sealed = seal.seal('{"to":"+33612345678"}', 'sms');
-/// seal.open(sealed, 'sms'); // OpenedJob('{"to":"+33612345678"}')
+/// seal.unseal(sealed, 'sms'); // OpenedJob('{"to":"+33612345678"}')
 /// ```
 final class JobCipher {
   /// The handle of the keys in the kit.
@@ -309,7 +309,7 @@ final class UnreadableJob extends JobOpening {
 /// ```dart
 /// final box = SecretBox(tokenSecret, 'totp v1');
 /// final sealed = box.seal(secret, 'account:$id');
-/// box.open(sealed, 'account:$id'); // secret
+/// box.unseal(sealed, 'account:$id'); // secret
 /// ```
 final class SecretBox {
   /// The handle of the key in the kit.

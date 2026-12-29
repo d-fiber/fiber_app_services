@@ -53,7 +53,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 ///
 /// ```dart
 /// final runtime = await AuthRuntime.initialize(settings, roles: {'user': user}, hasher: PasswordHasher());
-/// await runtime.sessions.open(accountId: id, role: 'user');
+/// await runtime.sessions.start(accountId: id, role: 'user');
 /// ```
 final class AuthRuntime {
   /// The settings `auth` was initialized with.

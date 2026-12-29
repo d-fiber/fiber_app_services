@@ -132,7 +132,7 @@ final class ObjectEntry {
 ///
 /// ```dart
 /// final store = ObjectStoreHandle.s3(s3, region: 'eu-west-3', public: 'pub', private: 'priv');
-/// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', inline: true);
+/// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', isInline: true);
 /// ```
 final class ObjectStoreHandle {
   /// The number of the store in Rust.

@@ -61,7 +61,7 @@ abstract interface class DatabaseSession {
 /// connection it lends.
 ///
 /// ```dart
-/// final pool = DatabasePool(address.openPool());
+/// final pool = DatabasePool(address.createPool());
 /// await pool.execute('SELECT 1');
 /// ```
 final class DatabasePool implements DatabaseSession {

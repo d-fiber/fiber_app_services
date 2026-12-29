@@ -48,7 +48,7 @@ import 'package:meta/meta.dart';
 /// ```dart
 /// const view = ViewSchema(
 ///   'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id',
-///   materialized: true,
+///   isMaterialized: true,
 /// );
 /// ```
 @immutable

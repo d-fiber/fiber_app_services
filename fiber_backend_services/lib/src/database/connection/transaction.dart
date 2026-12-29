@@ -58,7 +58,7 @@ import 'package:meta/meta.dart';
 /// through [statement]:
 ///
 /// ```dart
-/// await ZoneTransaction.open(pool, () async {
+/// await ZoneTransaction.run(pool, () async {
 ///   await ZoneTransaction.current!.statement(scope.settings, sql, parameters: parameters);
 /// });
 /// ```

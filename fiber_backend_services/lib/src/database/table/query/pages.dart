@@ -41,7 +41,7 @@ base mixin _Pages<T extends JsonModel, W extends Where<W>, U extends Updates<U>,
   /// ```dart
   /// final latest = await orderTable.all
   ///     .order((o) => o.ownerId)
-  ///     .order((o) => o.createdAt, descending: true)
+  ///     .order((o) => o.createdAt, isDescending: true)
   ///     .distinctOn((o) => o.ownerId)
   ///     .get();   // the last order of each owner
   /// ```
@@ -63,7 +63,7 @@ base mixin _Pages<T extends JsonModel, W extends Where<W>, U extends Updates<U>,
   ///
   /// ```dart
   /// final page = await orderTable.all
-  ///     .order((o) => o.createdAt, descending: true)
+  ///     .order((o) => o.createdAt, isDescending: true)
   ///     .page(context.pageRequest());
   /// ```
   ///
@@ -80,7 +80,7 @@ base mixin _Pages<T extends JsonModel, W extends Where<W>, U extends Updates<U>,
   ///
   /// ```dart
   /// final page = await orderTable.all
-  ///     .order((o) => o.createdAt, descending: true)
+  ///     .order((o) => o.createdAt, isDescending: true)
   ///     .pageAfter(context.cursorRequest());
   /// return context.cursorPaged(page, (order) => order.toJson());
   /// ```

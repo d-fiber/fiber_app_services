@@ -144,7 +144,7 @@ const Logger _log = Logger('realtime');
 ///   key: 'id',
 ///   primaryKey: const ['id'],
 ///   read: (filter) => todoTable.where(filter).one(),
-///   wholeTable: true,
+///   isWholeTable: true,
 /// );
 ///
 /// // in a Subscription

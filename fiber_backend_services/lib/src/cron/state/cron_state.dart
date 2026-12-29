@@ -56,7 +56,7 @@ import 'package:meta/meta.dart';
 ///   @override
 ///   Future<Result> call(RequestContext<void> context) async {
 ///     final states = await CronCapability.states();
-///     final unwell = states.any((s) => s.overdue || s.lastStatus == CronStatus.failed);
+///     final unwell = states.any((s) => s.isOverdue || s.lastStatus == CronStatus.failed);
 ///     return Ok(
 ///       [for (final state in states) state.toJson()],
 ///       status: unwell ? 503 : 200,

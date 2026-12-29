@@ -137,7 +137,7 @@ abstract final class QueueCapability {
   ///
   /// ```dart
   /// await QueueCapability.initializeWith(MemoryBroker(), queues: [Queue.welcomeEmails]);
-  /// await QueueCapability.initializeWith(broker, queues: queues, durable: true);
+  /// await QueueCapability.initializeWith(broker, queues: queues, isDurable: true);
   /// ```
   static Future<void> initializeWith({
     required Broker broker,

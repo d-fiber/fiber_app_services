@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/bucket/visibility.dart';
 ///
 /// ```dart
 /// final avatar = store.key('users/42/avatar', visibility: Visibility.public);
-/// await avatar.save(bytes, contentType: 'image/png', inline: true);
+/// await avatar.save(bytes, contentType: 'image/png', isInline: true);
 /// await avatar.get(); // the same bytes
 /// ```
 abstract interface class ObjectStore {
@@ -109,7 +109,7 @@ const int uploadPartBytes = 8 * 1024 * 1024;
 /// declaration lists its files through the index.
 ///
 /// ```dart
-/// await store.putHashed('users/42/avatar', bytes, sha256: checksum, visibility: Visibility.public, contentType: 'image/png', inline: true);
+/// await store.putHashed('users/42/avatar', bytes, sha256: checksum, visibility: Visibility.public, contentType: 'image/png', isInline: true);
 /// final bytes = await store.key('users/42/avatar', visibility: Visibility.public).get(maxBytes: 5 * 1024 * 1024);
 /// ```
 abstract interface class CheckedObjectStore implements ObjectStore {
@@ -172,7 +172,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
 /// over it.
 ///
 /// ```dart
-/// final handle = await store.openResumable('.uploads/4f2a');
+/// final handle = await store.startResumable('.uploads/4f2a');
 /// await store.sendResumable('.uploads/4f2a', handle, part, number: 1, offset: 0, total: part.length);
 /// final head = await store.key('.uploads/4f2a', visibility: Visibility.private).get(start: 0, end: 1024);
 /// ```
@@ -215,7 +215,7 @@ abstract interface class ResumableObjectStore implements ObjectStore {
 /// keep, and bill, for days.
 ///
 /// ```dart
-/// final upload = await store.openUpload('videos/42', visibility: Visibility.private, contentType: 'video/mp4', inline: true);
+/// final upload = await store.startUpload('videos/42', visibility: Visibility.private, contentType: 'video/mp4', isInline: true);
 /// try {
 ///   await upload.send(first, sha256: firstHash);
 ///   await upload.complete(last, sha256: lastHash);

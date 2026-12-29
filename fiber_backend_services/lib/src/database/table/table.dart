@@ -91,7 +91,7 @@ import 'package:meta/meta.dart';
 /// ```dart
 /// final paid = await orderTable
 ///     .where((o) => o.status.eq('paid')..total.gt(0))
-///     .order((o) => o.createdAt, descending: true)
+///     .order((o) => o.createdAt, isDescending: true)
 ///     .limit(50)
 ///     .get();
 ///

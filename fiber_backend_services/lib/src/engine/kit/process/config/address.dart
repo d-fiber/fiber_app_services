@@ -316,7 +316,7 @@ DatabaseAddresses readDatabaseAddresses(
 ///
 /// ```dart
 /// SmtpSecurity.implicitTls.defaultPort; // 465
-/// SmtpSecurity.startTls.upgradesWithStartTls; // true
+/// SmtpSecurity.startTls.isStartTlsUpgraded; // true
 /// ```
 enum SmtpSecurity {
   /// TLS from the first byte, on port 465 by default.

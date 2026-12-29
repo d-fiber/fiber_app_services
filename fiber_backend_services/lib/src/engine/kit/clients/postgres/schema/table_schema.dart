@@ -75,14 +75,14 @@ import 'package:meta/meta.dart';
 ///     name: 'id',
 ///     sqlType: 'uuid',
 ///     catalogType: 'uuid',
-///     notNull: true,
+///     isRequired: true,
 ///     primary: true,
 ///   ),
 ///   ColumnSchema(
 ///     name: 'owner_id',
 ///     sqlType: 'uuid',
 ///     catalogType: 'uuid',
-///     notNull: true,
+///     isRequired: true,
 ///   ),
 /// ], owner: 'owner_id');
 ///

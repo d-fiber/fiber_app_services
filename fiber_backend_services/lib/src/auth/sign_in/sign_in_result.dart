@@ -129,10 +129,10 @@ final class ChallengeRequired extends SignInResult {
 /// limit, 503 when [isLimiterDown] says the limit could not count.
 ///
 /// ```dart
-/// SignInRefused(:final reason, :final retryAfter, :final limiterUnavailable)
+/// SignInRefused(:final reason, :final retryAfter, :final isLimiterDown)
 ///     when reason == SignInRefusal.tooManyAttempts =>
 ///   Failure(limiterUnavailable
-///       ? Refusal.unavailable('Try again later.', retryAfter: retryAfter)
+///       ? Refusal.unavailable(message: 'Try again later.', retryAfter: retryAfter)
 ///       : Refusal.tooManyRequests('Too many attempts.', retryAfter: retryAfter)),
 /// ```
 final class SignInRefused extends SignInResult {

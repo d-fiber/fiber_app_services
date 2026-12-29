@@ -59,7 +59,7 @@ import 'package:meta/meta.dart';
 /// so a route has the same number in all of them.
 ///
 /// ```dart
-/// final table = EngineTable.of(ServerBoot(server), development: false);
+/// final table = EngineTable.of(ServerBoot(server), isDevelopment: false);
 /// table.routes.first.pattern; // /_health/live
 /// ```
 @internal

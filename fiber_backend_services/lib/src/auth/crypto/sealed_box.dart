@@ -44,7 +44,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// ```dart
 /// final box = SealedBox(settings.tokenSecret, 'totp v1');
 /// final sealed = box.seal(secret, 'account:$id');
-/// box.open(sealed, 'account:$id'); // secret
+/// box.unseal(sealed, 'account:$id'); // secret
 /// ```
 final class SealedBox {
   /// The box of the kit, which holds the key.

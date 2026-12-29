@@ -99,7 +99,7 @@ final class FramedPresence {
 /// topics.
 ///
 /// ```dart
-/// openFrame(); // {"type":"open"}
+/// startFrame(); // {"type":"open"}
 /// replyFrame('42'); // {"type":"reply","data":42}
 /// readTrackFrame('{"type":"track","state":1}'); // 1
 /// ```

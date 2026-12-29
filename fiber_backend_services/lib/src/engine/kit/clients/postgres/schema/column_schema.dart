@@ -58,7 +58,7 @@ import 'package:meta/meta.dart';
 ///   name: 'account_id',
 ///   sqlType: 'uuid',
 ///   catalogType: 'uuid',
-///   notNull: true,
+///   isRequired: true,
 ///   references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
 /// );
 ///

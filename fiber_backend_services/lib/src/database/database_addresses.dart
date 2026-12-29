@@ -47,7 +47,7 @@ import 'package:meta/meta.dart';
 ///   'postgres://app:secret@pooler:6432/app?pooler=transaction',
 ///   directUrl: 'postgres://app:secret@db:5432/app',
 /// );
-/// addresses.direct?.transactionPooler; // false
+/// addresses.direct?.isTransactionPooler; // false
 /// ```
 @internal
 final class DatabaseAddresses {

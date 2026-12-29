@@ -384,7 +384,7 @@ final class UploadStreamInParts extends UploadStreamWritten {
 /// collection of this object.
 ///
 /// ```dart
-/// final stream = UploadStream(kind: 'mp4', largest: 1 << 30, length: null, clean: true);
+/// final stream = UploadStream(kind: 'mp4', largest: 1 << 30, length: null, isClean: true);
 /// try {
 ///   await for (final chunk in body) {
 ///     switch (stream.feed(chunk)) {

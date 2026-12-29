@@ -45,7 +45,7 @@ import 'package:meta/meta.dart';
 ///
 /// ```dart
 /// final stored = (await StateStore.current.read(['auth-sweep'])).single;
-/// final state = stored.stateOf(name: 'auth-sweep', next: next, overdue: false);
+/// final state = stored.stateOf(name: 'auth-sweep', next: next, isOverdue: false);
 /// ```
 @immutable
 final class StoredState {

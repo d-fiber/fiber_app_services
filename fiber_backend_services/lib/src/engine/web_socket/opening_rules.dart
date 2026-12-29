@@ -67,7 +67,7 @@ enum WebSocketOpening {
 /// so a socket opens on the same requests whichever way it is declared.
 ///
 /// ```dart
-/// webSocketOpening('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
+/// checkWebSocketHandshake('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
 /// // WebSocketOpening.invalid: no Connection, version or key
 /// ```
 WebSocketOpening checkWebSocketHandshake({

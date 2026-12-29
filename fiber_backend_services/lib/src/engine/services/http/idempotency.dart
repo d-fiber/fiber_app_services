@@ -227,7 +227,7 @@ final class IdempotencyKeys {
   /// Valkey, null when none is open.
   ///
   /// ```dart
-  /// IdempotencyKeys.open(method: 'GET', presented: 'k', prefix: '', path: '/', query: ''); // IdempotencyUnkeyed
+  /// IdempotencyKeys.check(method: 'GET', presented: 'k', prefix: '', path: '/', query: ''); // IdempotencyUnkeyed
   /// ```
   static IdempotencyOpening check({
     required String method,

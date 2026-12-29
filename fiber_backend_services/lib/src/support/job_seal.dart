@@ -72,8 +72,8 @@ import 'package:fiber_backend_services/src/types/models/json_model.dart';
 /// ```dart
 /// final seal = JobSeal.parse('k1:${base64.encode(key)}');
 /// final sealed = seal.seal('{"to":"+33612345678"}', 'sms');
-/// seal.open(sealed, 'sms'); // '{"to":"+33612345678"}'
-/// seal.open(sealed, 'mail'); // throws a FormatException
+/// seal.unseal(sealed, 'sms'); // '{"to":"+33612345678"}'
+/// seal.unseal(sealed, 'mail'); // throws a FormatException
 /// ```
 final class JobSeal {
   /// The variable the keys are read from.
@@ -179,7 +179,7 @@ final class JobSeal {
 ///
 /// ```dart
 /// try {
-///   seal.open(sealed, 'mail');
+///   seal.unseal(sealed, 'mail');
 /// } on UnknownSealKey {
 ///   // try again once this instance holds the key
 /// }

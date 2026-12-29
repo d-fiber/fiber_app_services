@@ -54,7 +54,7 @@ import 'package:meta/meta.dart';
 /// final boot = ServerBoot(server);
 /// final environment = boot.initializeEnvironment();
 /// await boot.initializeServices(environment: environment, address: address, port: 8080, isolates: 1);
-/// final listening = await boot.start(address, port: 8080, development: false);
+/// final listening = await boot.start(address, port: 8080, isDevelopment: false);
 /// ```
 @internal
 final class ServerBoot {

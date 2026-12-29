@@ -89,8 +89,8 @@ final class SqlStatement {
   /// scan reads each text once, without copying it.
   ///
   /// ```dart
-  /// (SqlStatement()..writeParameter('a\u0000')).holdsNul; // true
-  /// (SqlStatement()..writeParameter(['a', 'b'])).holdsNul; // false
+  /// (SqlStatement()..writeParameter('a\u0000')).isNulHeld; // true
+  /// (SqlStatement()..writeParameter(['a', 'b'])).isNulHeld; // false
   /// ```
   bool get isNulHeld => anyHoldsNul(_parameters);
 

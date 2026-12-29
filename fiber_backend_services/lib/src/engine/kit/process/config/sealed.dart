@@ -107,7 +107,7 @@ String sealValue({
 /// 32 bytes in base64url without padding.
 ///
 /// ```dart
-/// openSealedValue(sealed, variable: 'PORT',
+/// readSealedValue(sealed, variable: 'PORT',
 ///     environment: 'production', privateKey: keys.privateKey); // 8080
 /// ```
 String? readSealedValue({

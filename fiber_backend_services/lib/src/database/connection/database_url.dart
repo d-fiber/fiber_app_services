@@ -100,7 +100,7 @@ import 'package:meta/meta.dart';
 ///   'postgres://app:secret@db:5432/backend?sslmode=disable&pool=20',
 /// );
 /// address.maxConnections; // 20
-/// address.transactionPooler; // false
+/// address.isTransactionPooler; // false
 /// ```
 final class DatabaseUrl {
   /// The hosts of the database in the order connections try them; the

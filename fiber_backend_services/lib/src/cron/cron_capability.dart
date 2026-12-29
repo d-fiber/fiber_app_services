@@ -62,7 +62,7 @@ const Logger _log = Logger('cron');
 /// `SIGTERM`:
 ///
 /// ```dart
-/// CronCapability.initialize(crons: [Cron.cleanup, Cron.dailyDigest], durable: true);
+/// CronCapability.initialize(crons: [Cron.cleanup, Cron.dailyDigest], isDurable: true);
 /// await DatabaseCapability.migrate();
 /// CronCapability.start();
 /// ```
@@ -158,7 +158,7 @@ abstract final class CronCapability {
   /// logged as `state not read`, and the others are read all the same.
   ///
   /// ```dart
-  /// final late = (await CronCapability.states()).where((state) => state.overdue);
+  /// final late = (await CronCapability.states()).where((state) => state.isOverdue);
   /// ```
   ///
   /// Throws a [NotInitializedError] before [initialize].
@@ -240,7 +240,7 @@ abstract final class CronCapability {
   ///
   /// ```dart
   /// CronCapability.initialize(crons: [Cron.purgeDone]);                // a test
-  /// CronCapability.initialize(crons: crons, durable: true);            // a server
+  /// CronCapability.initialize(crons: crons, isDurable: true);            // a server
   /// ```
   ///
   /// Throws a `DuplicateDeclarationError` when two crons share a name, a

@@ -46,7 +46,7 @@ part of 'query.dart';
 /// ```dart
 /// final count = await orderTable.all.count();
 /// final latest = await orderTable.all
-///     .order((o) => o.createdAt, descending: true)
+///     .order((o) => o.createdAt, isDescending: true)
 ///     .limit(10)
 ///     .get();
 /// ```
@@ -243,7 +243,7 @@ final class FilteredQuery<T extends JsonModel, W extends Where<W>, U extends Upd
 ///
 /// ```dart
 /// final page = await orderTable.all
-///     .order((o) => o.createdAt, descending: true)
+///     .order((o) => o.createdAt, isDescending: true)
 ///     .page(context.pageRequest());
 /// ```
 final class SortedQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
@@ -290,7 +290,7 @@ final class SortedQuery<T extends JsonModel, W extends Where<W>, U extends Updat
 /// ```dart
 /// final page = await orderTable
 ///     .where((o) => o.status.eq('paid'))
-///     .order((o) => o.createdAt, descending: true)
+///     .order((o) => o.createdAt, isDescending: true)
 ///     .pageAfter(context.cursorRequest());
 /// ```
 final class FilteredSortedQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>>

@@ -123,7 +123,7 @@ part 'writes.dart';
 /// ```dart
 /// final paid = await orderTable
 ///     .where((o) => o.status.eq('paid')..total.gt(0))
-///     .order((o) => o.createdAt, descending: true)
+///     .order((o) => o.createdAt, isDescending: true)
 ///     .limit(50)
 ///     .get();
 ///
@@ -274,7 +274,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// ```dart
   /// final latest = await orderTable
   ///     .where((o) => o.status.eq(OrderStatus.paid))
-  ///     .order((o) => o.createdAt, descending: true)
+  ///     .order((o) => o.createdAt, isDescending: true)
   ///     .limit(20)
   ///     .select((r) => (id: r.value((o) => o.id), total: r.value((o) => o.totalCents)));
   ///

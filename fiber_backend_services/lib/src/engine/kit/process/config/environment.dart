@@ -96,7 +96,7 @@ final class SealedFileUnsealed extends SealedFileReading {
 /// of the file, and the first that does not stops the reading.
 ///
 /// ```dart
-/// openSealedFile('{"environment": "production", "values": {}}', {'SCRIBE_ENVIRONMENT': 'staging'});
+/// readSealedFile('{"environment": "production", "values": {}}', {'SCRIBE_ENVIRONMENT': 'staging'});
 /// // SealedFileNothing
 /// ```
 SealedFileReading readSealedFile(String file, Map<String, String> variables) {

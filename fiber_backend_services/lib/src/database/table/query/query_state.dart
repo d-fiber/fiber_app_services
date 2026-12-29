@@ -123,7 +123,7 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
 ///
 /// ```dart
 /// final rows = await orderTable.all
-///     .order((o) => o.note, descending: true, nulls: Nulls.last)
+///     .order((o) => o.note, isDescending: true, nulls: Nulls.last)
 ///     .limit(20)
 ///     .get();
 /// ```

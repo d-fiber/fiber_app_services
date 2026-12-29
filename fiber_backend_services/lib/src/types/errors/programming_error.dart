@@ -85,7 +85,7 @@ final class ConfigurationError extends ProgrammingError {
   /// `admin:s3cret@db/main`, reads its user or its password as the scheme.
   ///
   /// ```dart
-  /// ConfigurationError.unsupportedScheme('MAIL_URL', 'smtp:// or smtps://');
+  /// ConfigurationError.unsupportedScheme(variable: 'MAIL_URL', accepted: 'smtp:// or smtps://');
   /// ```
   ConfigurationError.unsupportedScheme({required String variable, required String accepted})
     : super(

@@ -48,7 +48,7 @@
 ///
 /// ```yaml
 /// orderId: { type: uuid, references: orders, onDelete: cascade }
-/// couponId: { type: uuid, nullable: true, references: coupons, onDelete: setNull }
+/// couponId: { type: uuid, isNullable: true, references: coupons, onDelete: setNull }
 /// ```
 enum OnChange {
   /// The change is refused while a row points at it.
