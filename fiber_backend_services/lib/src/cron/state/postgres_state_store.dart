@@ -85,12 +85,15 @@ final class PostgresStateStore implements StateStore {
   @override
   Future<void> started(CronTry attempt, DateTime at) => Postgres.internalSql(
     sql: _statements.started,
-    parameters: [attempt.cron.name, StateStore.startedJson(attempt, at)],
+    parameters: [
+      attempt.cron.name,
+      StateStore.startedJson(attempt: attempt, at: at),
+    ],
   );
 
   @override
   Future<void> ended(CronTry attempt, Outcome outcome) {
-    final kept = StateStore.endedTexts(attempt, outcome);
+    final kept = StateStore.endedTexts(attempt: attempt, outcome: outcome);
     return Postgres.internalSql(sql: _statements.ended, parameters: [attempt.cron.name, kept.json, kept.success]);
   }
 
@@ -118,12 +121,12 @@ final class PostgresStateStore implements StateStore {
           .map(
             (name) => switch (byName[name]) {
               final row? => KeptState(
-                name,
+                name: name,
                 lastTry: row.get(_lastTry),
                 lastSuccess: row.get(_lastSuccess)?.toUtc().toIso8601String(),
                 isPaused: row.get(_paused),
               ),
-              null => KeptState(name, lastTry: null, lastSuccess: null, isPaused: false),
+              null => KeptState(name: name, lastTry: null, lastSuccess: null, isPaused: false),
             },
           )
           .toList(),

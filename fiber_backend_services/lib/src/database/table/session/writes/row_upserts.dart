@@ -106,7 +106,7 @@ base mixin _RowUpserts<
         owned = row;
     }
     final result = await _runWritten(
-      written: table.access.upsert(caller, unscoped: system != null, conflict: columns, columns: _set([owned])),
+      written: table.access.upsert(caller: caller, unscoped: system != null, conflict: columns, columns: _set([owned])),
       values: [TableSession.encodeJson(owned)],
       answer: (result) => result,
       returning: ' RETURNING ${rowExpression()} AS row',

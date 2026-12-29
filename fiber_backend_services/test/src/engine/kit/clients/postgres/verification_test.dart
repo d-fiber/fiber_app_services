@@ -30,29 +30,32 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-const notes = TableSchema('notes', [
-  ColumnSchema(
-    name: 'id',
-    sqlType: 'uuid',
-    catalogType: 'uuid',
-    notNull: true,
-    primary: true,
-  ),
-  ColumnSchema(
-    name: 'title',
-    sqlType: 'text',
-    catalogType: 'text',
-    notNull: true,
-    encrypted: true,
-  ),
-]);
+const notes = TableSchema(
+  name: 'notes',
+  columns: [
+    ColumnSchema(
+      name: 'id',
+      sqlType: 'uuid',
+      catalogType: 'uuid',
+      notNull: true,
+      primary: true,
+    ),
+    ColumnSchema(
+      name: 'title',
+      sqlType: 'text',
+      catalogType: 'text',
+      notNull: true,
+      encrypted: true,
+    ),
+  ],
+);
 
 List<VerificationGroup> groupsOf(VerificationStep step) => (step as VerificationRun).groups;
 
 void main() {
   test('names a missing table with its create and a key it lacks', () {
     final verification = SchemaVerification(
-      [notes],
+      tables: [notes],
       columnKeys: false,
       searchKey: false,
     );
@@ -75,7 +78,7 @@ void main() {
     'asks for every check of a present table, the catalog in a transaction',
     () {
       final verification = SchemaVerification(
-        [notes],
+        tables: [notes],
         columnKeys: true,
         searchKey: true,
       );

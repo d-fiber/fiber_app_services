@@ -73,7 +73,7 @@ final class RelatedRows extends Condition {
 
   @override
   void encode(QueryWriter writer) {
-    writer.related(table.access, column, target, exists: exists, count: conditions.length);
+    writer.related(table: table.access, column: column, target: target, exists: exists, count: conditions.length);
     for (final condition in conditions) {
       condition.encode(writer);
     }

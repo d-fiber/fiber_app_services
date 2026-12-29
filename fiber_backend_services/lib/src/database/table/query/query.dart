@@ -301,7 +301,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// An order, a limit or an offset of this query does not apply to the
   /// groups.
   GroupedQuery<T, W, U> groupBy(Field<W, Object?> Function(W o) column) =>
-      GroupedQuery._(this, [_GroupKey.of(column(_session.table.columns()))]);
+      GroupedQuery._(query: this, keys: [_GroupKey.of(column(_session.table.columns()))]);
 
   /// This query, gathered into one group per [unit] of the time the column
   /// [column] names: a day, a month.
@@ -316,9 +316,12 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   GroupedQuery<T, W, U> groupByTime({
     required OrderedField<W, DateTime?> Function(W o) column,
     required TimeUnit unit,
-  }) => GroupedQuery._(this, [
-    _GroupKey.time(column(_session.table.columns()), unit),
-  ]);
+  }) => GroupedQuery._(
+    query: this,
+    keys: [
+      _GroupKey.time(field: column(_session.table.columns()), unit: unit),
+    ],
+  );
 
   /// This query, reading with each row what the relation [link] loads for
   /// it: the rows that reference it, or the row it references.
@@ -336,7 +339,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// in one more query, under the owner filter of its own table.
   IncludedQuery<T, W, Included1<T, X>> include<X>(
     RelationLink<W, T, X> Function(W o) link,
-  ) => IncludedQuery._(this, _With1<T, X>(link(_session.table.columns())));
+  ) => IncludedQuery._(query: this, shape: _With1<T, X>(link(_session.table.columns())));
 
   /// The rows of this query as Postgres writes them, at most [maxRows]
   /// without a [limit].
@@ -347,7 +350,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     final bounded = _state.limit == null;
     final rows = await _read(_rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset));
     if (bounded && rows.length > maxRows) {
-      throw UnsafeQueryError.tooManyRows(_session.table.schema.name, maxRows);
+      throw UnsafeQueryError.tooManyRows(table: _session.table.schema.name, limit: maxRows);
     }
     return rows;
   }
@@ -370,7 +373,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// owner filter let through: an order, a limit and an offset change what
   /// [get] reads, not how many rows match.
   Future<int> count() async {
-    final rows = await _read(const QueryAggregates([QueryAggregate(QueryAggregateKind.count)]));
+    final rows = await _read(const QueryAggregates([QueryAggregate(kind: QueryAggregateKind.count)]));
     return rows.single[0]! as int;
   }
 
@@ -410,7 +413,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// The sum of the column [column] over the rows of this query, as the
   /// text Postgres writes, so that no digit is lost.
   Future<String> _sumText(String column) async {
-    final rows = await _read(QueryAggregates([QueryAggregate(QueryAggregateKind.sumText, column)]));
+    final rows = await _read(QueryAggregates([QueryAggregate(kind: QueryAggregateKind.sumText, column: column)]));
     return rows.single[0]! as String;
   }
 
@@ -526,9 +529,9 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// are those of a write, which its statement names first.
   QueryAnswer _compile({required QueryEnd end, List<Object?> values = const []}) {
     final writer = QueryWriter(
-      _session.table.access,
-      _session.caller,
-      end,
+      access: _session.table.access,
+      caller: _session.caller,
+      end: end,
       unscoped: _session.system != null,
       transaction: ZoneTransaction.current != null,
       distinct: _state.distinctOn,

@@ -269,10 +269,10 @@ void main() {
           return rows.single[0]! as int;
         }
 
-        expect(await countAs(RowScope.owner(alice)), 2);
-        expect(await countAs(RowScope.owner(bob)), 1);
+        expect(await countAs(RowScope.owner(owner: alice)), 2);
+        expect(await countAs(RowScope.owner(owner: bob)), 1);
         expect(await countAs(RowScope.nobody()), 1);
-        expect(await countAs(RowScope.owner(bob, role: 'editor')), 2);
+        expect(await countAs(RowScope.owner(owner: bob, role: 'editor')), 2);
       },
     );
 
@@ -283,12 +283,12 @@ void main() {
           await Postgres.execute(
             sql: 'SET LOCAL enable_seqscan = off',
             parameters: const [],
-            scope: RowScope.owner(alice),
+            scope: RowScope.owner(owner: alice),
           );
           final rows = await Postgres.execute(
             sql: 'EXPLAIN SELECT * FROM documents',
             parameters: const [],
-            scope: RowScope.owner(alice),
+            scope: RowScope.owner(owner: alice),
           );
           return rows.map((row) => row[0]! as String).toList().join('\n');
         });

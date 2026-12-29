@@ -36,26 +36,29 @@ import '../../support/serving.dart';
 
 final class _Facts extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok({
-    'caller': '${context.caller.runtimeType}',
-    'account': context.account?.id,
-    'requestId': context.requestId,
-    'ip': context.ip,
-    'method': context.method.value,
-    'path': context.path,
-    'header': context.header('X-Api-Key'),
-    'query': context.query('sort'),
-  });
+  Result call(RequestContext<void> context) => Ok(
+    value: {
+      'caller': '${context.caller.runtimeType}',
+      'account': context.account?.id,
+      'requestId': context.requestId,
+      'ip': context.ip,
+      'method': context.method.value,
+      'path': context.path,
+      'header': context.header('X-Api-Key'),
+      'query': context.query('sort'),
+    },
+  );
 }
 
 final class _Params extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok({'user': context.param('user'), 'name': context.param('name')});
+  Result call(RequestContext<void> context) =>
+      Ok(value: {'user': context.param('user'), 'name': context.param('name')});
 }
 
 final class _AdminOnly extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok(context.requireRole('admin').origin);
+  Result call(RequestContext<void> context) => Ok(value: context.requireRole('admin').origin);
 }
 
 final class _ServiceOnly extends Get<void> {
@@ -63,14 +66,14 @@ final class _ServiceOnly extends Get<void> {
   AllowedCaller get caller => AllowedCaller.service;
 
   @override
-  Result call(RequestContext<void> context) => Ok(context.requireService().origin);
+  Result call(RequestContext<void> context) => Ok(value: context.requireService().origin);
 }
 
 Handler _serving({Caller? signedIn}) {
   final router = RouteTable([
-    ScribeRoute('/facts/<id>', endpoints: Endpoints([_Facts()])),
-    ScribeRoute('/admin', endpoints: Endpoints([_AdminOnly()])),
-    ScribeRoute('/service', endpoints: Endpoints([_ServiceOnly()])),
+    ScribeRoute(pattern: '/facts/<id>', endpoints: Endpoints([_Facts()])),
+    ScribeRoute(pattern: '/admin', endpoints: Endpoints([_AdminOnly()])),
+    ScribeRoute(pattern: '/service', endpoints: Endpoints([_ServiceOnly()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -120,7 +123,11 @@ void main() {
       'gives the path parameters as they were sent, percent-encoded',
       () async {
         final app = RouteTable([
-          ScribeRoute('/users/<user>/files/<name>', endpoints: Endpoints([_Params()]), folder: '/users/<user>'),
+          ScribeRoute(
+            pattern: '/users/<user>/files/<name>',
+            endpoints: Endpoints([_Params()]),
+            folder: '/users/<user>',
+          ),
         ]);
 
         final reply = await send(
@@ -174,7 +181,7 @@ void main() {
 
     test('has no request id outside a scope', () async {
       final router = RouteTable([
-        ScribeRoute('/facts/<id>', endpoints: Endpoints([_Facts()])),
+        ScribeRoute(pattern: '/facts/<id>', endpoints: Endpoints([_Facts()])),
       ]);
 
       expect((await send(router.call, method: 'GET', path: '/facts/7')).status, 500);

@@ -49,7 +49,7 @@ final class ArrayComparison extends Condition {
   const ArrayComparison({required this.column, required this.operator, required this.values});
 
   @override
-  void encode(QueryWriter writer) => writer.array(column, operator.index, values);
+  void encode(QueryWriter writer) => writer.array(column: column, operator: operator.index, values: values);
 }
 
 /// A `jsonb` column compared with [value] by [operator]: `?` for a key it
@@ -72,7 +72,7 @@ final class JsonComparison extends Condition {
   const JsonComparison({required this.column, required this.operator, required this.value});
 
   @override
-  void encode(QueryWriter writer) => writer.json(column, operator.index, value);
+  void encode(QueryWriter writer) => writer.json(column: column, operator: operator.index, value: value);
 }
 
 /// How an array column is compared with a list of values.

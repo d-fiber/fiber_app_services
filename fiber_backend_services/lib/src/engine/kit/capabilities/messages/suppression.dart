@@ -63,6 +63,6 @@ final class SuppressionStatements {
 final SuppressionStatements suppressionStatements = _read();
 
 SuppressionStatements _read() {
-  final statements = kitCall(_Op.statements, (_) {}).texts();
+  final statements = kitCall(op: _Op.statements, write: (_) {}).texts();
   return SuppressionStatements(among: statements[0], suppress: statements[1], lift: statements[2]);
 }

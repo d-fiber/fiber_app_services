@@ -59,10 +59,10 @@ final class CronTry {
   final int number;
 
   /// The try numbered [number] of [occurrence] of [cron].
-  const CronTry(this.cron, this.occurrence, {this.number = 1});
+  const CronTry({required this.cron, required this.occurrence, this.number = 1});
 
   /// The try after this one, of the same occurrence, which a retry runs.
-  CronTry get next => CronTry(cron, occurrence, number: number + 1);
+  CronTry get next => CronTry(cron: cron, occurrence: occurrence, number: number + 1);
 
   /// The fields that name this try in a line of the log: the cron, the
   /// occurrence, and the number of the try from the second one on.

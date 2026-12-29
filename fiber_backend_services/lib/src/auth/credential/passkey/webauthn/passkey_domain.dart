@@ -53,8 +53,8 @@ PasskeyDomain passkeyDomainOf(
       return const PasskeyDomain(rpId: null, origins: {});
     case kit.PasskeyRpId.invalid:
       throw ConfigurationError.invalid(
-        'PASSKEY_RP_ID',
-        'a host name, such as example.com',
+        variable: 'PASSKEY_RP_ID',
+        expected: 'a host name, such as example.com',
       );
     case kit.PasskeyRpId.hostName:
       break;
@@ -64,15 +64,15 @@ PasskeyDomain passkeyDomainOf(
   final read = origins
       .map(
         (origin) => switch (Uri.tryParse(origin)) {
-          final uri? => kit.PasskeyOrigin(origin, scheme: uri.scheme, host: uri.host),
-          null => kit.PasskeyOrigin(origin, scheme: '', host: ''),
+          final uri? => kit.PasskeyOrigin(origin: origin, scheme: uri.scheme, host: uri.host),
+          null => kit.PasskeyOrigin(origin: origin, scheme: '', host: ''),
         },
       )
       .toList();
   if (!kit.passkeyOriginsHold(rpId!, origins: read)) {
     throw ConfigurationError.invalid(
-      'PASSKEY_ORIGINS',
-      'https origins on PASSKEY_RP_ID or under it',
+      variable: 'PASSKEY_ORIGINS',
+      expected: 'https origins on PASSKEY_RP_ID or under it',
     );
   }
   return PasskeyDomain(rpId: rpId, origins: origins);

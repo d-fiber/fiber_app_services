@@ -32,7 +32,7 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/la
 
 /// The fixed statements of upkeep, as the kit writes them, read once.
 final List<String> _fixed = () {
-  final answer = kitCall(SchemaOp.upkeep, (_) {});
+  final answer = kitCall(op: SchemaOp.upkeep, write: (_) {});
   return [answer.text(), answer.text(), answer.text()];
 }();
 
@@ -68,7 +68,7 @@ String get postgresEstimatedRowsSql => _fixed[2];
 /// quotePostgresName('billing.invoices'); // '"billing"."invoices"'
 /// ```
 String quotePostgresName(String name) {
-  final answer = kitCall(SchemaOp.quote, (arguments) => arguments.text(name));
+  final answer = kitCall(op: SchemaOp.quote, write: (arguments) => arguments.text(name));
   if (answer.u8() != 0) throw _refused(name);
   return answer.text();
 }
@@ -85,8 +85,8 @@ String quotePostgresName(String name) {
 /// ```
 String postgresExpiryPurgeSql(String table, String column) {
   final answer = kitCall(
-    SchemaOp.expiryPurge,
-    (arguments) => arguments
+    op: SchemaOp.expiryPurge,
+    write: (arguments) => arguments
       ..text(table)
       ..text(column),
   );
@@ -109,8 +109,8 @@ String postgresExpiryPurgeSql(String table, String column) {
 /// ```
 String postgresRefreshSql(String view, {required bool isConcurrent}) {
   final answer = kitCall(
-    SchemaOp.refresh,
-    (arguments) => arguments
+    op: SchemaOp.refresh,
+    write: (arguments) => arguments
       ..text(view)
       ..u8(isConcurrent ? 1 : 0),
   );

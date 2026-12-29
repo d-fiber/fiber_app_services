@@ -70,7 +70,7 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
 
   /// The host publishing to [_broker], and parking in, debouncing in and
   /// claiming from `set` when given.
-  SendingHost(this._broker, {this._set});
+  SendingHost({required this._broker, this._set});
 
   @override
   PostgresReactionSession session() => InitializedPools.require().engineSession;
@@ -80,25 +80,27 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
 
   @override
   Future<bool> lock(String key, String token, Duration hold) =>
-      ValkeyCacheStore(Valkey.client).claimOrKeep(key: key, token: token, hold: hold);
+      ValkeyCacheStore(client: Valkey.client).claimOrKeep(key: key, token: token, hold: hold);
 
   @override
-  Future<void> unlock(String key, String token) => ValkeyCacheStore(Valkey.client).release(key: key, token: token);
+  Future<void> unlock(String key, String token) =>
+      ValkeyCacheStore(client: Valkey.client).release(key: key, token: token);
 
   @override
   Future<List<String>> claim(int turn, Duration lease) => _set!.claim(turn: turn, lease: lease);
 
   @override
-  Future<void> remove(List<String> members, List<String> ids) =>
-      _set!.remove([for (var index = 0; index < members.length; index++) DelayedDone(members[index], id: ids[index])]);
+  Future<void> remove(List<String> members, List<String> ids) => _set!.remove([
+    for (var index = 0; index < members.length; index++) DelayedDone(member: members[index], id: ids[index]),
+  ]);
 
   @override
   Future<void> park(String queue, String body, String id, Duration delay) =>
-      _set!.park(queue, body, id: id, delay: delay);
+      _set!.park(queue: queue, body: body, id: id, delay: delay);
 
   @override
   Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease) =>
-      _set!.debounce(queue, key, body, id: id, quiet: quiet, lease: lease);
+      _set!.debounce(queue: queue, debounceKey: key, body: body, id: id, quiet: quiet, lease: lease);
 
   @override
   Future<void> execute(String sql, List<Object> parameters) => Postgres.internalSql(sql: sql, parameters: parameters);

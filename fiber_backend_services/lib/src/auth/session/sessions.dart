@@ -223,7 +223,7 @@ final class Sessions {
             await revoke(id);
             answer = const kit.SessionRefreshAnswer.nothing();
           case kit.SessionRefreshIssue(:final account, :final role, :final token, :final from, :final isTurned):
-            if (isTurned) _alive.seen(id, at: from);
+            if (isTurned) _alive.seen(id: id, at: from);
             return _tokens(
               accountId: AccountId(account),
               role: role,
@@ -287,7 +287,7 @@ final class Sessions {
   }
 
   /// The sessions of [accountId], which [AccountSessions.revoke] removes.
-  AccountSessions account(AccountId accountId) => AccountSessions._(this, accountId: accountId);
+  AccountSessions account(AccountId accountId) => AccountSessions._(sessions: this, accountId: accountId);
 
   /// Removes every session of [accountId], but [keep] when given, for
   /// [AccountSessions.revoke].
@@ -320,9 +320,9 @@ final class Sessions {
   /// [checkLifetime] on this instance.
   Future<bool> isAlive(SessionId id) async {
     final now = Clock.now();
-    if (_alive.check(id, now: now)) return true;
+    if (_alive.check(id: id, now: now)) return true;
     final session = await sessionTable.key(id).get();
-    return _alive.settle(id, now: now, expiresAt: session?.expiresAt);
+    return _alive.settle(id: id, now: now, expiresAt: session?.expiresAt);
   }
 
   /// Removes the sessions whose refresh token has expired, and answers how
@@ -372,7 +372,7 @@ final class AccountSessions {
   final AccountId _accountId;
 
   /// The sessions of `accountId` among `sessions`.
-  const AccountSessions._(this._sessions, {required this._accountId});
+  const AccountSessions._({required this._sessions, required this._accountId});
 
   /// Removes every session of the account, but [keep] when given.
   ///

@@ -76,7 +76,7 @@ Future<SignInResult> signInWithPasskey({
   required DeviceProof device,
 }) async => (await runSignIn(
   role: role,
-  entry: kit.SignInEntry.passkey(AuthCapability.runtime.passkeyDomain, credential: passkeyJson(credential)),
+  entry: kit.SignInEntry.passkey(domain: AuthCapability.runtime.passkeyDomain, credential: passkeyJson(credential)),
   device: device,
 ))!;
 

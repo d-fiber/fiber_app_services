@@ -67,8 +67,8 @@ final class AppleSigning {
       final value = values[index];
       if (value == null || value.isEmpty) {
         throw ConfigurationError.invalid(
-          names[index],
-          'set along with APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY',
+          variable: names[index],
+          expected: 'set along with APPLE_TEAM_ID, APPLE_KEY_ID and APPLE_PRIVATE_KEY',
         );
       }
     }
@@ -80,8 +80,8 @@ final class AppleSigning {
       );
     } on FormatException {
       throw ConfigurationError.invalid(
-        'APPLE_PRIVATE_KEY',
-        'the PEM of the .p8 key of Sign in with Apple',
+        variable: 'APPLE_PRIVATE_KEY',
+        expected: 'the PEM of the .p8 key of Sign in with Apple',
       );
     }
   }

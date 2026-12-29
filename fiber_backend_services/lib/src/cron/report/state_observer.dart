@@ -58,23 +58,23 @@ final class StateObserver implements CronObserver {
   @override
   Future<void> hear(CronNews news) => switch (news) {
     TryStarted(:final attempt, :final at) => _write(
-      attempt,
-      () => StateStore.current.started(attempt, at),
+      attempt: attempt,
+      write: () => StateStore.current.started(attempt, at),
     ),
     TryRetried(:final attempt, :final failure) => _write(
-      attempt,
-      () => StateStore.current.ended(attempt, failure),
+      attempt: attempt,
+      write: () => StateStore.current.ended(attempt, failure),
     ),
     TryEnded(:final attempt, :final outcome) => _write(
-      attempt,
-      () => StateStore.current.ended(attempt, outcome),
+      attempt: attempt,
+      write: () => StateStore.current.ended(attempt, outcome),
     ),
     TrySkipped() => Future<void>.value(),
   };
 
   /// Runs [write], and logs rather than throws whatever the store throws,
   /// naming [attempt].
-  Future<void> _write(CronTry attempt, Future<void> Function() write) async {
+  Future<void> _write({required CronTry attempt, required Future<void> Function() write}) async {
     try {
       await write();
     } on Object catch (error, stackTrace) {

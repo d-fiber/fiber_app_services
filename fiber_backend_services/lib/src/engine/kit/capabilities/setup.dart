@@ -158,11 +158,14 @@ List<SetupStep> capabilitiesPlan({
   bool hasModels = false,
   bool hasMigrations = false,
 }) {
-  final answer = kitCall(_Op.plan, (arguments) {
-    for (final isOn in [isMailOn, isSmsOn, isBucketOn, hasRoles, hasQueues, hasCrons, hasModels, hasMigrations]) {
-      arguments.u8(isOn ? 1 : 0);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.plan,
+    write: (arguments) {
+      for (final isOn in [isMailOn, isSmsOn, isBucketOn, hasRoles, hasQueues, hasCrons, hasModels, hasMigrations]) {
+        arguments.u8(isOn ? 1 : 0);
+      }
+    },
+  );
   return List.unmodifiable(answer.bytes().map(_step));
 }
 
@@ -181,11 +184,14 @@ List<SetupTables> capabilityTables({
   bool isQueue = false,
   bool isCron = false,
 }) {
-  final answer = kitCall(_Op.tables, (arguments) {
-    for (final isOn in [isMail, isBucket, isAuth, isApp, isQueue, isCron]) {
-      arguments.u8(isOn ? 1 : 0);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.tables,
+    write: (arguments) {
+      for (final isOn in [isMail, isBucket, isAuth, isApp, isQueue, isCron]) {
+        arguments.u8(isOn ? 1 : 0);
+      }
+    },
+  );
   return List.unmodifiable(answer.bytes().map((code) => SetupTables.values[code - 0x20]));
 }
 
@@ -214,7 +220,7 @@ final class InitializedCapabilities {
   final int _handle;
 
   /// An empty record.
-  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(_Op.create, (_) {}).u64());
+  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(op: _Op.create, write: (_) {}).u64());
 
   InitializedCapabilities._(this._handle) {
     kitHandles.attach(this, _handle);
@@ -222,8 +228,8 @@ final class InitializedCapabilities {
 
   /// Records that [capability] is initialized.
   void record(SetupCapability capability) => kitCall(
-    _Op.initialized,
-    (arguments) => arguments
+    op: _Op.initialized,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u8(capability.index),
   );
@@ -238,7 +244,7 @@ final class InitializedCapabilities {
 
   /// The capabilities [op] answers.
   List<SetupCapability> _capabilities(int op) {
-    final answer = kitCall(op, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: op, write: (arguments) => arguments.u64(_handle));
     return List.unmodifiable(answer.bytes().map((code) => SetupCapability.values[code]));
   }
 }

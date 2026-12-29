@@ -93,7 +93,7 @@ final class AuthRuntime {
   /// The domain of the passkeys and the origins of the settings, or null
   /// when the project serves no passkey.
   late final kit.PasskeyDomain? passkeyDomain = switch (settings.passkeyRpId) {
-    final rpId? => kit.PasskeyDomain(rpId, origins: settings.passkeyOrigins.toList()),
+    final rpId? => kit.PasskeyDomain(rpId: rpId, origins: settings.passkeyOrigins.toList()),
     null => null,
   };
 
@@ -109,8 +109,8 @@ final class AuthRuntime {
   /// them.
   final Map<String, IdentityProvider> _openIdProviders = {};
 
-  AuthRuntime._(
-    this.settings, {
+  AuthRuntime._({
+    required this.settings,
     required this.roles,
     required this.hasher,
     required this._providerKeys,
@@ -135,7 +135,7 @@ final class AuthRuntime {
     Uri? breachRange,
     Uri? appleBase,
   }) async => AuthRuntime._(
-    settings,
+    settings: settings,
     roles: roles,
     hasher: hasher,
     providerKeys: providerKeys,
@@ -199,8 +199,8 @@ final class AuthRuntime {
     final open = settings.openIdOf(name);
     if (open == null) return null;
     return _openIdProviders[name] = IdentityProvider.openId(
-      name,
-      open.issuer,
+      openIdName: name,
+      issuer: open.issuer,
       clientIds: open.clientIds,
     );
   }

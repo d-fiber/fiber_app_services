@@ -66,21 +66,21 @@ void main() {
       _Recorder(name: 'state', heard: heard),
     ]);
     final attempt = CronTry(
-      CronClientBuilder('chained')
+      cron: CronClientBuilder('chained')
         ..schedule(Schedule.every(const Duration(minutes: 1)))
         ..run((_) async {}),
-      DateTime.utc(2026, 10, 1, 9),
+      occurrence: DateTime.utc(2026, 10, 1, 9),
     );
     final at = DateTime.utc(2026, 10, 1, 9);
     await chain.hear(TryStarted(attempt, at));
     await chain.hear(
       TryRetried(
         attempt,
-        Failed(at, at, StateError('x'), StackTrace.empty),
+        Failed(StateError('x'), StackTrace.empty, startedAt: at, endedAt: at),
         at,
       ),
     );
-    await chain.hear(TryEnded(attempt, Succeeded(at, at)));
+    await chain.hear(TryEnded(attempt, Succeeded(startedAt: at, endedAt: at)));
     await chain.hear(TrySkipped(attempt, CronSkip.paused));
     expect(heard, [
       'log started',
@@ -103,14 +103,14 @@ void main() {
       final heard = <String>[];
       final chain = ObserverChain([const _Faulty(), _Recorder(name: 'state', heard: heard)]);
       final attempt = CronTry(
-        CronClientBuilder('faulty')
+        cron: CronClientBuilder('faulty')
           ..schedule(Schedule.every(const Duration(minutes: 1)))
           ..run((_) async {}),
-        DateTime.utc(2026, 10, 1, 9),
+        occurrence: DateTime.utc(2026, 10, 1, 9),
       );
       final at = DateTime.utc(2026, 10, 1, 9);
       await chain.hear(TryStarted(attempt, at));
-      await chain.hear(TryEnded(attempt, Succeeded(at, at)));
+      await chain.hear(TryEnded(attempt, Succeeded(startedAt: at, endedAt: at)));
       await chain.hear(TrySkipped(attempt, CronSkip.paused));
       expect(heard, ['state started', 'state succeeded', 'state paused']);
       expect(

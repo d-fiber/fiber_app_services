@@ -48,11 +48,11 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/todos/<id>'),
+          EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
         ],
         onRequest: (request) => request.respond(
           200,
-          headers: const [HeaderField('content-type', 'application/json')],
+          headers: const [HeaderField(name: 'content-type', value: 'application/json')],
           body: utf8.encode(
             jsonEncode({
               'id': request.head.params['id'],
@@ -89,8 +89,8 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/sync'),
-        EngineRoute(['GET'], '/async'),
+        EngineRoute(methods: ['GET'], pattern: '/sync'),
+        EngineRoute(methods: ['GET'], pattern: '/async'),
       ],
       onRequest: (request) {
         if (request.head.path == '/sync') throw StateError('sync failure');
@@ -113,7 +113,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/'),
+        EngineRoute(methods: ['GET'], pattern: '/'),
       ],
       onRequest: (_) => fail('the request must not reach Dart'),
     );
@@ -131,9 +131,12 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/'),
+          EngineRoute(methods: ['GET'], pattern: '/'),
         ],
-        onRequest: (request) => request.respond(200, headers: const [HeaderField('x v\r\nSet-Cookie', 'x=1')]),
+        onRequest: (request) => request.respond(
+          200,
+          headers: const [HeaderField(name: 'x v\r\nSet-Cookie', value: 'x=1')],
+        ),
         onLog: logs.add,
       );
       final reply = await send(server: server, method: 'GET', path: '/');
@@ -157,8 +160,8 @@ void main() {
         settings: local,
         routes: const [
           EngineRoute(
-            ['GET'],
-            '/slow',
+            methods: ['GET'],
+            pattern: '/slow',
             deadline: Duration(milliseconds: 200),
           ),
         ],
@@ -179,7 +182,7 @@ void main() {
     server = EngineServer.start(
       settings: const EngineSettings(address: '127.0.0.1', port: 0),
       routes: const [
-        EngineRoute(['GET'], '/'),
+        EngineRoute(methods: ['GET'], pattern: '/'),
       ],
       onRequest: (request) => request.respond(204),
       onLog: logs.add,
@@ -201,7 +204,7 @@ void main() {
         metricsPrefix: 'scribe',
       ),
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) => request.respond(200),
     );
@@ -223,7 +226,7 @@ void main() {
         metricsPrefix: 'scribe',
       ),
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) => request.respond(200),
     );
@@ -247,7 +250,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/<case>'),
+          EngineRoute(methods: ['GET'], pattern: '/<case>'),
         ],
         onRequest: (request) {
           final echoed = request.head.header('x-name')!;
@@ -257,7 +260,10 @@ void main() {
             'bell' => 'bell\u0007',
             _ => 'a tab\there',
           };
-          request.respond(204, headers: [HeaderField('x-v', value)]);
+          request.respond(
+            204,
+            headers: [HeaderField(name: 'x-v', value: value)],
+          );
         },
         onLog: logged.add,
       );
@@ -289,7 +295,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/todos/<id>'),
+          EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
         ],
         onRequest: (request) {
           methods.add(request.head.method);

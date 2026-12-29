@@ -95,9 +95,9 @@ final class ValkeyBroker implements Broker {
 
   /// A broker on the Valkey at [url], whose streams start with [prefix], the
   /// `prefix` of `QUEUE_URL`.
-  static Future<ValkeyBroker> initialize(ValkeyUrl url, {String prefix = ''}) async => ValkeyBroker._(
+  static Future<ValkeyBroker> initialize({required ValkeyUrl url, String prefix = ''}) async => ValkeyBroker._(
     await ValkeyBrokerHandle.initialize(
-      url,
+      url: url,
       prefix: prefix,
       consumer: '${Platform.localHostname}-$pid-${Identifier.next()}',
     ),
@@ -114,7 +114,7 @@ final class ValkeyBroker implements Broker {
   Future<void> declare(String queue) => _broker.declare(queue);
 
   @override
-  Future<void> publish(String queue, String body) => _broker.publish(queue, body);
+  Future<void> publish(String queue, String body) => _broker.publish(queue: queue, body: body);
 
   @override
   Future<List<ReceivedMessage>> receive(
@@ -124,7 +124,7 @@ final class ValkeyBroker implements Broker {
     required Duration wait,
   }) async {
     final receipt = await _broker.receive(
-      queue,
+      queue: queue,
       max: max,
       visibility: visibility,
       wait: wait,
@@ -157,11 +157,11 @@ final class ValkeyBroker implements Broker {
     String queue,
     ReceivedMessage message,
     Duration visibility,
-  ) => _broker.extend(queue, message.receipt as String);
+  ) => _broker.extend(queue: queue, receipt: message.receipt as String);
 
   @override
   Future<void> acknowledge(String queue, ReceivedMessage message) =>
-      _broker.acknowledge(queue, message.receipt as String);
+      _broker.acknowledge(queue: queue, receipt: message.receipt as String);
 
   @override
   Future<int?> waiting(String queue) => _broker.waiting(queue);

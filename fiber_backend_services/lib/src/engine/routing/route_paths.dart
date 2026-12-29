@@ -53,8 +53,8 @@ abstract final class _Op {
 /// routePatternNames('/users/<id>/posts/<post|[0-9]+>'); // [id, post]
 /// ```
 List<String> routePatternNames(String pattern) => _refusing(
-  pattern,
-  () => kitCall(_Op.names, (arguments) => arguments.text(pattern)).texts(),
+  value: pattern,
+  call: () => kitCall(op: _Op.names, write: (arguments) => arguments.text(pattern)).texts(),
 );
 
 /// The patterns of a host's routes, matched by their path alone as the
@@ -83,10 +83,10 @@ final class RoutePaths {
   /// engine refuses, or of one given twice.
   RoutePaths(List<String> patterns)
     : _handle = _refusing(
-        patterns,
-        () => kitCall(
-          _Op.table,
-          (arguments) => arguments.texts(patterns),
+        value: patterns,
+        call: () => kitCall(
+          op: _Op.table,
+          write: (arguments) => arguments.texts(patterns),
         ).u64(),
       ) {
     kitHandles.attach(this, _handle);
@@ -103,13 +103,13 @@ final class RoutePaths {
   /// ```
   RouteMatch? find(String path) {
     final answer = kitCall(
-      _Op.find,
-      (arguments) => arguments
+      op: _Op.find,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(path),
     );
     if (!answer.boolean()) return null;
-    return RouteMatch(answer.u32(), values: answer.texts());
+    return RouteMatch(rank: answer.u32(), values: answer.texts());
   }
 }
 
@@ -128,12 +128,12 @@ final class RouteMatch {
   final List<String> values;
 
   /// The match of the pattern at [rank] with its parameter [values].
-  const RouteMatch(this.rank, {required this.values});
+  const RouteMatch({required this.rank, required this.values});
 }
 
 /// What [call] gives, its refusal by the engine thrown as an
 /// [ArgumentError] about [value].
-T _refusing<T>(Object value, T Function() call) {
+T _refusing<T>({required Object value, required T Function() call}) {
   try {
     return call();
   } on KitFailure catch (failure) {

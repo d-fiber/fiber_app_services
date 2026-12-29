@@ -48,7 +48,7 @@ void main() {
     // Arrange
     final mailer = MemoryMailer();
     final delivery = Delivery(
-      mailer,
+      mailer: mailer,
       from: h.sender,
       callbacks: DeliveryCallbacks(),
       allow: AllowedDomains(const ['example.com']),
@@ -78,7 +78,7 @@ void main() {
     await CacheStore.current.key('mail:sent:${email.id}').save('1', ttl: const Duration(minutes: 1));
 
     // Act
-    await Delivery(mailer, from: h.sender, callbacks: DeliveryCallbacks()).deliver(email);
+    await Delivery(mailer: mailer, from: h.sender, callbacks: DeliveryCallbacks()).deliver(email);
 
     // Assert
     expect(mailer.sent, isEmpty);
@@ -92,15 +92,15 @@ void main() {
     final email = h.hello.render(data: 'Ada', to: h.ada);
 
     // Act
-    await Delivery(MemoryMailer(), from: h.sender, callbacks: callbacks).deliver(email);
+    await Delivery(mailer: MemoryMailer(), from: h.sender, callbacks: callbacks).deliver(email);
     await CacheStore.current.keys(['mail:sent:${email.id}']).delete();
     await Delivery(
-      FailingMailer(const MailRefused('550 [redacted] unknown')),
+      mailer: FailingMailer(const MailRefused('550 [redacted] unknown')),
       from: h.sender,
       callbacks: callbacks,
     ).deliver(email);
     final unavailable = Delivery(
-      FailingMailer(const MailUnavailable('421 later')),
+      mailer: FailingMailer(const MailUnavailable('421 later')),
       from: h.sender,
       callbacks: callbacks,
     ).deliver(email);
@@ -117,7 +117,7 @@ void main() {
     final mailer = FailingMailer(const MailRefused('554 message refused'));
 
     // Act
-    await Delivery(mailer, from: h.sender, callbacks: callbacks).deliver(
+    await Delivery(mailer: mailer, from: h.sender, callbacks: callbacks).deliver(
       Email(to: [h.ada], cc: [h.ada], subject: 'Hello', text: 'Hi Ada'),
     );
 
@@ -136,7 +136,7 @@ void main() {
     );
 
     // Act
-    await Delivery(mailer, from: h.sender, callbacks: callbacks).deliver(
+    await Delivery(mailer: mailer, from: h.sender, callbacks: callbacks).deliver(
       Email(to: [h.ada, bob], cc: [bob], subject: 'Hello', text: 'Hi'),
     );
 
@@ -148,7 +148,7 @@ void main() {
   test('logs a refusal for good by its count, never an address', () async {
     // Arrange
     final delivery = Delivery(
-      FailingMailer(const MailRefused('550 [redacted] unknown')),
+      mailer: FailingMailer(const MailRefused('550 [redacted] unknown')),
       from: h.sender,
       callbacks: DeliveryCallbacks(),
     );

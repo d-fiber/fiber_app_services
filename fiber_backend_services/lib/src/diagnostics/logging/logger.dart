@@ -144,10 +144,12 @@ final class Logger {
       minimum:
           LogLevel.named(level) ??
           (throw ConfigurationError.invalid(
-            'LOG_LEVEL',
-            'one of ${LogLevel.values.map((l) => l.name).join(', ')}',
+            variable: 'LOG_LEVEL',
+            expected: 'one of ${LogLevel.values.map((l) => l.name).join(', ')}',
           )),
-      format: LogFormat.named(format) ?? (throw ConfigurationError.invalid('LOG_FORMAT', 'json or text')),
+      format:
+          LogFormat.named(format) ??
+          (throw ConfigurationError.invalid(variable: 'LOG_FORMAT', expected: 'json or text')),
     );
   }
 

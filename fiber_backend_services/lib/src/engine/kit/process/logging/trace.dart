@@ -83,15 +83,15 @@ final class TraceSpan {
   const TraceSpan({required this.traceId, required this.spanId, required this.traceparent, this.tracestate});
 
   /// The span [spanId] of the trace [traceId], sent on as [traceparent].
-  TraceSpan._(this.traceId, this.spanId, this.traceparent, this.tracestate);
+  TraceSpan._({required this.traceId, required this.spanId, required this.traceparent, required this.tracestate});
 
   /// The span the kit wrote to [answer].
   TraceSpan._read(KitReader answer)
     : this._(
-        answer.text(),
-        answer.text(),
-        answer.text(),
-        answer.optionalText(),
+        traceId: answer.text(),
+        spanId: answer.text(),
+        traceparent: answer.text(),
+        tracestate: answer.optionalText(),
       );
 
   /// A new trace, with a new span, not sampled.
@@ -99,7 +99,7 @@ final class TraceSpan {
   /// ```dart
   /// TraceSpan.start().traceparent; // 00-<32 hex>-<16 hex>-00
   /// ```
-  factory TraceSpan.start() => TraceSpan._read(kitCall(_Op.start, (_) {}));
+  factory TraceSpan.start() => TraceSpan._read(kitCall(op: _Op.start, write: (_) {}));
 
   /// A new span in the trace [traceparent] names, carrying [tracestate]
   /// on, or null when [traceparent] is absent or not a header the W3C Trace
@@ -119,8 +119,8 @@ final class TraceSpan {
   /// ```
   static TraceSpan? continuing(String? traceparent, String? tracestate) {
     final answer = kitCall(
-      _Op.continuing,
-      (arguments) => arguments
+      op: _Op.continuing,
+      write: (arguments) => arguments
         ..optionalText(traceparent)
         ..optionalText(tracestate),
     );

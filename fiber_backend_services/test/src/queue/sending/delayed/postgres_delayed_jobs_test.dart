@@ -52,8 +52,18 @@ Future<void> _debounce({
   required String body,
   required Duration quiet,
 }) async {
-  final departure = Departure(MemoryBroker(), delayed, _keys);
-  await departure.send(queue, [OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet))], Duration.zero);
+  final departure = Departure(broker: MemoryBroker(), delayed: delayed, keys: _keys);
+  await departure.send(
+    queue: queue,
+    jobs: [
+      OutgoingJob(
+        id: Envelope.decode(body).id,
+        body: body,
+        gate: DebounceGate(key: key, span: quiet),
+      ),
+    ],
+    delay: Duration.zero,
+  );
 }
 
 const System _system = System.trusted('postgres delayed jobs test');
@@ -321,7 +331,7 @@ void main() {
       Models.register<Note>(Note.fromJson);
       reminders = remindersQueue();
       await QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [reminders],
         durable: true,
       );
@@ -339,7 +349,7 @@ void main() {
       await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
       reminders = remindersQueue();
       await QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [reminders],
         durable: true,
       );
@@ -358,7 +368,7 @@ void main() {
           quiet: const Duration(milliseconds: 300),
         );
       await QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [indexing],
         durable: true,
       );
@@ -398,7 +408,7 @@ void main() {
         ..handle((_) async => throw const FormatException('down'))
         ..backoff(const Duration(hours: 1), max: const Duration(hours: 1));
       await QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [failing],
         durable: true,
       );

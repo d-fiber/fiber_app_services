@@ -85,7 +85,7 @@ final class IdTokenVerifier {
   /// The keys of [provider], fetched and kept.
   final ProviderKeySet _keys;
 
-  IdTokenVerifier._(this.provider, this._keys, {required this.audiences});
+  IdTokenVerifier._({required this.provider, required this._keys, required this.audiences});
 
   /// A verifier for [provider], accepting tokens meant for [audiences].
   ///
@@ -96,8 +96,8 @@ final class IdTokenVerifier {
     required Set<String> audiences,
     CloudClient? client,
   }) async => IdTokenVerifier._(
-    provider,
-    await ProviderKeySet.initialize(provider: provider, client: client),
+    provider: provider,
+    keys: await ProviderKeySet.initialize(provider: provider, client: client),
     audiences: audiences,
   );
 

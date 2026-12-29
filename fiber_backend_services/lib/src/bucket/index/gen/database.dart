@@ -182,28 +182,35 @@ final class IndexedObjectWhere extends Where<IndexedObjectWhere> {
   IndexedObjectWhere fresh() => IndexedObjectWhere();
 
   /// The column `key`.
-  TextField<IndexedObjectWhere, ObjectKey> get key => text<ObjectKey>('key', (json) => json! as ObjectKey);
+  TextField<IndexedObjectWhere, ObjectKey> get key =>
+      text<ObjectKey>(name: 'key', decode: (json) => json! as ObjectKey);
 
   /// The column `visibility`.
-  Field<IndexedObjectWhere, Visibility> get visibility =>
-      equality<Visibility>('visibility', (json) => Visibility.values.byName(json! as String), (value) => value.name);
+  Field<IndexedObjectWhere, Visibility> get visibility => equality<Visibility>(
+    name: 'visibility',
+    decode: (json) => Visibility.values.byName(json! as String),
+    encode: (value) => value.name,
+  );
 
   /// The column `content_type`.
-  TextField<IndexedObjectWhere, String> get contentType => text<String>('content_type', (json) => json! as String);
+  TextField<IndexedObjectWhere, String> get contentType =>
+      text<String>(name: 'content_type', decode: (json) => json! as String);
 
   /// The column `byte_size`.
-  OrderedField<IndexedObjectWhere, int> get byteSize => ordered<int>('byte_size', (json) => (json! as num).toInt());
+  OrderedField<IndexedObjectWhere, int> get byteSize =>
+      ordered<int>(name: 'byte_size', decode: (json) => (json! as num).toInt());
 
   /// The column `checksum`.
-  TextField<IndexedObjectWhere, String> get checksum => text<String>('checksum', (json) => json! as String);
+  TextField<IndexedObjectWhere, String> get checksum =>
+      text<String>(name: 'checksum', decode: (json) => json! as String);
 
   /// The column `blur_hash`.
   NullableTextField<IndexedObjectWhere, String> get blurHash =>
-      nullableText<String>('blur_hash', (json) => json as String?);
+      nullableText<String>(name: 'blur_hash', decode: (json) => json as String?);
 
   /// The column `updated_at`.
   OrderedField<IndexedObjectWhere, DateTime> get updatedAt =>
-      ordered<DateTime>('updated_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'updated_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [IndexedObject] sets, one setter per column that may
@@ -211,59 +218,62 @@ final class IndexedObjectWhere extends Where<IndexedObjectWhere> {
 /// none.
 final class IndexedObjectUpdate extends Updates<IndexedObjectUpdate> {
   /// Sets the column `visibility`.
-  IndexedObjectUpdate visibility(Visibility value) => assign('visibility', value.name);
+  IndexedObjectUpdate visibility(Visibility value) => assign(name: 'visibility', value: value.name);
 
   /// Sets the column `content_type`.
-  IndexedObjectUpdate contentType(String value) => assign('content_type', value);
+  IndexedObjectUpdate contentType(String value) => assign(name: 'content_type', value: value);
 
   /// Sets the column `byte_size`.
-  IndexedObjectUpdate byteSize(int value) => assign('byte_size', pgCheckRange(value, 0, null, 'byteSize'));
+  IndexedObjectUpdate byteSize(int value) => assign(name: 'byte_size', value: pgCheckRange(value, 0, null, 'byteSize'));
 
   /// Adds [by] to the column `byte_size` in the database, `byte_size + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  IndexedObjectUpdate incrementByteSize(int by) => increase('byte_size', by);
+  IndexedObjectUpdate incrementByteSize(int by) => increase(name: 'byte_size', delta: by);
 
   /// Sets the column `checksum`.
-  IndexedObjectUpdate checksum(String value) => assign('checksum', value);
+  IndexedObjectUpdate checksum(String value) => assign(name: 'checksum', value: value);
 
   /// Sets the column `blur_hash`.
-  IndexedObjectUpdate blurHash(String? value) => assign('blur_hash', value);
+  IndexedObjectUpdate blurHash(String? value) => assign(name: 'blur_hash', value: value);
 
   /// Sets the column `updated_at`.
-  IndexedObjectUpdate updatedAt(DateTime value) => assign('updated_at', pgEncodeTimestamptz(value));
+  IndexedObjectUpdate updatedAt(DateTime value) => assign(name: 'updated_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__storage_objects__`, whose rows are [IndexedObject], keyed by [ObjectKey]
 /// and written from [IndexedObjectDraft].
 final indexedObjectTable =
     TableClient<IndexedObject, ObjectKey, IndexedObjectWhere, IndexedObjectUpdate, IndexedObjectDraft>(
-      const TableSchema('__storage_objects__', [
-        ColumnSchema(name: 'key', sqlType: 'text', catalogType: 'text', notNull: true, primary: true, collation: 'C'),
-        ColumnSchema(
-          name: 'visibility',
-          sqlType: 'text',
-          catalogType: 'text',
-          notNull: true,
-          check: "visibility IN ('public', 'private')",
-        ),
-        ColumnSchema(name: 'content_type', sqlType: 'text', catalogType: 'text', notNull: true),
-        ColumnSchema(
-          name: 'byte_size',
-          sqlType: 'bigint',
-          catalogType: 'bigint',
-          notNull: true,
-          check: 'byte_size >= 0',
-        ),
-        ColumnSchema(name: 'checksum', sqlType: 'text', catalogType: 'text', notNull: true),
-        ColumnSchema(name: 'blur_hash', sqlType: 'text', catalogType: 'text', notNull: false),
-        ColumnSchema(
-          name: 'updated_at',
-          sqlType: 'timestamptz',
-          catalogType: 'timestamp with time zone',
-          notNull: true,
-          defaultSql: 'now()',
-        ),
-      ]),
+      schema: const TableSchema(
+        name: '__storage_objects__',
+        columns: [
+          ColumnSchema(name: 'key', sqlType: 'text', catalogType: 'text', notNull: true, primary: true, collation: 'C'),
+          ColumnSchema(
+            name: 'visibility',
+            sqlType: 'text',
+            catalogType: 'text',
+            notNull: true,
+            check: "visibility IN ('public', 'private')",
+          ),
+          ColumnSchema(name: 'content_type', sqlType: 'text', catalogType: 'text', notNull: true),
+          ColumnSchema(
+            name: 'byte_size',
+            sqlType: 'bigint',
+            catalogType: 'bigint',
+            notNull: true,
+            check: 'byte_size >= 0',
+          ),
+          ColumnSchema(name: 'checksum', sqlType: 'text', catalogType: 'text', notNull: true),
+          ColumnSchema(name: 'blur_hash', sqlType: 'text', catalogType: 'text', notNull: false),
+          ColumnSchema(
+            name: 'updated_at',
+            sqlType: 'timestamptz',
+            catalogType: 'timestamp with time zone',
+            notNull: true,
+            defaultSql: 'now()',
+          ),
+        ],
+      ),
       read: _$IndexedObjectFromJson,
       write: _$IndexedObjectDraftToRow,
       columns: IndexedObjectWhere.new,
@@ -477,37 +487,40 @@ final class PendingUploadWhere extends Where<PendingUploadWhere> {
 
   /// The column `id`.
   TextField<PendingUploadWhere, PendingUploadId> get id =>
-      text<PendingUploadId>('id', (json) => json! as PendingUploadId);
+      text<PendingUploadId>(name: 'id', decode: (json) => json! as PendingUploadId);
 
   /// The column `path`.
-  TextField<PendingUploadWhere, String> get path => text<String>('path', (json) => json! as String);
+  TextField<PendingUploadWhere, String> get path => text<String>(name: 'path', decode: (json) => json! as String);
 
   /// The column `account`.
   NullableTextField<PendingUploadWhere, String> get account =>
-      nullableText<String>('account', (json) => json as String?);
+      nullableText<String>(name: 'account', decode: (json) => json as String?);
 
   /// The column `handle`.
-  TextField<PendingUploadWhere, String> get handle => text<String>('handle', (json) => json! as String);
+  TextField<PendingUploadWhere, String> get handle => text<String>(name: 'handle', decode: (json) => json! as String);
 
   /// The column `name`.
-  TextField<PendingUploadWhere, String> get name => text<String>('name', (json) => json! as String);
+  TextField<PendingUploadWhere, String> get name => text<String>(name: 'name', decode: (json) => json! as String);
 
   /// The column `byte_size`.
-  OrderedField<PendingUploadWhere, int> get byteSize => ordered<int>('byte_size', (json) => (json! as num).toInt());
+  OrderedField<PendingUploadWhere, int> get byteSize =>
+      ordered<int>(name: 'byte_size', decode: (json) => (json! as num).toInt());
 
   /// The column `received`.
-  OrderedField<PendingUploadWhere, int> get received => ordered<int>('received', (json) => (json! as num).toInt());
+  OrderedField<PendingUploadWhere, int> get received =>
+      ordered<int>(name: 'received', decode: (json) => (json! as num).toInt());
 
   /// The column `data`.
-  NullableTextField<PendingUploadWhere, String> get data => nullableText<String>('data', (json) => json as String?);
+  NullableTextField<PendingUploadWhere, String> get data =>
+      nullableText<String>(name: 'data', decode: (json) => json as String?);
 
   /// The column `expires_at`.
   OrderedField<PendingUploadWhere, DateTime> get expiresAt =>
-      ordered<DateTime>('expires_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'expires_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `created_at`.
   OrderedField<PendingUploadWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [PendingUpload] sets, one setter per column that may
@@ -515,48 +528,48 @@ final class PendingUploadWhere extends Where<PendingUploadWhere> {
 /// none.
 final class PendingUploadUpdate extends Updates<PendingUploadUpdate> {
   /// Sets the column `path`.
-  PendingUploadUpdate path(String value) => assign('path', value);
+  PendingUploadUpdate path(String value) => assign(name: 'path', value: value);
 
   /// Sets the column `account`.
-  PendingUploadUpdate account(String? value) => assign('account', value);
+  PendingUploadUpdate account(String? value) => assign(name: 'account', value: value);
 
   /// Sets the column `handle`.
-  PendingUploadUpdate handle(String value) => assign('handle', value);
+  PendingUploadUpdate handle(String value) => assign(name: 'handle', value: value);
 
   /// Sets the column `name`.
-  PendingUploadUpdate name(String value) => assign('name', value);
+  PendingUploadUpdate name(String value) => assign(name: 'name', value: value);
 
   /// Sets the column `byte_size`.
-  PendingUploadUpdate byteSize(int value) => assign('byte_size', pgCheckRange(value, 1, null, 'byteSize'));
+  PendingUploadUpdate byteSize(int value) => assign(name: 'byte_size', value: pgCheckRange(value, 1, null, 'byteSize'));
 
   /// Adds [by] to the column `byte_size` in the database, `byte_size + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  PendingUploadUpdate incrementByteSize(int by) => increase('byte_size', by);
+  PendingUploadUpdate incrementByteSize(int by) => increase(name: 'byte_size', delta: by);
 
   /// Sets the column `received`.
-  PendingUploadUpdate received(int value) => assign('received', pgCheckRange(value, 0, null, 'received'));
+  PendingUploadUpdate received(int value) => assign(name: 'received', value: pgCheckRange(value, 0, null, 'received'));
 
   /// Adds [by] to the column `received` in the database, `received + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  PendingUploadUpdate incrementReceived(int by) => increase('received', by);
+  PendingUploadUpdate incrementReceived(int by) => increase(name: 'received', delta: by);
 
   /// Sets the column `data`.
-  PendingUploadUpdate data(String? value) => assign('data', value);
+  PendingUploadUpdate data(String? value) => assign(name: 'data', value: value);
 
   /// Sets the column `expires_at`.
-  PendingUploadUpdate expiresAt(DateTime value) => assign('expires_at', pgEncodeTimestamptz(value));
+  PendingUploadUpdate expiresAt(DateTime value) => assign(name: 'expires_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `created_at`.
-  PendingUploadUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  PendingUploadUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__storage_uploads__`, whose rows are [PendingUpload], keyed by [PendingUploadId]
 /// and written from [PendingUploadDraft].
 final pendingUploadTable =
     TableClient<PendingUpload, PendingUploadId, PendingUploadWhere, PendingUploadUpdate, PendingUploadDraft>(
-      const TableSchema(
-        '__storage_uploads__',
-        [
+      schema: const TableSchema(
+        name: '__storage_uploads__',
+        columns: [
           ColumnSchema(name: 'id', sqlType: 'text', catalogType: 'text', notNull: true, primary: true, collation: 'C'),
           ColumnSchema(name: 'path', sqlType: 'text', catalogType: 'text', notNull: true),
           ColumnSchema(name: 'account', sqlType: 'text', catalogType: 'text', notNull: false),
@@ -594,7 +607,7 @@ final pendingUploadTable =
         ],
 
         indexes: [
-          IndexSchema([IndexColumn('expires_at')]),
+          IndexSchema(columns: [IndexColumn(name: 'expires_at')]),
         ],
       ),
       read: _$PendingUploadFromJson,
@@ -637,22 +650,23 @@ abstract final class Database {
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>
-      DatabaseCapability.unscopedSql(system, sql, parameters);
+      DatabaseCapability.unscopedSql(system: system, sql: sql, parameters: parameters);
 
   /// The last [limit] changes of the row [key] of the audited [table]; see `DatabaseCapability.history`.
   static Future<List<AuditEntry>> history(System system, String table, Object key, {int limit = 1000}) =>
-      DatabaseCapability.history(system, table, key, limit: limit);
+      DatabaseCapability.history(system: system, table: table, key: key, limit: limit);
 
   /// Removes the rows past their lifetime, and answers how many of each table; see `DatabaseCapability.purgeExpired`.
   static Future<Map<String, int>> purgeExpired(System system, {int batchSize = 1000}) =>
-      DatabaseCapability.purgeExpired(system, batchSize: batchSize);
+      DatabaseCapability.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted them; see `DatabaseCapability.estimatedRows`.
   static Future<int> estimatedRows(System system, TableSchema schema) =>
-      DatabaseCapability.estimatedRows(system, schema);
+      DatabaseCapability.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view]; see `DatabaseCapability.refresh`.
-  static Future<void> refresh(System system, TableSchema view) => DatabaseCapability.refresh(system, view);
+  static Future<void> refresh(System system, TableSchema view) =>
+      DatabaseCapability.refresh(system: system, view: view);
 
   /// How many changes of the tables wait for their reactions; see `DatabaseCapability.changeBacklog`.
   static Future<ChangeBacklog> changeBacklog() => DatabaseCapability.changeBacklog();
@@ -662,5 +676,5 @@ abstract final class Database {
 
   /// Every row the account [ownerId] owns, table by table; see `DatabaseCapability.exportOwner`.
   static Stream<ExportedRow> exportOwner(System system, String ownerId) =>
-      DatabaseCapability.exportOwner(system, ownerId);
+      DatabaseCapability.exportOwner(system: system, ownerId: ownerId);
 }

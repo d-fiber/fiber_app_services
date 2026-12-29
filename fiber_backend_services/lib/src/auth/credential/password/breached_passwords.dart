@@ -66,13 +66,14 @@ final class BreachedPasswords {
   /// The client that asks it.
   final CloudClient _client;
 
-  BreachedPasswords._(this._base, this._client);
+  BreachedPasswords._({required this._base, required this._client});
 
   /// The passwords leaked at [base], the API of Have I Been Pwned unless a
   /// test points elsewhere.
   static Future<BreachedPasswords> initialize({Uri? base, CloudClient? client}) async => BreachedPasswords._(
-    base ?? Uri.https('api.pwnedpasswords.com'),
-    client ??
+    base: base ?? Uri.https('api.pwnedpasswords.com'),
+    client:
+        client ??
         await CloudClient.initialize(
           connectTimeout: const Duration(seconds: 2),
           timeout: const Duration(seconds: 3),

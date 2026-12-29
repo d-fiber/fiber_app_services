@@ -111,7 +111,7 @@ final class CountedRule {
   /// millisecond at least, a longest block no shorter than its penalty,
   /// and a strike memory of zero or more.
   ArgumentError? get refusal {
-    final answer = kitCall(_Op.check, writeCountedRule(this));
+    final answer = kitCall(op: _Op.check, write: writeCountedRule(this));
     final refused = answer.u8() == 1 ? readCountedRefusal(answer) : null;
     answer.end();
     return refused;
@@ -199,19 +199,20 @@ final class RateCounter {
   final int _handle;
 
   /// A counter in the memory of the process.
-  RateCounter.local({this.onEvent}) : _handle = _initialize(0, 0, '') {
+  RateCounter.local({this.onEvent}) : _handle = _initialize(place: 0, client: 0, prefix: '') {
     kitHandles.attach(this, _handle);
   }
 
   /// A counter that counts each call plainly, for a test that reads
   /// [counts] back.
-  RateCounter.memory({this.onEvent}) : _handle = _initialize(1, 0, '') {
+  RateCounter.memory({this.onEvent}) : _handle = _initialize(place: 1, client: 0, prefix: '') {
     kitHandles.attach(this, _handle);
   }
 
   /// A counter on Valkey through [client], its keys under the prefix of
   /// the address of [client].
-  RateCounter.valkey(ValkeyClient client, {this.onEvent}) : _handle = _initialize(2, client.handle, client.url.prefix) {
+  RateCounter.valkey(ValkeyClient client, {this.onEvent})
+    : _handle = _initialize(place: 2, client: client.handle, prefix: client.url.prefix) {
     kitHandles.attach(this, _handle);
   }
 
@@ -222,20 +223,23 @@ final class RateCounter {
   ///
   /// Throws an [ArgumentError] for a rule that cannot count, or, on
   /// Valkey, a bucket longer than 200 bytes.
-  Future<RateCount> hit(CountedRule rule, String bucket) => _count(_Op.hit, rule, bucket);
+  Future<RateCount> hit({required CountedRule rule, required String bucket}) =>
+      _count(op: _Op.hit, rule: rule, bucket: bucket);
 
   /// Reads whether a call of [bucket] under [rule] would pass, without
   /// counting it.
-  Future<RateCount> peek(CountedRule rule, String bucket) => _count(_Op.peek, rule, bucket);
+  Future<RateCount> peek({required CountedRule rule, required String bucket}) =>
+      _count(op: _Op.peek, rule: rule, bucket: bucket);
 
   /// Gives back a call of [bucket] under [rule]; a blocked bucket stays
   /// blocked.
-  Future<void> refund(CountedRule rule, String bucket) => _count(_Op.refund, rule, bucket);
+  Future<void> refund({required CountedRule rule, required String bucket}) =>
+      _count(op: _Op.refund, rule: rule, bucket: bucket);
 
   /// The counts of a [RateCounter.memory], by `<limit key>:<bucket>`;
   /// empty for another counter.
   Map<String, int> get counts {
-    final answer = kitCall(_Op.counts, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: _Op.counts, write: (arguments) => arguments.u64(_handle));
     final counts = <String, int>{
       for (var index = answer.u32(); index > 0; index--) answer.text(): answer.u64(),
     };
@@ -244,16 +248,16 @@ final class RateCounter {
   }
 
   /// Forgets every count and every block.
-  void clear() => kitCall(_Op.clear, (arguments) => arguments.u64(_handle)).end();
+  void clear() => kitCall(op: _Op.clear, write: (arguments) => arguments.u64(_handle)).end();
 
   /// The decision of the operation [op] on [bucket] under [rule].
-  Future<RateCount> _count(int op, CountedRule rule, String bucket) async {
+  Future<RateCount> _count({required int op, required CountedRule rule, required String bucket}) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments.u64(_handle);
       writeCountedRule(rule)(arguments);
       arguments.text(bucket);
     });
-    reportRateEvents(answer, onEvent);
+    reportRateEvents(answer: answer, onEvent: onEvent);
     final count = switch (answer.u8()) {
       0 => RateCountAllowed(answer.i64()),
       1 => RateCountLimited(Duration(microseconds: answer.i64())),
@@ -266,9 +270,9 @@ final class RateCounter {
   }
 
   /// Sets up a counter in [place].
-  static int _initialize(int place, int client, String prefix) => kitCall(
-    _Op.initialize,
-    (arguments) => arguments
+  static int _initialize({required int place, required int client, required String prefix}) => kitCall(
+    op: _Op.initialize,
+    write: (arguments) => arguments
       ..u8(place)
       ..u64(client)
       ..text(prefix),
@@ -295,7 +299,7 @@ ArgumentError readCountedRefusal(KitReader answer) {
 
 /// Reads the events of a count, in the layout of the shape `rate_event`,
 /// and gives each to [onEvent].
-void reportRateEvents(KitReader answer, void Function(RateEvent event)? onEvent) {
+void reportRateEvents({required KitReader answer, required void Function(RateEvent event)? onEvent}) {
   for (var index = answer.u32(); index > 0; index--) {
     final event = answer.u8() == 0 ? RateOutage(answer.text()) : const RateRecovered();
     onEvent?.call(event);

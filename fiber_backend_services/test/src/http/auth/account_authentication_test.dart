@@ -45,7 +45,7 @@ final class _Me extends Get<void> {
   RateLimit? get rateLimit => null;
 
   @override
-  Future<Result> call(RequestContext<void> context) async => Ok('${context.caller.account?.id}');
+  Future<Result> call(RequestContext<void> context) async => Ok(value: '${context.caller.account?.id}');
 }
 
 Response _describe(RequestContext context) => Response(

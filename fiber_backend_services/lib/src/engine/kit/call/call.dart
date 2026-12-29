@@ -58,7 +58,7 @@ final class KitFailure implements Exception {
   final String message;
 
   /// A failure of [kind] saying [message].
-  const KitFailure(this.kind, this.message);
+  const KitFailure({required this.kind, required this.message});
 
   @override
   String toString() => 'KitFailure (${kind.name}): $message';
@@ -91,7 +91,7 @@ enum KitFailureKind {
 ///   ..text('access-token v1'));
 /// reader.bytes().length; // 32
 /// ```
-KitReader kitCall(int op, void Function(KitWriter arguments) write) {
+KitReader kitCall({required int op, required void Function(KitWriter arguments) write}) {
   final arguments = KitWriter();
   write(arguments);
   final input = arguments.finish();
@@ -102,8 +102,8 @@ KitReader kitCall(int op, void Function(KitWriter arguments) write) {
   final status = framed.isEmpty ? KitFailureKind.internal.index + 1 : framed[0];
   if (status != 0) {
     throw KitFailure(
-      KitFailureKind.values[(status - 1).clamp(0, 2)],
-      utf8.decode(Uint8List.sublistView(framed, 1), allowMalformed: true),
+      kind: KitFailureKind.values[(status - 1).clamp(0, 2)],
+      message: utf8.decode(Uint8List.sublistView(framed, 1), allowMalformed: true),
     );
   }
   return KitReader(Uint8List.sublistView(framed, 1));
@@ -155,7 +155,7 @@ const int _release = 0x0001;
 /// Releases [handle], a value the kit keeps for this binding.
 void kitRelease(int handle) {
   if (handle == 0) return;
-  kitCall(_release, (arguments) => arguments.u64(handle)).boolean();
+  kitCall(op: _release, write: (arguments) => arguments.u64(handle)).boolean();
 }
 
 /// The finalizer that releases the handle of a value Dart no longer holds.

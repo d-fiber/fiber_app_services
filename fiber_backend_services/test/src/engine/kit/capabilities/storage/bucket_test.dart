@@ -70,12 +70,12 @@ void main() {
   test('reports orphans and missing rows by their places', () {
     // Arrange
     const listed = [
-      ListedKey('a', modifiedUs: 0),
-      ListedKey('b', modifiedUs: 50),
-      ListedKey('.uploads/x', modifiedUs: 0),
-      ListedKey('d', modifiedUs: 0),
+      ListedKey(key: 'a', modifiedUs: 0),
+      ListedKey(key: 'b', modifiedUs: 50),
+      ListedKey(key: '.uploads/x', modifiedUs: 0),
+      ListedKey(key: 'd', modifiedUs: 0),
     ];
-    const rows = [IndexedKey('a', bucket: 1, updatedUs: 0), IndexedKey('c', bucket: 0, updatedUs: 0)];
+    const rows = [IndexedKey(key: 'a', bucket: 1, updatedUs: 0), IndexedKey(key: 'c', bucket: 0, updatedUs: 0)];
 
     // Act
     final step = reconcileSlice(bucket: 0, limit: 2, end: 'z', cutoffUs: 10, listed: listed, rows: rows);
@@ -89,7 +89,7 @@ void main() {
   test('removes each orphan once and asks for the index check when no row was read', () {
     // Arrange
     const keys = ['a', 'b', 'a', '.uploads/1', 'c'];
-    const rows = [IndexedKey('b', bucket: 0, updatedUs: 0), IndexedKey('c', bucket: 1, updatedUs: 0)];
+    const rows = [IndexedKey(key: 'b', bucket: 0, updatedUs: 0), IndexedKey(key: 'c', bucket: 1, updatedUs: 0)];
 
     // Act
     final found = removableOrphans(bucket: 0, keys: keys, rows: rows);

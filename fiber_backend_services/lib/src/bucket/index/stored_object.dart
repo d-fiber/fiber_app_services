@@ -79,7 +79,7 @@ final class StoredObject implements JsonModel {
   final Uri? url;
 
   /// The object of the index [row], read from [url] when it is public.
-  StoredObject.of(IndexedObject row, {this.url})
+  StoredObject.of({required IndexedObject row, this.url})
     : key = row.key,
       visibility = row.visibility,
       contentType = row.contentType,

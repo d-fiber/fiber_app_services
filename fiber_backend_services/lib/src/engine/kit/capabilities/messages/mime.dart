@@ -55,7 +55,7 @@ final class MimeAddress {
   final String? name;
 
   /// The address [email], shown as [name] when given.
-  const MimeAddress(this.email, {this.name});
+  const MimeAddress({required this.email, this.name});
 }
 
 /// A file a [MimeEmail] carries, whose bytes the host writes itself
@@ -72,7 +72,7 @@ final class MimeAttachment {
   final String contentType;
 
   /// The file [filename], of the media type [contentType].
-  const MimeAttachment(this.filename, this.contentType);
+  const MimeAttachment({required this.filename, required this.contentType});
 }
 
 /// What [mimeSegments] builds a message from.
@@ -167,12 +167,15 @@ List<String> mimeSegments(
   String? alternativeBoundary,
   String? mixedBoundary,
 }) {
-  final answer = kitCall(_Op.message, (arguments) {
-    writeMimeEmail(arguments, email);
-    arguments
-      ..optionalText(alternativeBoundary)
-      ..optionalText(mixedBoundary);
-  });
+  final answer = kitCall(
+    op: _Op.message,
+    write: (arguments) {
+      writeMimeEmail(arguments: arguments, email: email);
+      arguments
+        ..optionalText(alternativeBoundary)
+        ..optionalText(mixedBoundary);
+    },
+  );
   return [for (var count = answer.u32(); count > 0; count--) answer.text()];
 }
 
@@ -186,12 +189,12 @@ List<String> mimeSegments(
 /// kitCall(op, (arguments) => writeMimeEmail(arguments, email));
 /// ```
 @internal
-void writeMimeEmail(KitWriter arguments, MimeEmail email) {
-  _address(arguments, email.from);
-  _addresses(arguments, email.to);
-  _addresses(arguments, email.cc);
+void writeMimeEmail({required KitWriter arguments, required MimeEmail email}) {
+  _address(arguments: arguments, address: email.from);
+  _addresses(arguments: arguments, addresses: email.to);
+  _addresses(arguments: arguments, addresses: email.cc);
   arguments.u8(email.replyTo == null ? 0 : 1);
-  if (email.replyTo case final replyTo?) _address(arguments, replyTo);
+  if (email.replyTo case final replyTo?) _address(arguments: arguments, address: replyTo);
   final micros = email.sentAt.microsecondsSinceEpoch;
   arguments
     ..text(email.subject)
@@ -213,14 +216,14 @@ void writeMimeEmail(KitWriter arguments, MimeEmail email) {
 }
 
 /// Writes [address] as the kit reads it: its address, then its name.
-void _address(KitWriter arguments, MimeAddress address) => arguments
+void _address({required KitWriter arguments, required MimeAddress address}) => arguments
   ..text(address.email)
   ..optionalText(address.name);
 
 /// Writes [addresses] as the kit reads them: their count, then each.
-void _addresses(KitWriter arguments, List<MimeAddress> addresses) {
+void _addresses({required KitWriter arguments, required List<MimeAddress> addresses}) {
   arguments.u32(addresses.length);
   for (final address in addresses) {
-    _address(arguments, address);
+    _address(arguments: arguments, address: address);
   }
 }

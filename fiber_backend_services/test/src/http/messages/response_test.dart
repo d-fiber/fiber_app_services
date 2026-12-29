@@ -49,7 +49,7 @@ void main() {
 
     test('carries no Retry-After when its refusal gives no wait', () {
       final response = const Failure(
-        Refusal.tooManyRequests('Too many calls.'),
+        Refusal.tooManyRequests(message: 'Too many calls.'),
       ).toResponse();
 
       expect(response.statusCode, 429);

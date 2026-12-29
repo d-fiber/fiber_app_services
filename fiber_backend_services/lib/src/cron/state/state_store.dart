@@ -98,7 +98,7 @@ abstract interface class StateStore {
   /// ```dart
   /// StateStore.startedJson(attempt, at); // {"occurrence":...,"status":"running",...}
   /// ```
-  static String startedJson(CronTry attempt, DateTime at) => jsonEncode({
+  static String startedJson({required CronTry attempt, required DateTime at}) => jsonEncode({
     'occurrence': attempt.occurrence.toIso8601String(),
     'attempt': attempt.number,
     'status': CronStatus.running.name,
@@ -113,7 +113,7 @@ abstract interface class StateStore {
   /// final kept = StateStore.endedTexts(attempt, outcome);
   /// await sql(statements.ended, [name, kept.json, kept.success]);
   /// ```
-  static kit.CronTryEndedTexts endedTexts(CronTry attempt, Outcome outcome) => kit.cronTryEnded(
+  static kit.CronTryEndedTexts endedTexts({required CronTry attempt, required Outcome outcome}) => kit.cronTryEnded(
     occurrence: attempt.occurrence,
     attempt: attempt.number,
     status: outcome.status.index,
@@ -132,20 +132,20 @@ abstract interface class StateStore {
   /// `state not read`.
   static List<StoredState> decodedAll(List<KeptState> kept) {
     final readings = kit.readCronStates(
-      kept.map((state) => kit.CronStoredTexts(state.lastTry, lastSuccess: state.lastSuccess)).toList(),
+      kept.map((state) => kit.CronStoredTexts(lastTry: state.lastTry, lastSuccess: state.lastSuccess)).toList(),
     );
     return [
       for (var index = 0; index < kept.length; index++)
         switch (readings[index]) {
-          final kit.CronStateRead read => StoredState.read(read, paused: kept[index].isPaused),
-          kit.CronStateUnread(:final reason) => _unread(kept[index], reason),
+          final kit.CronStateRead read => StoredState.read(read: read, paused: kept[index].isPaused),
+          kit.CronStateUnread(:final reason) => _unread(kept: kept[index], reason: reason),
         },
     ];
   }
 
   /// The empty state of [kept], whose texts did not read for [reason],
   /// logged.
-  static StoredState _unread(KeptState kept, String reason) {
+  static StoredState _unread({required KeptState kept, required String reason}) {
     _log.failure('state not read', {'cron': kept.name}, FormatException(reason), StackTrace.empty);
     return StoredState.empty(paused: kept.isPaused);
   }
@@ -171,7 +171,7 @@ final class KeptState {
   final bool isPaused;
 
   /// The texts of the cron [name].
-  const KeptState(this.name, {required this.lastTry, required this.lastSuccess, required this.isPaused});
+  const KeptState({required this.name, required this.lastTry, required this.lastSuccess, required this.isPaused});
 }
 
 /// The states of some crons of a [StateStore], as [StateStore.keys] selects

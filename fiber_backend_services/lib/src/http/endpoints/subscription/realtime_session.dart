@@ -124,8 +124,8 @@ final class _RealtimeSession {
   /// The session of [_route] for the client of [_context] on [_socket],
   /// whose events come from [_hub], null when it follows no topic, shown to
   /// [follower]; [onEnd] runs once, when it ends.
-  _RealtimeSession(
-    this._route, {
+  _RealtimeSession({
+    required this._route,
     required this._context,
     required this._socket,
     required this._hub,
@@ -144,8 +144,8 @@ final class _RealtimeSession {
   /// once ([_replay]).
   ///
   /// With [presence], the socket holds it while it is open ([_hold]).
-  void start(
-    List<Topic> topics, {
+  void start({
+    required List<Topic> topics,
     Map<String, String> since = const {},
     Presence? presence,
   }) {
@@ -165,11 +165,11 @@ final class _RealtimeSession {
           final held = waiting;
           if (held == null) return _forward(event, followed: followed);
           if (held.length >= Subscription.maxPendingEvents) {
-            return _close(Subscription.slowReaderCode, reason: 'too slow');
+            return _close(code: Subscription.slowReaderCode, reason: 'too slow');
           }
           held.add(event);
         },
-        onDone: () => _close(Subscription.goingAwayCode, reason: 'going away'),
+        onDone: () => _close(code: Subscription.goingAwayCode, reason: 'going away'),
       );
       if (replayed.isNotEmpty) {
         unawaited(
@@ -177,7 +177,7 @@ final class _RealtimeSession {
             final held = waiting ?? const <RealtimeEvent>[];
             waiting = null;
             for (final event in held) {
-              if (_after(event, last: last)) _forward(event, followed: followed);
+              if (_after(event: event, last: last)) _forward(event, followed: followed);
             }
           }),
         );
@@ -185,12 +185,12 @@ final class _RealtimeSession {
     }
     _aging = Timer(
       _lifeOf(_route.maxSocketAge),
-      () => _close(Subscription.goingAwayCode, reason: 'reconnect'),
+      () => _close(code: Subscription.goingAwayCode, reason: 'reconnect'),
     );
     _socket.messages.listen(
       _received,
-      onDone: () => _close(null, reason: null),
-      onError: (Object _) => _close(null, reason: null),
+      onDone: () => _close(code: null, reason: null),
+      onError: (Object _) => _close(code: null, reason: null),
       cancelOnError: true,
     );
   }
@@ -212,7 +212,7 @@ final class _RealtimeSession {
       if (waiting != null) {
         waiting.add(change);
       } else {
-        _sendText(_presenceFrame(topicId, change: change));
+        _sendText(_presenceFrame(topicId: topicId, change: change));
       }
     });
     try {
@@ -220,7 +220,8 @@ final class _RealtimeSession {
       if (!_isLive) return;
       _sendText(
         presenceStateFrame(topicId, [
-          for (final PresenceJoin(:ref, :key, :state) in members.values) FramedPresence(ref, key: key, state: state),
+          for (final PresenceJoin(:ref, :key, :state) in members.values)
+            FramedPresence(ref: ref, key: key, state: state),
         ]),
       );
       final waiting = early;
@@ -230,14 +231,14 @@ final class _RealtimeSession {
           PresenceJoin(:final ref, :final state) => members[ref]?.state == state,
           PresenceLeave(:final ref) => !members.containsKey(ref),
         };
-        if (!listed) _sendText(_presenceFrame(topicId, change: change));
+        if (!listed) _sendText(_presenceFrame(topicId: topicId, change: change));
       }
     } on Object catch (error) {
       _sessionLog.warning(
         message: 'presence not held, socket closed',
         fields: {'topic': topicId, 'reason': '$error'},
       );
-      _close(Subscription.goingAwayCode, reason: 'going away');
+      _close(code: Subscription.goingAwayCode, reason: 'going away');
     }
   }
 
@@ -310,7 +311,7 @@ final class _RealtimeSession {
   /// Whether [event], which arrived during a replay, comes after the last
   /// event the replay of its family sent, by [last], so that none is sent
   /// twice.
-  static bool _after(RealtimeEvent event, {required Map<String, String> last}) {
+  static bool _after({required RealtimeEvent event, required Map<String, String> last}) {
     final id = event.id;
     final replayed = last[event.topicId.split(':').first];
     return id == null || replayed == null || RealtimeEvent.compareIds(id, replayed) > 0;
@@ -332,7 +333,7 @@ final class _RealtimeSession {
       return;
     }
     if (_viewing >= Subscription.maxPendingEvents) {
-      _close(Subscription.slowReaderCode, reason: 'too slow');
+      _close(code: Subscription.slowReaderCode, reason: 'too slow');
       return;
     }
     _viewing++;
@@ -349,7 +350,7 @@ final class _RealtimeSession {
               message: 'event not shown, socket closed',
               fields: {'topic': event.topicId, 'reason': '$error'},
             );
-            _close(Subscription.goingAwayCode, reason: 'going away');
+            _close(code: Subscription.goingAwayCode, reason: 'going away');
           }
         })
         .whenComplete(() => _viewing--);
@@ -364,7 +365,7 @@ final class _RealtimeSession {
   /// [Subscription.maxPendingMessages] ahead.
   void _received(Object? message) {
     if (!_takeToken() || _pending >= Subscription.maxPendingMessages) {
-      _close(Subscription.tooManyMessagesCode, reason: 'too many messages');
+      _close(code: Subscription.tooManyMessagesCode, reason: 'too many messages');
       return;
     }
     if (_tracking(message)) return;
@@ -392,13 +393,13 @@ final class _RealtimeSession {
   void _send(List<int> frame) {
     if (!_isLive) return;
     if (!_socket.sendUtf8Text(frame)) {
-      _close(Subscription.slowReaderCode, reason: 'too slow');
+      _close(code: Subscription.slowReaderCode, reason: 'too slow');
     }
   }
 
   /// Ends the session: stops following the topics and closes this side of
   /// the socket, with [code] and [reason] when this side decides, once.
-  void _close(int? code, {required String? reason}) {
+  void _close({required int? code, required String? reason}) {
     if (!_isLive) return;
     _isLive = false;
     _aging?.cancel();
@@ -417,7 +418,7 @@ final class _RealtimeSession {
             ),
       );
     }
-    _socket.close(code, reason).ignore();
+    _socket.close(code: code, reason: reason).ignore();
     onEnd();
   }
 
@@ -439,13 +440,13 @@ final class _RealtimeSession {
     }
     try {
       final reply = await _route.receive(
-        _route._messages.context(_context, message: message),
+        _route._messages.context(context: _context, message: message),
       );
       _sendText(replyFrame(jsonEncode(reply)));
     } on Refusal catch (refusal) {
       _error(refusal);
     } on Object {
-      _close(Subscription.internalErrorCode, reason: 'internal error');
+      _close(code: Subscription.internalErrorCode, reason: 'internal error');
     }
   }
 
@@ -462,10 +463,10 @@ final class _RealtimeSession {
   /// The `presence` frame that tells [change] on [topicId]:
   /// `{"type":"presence","topic":...,"joins":{...},"leaves":{...}}`, by
   /// key, a departure without its state.
-  static String _presenceFrame(String topicId, {required PresenceChange change}) => switch (change) {
+  static String _presenceFrame({required String topicId, required PresenceChange change}) => switch (change) {
     PresenceJoin(:final ref, :final key, :final state) => presenceJoinFrame(
       topicId,
-      FramedPresence(ref, key: key, state: state),
+      FramedPresence(ref: ref, key: key, state: state),
     ),
     PresenceLeave(:final ref, :final key) => presenceLeaveFrame(
       topicId,
@@ -485,6 +486,6 @@ final class _MessageType<M> {
   ///
   /// Throws a [Refusal.invalid] when [message] is not an [M], which the
   /// session answers with an `error` frame.
-  ReceiveContext<M> context(RequestContext context, {required Object? message}) =>
-      ReceiveContext<M>(context, message: _fromJson<M>(message));
+  ReceiveContext<M> context({required RequestContext context, required Object? message}) =>
+      ReceiveContext<M>(context: context, message: _fromJson<M>(message));
 }

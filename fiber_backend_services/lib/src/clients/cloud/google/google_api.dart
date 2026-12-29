@@ -59,7 +59,8 @@ final class GoogleApi {
   final GoogleSignedApi _api;
 
   /// The API at [root], with the token of [account], through [client].
-  GoogleApi._(this.root, this.account, this.client) : _api = GoogleSignedApi(client.engine, account?.engine);
+  GoogleApi._({required this.root, required this.account, required this.client})
+    : _api = GoogleSignedApi(client: client.engine, account: account?.engine);
 
   /// The API at [host] under [path], or at [emulator] under the same path,
   /// with the token of [account] unless it is an emulator.
@@ -70,9 +71,9 @@ final class GoogleApi {
     GoogleServiceAccount? account,
     CloudClient? client,
   }) async => GoogleApi._(
-    emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
-    emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
-    client ?? await CloudClient.initialize(),
+    root: emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
+    account: emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
+    client: client ?? await CloudClient.initialize(),
   );
 
   /// The API in Rust, which the object store of Cloud Storage sends its
@@ -101,8 +102,8 @@ final class GoogleApi {
   }) async {
     final answer = await cloudCall(
       () => _api.send(
-        method,
-        uri,
+        method: method,
+        uri: uri,
         now: Clock.now(),
         contentType: contentType,
         headers: traceHeaders(const {}),

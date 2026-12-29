@@ -34,7 +34,7 @@ List<String> _lines(RowScope scope) => scope.settings.map((setting) => '${settin
 
 void main() => group('RowScope', () {
   test('tells the row-level security the account and the role of its owner', () {
-    final scope = RowScope.owner('a1', role: 'editor');
+    final scope = RowScope.owner(owner: 'a1', role: 'editor');
 
     final lines = _lines(scope);
 

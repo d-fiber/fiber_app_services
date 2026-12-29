@@ -140,11 +140,11 @@ final class CacheClient<T extends JsonModel> {
   /// The entry under [id], which [CacheKey.get] reads, [CacheKey.save]
   /// writes, [CacheKey.delete] removes and [CacheKey.getOrSave] reads or
   /// computes.
-  CacheKey<T> key(String id) => CacheKey<T>._(this, id: id);
+  CacheKey<T> key(String id) => CacheKey<T>._(cache: this, id: id);
 
   /// The entries under [ids], which [CacheKeys.get] reads and
   /// [CacheKeys.delete] removes, each in one round trip.
-  CacheKeys<T> keys(List<String> ids) => CacheKeys<T>._(this, ids: ids);
+  CacheKeys<T> keys(List<String> ids) => CacheKeys<T>._(cache: this, ids: ids);
 
   /// Every entry of this namespace, which [CacheNamespace.save] writes
   /// several at once and [CacheNamespace.delete] clears.
@@ -156,7 +156,7 @@ final class CacheClient<T extends JsonModel> {
     _seal.seal();
     final List<String?> texts;
     try {
-      texts = await CacheStore.current.keys(CacheHandle.keys(namespace, ids)).get();
+      texts = await CacheStore.current.keys(CacheHandle.keys(namespace: namespace, ids: ids)).get();
     } on Exception catch (error) {
       _failed(operation: 'read', error: error);
       return List.filled(ids.length, null);
@@ -189,7 +189,7 @@ final class CacheClient<T extends JsonModel> {
   /// Removes the entries under [ids], as [CacheKeys.delete] says.
   Future<void> _delete(List<String> ids) {
     _seal.seal();
-    return CacheStore.current.keys(CacheHandle.keys(namespace, ids, isRemoval: true)).delete();
+    return CacheStore.current.keys(CacheHandle.keys(namespace: namespace, ids: ids, isRemoval: true)).delete();
   }
 
   /// The value under [id], or [compute]'s, as [CacheKey.getOrSave] says.
@@ -198,7 +198,7 @@ final class CacheClient<T extends JsonModel> {
     String? generation;
     String? text;
     try {
-      final texts = await CacheStore.current.keys(CacheHandle.keys(namespace, [id])).get();
+      final texts = await CacheStore.current.keys(CacheHandle.keys(namespace: namespace, ids: [id])).get();
       generation = texts[0];
       text = texts[1];
     } on Exception catch (error) {
@@ -217,7 +217,7 @@ final class CacheClient<T extends JsonModel> {
         if (look.isRefreshDue) {
           unawaited(
             CacheHandle.refresh(
-              _Call(this, compute),
+              call: _Call(this, compute),
               namespace: namespace,
               id: id,
               ttl: ttl,
@@ -420,7 +420,7 @@ final class CacheKey<T extends JsonModel> {
   final String _id;
 
   /// The entry `id` of [_cache].
-  const CacheKey._(this._cache, {required this._id});
+  const CacheKey._({required this._cache, required this._id});
 
   /// The value of the entry, or `null` on a miss.
   ///
@@ -470,7 +470,7 @@ final class CacheKeys<T extends JsonModel> {
   final List<String> _ids;
 
   /// The entries `ids` of [_cache].
-  const CacheKeys._(this._cache, {required this._ids});
+  const CacheKeys._({required this._cache, required this._ids});
 
   /// The values of the entries, in the order of their ids, in one round
   /// trip; `null` for a miss.

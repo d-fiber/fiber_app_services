@@ -84,7 +84,7 @@ final class IdempotencyInvalid extends IdempotencyOpening {
   final String field;
 
   /// The refusal of [message] on [field].
-  const IdempotencyInvalid(this.message, this.field);
+  const IdempotencyInvalid({required this.message, required this.field});
 }
 
 /// The write is kept under the entry [key].
@@ -131,7 +131,7 @@ final class IdempotencyReplayed extends IdempotencyClaim {
   final Uint8List answer;
 
   /// The answer of [status], [headers] and [answer].
-  const IdempotencyReplayed(this.status, this.headers, this.answer);
+  const IdempotencyReplayed({required this.status, required this.headers, required this.answer});
 }
 
 /// What a send of an idempotency key finds.
@@ -170,7 +170,7 @@ final class IdempotencyReplay extends IdempotencyEntry {
   final Uint8List answer;
 
   /// The answer of [status], [headers] and [answer].
-  const IdempotencyReplay(this.status, {required this.headers, required this.answer});
+  const IdempotencyReplay({required this.status, required this.headers, required this.answer});
 }
 
 /// The answers kept in a Valkey, through [client], for the writes sent
@@ -210,8 +210,8 @@ final class IdempotencyKeys {
     required String target,
     required String presented,
   }) => kitCall(
-    _Op.key,
-    (arguments) => arguments
+    op: _Op.key,
+    write: (arguments) => arguments
       ..text(prefix)
       ..optionalText(account)
       ..text(address)
@@ -240,8 +240,8 @@ final class IdempotencyKeys {
     String? peer,
   }) {
     final answer = kitCall(
-      _Op.open,
-      (arguments) => arguments
+      op: _Op.open,
+      write: (arguments) => arguments
         ..text(method)
         ..optionalText(presented)
         ..optionalText(prefix)
@@ -253,7 +253,7 @@ final class IdempotencyKeys {
     );
     final opening = switch (answer.u8()) {
       0 => const IdempotencyUnkeyed(),
-      1 => IdempotencyInvalid(answer.text(), answer.text()),
+      1 => IdempotencyInvalid(message: answer.text(), field: answer.text()),
       _ => IdempotencyKeyed(answer.text()),
     };
     answer.end();
@@ -273,22 +273,25 @@ final class IdempotencyKeys {
     required int? length,
     required Map<String, List<String>> headers,
   }) {
-    final answer = kitCall(_Op.keep, (arguments) {
-      arguments.u32(status);
-      if (length == null) {
-        arguments.u8(0);
-      } else {
-        arguments
-          ..u8(1)
-          ..u64(length);
-      }
-      arguments.u32(headers.length);
-      for (final MapEntry(key: name, value: values) in headers.entries) {
-        arguments
-          ..text(name)
-          ..texts(values);
-      }
-    });
+    final answer = kitCall(
+      op: _Op.keep,
+      write: (arguments) {
+        arguments.u32(status);
+        if (length == null) {
+          arguments.u8(0);
+        } else {
+          arguments
+            ..u8(1)
+            ..u64(length);
+        }
+        arguments.u32(headers.length);
+        for (final MapEntry(key: name, value: values) in headers.entries) {
+          arguments
+            ..text(name)
+            ..texts(values);
+        }
+      },
+    );
     final kept = answer.u8() == 0
         ? null
         : [for (var count = answer.u32(); count > 0; count--) MapEntry(answer.text(), answer.text())];
@@ -301,31 +304,35 @@ final class IdempotencyKeys {
   /// one kept with `Cache-Control: no-store` being forgotten and the key
   /// taken again.
   Future<IdempotencyClaim> claim(String key, String fingerprint) => _call(
-    _Op.claim,
-    key,
-    (arguments) => arguments.text(fingerprint),
-    (answer) => switch (answer.u8()) {
+    op: _Op.claim,
+    key: key,
+    write: (arguments) => arguments.text(fingerprint),
+    read: (answer) => switch (answer.u8()) {
       0 => const IdempotencyRun(),
       1 => IdempotencyConflict(answer.text()),
-      _ => IdempotencyReplayed(answer.u32(), {
-        for (var count = answer.u32(); count > 0; count--) answer.text(): answer.texts(),
-      }, answer.bytes()),
+      _ => IdempotencyReplayed(
+        status: answer.u32(),
+        headers: {
+          for (var count = answer.u32(); count > 0; count--) answer.text(): answer.texts(),
+        },
+        answer: answer.bytes(),
+      ),
     },
   );
 
   /// Takes [key] for a first send of the body of digest [fingerprint], or
   /// reads what its entry already holds.
-  Future<IdempotencyEntry> take(String key, String fingerprint) => _call(
-    _Op.take,
-    key,
-    (arguments) => arguments.text(fingerprint),
-    (answer) => switch (answer.u8()) {
+  Future<IdempotencyEntry> take({required String key, required String fingerprint}) => _call(
+    op: _Op.take,
+    key: key,
+    write: (arguments) => arguments.text(fingerprint),
+    read: (answer) => switch (answer.u8()) {
       0 => const IdempotencyTaken(),
       2 => const IdempotencyOtherBody(),
       3 => IdempotencyReplay(
-        answer.u32(),
+        status: answer.u32(),
         headers: [
-          for (var count = answer.u32(); count > 0; count--) HeaderField(answer.text(), answer.text()),
+          for (var count = answer.u32(); count > 0; count--) HeaderField(name: answer.text(), value: answer.text()),
         ],
         answer: answer.bytes(),
       ),
@@ -335,36 +342,41 @@ final class IdempotencyKeys {
 
   /// Keeps the answer [status], [headers] and [answer] of the body of
   /// digest [fingerprint] under [key] for a day.
-  Future<void> settle(
-    String key,
-    String fingerprint, {
+  Future<void> settle({
+    required String key,
+    required String fingerprint,
     required int status,
     required List<HeaderField> headers,
     required List<int> answer,
-  }) => _call(_Op.settle, key, (arguments) {
-    arguments
-      ..text(fingerprint)
-      ..u32(status)
-      ..u32(headers.length);
-    for (final field in headers) {
+  }) => _call(
+    op: _Op.settle,
+    key: key,
+    write: (arguments) {
       arguments
-        ..text(field.name)
-        ..text(field.value);
-    }
-    arguments.bytes(answer);
-  }, (_) {});
+        ..text(fingerprint)
+        ..u32(status)
+        ..u32(headers.length);
+      for (final field in headers) {
+        arguments
+          ..text(field.name)
+          ..text(field.value);
+      }
+      arguments.bytes(answer);
+    },
+    read: (_) {},
+  );
 
   /// Lets go of [key], so that the next send runs again.
-  Future<void> forget(String key) => _call(_Op.forget, key, (_) {}, (_) {});
+  Future<void> forget(String key) => _call(op: _Op.forget, key: key, write: (_) {}, read: (_) {});
 
   /// The value [read] reads from the answer of [op] on [key], the client
   /// and the key first, then what [write] writes.
-  Future<T> _call<T>(
-    int op,
-    String key,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required String key,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)

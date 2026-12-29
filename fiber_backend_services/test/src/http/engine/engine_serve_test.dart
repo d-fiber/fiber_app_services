@@ -49,7 +49,7 @@ final class _Reply extends Get<void> {
   _Reply({required this.body, this.maxBodyBytes = 1024});
 
   @override
-  Result call(RequestContext<void> context) => Ok(body);
+  Result call(RequestContext<void> context) => Ok(value: body);
 }
 
 final class _Slow extends Get<void> {
@@ -67,21 +67,27 @@ final class _Slow extends Get<void> {
   @override
   Future<Result<String>> call(RequestContext<void> context) async {
     await Future<void>.delayed(delay);
-    return const Ok('done');
+    return const Ok(value: 'done');
   }
 }
 
 engine.EngineRoute _routeOf(Endpoint<void> endpoint) =>
-    engineRoutesOf(ScribeRoute('/', endpoints: Endpoints([endpoint]))).single;
+    engineRoutesOf(ScribeRoute(pattern: '/', endpoints: Endpoints([endpoint]))).single;
 
 EngineTable _table({required String body, int maxBodyBytes = 1024}) {
-  final table = engineTableOf([
-    ScribeRoute(
-      '/',
-      endpoints: Endpoints([_Reply(body: body, maxBodyBytes: maxBodyBytes)]),
-    ),
-  ], wrap: (handler) => handler);
-  return EngineTable(routes: table.routes, dispatch: EngineDispatch(table.handlers));
+  final table = engineTableOf(
+    routes: [
+      ScribeRoute(
+        pattern: '/',
+        endpoints: Endpoints([_Reply(body: body, maxBodyBytes: maxBodyBytes)]),
+      ),
+    ],
+    wrap: (handler) => handler,
+  );
+  return EngineTable(
+    routes: table.routes,
+    dispatch: EngineDispatch(handlers: table.handlers),
+  );
 }
 
 EngineHttpServer _start(String body) {
@@ -111,7 +117,7 @@ final class _Named extends Get<void> {
   @override
   Result call(RequestContext<void> context) {
     reached.add(context.param('name'));
-    return Ok(context.param('name'));
+    return Ok(value: context.param('name'));
   }
 }
 
@@ -198,7 +204,7 @@ void main() {
       settings: _settings,
       routes: [
         ...routes,
-        const engine.EngineRoute(['GET'], '/added'),
+        const engine.EngineRoute(methods: ['GET'], pattern: '/added'),
       ],
       dispatch: dispatch,
     );
@@ -241,20 +247,23 @@ void main() {
   );
 
   test('answers 503 to a route that outlives its deadline', () async {
-    final table = engineTableOf([
-      ScribeRoute(
-        '/',
-        endpoints: Endpoints([
-          _Slow(delay: const Duration(seconds: 2), deadline: const Duration(milliseconds: 50)),
-        ]),
-      ),
-    ], wrap: (handler) => handler);
+    final table = engineTableOf(
+      routes: [
+        ScribeRoute(
+          pattern: '/',
+          endpoints: Endpoints([
+            _Slow(delay: const Duration(seconds: 2), deadline: const Duration(milliseconds: 50)),
+          ]),
+        ),
+      ],
+      wrap: (handler) => handler,
+    );
     final routes = table.routes;
     final handlers = table.handlers;
     final server = startEngine(
       settings: _settings,
       routes: routes,
-      dispatch: EngineDispatch(handlers),
+      dispatch: EngineDispatch(handlers: handlers),
       address: InternetAddress.loopbackIPv4,
     );
     addTearDown(() => server.close(force: true));
@@ -274,8 +283,8 @@ void main() {
     final reached = <String>[];
     final guarded = <String>[];
     final table = engineTableOf(
-      [
-        ScribeRoute('/admin/<name>', endpoints: Endpoints([_Named(reached)])),
+      routes: [
+        ScribeRoute(pattern: '/admin/<name>', endpoints: Endpoints([_Named(reached)])),
       ],
       wrap: (handler) => (context) {
         guarded.add(context.request.uri.path);
@@ -287,7 +296,7 @@ void main() {
     final server = startEngine(
       settings: _settings,
       routes: routes,
-      dispatch: EngineDispatch(handlers),
+      dispatch: EngineDispatch(handlers: handlers),
       address: InternetAddress.loopbackIPv4,
     );
     addTearDown(() => server.close(force: true));

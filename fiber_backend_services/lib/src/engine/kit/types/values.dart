@@ -62,8 +62,8 @@ abstract final class _Op {
 /// // 0192f3a4-5b6c-7d8e-9f01-23456789abcd
 /// ```
 String identifierNext(int millis) => kitCall(
-  _Op.identifierNext,
-  (arguments) => arguments.i64(millis),
+  op: _Op.identifierNext,
+  write: (arguments) => arguments.i64(millis),
 ).text();
 
 /// The millisecond the identifier [text] was made at, or null when [text]
@@ -75,8 +75,8 @@ String identifierNext(int millis) => kitCall(
 /// ```
 int? identifierTime(String text) {
   final answer = kitCall(
-    _Op.identifierTime,
-    (arguments) => arguments.text(text),
+    op: _Op.identifierTime,
+    write: (arguments) => arguments.text(text),
   );
   return answer.boolean() ? answer.i64() : null;
 }
@@ -89,8 +89,8 @@ int? identifierTime(String text) {
 /// backoffAfter(1000, 30000, 3); // 4000
 /// ```
 int backoffAfter(int first, int max, int failures) => kitCall(
-  _Op.backoffAfter,
-  (arguments) => arguments
+  op: _Op.backoffAfter,
+  write: (arguments) => arguments
     ..i64(first)
     ..i64(max)
     ..i64(failures),
@@ -102,7 +102,7 @@ int backoffAfter(int first, int max, int failures) => kitCall(
 /// ```dart
 /// backoffSpread(8000); // between 4000 and 8000
 /// ```
-int backoffSpread(int wait) => kitCall(_Op.backoffSpread, (arguments) => arguments.i64(wait)).i64();
+int backoffSpread(int wait) => kitCall(op: _Op.backoffSpread, write: (arguments) => arguments.i64(wait)).i64();
 
 /// The whole number [text] writes, read as `int.tryParse` reads it, or
 /// null: white space around it, a sign, and decimal or `0x` hexadecimal
@@ -114,8 +114,8 @@ int backoffSpread(int wait) => kitCall(_Op.backoffSpread, (arguments) => argumen
 /// ```
 int? wholeNumber(String text) {
   final answer = kitCall(
-    _Op.wholeNumber,
-    (arguments) => arguments.text(text),
+    op: _Op.wholeNumber,
+    write: (arguments) => arguments.text(text),
   );
   return answer.boolean() ? answer.i64() : null;
 }
@@ -129,8 +129,8 @@ int? wholeNumber(String text) {
 /// isSameSecret('', ''); // false
 /// ```
 bool isSameSecret(String secret, String presented) => kitCall(
-  _Op.sameSecret,
-  (arguments) => arguments
+  op: _Op.sameSecret,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(presented),
 ).boolean();

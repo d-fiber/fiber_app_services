@@ -68,7 +68,7 @@ void main() {
       final location = zone == TimeZone.utc ? tz.UTC : tz.getLocation(zone.name);
       final noon = Schedule.monthly(
         const MonthDay.on(1),
-        at: const TimeOfDay(12),
+        at: const TimeOfDay(hour: 12),
         zone: zone,
       );
       for (var year = 2026; year <= 2037; year++) {
@@ -89,7 +89,7 @@ void main() {
     expect(TimeZone.etcGmtPlus5.name, 'Etc/GMT+5');
     expect(
       Schedule.daily(const [
-        TimeOfDay(12),
+        TimeOfDay(hour: 12),
       ], zone: TimeZone.etcGmtPlus5).next(DateTime.utc(2026)),
       DateTime.utc(2026, 1, 1, 17),
     );

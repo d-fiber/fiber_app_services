@@ -84,7 +84,7 @@ final class CacheText {
   /// The entry [text] holds, or null for a text that is not one: not JSON,
   /// not an object, or without a whole `e` and `c` and a text `g`.
   static CacheText? decode(String text) {
-    final answer = kitCall(_Op.decode, (arguments) => arguments.text(text));
+    final answer = kitCall(op: _Op.decode, write: (arguments) => arguments.text(text));
     if (!answer.boolean()) return null;
     return CacheText(
       valueJson: answer.text(),
@@ -96,8 +96,8 @@ final class CacheText {
 
   /// The text the store holds.
   String encode() => kitCall(
-    _Op.encode,
-    (arguments) => arguments
+    op: _Op.encode,
+    write: (arguments) => arguments
       ..text(valueJson)
       ..i64(expiresAt.millisecondsSinceEpoch)
       ..i64(cost.inMicroseconds)
@@ -122,8 +122,8 @@ DateTime? cacheServedUntil(
   required String? current,
 }) {
   final answer = kitCall(
-    _Op.served,
-    (arguments) => arguments
+    op: _Op.served,
+    write: (arguments) => arguments
       ..i64(expiresAt.microsecondsSinceEpoch)
       ..i64(now.microsecondsSinceEpoch)
       ..i64(ttl.inMicroseconds)
@@ -152,12 +152,15 @@ bool cacheRefreshesEarly({
   required Duration cost,
   required double beta,
   double? draw,
-}) => kitCall(_Op.refreshes, (arguments) {
-  arguments
-    ..i64(now.microsecondsSinceEpoch)
-    ..i64(expiresAt.microsecondsSinceEpoch)
-    ..i64(cost.inMicroseconds)
-    ..f64(beta)
-    ..u8(draw == null ? 0 : 1);
-  if (draw != null) arguments.f64(draw);
-}).boolean();
+}) => kitCall(
+  op: _Op.refreshes,
+  write: (arguments) {
+    arguments
+      ..i64(now.microsecondsSinceEpoch)
+      ..i64(expiresAt.microsecondsSinceEpoch)
+      ..i64(cost.inMicroseconds)
+      ..f64(beta)
+      ..u8(draw == null ? 0 : 1);
+    if (draw != null) arguments.f64(draw);
+  },
+).boolean();

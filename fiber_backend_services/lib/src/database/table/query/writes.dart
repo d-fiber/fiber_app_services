@@ -80,7 +80,10 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
     final values = [
       TableSession.encodeJson({?column: owner}),
     ];
-    final statement = _writeStatement(write: const QueryWrites(AccessWrite.transfer), values: values);
+    final statement = _writeStatement(
+      write: const QueryWrites(write: AccessWrite.transfer),
+      values: values,
+    );
     final past = _session.table.withoutOwnerFilter(system);
     return statement.then(
       (statement) => WriteFailure.capture(
@@ -106,7 +109,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
     final increments = updates.increments;
     return _writeStatement(
       write: QueryWrites(
-        AccessWrite.update,
+        write: AccessWrite.update,
         columns: assignments.keys.toList(growable: false),
         increments: increments.keys.toList(growable: false),
         isReturning: isReturning,
@@ -120,13 +123,21 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// On a table with a `deletedAt` column, the rows are marked deleted, with
   /// the time, and stay in the table: reads leave them out, [restore] gives
   /// them back, and [purge] removes them for good.
-  Future<WriteResult<int>> delete() =>
-      _count(_writeStatement(write: const QueryWrites(AccessWrite.delete), values: const []));
+  Future<WriteResult<int>> delete() => _count(
+    _writeStatement(
+      write: const QueryWrites(write: AccessWrite.delete),
+      values: const [],
+    ),
+  );
 
   /// Removes the rows of this query from the table for good, and answers
   /// how many, those marked deleted included when it says [withDeleted].
-  Future<WriteResult<int>> purge() =>
-      _count(_writeStatement(write: const QueryWrites(AccessWrite.purge), values: const []));
+  Future<WriteResult<int>> purge() => _count(
+    _writeStatement(
+      write: const QueryWrites(write: AccessWrite.purge),
+      values: const [],
+    ),
+  );
 
   /// [delete], answering the rows as they were, or as marked deleted on a
   /// table with a `deletedAt` column.
@@ -136,8 +147,12 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   ///     .where((o) => o.expiresAt.lt(Clock.now()))
   ///     .deleteReturning();
   /// ```
-  Future<WriteResult<List<T>>> deleteReturning() async =>
-      _returning(_writeStatement(write: const QueryWrites(AccessWrite.delete, isReturning: true), values: const []));
+  Future<WriteResult<List<T>>> deleteReturning() async => _returning(
+    _writeStatement(
+      write: const QueryWrites(write: AccessWrite.delete, isReturning: true),
+      values: const [],
+    ),
+  );
 
   /// The rows [statement] writes, read back as stored, or its refusal.
   Future<WriteResult<List<T>>> _returning(
@@ -161,8 +176,12 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
 
   /// Gives back the rows of this query that were marked deleted, and
   /// answers how many; nothing on a table without a `deletedAt` column.
-  Future<WriteResult<int>> restore() =>
-      _count(_writeStatement(write: const QueryWrites(AccessWrite.restore), values: const []));
+  Future<WriteResult<int>> restore() => _count(
+    _writeStatement(
+      write: const QueryWrites(write: AccessWrite.restore),
+      values: const [],
+    ),
+  );
 
   /// The statement of [write] on the rows of this query, its values
   /// [values] named first, compiled by the kit in one call; the refusal of

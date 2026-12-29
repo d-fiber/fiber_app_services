@@ -57,7 +57,7 @@ void main() {
     );
     if (unique != null) queue.unique((job) => job.text, within: unique);
     await QueueCapability.initializeWith(
-      MemoryBroker(),
+      broker: MemoryBroker(),
       queues: [queue],
       prefix: prefix,
     );

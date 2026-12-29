@@ -60,7 +60,7 @@ final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
   final _Shape<T, E> _shape;
 
   /// The rows of [_query], turned into entries by [_shape].
-  IncludedQuery._(this._query, this._shape);
+  IncludedQuery._({required this._query, required this._shape});
 
   /// Each row of the query with what its relations load, in the order of
   /// the query.
@@ -106,8 +106,8 @@ extension IncludedQueryAndExtension<T extends JsonModel, W extends Where<W>, X>
   IncludedQuery<T, W, Included2<T, X, Y>> and<Y>(
     RelationLink<W, T, Y> Function(W o) link,
   ) => IncludedQuery._(
-    _query,
-    _shape.withSecond(link(_query._session.table.columns())),
+    query: _query,
+    shape: _shape.withSecond(link(_query._session.table.columns())),
   );
 }
 
@@ -137,7 +137,7 @@ extension IncludedQueryAndMoreExtension<T extends JsonModel, W extends Where<W>,
   IncludedQuery<T, W, Included3<T, X, Y, Z>> and<Z>(
     RelationLink<W, T, Z> Function(W o) link,
   ) => IncludedQuery._(
-    _query,
-    _shape.withThird(link(_query._session.table.columns())),
+    query: _query,
+    shape: _shape.withThird(link(_query._session.table.columns())),
   );
 }

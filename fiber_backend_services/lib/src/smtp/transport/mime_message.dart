@@ -73,7 +73,10 @@ MimeEmail mimeEmail({required Email email, DateTime? at}) => MimeEmail(
   unsubscribe: email.unsubscribe?.toString(),
   text: email.text,
   html: email.html,
-  attachments: email.attachments.map(_read).map((file) => MimeAttachment(file.filename, file.contentType)).toList(),
+  attachments: email.attachments
+      .map(_read)
+      .map((file) => MimeAttachment(filename: file.filename, contentType: file.contentType))
+      .toList(),
 );
 
 /// The bytes of each attachment of [email], in their order, which the
@@ -92,4 +95,4 @@ BytesAttachment _read(MailAttachment attachment) => switch (attachment) {
 };
 
 /// [address] as the kit takes it.
-MimeAddress _address(MailAddress address) => MimeAddress(address.email, name: address.name);
+MimeAddress _address(MailAddress address) => MimeAddress(email: address.email, name: address.name);

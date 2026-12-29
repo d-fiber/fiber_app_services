@@ -73,9 +73,9 @@ Future<void> afterShutdown() async {
   final server = EngineServer.start(
     settings: _local,
     routes: const [
-      EngineRoute(['GET'], '/respond'),
-      EngineRoute(['GET'], '/stream'),
-      EngineRoute([], '/socket', socket: EngineSocketOptions()),
+      EngineRoute(methods: ['GET'], pattern: '/respond'),
+      EngineRoute(methods: ['GET'], pattern: '/stream'),
+      EngineRoute(methods: [], pattern: '/socket', socket: EngineSocketOptions()),
     ],
     onRequest: (request) async {
       switch (request.head.path) {
@@ -140,7 +140,7 @@ Future<void> routeThrows() async {
   final server = EngineServer.start(
     settings: _local,
     routes: const [
-      EngineRoute(['GET'], '/'),
+      EngineRoute(methods: ['GET'], pattern: '/'),
     ],
     onRequest: (_) => throw StateError('the route failed'),
   );

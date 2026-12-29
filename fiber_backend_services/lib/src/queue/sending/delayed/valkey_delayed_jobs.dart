@@ -86,22 +86,22 @@ final class ValkeyDelayedJobs implements DelayedJobs {
   /// The turns and the loop of the engine.
   final QueueSendingHandle _handle;
 
-  ValkeyDelayedJobs._(this._set, this._handle, {required this.keys});
+  ValkeyDelayedJobs._({required this._set, required this._handle, required this.keys});
 
   /// Parked jobs in [valkey] under [keys], published to [broker].
-  static Future<ValkeyDelayedJobs> initialize(
-    ValkeyClient valkey, {
+  static Future<ValkeyDelayedJobs> initialize({
+    required ValkeyClient valkey,
     required Broker broker,
     required QueueKeys keys,
   }) async {
-    final set = ValkeyDelayedSet(valkey, ValkeyQueueKeys(keys.prefix));
+    final set = ValkeyDelayedSet(client: valkey, keys: ValkeyQueueKeys(keys.prefix));
     final handle = await QueueSendingHandle.initialize(
-      SendingHost(broker, set: set),
+      host: SendingHost(broker: broker, set: set),
       isDurable: false,
       prefix: keys.prefix,
       turnTimeout: Duration.zero,
     );
-    return ValkeyDelayedJobs._(set, handle, keys: keys);
+    return ValkeyDelayedJobs._(set: set, handle: handle, keys: keys);
   }
 
   /// The delayed set, which the host of a departure or of the outbox
@@ -111,7 +111,7 @@ final class ValkeyDelayedJobs implements DelayedJobs {
 
   @override
   Future<void> park(String queue, String body, Duration delay) =>
-      _set.park(queue, body, id: Envelope.decode(body).id, delay: delay);
+      _set.park(queue: queue, body: body, id: Envelope.decode(body).id, delay: delay);
 
   @override
   Future<bool> cancel(String id) => _set.cancel(id);

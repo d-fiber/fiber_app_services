@@ -55,7 +55,7 @@ final class KeyTemplate {
   final List<String> parameters;
 
   /// The template [source], made of [segments], taking [parameters].
-  const KeyTemplate._(this.source, this.segments, this.parameters);
+  const KeyTemplate._({required this.source, required this.segments, required this.parameters});
 
   /// The template written in [source], below [parent] when given.
   ///
@@ -63,15 +63,15 @@ final class KeyTemplate {
   /// lowercase letters, digits, dashes and underscores nor a `{parameter}`,
   /// when the template does not start with a literal, or when a parameter
   /// is already named by [parent] or earlier in [source].
-  factory KeyTemplate.parse(String source, {KeyTemplate? parent}) {
+  factory KeyTemplate.parse({required String source, KeyTemplate? parent}) {
     final parts = kit.parseKeyTemplate(
       source,
       parent: parent?.segments ?? const [],
     );
     return KeyTemplate._(
-      parent == null ? source : '${parent.source}/$source',
-      parts.segments,
-      parts.parameters,
+      source: parent == null ? source : '${parent.source}/$source',
+      segments: parts.segments,
+      parameters: parts.parameters,
     );
   }
 

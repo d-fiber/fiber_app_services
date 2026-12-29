@@ -72,7 +72,7 @@ abstract base class Updates<U extends Updates<U>> {
   ///
   /// Throws an [ArgumentError] when [name] is not a lowercase identifier.
   @protected
-  U assign(String name, Object? value) {
+  U assign({required String name, required Object? value}) {
     _values[columnName(name)] = value;
     return this as U;
   }
@@ -87,7 +87,7 @@ abstract base class Updates<U extends Updates<U>> {
   ///
   /// Throws an [ArgumentError] when [name] is not a lowercase identifier.
   @protected
-  U increase(String name, num delta) {
+  U increase({required String name, required num delta}) {
     final column = columnName(name);
     _increments[column] = (_increments[column] ?? 0) + delta;
     return this as U;

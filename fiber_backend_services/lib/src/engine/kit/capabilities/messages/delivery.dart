@@ -52,7 +52,7 @@ final class MailDeliveryAddress {
   final String? name;
 
   /// The address [email] shown as [name], if any.
-  const MailDeliveryAddress(this.email, {this.name});
+  const MailDeliveryAddress({required this.email, this.name});
 }
 
 /// How much a line the delivery logs matters.
@@ -91,43 +91,43 @@ final class MailDeliveryAnswer {
   final List<MailDeliveryAddress> _addresses;
 
   /// Nothing to say: the first call, and after a step that asks nothing.
-  const MailDeliveryAnswer.nothing() : this._(0);
+  const MailDeliveryAnswer.nothing() : this._(code: 0);
 
   /// The marker of the email is not in the cache.
-  const MailDeliveryAnswer.missing() : this._(1);
+  const MailDeliveryAnswer.missing() : this._(code: 1);
 
   /// The marker of the email is in the cache.
-  const MailDeliveryAnswer.found() : this._(2);
+  const MailDeliveryAnswer.found() : this._(code: 2);
 
   /// The cache or the suppression list failed, for [reason].
-  const MailDeliveryAnswer.failed(String reason) : this._(3, text: reason);
+  const MailDeliveryAnswer.failed(String reason) : this._(code: 3, text: reason);
 
   /// The addresses the suppression list holds.
-  const MailDeliveryAnswer.suppressed(List<MailDeliveryAddress> addresses) : this._(4, addresses: addresses);
+  const MailDeliveryAnswer.suppressed(List<MailDeliveryAddress> addresses) : this._(code: 4, addresses: addresses);
 
   /// Every attachment was read.
-  const MailDeliveryAnswer.loaded() : this._(5);
+  const MailDeliveryAnswer.loaded() : this._(code: 5);
 
   /// The attachment named [filename] is gone from its bucket.
-  const MailDeliveryAnswer.gone(String filename) : this._(6, text: filename);
+  const MailDeliveryAnswer.gone(String filename) : this._(code: 6, text: filename);
 
   /// The server took the email.
-  const MailDeliveryAnswer.sent() : this._(7);
+  const MailDeliveryAnswer.sent() : this._(code: 7);
 
   /// The server refused the email with [message], for [recipients], or for
   /// all of them when it names none.
   const MailDeliveryAnswer.refused(String message, {required List<MailDeliveryAddress> recipients})
-    : this._(8, text: message, addresses: recipients);
+    : this._(code: 8, text: message, addresses: recipients);
 
   /// The server could not be reached, saying [message].
-  const MailDeliveryAnswer.unavailable(String message) : this._(9, text: message);
+  const MailDeliveryAnswer.unavailable(String message) : this._(code: 9, text: message);
 
-  const MailDeliveryAnswer._(this._code, {this._text, this._addresses = const []});
+  const MailDeliveryAnswer._({required this._code, this._text, this._addresses = const []});
 
   void _write(KitWriter arguments) {
     arguments.u8(_code);
     if (_text case final text?) arguments.text(text);
-    if (_code == 4 || _code == 8) _writeAddresses(arguments, _addresses);
+    if (_code == 4 || _code == 8) _writeAddresses(arguments: arguments, addresses: _addresses);
   }
 }
 
@@ -160,7 +160,7 @@ final class MailDeliveryLog extends MailDeliveryStep {
   final Map<String, Object> fields;
 
   /// The line [message] at [level], with [fields].
-  const MailDeliveryLog(this.message, {required this.level, required this.fields});
+  const MailDeliveryLog({required this.message, required this.level, required this.fields});
 }
 
 /// Asks the suppression list which of the [recipients] it holds: answer
@@ -200,7 +200,7 @@ final class MailDeliveryWriteMarker extends MailDeliveryStep {
   final Duration lifetime;
 
   /// The write of the marker [key].
-  const MailDeliveryWriteMarker(this.key, {required this.lifetime});
+  const MailDeliveryWriteMarker({required this.key, required this.lifetime});
 }
 
 /// Puts the address at [refused] among those of the last refusal on the
@@ -214,7 +214,7 @@ final class MailDeliverySuppress extends MailDeliveryStep {
   final String reason;
 
   /// The suppression of the address at [refused].
-  const MailDeliverySuppress(this.refused, {required this.reason});
+  const MailDeliverySuppress({required this.refused, required this.reason});
 }
 
 /// Tells the callbacks of [outcome] the email sent to the [recipients];
@@ -230,7 +230,7 @@ final class MailDeliveryTell extends MailDeliveryStep {
   final String? reason;
 
   /// The [outcome] for [recipients], because of [reason].
-  const MailDeliveryTell(this.outcome, {required this.recipients, this.reason});
+  const MailDeliveryTell({required this.outcome, required this.recipients, this.reason});
 }
 
 /// The delivery is over; with [isRethrown], the host throws the failure of
@@ -274,13 +274,16 @@ final class MailDelivery {
     required bool isSuppressed,
     List<String>? allowed,
   }) => MailDelivery._(
-    kitCall(_Op.open, (arguments) {
-      arguments.text(id);
-      _writeAddresses(arguments, recipients);
-      arguments.u8(allowed == null ? 0 : 1);
-      if (allowed != null) arguments.texts(allowed);
-      arguments.u8(isSuppressed ? 1 : 0);
-    }).u64(),
+    kitCall(
+      op: _Op.open,
+      write: (arguments) {
+        arguments.text(id);
+        _writeAddresses(arguments: arguments, addresses: recipients);
+        arguments.u8(allowed == null ? 0 : 1);
+        if (allowed != null) arguments.texts(allowed);
+        arguments.u8(isSuppressed ? 1 : 0);
+      },
+    ).u64(),
   );
 
   MailDelivery._(this._handle) {
@@ -293,20 +296,26 @@ final class MailDelivery {
   /// for, and a [StateError] once the delivery is closed.
   MailDeliveryStep next(MailDeliveryAnswer answer) {
     if (_isClosed) throw StateError('The mail delivery is closed.');
-    final step = kitCall(_Op.next, (arguments) {
-      arguments.u64(_handle);
-      answer._write(arguments);
-    });
+    final step = kitCall(
+      op: _Op.next,
+      write: (arguments) {
+        arguments.u64(_handle);
+        answer._write(arguments);
+      },
+    );
     return switch (step.u8()) {
       0 => MailDeliveryReadMarker(step.text()),
       1 => _log(step),
       2 => MailDeliveryReadSuppressed(_positions(step)),
       3 => const MailDeliveryLoadFiles(),
       4 => MailDeliverySend(_positions(step)),
-      5 => MailDeliveryWriteMarker(step.text(), lifetime: Duration(milliseconds: step.i64())),
-      6 => MailDeliverySuppress(step.u32(), reason: step.text()),
+      5 => MailDeliveryWriteMarker(
+        key: step.text(),
+        lifetime: Duration(milliseconds: step.i64()),
+      ),
+      6 => MailDeliverySuppress(refused: step.u32(), reason: step.text()),
       7 => MailDeliveryTell(
-        MailDeliveryOutcome.values[step.u8()],
+        outcome: MailDeliveryOutcome.values[step.u8()],
         recipients: _positions(step),
         reason: step.optionalText(),
       ),
@@ -330,12 +339,12 @@ MailDeliveryLog _log(KitReader step) {
   final fields = <String, Object>{
     for (var left = step.u32(); left > 0; left--) step.text(): step.u8() == 0 ? step.text() : step.u64(),
   };
-  return MailDeliveryLog(message, level: level, fields: fields);
+  return MailDeliveryLog(message: message, level: level, fields: fields);
 }
 
 List<int> _positions(KitReader step) => [for (var left = step.u32(); left > 0; left--) step.u32()];
 
-void _writeAddresses(KitWriter arguments, List<MailDeliveryAddress> addresses) {
+void _writeAddresses({required KitWriter arguments, required List<MailDeliveryAddress> addresses}) {
   arguments.u32(addresses.length);
   for (final address in addresses) {
     arguments

@@ -191,7 +191,7 @@ final class OneTimeTokens {
     required String deviceKey,
   }) => _judge(
     kit.TokenSpend.ticket(
-      ticket,
+      ticket: ticket,
       purposes: _names(purposes),
       role: role,
       deviceKey: deviceKey,
@@ -244,7 +244,7 @@ final class OneTimeTokens {
     required String deviceKey,
   }) => _judge(
     kit.TokenSpend.challenge(
-      challenge,
+      challenge: challenge,
       purposes: [purpose.name],
       role: role,
       deviceKey: deviceKey,
@@ -301,7 +301,7 @@ final class OneTimeTokens {
   /// Spends the link token [link] of [purpose], `<id>.<secret>`, as
   /// [spend] does, or answers null when [link] has no identifier.
   Future<PendingToken?> spendLink({required String link, required TokenPurpose purpose}) => _judge(
-    kit.TokenSpend.link(link, purposes: [purpose.name], key: _key, now: Clock.now()),
+    kit.TokenSpend.link(link: link, purposes: [purpose.name], key: _key, now: Clock.now()),
   );
 
   /// Removes every token of [accountId] for one of [purposes], once what

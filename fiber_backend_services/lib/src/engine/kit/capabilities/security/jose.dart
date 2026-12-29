@@ -100,7 +100,7 @@ final class ProviderKeys {
   /// The keys the key set [json] lists; a document of another shape gives
   /// no key.
   factory ProviderKeys.parse(String json) => ProviderKeys._(
-    kitCall(_Op.keySet, (arguments) => arguments.text(json)).u64(),
+    kitCall(op: _Op.keySet, write: (arguments) => arguments.text(json)).u64(),
   );
 
   /// The keys of [_handle].
@@ -188,8 +188,8 @@ IdTokenVerdict verifyIdToken(
   required Duration skew,
 }) {
   final reader = kitCall(
-    _Op.idTokenVerify,
-    (arguments) => arguments
+    op: _Op.idTokenVerify,
+    write: (arguments) => arguments
       ..u64(keys?._handle ?? 0)
       ..text(token)
       ..text(nonce)
@@ -232,7 +232,7 @@ final class Es256Signer {
   /// Throws a [KitFailure] of kind setting, quoting nothing of the key,
   /// when [pem] is not such a key.
   factory Es256Signer.fromPem(String pem) => Es256Signer._(
-    kitCall(_Op.es256Signer, (arguments) => arguments.text(pem)).u64(),
+    kitCall(op: _Op.es256Signer, write: (arguments) => arguments.text(pem)).u64(),
   );
 
   /// The key of [_handle].
@@ -242,8 +242,8 @@ final class Es256Signer {
 
   /// The signature of [message], `r` then `s`, 32 bytes each.
   Uint8List sign(List<int> message) => kitCall(
-    _Op.es256Sign,
-    (arguments) => arguments
+    op: _Op.es256Sign,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..bytes(message),
   ).bytes();
@@ -290,10 +290,10 @@ final class AccessTokenKeys {
   final int _handle;
 
   /// The keys of [current], and of [previous] when a secret rotates out.
-  AccessTokenKeys(String current, {String? previous})
+  AccessTokenKeys({required String current, String? previous})
     : _handle = kitCall(
-        _Op.accessKeys,
-        (arguments) => arguments
+        op: _Op.accessKeys,
+        write: (arguments) => arguments
           ..text(current)
           ..optionalText(previous),
       ).u64() {
@@ -302,8 +302,8 @@ final class AccessTokenKeys {
 
   /// The token of [claims], signed with the current key.
   String sign(AccessTokenClaims claims) => kitCall(
-    _Op.accessSign,
-    (arguments) => arguments
+    op: _Op.accessSign,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(claims.subject)
       ..text(claims.role)
@@ -313,10 +313,10 @@ final class AccessTokenKeys {
 
   /// The claims of [token] when one of these keys signed it and it has not
   /// expired at [now]; null otherwise, whatever the reason.
-  AccessTokenClaims? verify(String token, {required DateTime now}) {
+  AccessTokenClaims? verify({required String token, required DateTime now}) {
     final reader = kitCall(
-      _Op.accessVerify,
-      (arguments) => arguments
+      op: _Op.accessVerify,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(token)
         ..i64(now.millisecondsSinceEpoch ~/ 1000),
@@ -385,7 +385,7 @@ final class ProviderProfile {
   /// The OpenID Connect provider a role names [name], whose tokens name
   /// [issuer] exactly as the environment writes it, signed with RS256 or
   /// ES256.
-  factory ProviderProfile.openId(String name, {required String issuer}) => ProviderProfile._read(
+  factory ProviderProfile.openId({required String name, required String issuer}) => ProviderProfile._read(
     (arguments) => arguments
       ..u8(2)
       ..text(name)
@@ -394,7 +394,7 @@ final class ProviderProfile {
 
   /// The profile `PROVIDER_PROFILE` answers for the provider [write] names.
   factory ProviderProfile._read(void Function(KitWriter arguments) write) {
-    final reader = kitCall(_Op.providerProfile, write);
+    final reader = kitCall(op: _Op.providerProfile, write: write);
     return ProviderProfile(
       name: reader.text(),
       keys: reader.optionalText(),
@@ -437,7 +437,7 @@ final class KeyUnavailableStep extends KeyStep {
 
   /// The step failing with [message], after [reason] is written to the
   /// journal when the discovery document was refused.
-  const KeyUnavailableStep(this.message, {this.reason});
+  const KeyUnavailableStep({required this.message, this.reason});
 }
 
 /// Fetch [uri] with a GET, then hand the answer to [KeyCache.settle].
@@ -449,7 +449,7 @@ final class KeyFetchStep extends KeyStep {
   final String what;
 
   /// The step fetching [uri], [what] naming it in a failure.
-  const KeyFetchStep(this.uri, {required this.what});
+  const KeyFetchStep({required this.uri, required this.what});
 }
 
 /// Throw the failure of the fetch.
@@ -491,8 +491,8 @@ final class KeyCache {
   /// discovery document.
   KeyCache(ProviderProfile profile)
     : _handle = kitCall(
-        _Op.keyCacheInitialize,
-        (arguments) => arguments
+        op: _Op.keyCacheInitialize,
+        write: (arguments) => arguments
           ..text(profile.name)
           ..optionalText(profile.keys)
           ..optionalText(profile.discovery)
@@ -508,8 +508,8 @@ final class KeyCache {
   ///
   /// The token is checked with the keys while they hold at [now], or, when
   /// [isFresh], with the keys the fetch just waited for brought.
-  IdTokenVerdict verify(
-    String token, {
+  IdTokenVerdict verify({
+    required String token,
     required String nonce,
     required Iterable<String> audiences,
     required DateTime now,
@@ -517,8 +517,8 @@ final class KeyCache {
     bool isFresh = false,
   }) => _readVerdict(
     kitCall(
-      _Op.keyCacheVerify,
-      (arguments) => arguments
+      op: _Op.keyCacheVerify,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(token)
         ..text(nonce)
@@ -534,16 +534,16 @@ final class KeyCache {
   /// [KeyUnavailableStep] or a [KeyFetchStep].
   KeyStep refresh(DateTime now) {
     final reader = kitCall(
-      _Op.keyCacheRefresh,
-      (arguments) => arguments
+      op: _Op.keyCacheRefresh,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..i64(now.microsecondsSinceEpoch),
     );
     return switch (reader.u8()) {
       0 => const KeyJoinStep(),
       1 => const KeySkipStep(),
-      2 => KeyUnavailableStep(reader.text()),
-      _ => KeyFetchStep(reader.text(), what: reader.text()),
+      2 => KeyUnavailableStep(message: reader.text()),
+      _ => KeyFetchStep(uri: reader.text(), what: reader.text()),
     };
   }
 
@@ -552,22 +552,25 @@ final class KeyCache {
   /// [KeyRethrowStep], a [KeyReadyStep], a [KeyUnavailableStep] with its
   /// reason, or a [KeyFetchStep].
   KeyStep settle({required List<int>? body, String? cacheControl}) {
-    final reader = kitCall(_Op.keyCacheSettle, (arguments) {
-      arguments.u64(_handle);
-      if (body == null) {
-        arguments.u8(0);
-      } else {
-        arguments
-          ..u8(1)
-          ..bytes(body)
-          ..optionalText(cacheControl);
-      }
-    });
+    final reader = kitCall(
+      op: _Op.keyCacheSettle,
+      write: (arguments) {
+        arguments.u64(_handle);
+        if (body == null) {
+          arguments.u8(0);
+        } else {
+          arguments
+            ..u8(1)
+            ..bytes(body)
+            ..optionalText(cacheControl);
+        }
+      },
+    );
     return switch (reader.u8()) {
       0 => const KeyRethrowStep(),
       1 => const KeyReadyStep(),
-      2 => KeyUnavailableStep(reader.text(), reason: reader.text()),
-      _ => KeyFetchStep(reader.text(), what: reader.text()),
+      2 => KeyUnavailableStep(message: reader.text(), reason: reader.text()),
+      _ => KeyFetchStep(uri: reader.text(), what: reader.text()),
     };
   }
 }
@@ -586,8 +589,8 @@ String appleClientSecret(
   required String clientId,
   required DateTime now,
 }) => kitCall(
-  _Op.appleClientSecret,
-  (arguments) => arguments
+  op: _Op.appleClientSecret,
+  write: (arguments) => arguments
     ..u64(signer._handle)
     ..text(teamId)
     ..text(keyId)
@@ -601,8 +604,8 @@ String appleClientSecret(
 /// The signature is not checked: the token arrives straight from Apple
 /// over TLS, in the answer to a call the server made.
 String? appleGrantSubject(String idToken, {required String clientId}) => kitCall(
-  _Op.appleGrantSubject,
-  (arguments) => arguments
+  op: _Op.appleGrantSubject,
+  write: (arguments) => arguments
     ..text(idToken)
     ..text(clientId),
 ).optionalText();
@@ -626,7 +629,7 @@ final class OpenIdVariables {
   /// OpenIdVariables.of('azure-ad').issuer; // OPENID_AZURE_AD_ISSUER
   /// ```
   factory OpenIdVariables.of(String name) {
-    final reader = kitCall(_Op.openIdVariables, (arguments) => arguments.text(name));
+    final reader = kitCall(op: _Op.openIdVariables, write: (arguments) => arguments.text(name));
     return OpenIdVariables(issuer: reader.text(), clientIds: reader.text());
   }
 }
@@ -635,4 +638,4 @@ final class OpenIdVariables {
 /// https address, or http on this machine, with a host and without query
 /// or fragment.
 bool isAcceptableOpenIdIssuer(String issuer) =>
-    kitCall(_Op.openIdIssuerAcceptable, (arguments) => arguments.text(issuer)).boolean();
+    kitCall(op: _Op.openIdIssuerAcceptable, write: (arguments) => arguments.text(issuer)).boolean();

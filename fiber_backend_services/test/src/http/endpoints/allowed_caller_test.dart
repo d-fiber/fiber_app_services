@@ -44,25 +44,27 @@ final class _Who extends Get<void> {
   Future<bool> verify(RequestContext context) async => context.request.headers['x-signature'] == 'signed';
 
   @override
-  Result call(RequestContext<void> context) => Ok('${RequestScope.current?.caller.runtimeType}');
+  Result call(RequestContext<void> context) => Ok(value: '${RequestScope.current?.caller.runtimeType}');
 }
 
 final class _Anyone extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null);
+  Result call(RequestContext<void> context) => const Ok(value: null);
 }
 
 final class _Job extends Internal<Map<String, Object?>> {
   @override
-  Result call(RequestContext<Map<String, Object?>> context) => Ok({
-    'got': context.body,
-    'caller': '${context.caller.runtimeType}',
-  });
+  Result call(RequestContext<Map<String, Object?>> context) => Ok(
+    value: {
+      'got': context.body,
+      'caller': '${context.caller.runtimeType}',
+    },
+  );
 }
 
 Future<Reply> _job({required String method, String? secret}) {
   final router = RouteTable([
-    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
+    ScribeRoute(pattern: '/job', endpoints: Endpoints([_Job()])),
   ]);
   return send(
     const Pipeline().addMiddleware(requestScope()).addHandler(router.call),
@@ -77,7 +79,7 @@ const _account = AuthenticatedCaller(id: 'ana', role: 'member');
 
 Handler _serving({required AllowedCaller caller, bool signedIn = false}) {
   final router = RouteTable([
-    ScribeRoute('/who', endpoints: Endpoints([_Who(caller)])),
+    ScribeRoute(pattern: '/who', endpoints: Endpoints([_Who(caller)])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())

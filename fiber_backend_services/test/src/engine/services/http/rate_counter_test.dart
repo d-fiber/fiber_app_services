@@ -48,11 +48,11 @@ void main() {
     final rule = _rule();
 
     // Act
-    final first = await counter.hit(rule, 'bucket');
-    await counter.hit(rule, 'bucket');
-    final peeked = await counter.peek(rule, 'bucket');
-    await counter.refund(rule, 'bucket');
-    final again = await counter.hit(rule, 'bucket');
+    final first = await counter.hit(rule: rule, bucket: 'bucket');
+    await counter.hit(rule: rule, bucket: 'bucket');
+    final peeked = await counter.peek(rule: rule, bucket: 'bucket');
+    await counter.refund(rule: rule, bucket: 'bucket');
+    final again = await counter.hit(rule: rule, bucket: 'bucket');
 
     // Assert
     expect(first, isA<RateCountAllowed>().having((count) => count.remaining, 'remaining', 1));
@@ -67,9 +67,9 @@ void main() {
     final rule = _rule(limit: 1);
 
     // Act
-    await counter.hit(rule, 'a');
-    final over = await counter.hit(rule, 'a');
-    await counter.hit(rule, 'b');
+    await counter.hit(rule: rule, bucket: 'a');
+    final over = await counter.hit(rule: rule, bucket: 'a');
+    await counter.hit(rule: rule, bucket: 'b');
     final counts = counter.counts;
     counter.clear();
 
@@ -90,8 +90,8 @@ void main() {
     // Assert
     expect(refusal?.name, 'limit');
     expect(_rule().refusal, isNull);
-    await expectLater(counter.hit(short, 'bucket'), throwsArgumentError);
-    await expectLater(counter.peek(_rule(), 'x' * 201), throwsArgumentError);
+    await expectLater(counter.hit(rule: short, bucket: 'bucket'), throwsArgumentError);
+    await expectLater(counter.peek(rule: _rule(), bucket: 'x' * 201), throwsArgumentError);
   });
 
   test('counts on Valkey and remembers the block it answered', () async {
@@ -102,9 +102,9 @@ void main() {
     final rule = _rule(limit: 1);
 
     // Act
-    final first = await counter.hit(rule, bucket);
-    final second = await counter.hit(rule, bucket);
-    final third = await counter.peek(rule, bucket);
+    final first = await counter.hit(rule: rule, bucket: bucket);
+    final second = await counter.hit(rule: rule, bucket: bucket);
+    final third = await counter.peek(rule: rule, bucket: bucket);
 
     // Assert
     expect(first, isA<RateCountAllowed>());
@@ -121,8 +121,8 @@ void main() {
     final counter = RateCounter.valkey(client, onEvent: events.add);
 
     // Act
-    final open = await counter.hit(_rule(), 'bucket');
-    final closed = await counter.hit(_rule(failOpen: false), 'bucket');
+    final open = await counter.hit(rule: _rule(), bucket: 'bucket');
+    final closed = await counter.hit(rule: _rule(failOpen: false), bucket: 'bucket');
 
     // Assert
     expect(open, isA<RateCountAllowed>());

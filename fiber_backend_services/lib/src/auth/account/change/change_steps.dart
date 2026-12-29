@@ -194,9 +194,9 @@ final class ChangeRun {
   Future<AccountChange> run() async {
     final who = caller;
     final steps = kit.ChangeSteps(
-      entry,
+      entry: entry,
       role: _roleName,
-      caller: who == null ? null : kit.ChangeCaller(who.id, role: who.role, session: who.sessionId),
+      caller: who == null ? null : kit.ChangeCaller(account: who.id, role: who.role, session: who.sessionId),
       text: text,
       contact: contact,
       account: this.account,
@@ -626,7 +626,7 @@ Contact _contact(kit.ChangeContact contact) => switch (contact) {
 kit.ChangeAccount? _read(Account? account) => account == null
     ? null
     : kit.ChangeAccount(
-        account.id,
+        id: account.id,
         role: account.role,
         email: account.email,
         phone: account.phone,

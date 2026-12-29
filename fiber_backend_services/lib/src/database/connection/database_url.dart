@@ -231,7 +231,7 @@ final class DatabaseUrl {
     );
     checkAuthority(certificateAuthority);
     return DatabaseUrl.of(
-      address,
+      address: address,
       certificateAuthority: certificateAuthority,
       variable: variable,
       application: application,
@@ -245,15 +245,15 @@ final class DatabaseUrl {
   /// `DatabaseAddresses` reads the three addresses of a project in one
   /// call to the engine and builds each of them here.
   @internal
-  factory DatabaseUrl.of(
-    DatabaseAddress address, {
+  factory DatabaseUrl.of({
+    required DatabaseAddress address,
     required String? certificateAuthority,
     required String variable,
     required String application,
   }) {
     return DatabaseUrl._(
       endpoints: List.unmodifiable(
-        address.hosts.map((host) => PostgresEndpoint(host.name, port: host.port, isSocket: host.socket)),
+        address.hosts.map((host) => PostgresEndpoint(host: host.name, port: host.port, isSocket: host.socket)),
       ),
       database: address.database,
       user: address.user ?? '',
@@ -270,7 +270,7 @@ final class DatabaseUrl {
       slowQuery: address.slowQuery,
       transactionPooler: address.transactionPooler,
       localSettings: List.unmodifiable(
-        address.localSettings.map((setting) => PostgresSetting(setting.name, setting.value)),
+        address.localSettings.map((setting) => PostgresSetting(name: setting.name, value: setting.value)),
       ),
       hosts: address.hostsLabel,
     );
@@ -281,7 +281,7 @@ final class DatabaseUrl {
   @internal
   static void checkAuthority(String? certificateAuthority) {
     if (certificateAuthority != null && !isPostgresAuthority(certificateAuthority)) {
-      throw ConfigurationError.invalid('DATABASE_CA_CERT', 'a PEM certificate');
+      throw ConfigurationError.invalid(variable: 'DATABASE_CA_CERT', expected: 'a PEM certificate');
     }
   }
 

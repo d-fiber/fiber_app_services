@@ -201,7 +201,7 @@ void main() {
     );
     addTearDown(handle.dispose);
 
-    final ran = await handle.trigger(0, _nine);
+    final ran = await handle.trigger(cron: 0, now: _nine);
 
     expect(ran, isTrue);
     expect(host.messages, contains('occurrence triggered'));

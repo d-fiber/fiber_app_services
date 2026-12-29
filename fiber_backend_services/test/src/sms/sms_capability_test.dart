@@ -243,7 +243,7 @@ void main() {
       await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
       await Valkey.client.command(['DEL', 'q:delayed']);
       broker = MemoryBroker();
-      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker: broker, queues: [SmsCapability.queue]);
     });
     tearDown(() async {
       await QueueCapability.reset();
@@ -273,7 +273,7 @@ void main() {
       await TestDatabase.initialize();
       addTearDown(Migrations.reset);
       addTearDown(TestDatabase.dispose);
-      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker: broker, queues: [SmsCapability.queue]);
       addTearDown(QueueCapability.reset);
       await Postgres.migrate();
       SmsCapability.initializeWith(_Sender(null));
@@ -308,7 +308,7 @@ void main() {
       final altered = jsonEncode(envelope);
       await QueueCapability.reset();
       broker = MemoryBroker();
-      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker: broker, queues: [SmsCapability.queue]);
 
       await broker.publish('sms', altered);
       await QueueCapability.drain();

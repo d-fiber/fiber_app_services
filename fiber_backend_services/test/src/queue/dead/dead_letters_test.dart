@@ -56,7 +56,7 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
         broker = await create();
         name = 'emails-${Identifier.next().substring(20).toLowerCase()}';
         emails = textQueue(name: name, handle: (_) async {});
-        await QueueCapability.initializeWith(broker, queues: [emails]);
+        await QueueCapability.initializeWith(broker: broker, queues: [emails]);
       });
       tearDown(() async {
         await QueueCapability.reset();
@@ -223,7 +223,7 @@ void main() async {
     final late = _dead(id: 'job-3', text: 'late');
     final broker = _LateJobBroker(MemoryBroker(), late);
     final emails = textQueue(name: 'emails-late', handle: (_) async {});
-    await QueueCapability.initializeWith(broker, queues: [emails]);
+    await QueueCapability.initializeWith(broker: broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead(id: 'job-1', text: 'welcome'));
 
     // Act
@@ -247,7 +247,7 @@ void main() async {
     });
     final broker = _DyingAtOnceBroker(MemoryBroker());
     final emails = textQueue(name: 'emails-bouncing', handle: (_) async {});
-    await QueueCapability.initializeWith(broker, queues: [emails]);
+    await QueueCapability.initializeWith(broker: broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead(id: 'job-1', text: 'welcome'));
     final retried = await emails.deadLetters.all.retry().timeout(
       const Duration(seconds: 5),
@@ -257,6 +257,6 @@ void main() async {
   });
   _deadLetterSuite(
     description: 'ValkeyBroker',
-    create: () => ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl())),
+    create: () => ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl())),
   );
 }

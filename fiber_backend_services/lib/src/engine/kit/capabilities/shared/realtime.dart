@@ -65,7 +65,7 @@ final class PresenceField {
   final int until;
 
   /// The presence of [key] with [state] until [until].
-  const PresenceField(this.key, {required this.state, required this.until});
+  const PresenceField({required this.key, required this.state, required this.until});
 }
 
 /// A change of presence as it reads: the reference of the socket, whose
@@ -88,7 +88,7 @@ final class PresenceTold {
 
   /// The change of the presence of [key] held by the socket [ref], with
   /// [state] for an arrival.
-  const PresenceTold(this.ref, {required this.key, required this.state});
+  const PresenceTold({required this.ref, required this.key, required this.state});
 }
 
 /// The field the presence of [key] with [state], the JSON of its state,
@@ -104,8 +104,8 @@ final class PresenceTold {
 /// // {"key":"ana","state":{"name":"Ana"},"until":1761000000000}
 /// ```
 String presenceField(String key, String state, int until) => kitCall(
-  _Op.field,
-  (arguments) => arguments
+  op: _Op.field,
+  write: (arguments) => arguments
     ..text(key)
     ..text(state)
     ..i64(until),
@@ -118,8 +118,8 @@ String presenceField(String key, String state, int until) => kitCall(
 /// presenceJoin('r1', 'ana', 'null'); // {"join":{"ref":"r1","key":"ana","state":null}}
 /// ```
 String presenceJoin(String ref, String key, String state) => kitCall(
-  _Op.join,
-  (arguments) => arguments
+  op: _Op.join,
+  write: (arguments) => arguments
     ..text(ref)
     ..text(key)
     ..text(state),
@@ -131,8 +131,8 @@ String presenceJoin(String ref, String key, String state) => kitCall(
 /// presenceLeave('r1', 'ana'); // {"leave":{"ref":"r1","key":"ana"}}
 /// ```
 String presenceLeave(String ref, String key) => kitCall(
-  _Op.leave,
-  (arguments) => arguments
+  op: _Op.leave,
+  write: (arguments) => arguments
     ..text(ref)
     ..text(key),
 ).text();
@@ -146,9 +146,9 @@ String presenceLeave(String ref, String key) => kitCall(
 /// readPresenceField('not json'); // null
 /// ```
 PresenceField? readPresenceField(String field) {
-  final answer = kitCall(_Op.readField, (arguments) => arguments.text(field));
+  final answer = kitCall(op: _Op.readField, write: (arguments) => arguments.text(field));
   if (!answer.boolean()) return null;
-  return PresenceField(answer.text(), state: answer.text(), until: answer.i64());
+  return PresenceField(key: answer.text(), state: answer.text(), until: answer.i64());
 }
 
 /// The change [payload] tells, or null for another shape; a payload that
@@ -160,12 +160,12 @@ PresenceField? readPresenceField(String field) {
 /// ```
 PresenceTold? readPresenceChange(String payload) {
   final answer = kitCall(
-    _Op.readChange,
-    (arguments) => arguments.text(payload),
+    op: _Op.readChange,
+    write: (arguments) => arguments.text(payload),
   );
   return switch (answer.u8()) {
-    1 => PresenceTold(answer.text(), key: answer.text(), state: answer.text()),
-    2 => PresenceTold(answer.text(), key: answer.text(), state: null),
+    1 => PresenceTold(ref: answer.text(), key: answer.text(), state: answer.text()),
+    2 => PresenceTold(ref: answer.text(), key: answer.text(), state: null),
     _ => null,
   };
 }

@@ -405,12 +405,12 @@ abstract class Subscription extends Endpoint<void> {
   /// The handshake checks still answer as they do for any opening: a page
   /// of an origin the route does not allow gets its 403 before anything
   /// opens.
-  Future<Response> _refuseHandshake(
-    RequestContext context, {
+  Future<Response> _refuseHandshake({
+    required RequestContext context,
     required int status,
     required String message,
   }) => _closeRefused(
-    context,
+    context: context,
     status: status,
     message: message,
     allowedOrigins: allowedOrigins,
@@ -429,8 +429,8 @@ abstract class Subscription extends Endpoint<void> {
   /// origin say, gives it back at once.
   @override
   Future<Result> _run(RequestContext context) async {
-    final topics = {...await send(SendContext(context))}.toList();
-    final held = await presence(SendContext(context));
+    final topics = {...await send(SendContext(context: context))}.toList();
+    final held = await presence(SendContext(context: context));
     if (topics.length > maxTopics) {
       throw const Refusal.invalid(
         'A socket follows at most $maxTopics topics.',
@@ -441,20 +441,20 @@ abstract class Subscription extends Endpoint<void> {
     await hub?.prepare(topics);
     final since = sinceOf(context.request.url.queryParameters['since']);
     final caller = _LiveSockets.callerOf(context.request);
-    if (!_LiveSockets.take(caller, limit: maxSocketsPerCaller)) {
+    if (!_LiveSockets.take(caller: caller, limit: maxSocketsPerCaller)) {
       throw const Refusal.tooManyRequests(
-        'Too many open sockets for this caller.',
+        message: 'Too many open sockets for this caller.',
       );
     }
     final upgrade = subscriptionUpgrade(
       (socket) => _RealtimeSession(
-        this,
+        route: this,
         context: context,
         socket: socket,
         hub: hub,
         follower: context.caller,
         onEnd: () => _LiveSockets.give(caller),
-      ).start(topics, since: since, presence: held),
+      ).start(topics: topics, since: since, presence: held),
       allowedOrigins: allowedOrigins,
       pingInterval: heartbeat,
       maxMessageBytes: maxMessageBytes,
@@ -505,7 +505,7 @@ abstract final class _LiveSockets {
 
   /// Takes one socket for [caller]: false, and nothing taken, when it
   /// already holds [limit].
-  static bool take(String caller, {required int limit}) {
+  static bool take({required String caller, required int limit}) {
     final live = _live[caller] ?? 0;
     if (live >= limit) return false;
     _live[caller] = live + 1;
@@ -527,8 +527,8 @@ abstract final class _LiveSockets {
 /// and [message]: a socket that closes at once with
 /// [Subscription.refusedCodeBase] plus [status], and [message] as its
 /// reason, for the pages of [allowedOrigins] or of the same origin.
-Future<Response> _closeRefused(
-  RequestContext context, {
+Future<Response> _closeRefused({
+  required RequestContext context,
   required int status,
   required String message,
   List<String>? allowedOrigins,
@@ -536,8 +536,8 @@ Future<Response> _closeRefused(
   final upgrade = subscriptionUpgrade(
     (socket) => unawaited(
       socket.close(
-        Subscription.refusedCodeBase + status,
-        message,
+        code: Subscription.refusedCodeBase + status,
+        reason: message,
       ),
     ),
     allowedOrigins: allowedOrigins,
@@ -579,7 +579,7 @@ Middleware refusedSocketHandshakes() =>
         response = await handler(context);
       } on Refusal catch (refusal) {
         return _closeRefused(
-          context,
+          context: context,
           status: refusal.kind.statusCode,
           message: refusal.message,
         );
@@ -595,7 +595,7 @@ Middleware refusedSocketHandshakes() =>
       }
       return switch (json) {
         {'error': {'message': final String message}} => _closeRefused(
-          context,
+          context: context,
           status: response.statusCode,
           message: message,
         ),

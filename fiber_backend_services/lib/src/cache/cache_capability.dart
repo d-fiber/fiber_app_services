@@ -80,7 +80,7 @@ abstract final class CacheCapability {
   /// CacheCapability.initialize(prefix: 'staging-');
   /// ```
   static void initialize({String prefix = ''}) {
-    CacheStore.use(ValkeyCacheStore(Valkey.client, prefix: prefix));
+    CacheStore.use(ValkeyCacheStore(client: Valkey.client, prefix: prefix));
     _isInitialized.set(true);
   }
 

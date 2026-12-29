@@ -199,7 +199,7 @@ abstract final class BucketCapability {
   /// The object of the index row [row], with its public address, versioned
   /// by its checksum, or without one when it is private.
   static StoredObject addressed(IndexedObject row) => StoredObject.of(
-    row,
+    row: row,
     url: row.visibility == Visibility.public
         ? publicUrl(
             row.key,
@@ -310,8 +310,8 @@ abstract final class BucketCapability {
     final uri = Uri.tryParse(raw);
     if (uri == null || !(uri.isScheme('https') || uri.isScheme('http')) || uri.host.isEmpty) {
       throw ConfigurationError.invalid(
-        'PUBLIC_BUCKET_URL',
-        'an http(s) address',
+        variable: 'PUBLIC_BUCKET_URL',
+        expected: 'an http(s) address',
       );
     }
     return uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''));

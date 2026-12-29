@@ -46,12 +46,12 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/lines'),
+        EngineRoute(methods: ['GET'], pattern: '/lines'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(
           200,
-          headers: const [HeaderField('content-type', 'text/plain')],
+          headers: const [HeaderField(name: 'content-type', value: 'text/plain')],
         )!;
         for (var line = 0; line < 100; line++) {
           await sink.add(utf8.encode('line $line\n'));
@@ -74,7 +74,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/report'),
+        EngineRoute(methods: ['GET'], pattern: '/report'),
       ],
       onRequest: (request) => request.respondFile(200, file.path),
     );
@@ -92,7 +92,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/lines'),
+        EngineRoute(methods: ['GET'], pattern: '/lines'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -125,7 +125,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/lines'),
+          EngineRoute(methods: ['GET'], pattern: '/lines'),
         ],
         onRequest: (request) async {
           await request.respondStream(200)!.add(utf8.encode('first line\n'));
@@ -147,7 +147,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/blocks'),
+        EngineRoute(methods: ['GET'], pattern: '/blocks'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -180,7 +180,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/flood'),
+        EngineRoute(methods: ['GET'], pattern: '/flood'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -211,7 +211,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/<status>'),
+        EngineRoute(methods: ['GET'], pattern: '/<status>'),
       ],
       onRequest: (request) {
         final status = int.parse(request.head.params['status']!);
@@ -244,12 +244,12 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/sync'),
-        EngineRoute(['GET'], '/async'),
-        EngineRoute(['GET'], '/stream'),
+        EngineRoute(methods: ['GET'], pattern: '/sync'),
+        EngineRoute(methods: ['GET'], pattern: '/async'),
+        EngineRoute(methods: ['GET'], pattern: '/stream'),
       ],
       onRequest: (request) async {
-        const headers = [HeaderField('x-v', 'a\u007fb')];
+        const headers = [HeaderField(name: 'x-v', value: 'a\u007fb')];
         switch (request.head.path) {
           case '/sync':
             request.respond(200, headers: headers);

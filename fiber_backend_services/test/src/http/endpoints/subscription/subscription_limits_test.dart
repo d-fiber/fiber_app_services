@@ -90,13 +90,13 @@ final class _Followed extends Subscription {
 
 Future<HttpServer> _serve() {
   final router = RouteTable([
-    ScribeRoute('/echo', endpoints: Endpoints([_Echo()])),
-    ScribeRoute('/listed', endpoints: Endpoints([_Listed()])),
-    ScribeRoute('/anywhere', endpoints: Endpoints([_Anywhere()])),
-    ScribeRoute('/hasty', endpoints: Endpoints([_Hasty()])),
-    ScribeRoute('/few', endpoints: Endpoints([_Few()])),
-    ScribeRoute('/brief', endpoints: Endpoints([_Brief()])),
-    ScribeRoute('/followed', endpoints: Endpoints([_Followed()])),
+    ScribeRoute(pattern: '/echo', endpoints: Endpoints([_Echo()])),
+    ScribeRoute(pattern: '/listed', endpoints: Endpoints([_Listed()])),
+    ScribeRoute(pattern: '/anywhere', endpoints: Endpoints([_Anywhere()])),
+    ScribeRoute(pattern: '/hasty', endpoints: Endpoints([_Hasty()])),
+    ScribeRoute(pattern: '/few', endpoints: Endpoints([_Few()])),
+    ScribeRoute(pattern: '/brief', endpoints: Endpoints([_Brief()])),
+    ScribeRoute(pattern: '/followed', endpoints: Endpoints([_Followed()])),
   ]);
   return serve(
     const Pipeline()

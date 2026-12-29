@@ -77,8 +77,8 @@ final class OpenIdSettings {
     if (issuer == null || issuer.isEmpty) return null;
     if (!isAcceptableOpenIdIssuer(issuer)) {
       throw ConfigurationError.invalid(
-        variables.issuer,
-        'the https address of the issuer, without query or fragment',
+        variable: variables.issuer,
+        expected: 'the https address of the issuer, without query or fragment',
       );
     }
     final clientIds = environment.get<List<String>>(variables.clientIds, fallback: const []).toSet();

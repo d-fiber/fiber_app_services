@@ -44,11 +44,11 @@ void main() {
       '{"type":"error","error":{"kind":"invalid","message":"Bad.","field":"title"}}',
     );
     expect(
-      presenceStateFrame('room:1', const [FramedPresence('r1', key: 'ana', state: '1')]),
+      presenceStateFrame('room:1', const [FramedPresence(ref: 'r1', key: 'ana', state: '1')]),
       '{"type":"presence","topic":"room:1","state":{"ana":[{"ref":"r1","state":1}]}}',
     );
     expect(
-      presenceJoinFrame('room:1', const FramedPresence('r1', key: 'ana', state: '1')),
+      presenceJoinFrame('room:1', const FramedPresence(ref: 'r1', key: 'ana', state: '1')),
       '{"type":"presence","topic":"room:1","joins":{"ana":[{"ref":"r1","state":1}]},"leaves":{}}',
     );
     expect(

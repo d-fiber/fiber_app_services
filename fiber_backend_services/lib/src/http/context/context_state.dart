@@ -63,8 +63,8 @@ final class _ContextState {
   /// This state inside a mount whose pattern matched [params], of which
   /// [captured], the parameters of the prefix, join the parameters of the
   /// enclosing mounts.
-  _ContextState mountedWith(
-    Map<String, String> params, {
+  _ContextState mountedWith({
+    required Map<String, String> params,
     required Map<String, String> captured,
   }) => _ContextState(
     params: params,

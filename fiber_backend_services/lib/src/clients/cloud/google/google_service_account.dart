@@ -73,7 +73,8 @@ final class GoogleServiceAccount {
 
   /// The account of the metadata server at [host], called through
   /// [_client].
-  GoogleServiceAccount._(String host, this._client) : _account = GoogleMetadataAccount(_client.engine, host: host);
+  GoogleServiceAccount._({required String host, required this._client})
+    : _account = GoogleMetadataAccount(client: _client.engine, host: host);
 
   /// The account read from the metadata server, through [client].
   ///
@@ -82,8 +83,8 @@ final class GoogleServiceAccount {
   /// `metadata.google.internal` otherwise.
   static Future<GoogleServiceAccount> initialize({String? metadataHost, CloudClient? client}) async =>
       GoogleServiceAccount._(
-        metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
-        client ?? await CloudClient.initialize(),
+        host: metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
+        client: client ?? await CloudClient.initialize(),
       );
 
   /// The account in Rust, whose token the calls of a `GoogleApi` carry.

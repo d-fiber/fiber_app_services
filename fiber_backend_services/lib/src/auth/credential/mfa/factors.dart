@@ -151,8 +151,8 @@ final class Factors {
     final factor = await accountTotpTable.key(accountId).get();
     final now = Clock.now();
     final step = _kit.accept(
-      accountId,
-      factor == null
+      account: accountId,
+      app: factor == null
           ? null
           : kit.MfaApp(sealed: factor.secret, isConfirmed: factor.confirmedAt != null, lastStep: factor.lastStep),
       isConfirming: isConfirming,

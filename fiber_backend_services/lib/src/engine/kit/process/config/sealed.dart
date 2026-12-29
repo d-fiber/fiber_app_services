@@ -55,7 +55,7 @@ final class SealedKeyPair {
   final String publicKey;
 
   /// The pair of [privateKey] and [publicKey].
-  const SealedKeyPair(this.privateKey, this.publicKey);
+  const SealedKeyPair({required this.privateKey, required this.publicKey});
 }
 
 /// A new key pair for an environment, drawn by the kit from the random
@@ -66,8 +66,8 @@ final class SealedKeyPair {
 /// keys.publicKey.length; // 43
 /// ```
 SealedKeyPair generateSealedKeys() {
-  final answer = kitCall(_Op.generate, (_) {});
-  return SealedKeyPair(answer.text(), answer.text());
+  final answer = kitCall(op: _Op.generate, write: (_) {});
+  return SealedKeyPair(privateKey: answer.text(), publicKey: answer.text());
 }
 
 /// [value] of the variable [variable], sealed for [environment] with its
@@ -89,8 +89,8 @@ String sealValue(
   required String environment,
   required String publicKey,
 }) => kitCall(
-  _Op.seal,
-  (arguments) => arguments
+  op: _Op.seal,
+  write: (arguments) => arguments
     ..text(value)
     ..text(variable)
     ..text(environment)
@@ -117,8 +117,8 @@ String? openSealedValue(
   required String privateKey,
 }) {
   final answer = kitCall(
-    _Op.open,
-    (arguments) => arguments
+    op: _Op.open,
+    write: (arguments) => arguments
       ..text(sealed)
       ..text(variable)
       ..text(environment)

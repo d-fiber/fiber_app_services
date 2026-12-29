@@ -126,7 +126,7 @@ final class Scheduler {
   /// stop or a timeout asks to stop.
   final Map<int, CronRun> _runs = {};
 
-  Scheduler._(List<CronClient> crons, {required this.concurrency}) : _crons = List.unmodifiable(crons);
+  Scheduler._({required List<CronClient> crons, required this.concurrency}) : _crons = List.unmodifiable(crons);
 
   /// A scheduler for [crons], running at most [concurrency] tries at once on
   /// this instance.
@@ -135,19 +135,19 @@ final class Scheduler {
   /// Throws a [DuplicateDeclarationError] when two crons share a name, since
   /// the name is the key of their locks, and an [ArgumentError] for a
   /// [concurrency] under one, which would leave every try waiting for ever.
-  static Future<Scheduler> initialize(List<CronClient> crons, {int concurrency = 20}) =>
-      initializeObserving(crons, concurrency: concurrency, observerLimit: defaultObserverLimit);
+  static Future<Scheduler> initialize({required List<CronClient> crons, int concurrency = 20}) =>
+      initializeObserving(crons: crons, concurrency: concurrency, observerLimit: defaultObserverLimit);
 
   /// A scheduler for [crons] that waits for its observers [observerLimit] at
   /// most each time it tells them something, for a test of an observer
   /// that never returns.
   @visibleForTesting
-  static Future<Scheduler> initializeObserving(
-    List<CronClient> crons, {
+  static Future<Scheduler> initializeObserving({
+    required List<CronClient> crons,
     required Duration observerLimit,
     int concurrency = 20,
   }) async {
-    final scheduler = Scheduler._(crons, concurrency: concurrency);
+    final scheduler = Scheduler._(crons: crons, concurrency: concurrency);
     try {
       final handle = await CronHandle.initialize(
         _SchedulerHost(scheduler),
@@ -289,7 +289,7 @@ final class Scheduler {
   /// ```
   ///
   /// Throws an [ArgumentError] for a cron this scheduler was not given.
-  Future<bool> trigger(CronClient cron) => _handle.trigger(_indexOf(cron), Clock.now());
+  Future<bool> trigger(CronClient cron) => _handle.trigger(cron: _indexOf(cron), now: Clock.now());
 
   /// The cron named [name] among those of this scheduler, which
   /// [CronKey.get] reads.
@@ -301,7 +301,7 @@ final class Scheduler {
   /// final cron = scheduler.key('daily-digest').get();
   /// if (cron != null) await scheduler.pause(cron);
   /// ```
-  CronKey key(String name) => CronKey._(this, name: name);
+  CronKey key(String name) => CronKey._(scheduler: this, name: name);
 
   /// The cron named [name], or null when none has it.
   CronClient? _find(String name) {
@@ -394,7 +394,7 @@ final class _SchedulerHost implements CronHost {
 
   /// The news of the observers that [heard] tells.
   CronNews _news(CronHeard heard) {
-    final attempt = CronTry(_scheduler._crons[heard.cron], heard.occurrence, number: heard.attempt);
+    final attempt = CronTry(cron: _scheduler._crons[heard.cron], occurrence: heard.occurrence, number: heard.attempt);
     switch (heard.kind) {
       case CronHeardKind.started:
         return TryStarted(attempt, heard.at!);
@@ -409,9 +409,14 @@ final class _SchedulerHost implements CronHost {
         final startedAt = heard.startedAt!;
         final endedAt = heard.endedAt!;
         final outcome = switch (heard.end!) {
-          CronEnd.succeeded => Succeeded(startedAt, endedAt),
-          CronEnd.timedOut => TimedOut(startedAt, endedAt),
-          CronEnd.failed => Failed(startedAt, endedAt, heard.error!, heard.stackTrace ?? StackTrace.empty),
+          CronEnd.succeeded => Succeeded(startedAt: startedAt, endedAt: endedAt),
+          CronEnd.timedOut => TimedOut(startedAt: startedAt, endedAt: endedAt),
+          CronEnd.failed => Failed(
+            heard.error!,
+            heard.stackTrace ?? StackTrace.empty,
+            startedAt: startedAt,
+            endedAt: endedAt,
+          ),
         };
         if (heard.kind == CronHeardKind.retried && outcome is Failed) {
           return TryRetried(attempt, outcome, heard.retryAt!);
@@ -430,7 +435,7 @@ final class CronKey {
   final String _name;
 
   /// The cron of `scheduler` named `name`.
-  CronKey._(this._scheduler, {required this._name});
+  CronKey._({required this._scheduler, required this._name});
 
   /// The cron, or null when none has the name: the null forces the caller
   /// to answer an unknown name.

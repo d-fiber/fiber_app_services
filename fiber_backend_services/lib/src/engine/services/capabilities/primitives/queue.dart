@@ -71,24 +71,24 @@ final class ValkeyQueueKeys {
   const ValkeyQueueKeys(this.prefix);
 
   /// The sorted set of the jobs that wait for their time.
-  String get delayed => _key(0);
+  String get delayed => _key(kind: 0);
 
   /// The hash from the id of each parked job to its member.
-  String get delayedIds => _key(1);
+  String get delayedIds => _key(kind: 1);
 
   /// The member a debounced job of [queue] holds under [key].
-  String debounce(String queue, String key) => _key(2, queue, key);
+  String debounce({required String queue, required String key}) => _key(kind: 2, queue: queue, key: key);
 
   /// The key that keeps a second job of [queue] with the unique [key] out.
-  String unique(String queue, String key) => _key(3, queue, key);
+  String unique({required String queue, required String key}) => _key(kind: 3, queue: queue, key: key);
 
   /// The stream of [queue] on a Valkey broker.
-  String stream(String queue) => _key(4, queue);
+  String stream(String queue) => _key(kind: 4, queue: queue);
 
   /// The key of [kind], of [queue] and [key] when it reads them.
-  String _key(int kind, [String queue = '', String key = '']) => kitCall(
-    _Op.key,
-    (arguments) => arguments
+  String _key({required int kind, String queue = '', String key = ''}) => kitCall(
+    op: _Op.key,
+    write: (arguments) => arguments
       ..text(prefix)
       ..u8(kind)
       ..text(queue)
@@ -121,81 +121,85 @@ final class ValkeyDelayedSet {
   final ValkeyQueueKeys keys;
 
   /// The delayed set under [keys], through [client].
-  const ValkeyDelayedSet(this.client, this.keys);
+  const ValkeyDelayedSet({required this.client, required this.keys});
 
   /// Parks the job [body] of [queue], of [id], for [delay].
-  Future<void> park(
-    String queue,
-    String body, {
+  Future<void> park({
+    required String queue,
+    required String body,
     required String id,
     required Duration delay,
   }) => _call(
-    _Op.park,
-    (arguments) => arguments
+    op: _Op.park,
+    write: (arguments) => arguments
       ..text(queue)
       ..text(body)
       ..text(id)
       ..u64(delay.inMilliseconds),
-    (_) {},
+    read: (_) {},
   );
 
   /// Parks the job [body] of [queue], of [id], replacing the job
   /// [debounceKey] holds, for [quiet]; the key lives [lease] past it.
-  Future<void> debounce(
-    String queue,
-    String debounceKey,
-    String body, {
+  Future<void> debounce({
+    required String queue,
+    required String debounceKey,
+    required String body,
     required String id,
     required Duration quiet,
     required Duration lease,
   }) => _call(
-    _Op.debounce,
-    (arguments) => arguments
+    op: _Op.debounce,
+    write: (arguments) => arguments
       ..text(queue)
       ..text(debounceKey)
       ..text(body)
       ..text(id)
       ..u64(quiet.inMilliseconds)
       ..u64(lease.inMilliseconds),
-    (_) {},
+    read: (_) {},
   );
 
   /// Whether the parked job [id] was there and is cancelled.
   Future<bool> cancel(String id) => _call(
-    _Op.cancel,
-    (arguments) => arguments.text(id),
-    (answer) => answer.boolean(),
+    op: _Op.cancel,
+    write: (arguments) => arguments.text(id),
+    read: (answer) => answer.boolean(),
   );
 
   /// The members of at most [turn] due jobs, each claimed for [lease].
   Future<List<String>> claim({required int turn, required Duration lease}) => _call(
-    _Op.claim,
-    (arguments) => arguments
+    op: _Op.claim,
+    write: (arguments) => arguments
       ..u64(turn)
       ..u64(lease.inMilliseconds),
-    (answer) => answer.texts(),
+    read: (answer) => answer.texts(),
   );
 
   /// Removes each of [done], a member and its id.
   Future<void> remove(List<DelayedDone> done) async {
     if (done.isEmpty) return;
-    await _call(_Op.remove, (arguments) {
-      arguments.u32(done.length);
-      for (final job in done) {
-        arguments
-          ..text(job.member)
-          ..text(job.id);
-      }
-    }, (_) {});
+    await _call(
+      op: _Op.remove,
+      write: (arguments) {
+        arguments.u32(done.length);
+        for (final job in done) {
+          arguments
+            ..text(job.member)
+            ..text(job.id);
+        }
+      },
+      read: (_) {},
+    );
   }
 
   /// The value [read] reads from the answer of [op], the client and the
   /// prefix first, then what [write] writes.
-  Future<T> _call<T>(
-    int op,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)
@@ -229,5 +233,5 @@ final class DelayedDone {
   final String id;
 
   /// The job of [id], held in the set as [member].
-  const DelayedDone(this.member, {required this.id});
+  const DelayedDone({required this.member, required this.id});
 }

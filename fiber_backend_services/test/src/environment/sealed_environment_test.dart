@@ -161,7 +161,7 @@ void main() {
 
   test('puts the sealed values under those of the environment file', () {
     final environment = Environment.withFile(
-      {'PORT': '8080'},
+      file: {'PORT': '8080'},
       sealed: {'PORT': '9090', 'MAIL_FROM': 'hello@example.com'},
     );
 

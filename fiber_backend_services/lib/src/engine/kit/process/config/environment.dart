@@ -74,7 +74,7 @@ final class SealedFileBadKey extends SealedFileReading {
   /// What the key must be.
   final String expected;
 
-  const SealedFileBadKey._(this.variable, this.expected) : super._();
+  const SealedFileBadKey._({required this.variable, required this.expected}) : super._();
 }
 
 /// A value the key does not open.
@@ -86,7 +86,7 @@ final class SealedFileUnsealed extends SealedFileReading {
   /// The environment it was opened for.
   final String environment;
 
-  const SealedFileUnsealed._(this.variable, this.environment) : super._();
+  const SealedFileUnsealed._({required this.variable, required this.environment}) : super._();
 }
 
 /// What the sealed file of text [file] gives a server whose variables, of
@@ -103,21 +103,24 @@ final class SealedFileUnsealed extends SealedFileReading {
 /// // SealedFileNothing
 /// ```
 SealedFileReading openSealedFile(String file, Map<String, String> variables) {
-  final answer = kitCall(_Op.sealed, (arguments) {
-    arguments
-      ..text(file)
-      ..u32(variables.length);
-    for (final MapEntry(key: name, :value) in variables.entries) {
+  final answer = kitCall(
+    op: _Op.sealed,
+    write: (arguments) {
       arguments
-        ..text(name)
-        ..text(value);
-    }
-  });
+        ..text(file)
+        ..u32(variables.length);
+      for (final MapEntry(key: name, :value) in variables.entries) {
+        arguments
+          ..text(name)
+          ..text(value);
+      }
+    },
+  );
   return switch (answer.u8()) {
     0 => const SealedFileNothing._(),
     1 => SealedFileValues._({for (var left = answer.u32(); left > 0; left--) answer.text(): answer.text()}),
     2 => SealedFileMalformed._(answer.text()),
-    3 => SealedFileBadKey._(answer.text(), answer.text()),
-    _ => SealedFileUnsealed._(answer.text(), answer.text()),
+    3 => SealedFileBadKey._(variable: answer.text(), expected: answer.text()),
+    _ => SealedFileUnsealed._(variable: answer.text(), environment: answer.text()),
   };
 }

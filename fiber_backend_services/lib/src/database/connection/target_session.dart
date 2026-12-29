@@ -82,9 +82,10 @@ enum TargetSession {
       if (target.name == value) return target;
     }
     throw ConfigurationError.invalid(
-      variable,
-      'a target_session_attrs of any, read-write, read-only, primary, '
-      'standby or prefer-standby',
+      variable: variable,
+      expected:
+          'a target_session_attrs of any, read-write, read-only, primary, '
+          'standby or prefer-standby',
     );
   }
 }

@@ -96,10 +96,12 @@ void main() {
 
   group('Environment', () {
     test('lets the process override the file', () {
-      final withFile = Environment.withFile({
-        'HOME': 'from the file',
-        'ONLY_FILE': 'x',
-      });
+      final withFile = Environment.withFile(
+        file: {
+          'HOME': 'from the file',
+          'ONLY_FILE': 'x',
+        },
+      );
 
       expect(withFile.get<String>('ONLY_FILE'), 'x');
       expect(withFile.get<String>('HOME'), isNot('from the file'));

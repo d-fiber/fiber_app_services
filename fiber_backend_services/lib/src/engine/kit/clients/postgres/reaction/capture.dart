@@ -102,8 +102,8 @@ final class CaptureSql {
     final KitReader answer;
     try {
       answer = kitCall(
-        _Op.sql,
-        (arguments) => arguments
+        op: _Op.sql,
+        write: (arguments) => arguments
           ..text(schema)
           ..text(table)
           ..texts(textColumns)

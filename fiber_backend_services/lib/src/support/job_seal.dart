@@ -106,7 +106,7 @@ final class JobSeal {
     try {
       return JobSeal._(JobCipher.parse(spec));
     } on KitFailure catch (failure) {
-      throw ConfigurationError.invalid(variable, failure.message);
+      throw ConfigurationError.invalid(variable: variable, expected: failure.message);
     }
   }
 
@@ -121,7 +121,7 @@ final class JobSeal {
   ///
   /// [purpose] is the associated data, so a job copied from the queue of
   /// the SMS into that of the mail does not open.
-  String seal({required String plain, required String purpose}) => _cipher.seal(plain, purpose);
+  String seal({required String plain, required String purpose}) => _cipher.seal(plain: plain, purpose: purpose);
 
   /// The text [sealed] holds for [purpose].
   ///

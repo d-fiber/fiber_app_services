@@ -71,12 +71,14 @@ final class RowScope {
   /// The scope under [settings], as the kit decided them for a statement
   /// of a table.
   RowScope.of(List<AccessSetting> settings)
-    : settings = List.unmodifiable(settings.map((setting) => PostgresSetting(setting.name, setting.value)));
+    : settings = List.unmodifiable(
+        settings.map((setting) => PostgresSetting(name: setting.name, value: setting.value)),
+      );
 
   /// The rows of the account [owner], whose role is [role], and the rows
   /// the policies grant it.
-  factory RowScope.owner(String owner, {String? role}) =>
-      RowScope.of(accessSettings(AccessCaller.account(owner, role ?? ''), system: false));
+  factory RowScope.owner({required String owner, String? role}) =>
+      RowScope.of(accessSettings(AccessCaller.account(id: owner, role: role ?? ''), system: false));
 
   /// Every row, for code that proved it serves no account.
   factory RowScope.system() => _system;

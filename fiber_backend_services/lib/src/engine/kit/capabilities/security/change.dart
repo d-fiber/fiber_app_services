@@ -84,7 +84,7 @@ abstract final class _Op {
 /// isAcceptablePassword('short'); // false
 /// ```
 bool isAcceptablePassword(String password) =>
-    kitCall(_Op.passwordAcceptable, (arguments) => arguments.text(password)).boolean();
+    kitCall(op: _Op.passwordAcceptable, write: (arguments) => arguments.text(password)).boolean();
 
 /// Whether a ban that ends [until], or never when null, still holds at
 /// [now]: until its end, excluded.
@@ -93,16 +93,19 @@ bool isAcceptablePassword(String password) =>
 /// isBanHolding(DateTime.now(), until: null); // true
 /// isBanHolding(DateTime.now(), until: DateTime(2000)); // false
 /// ```
-bool isBanHolding(DateTime now, {required DateTime? until}) => kitCall(_Op.banHolding, (arguments) {
-  arguments.i64(now.microsecondsSinceEpoch);
-  if (until == null) {
-    arguments.u8(0);
-  } else {
-    arguments
-      ..u8(1)
-      ..i64(until.microsecondsSinceEpoch);
-  }
-}).boolean();
+bool isBanHolding(DateTime now, {required DateTime? until}) => kitCall(
+  op: _Op.banHolding,
+  write: (arguments) {
+    arguments.i64(now.microsecondsSinceEpoch);
+    if (until == null) {
+      arguments.u8(0);
+    } else {
+      arguments
+        ..u8(1)
+        ..i64(until.microsecondsSinceEpoch);
+    }
+  },
+).boolean();
 
 /// What a change does.
 enum ChangeEntry {
@@ -333,7 +336,7 @@ final class ChangeCaller {
   final String? session;
 
   /// The caller naming [account] of [role], holding [session] if any.
-  const ChangeCaller(this.account, {required this.role, required this.session});
+  const ChangeCaller({required this.account, required this.role, required this.session});
 }
 
 /// An account, as the host read it.
@@ -355,8 +358,8 @@ final class ChangeAccount {
   final bool isEmailVerified;
 
   /// The account [id] of [role], with its [email] and [phone] if any.
-  const ChangeAccount(
-    this.id, {
+  const ChangeAccount({
+    required this.id,
     required this.role,
     required this.email,
     required this.phone,
@@ -412,34 +415,37 @@ final class ChangeSteps {
   /// have one; [text] is the new password, the email typed for a request
   /// of a reset, or the new address of a change of [contact]; [account] is
   /// the account of the entries without a caller that are about one.
-  factory ChangeSteps(
-    ChangeEntry entry, {
+  factory ChangeSteps({
+    required ChangeEntry entry,
     required String role,
     ChangeCaller? caller,
     String? text,
     ChangeContact? contact,
     String? account,
   }) => ChangeSteps._(
-    kitCall(_Op.open, (arguments) {
-      arguments
-        ..text(role)
-        ..u8(entry.index);
-      if (!_withoutCaller.contains(entry)) {
-        final who = caller ?? (throw ArgumentError.notNull('caller'));
+    kitCall(
+      op: _Op.open,
+      write: (arguments) {
         arguments
-          ..text(who.account)
-          ..text(who.role)
-          ..optionalText(who.session);
-      }
-      if (entry.index >= ChangeEntry.changePassword.index && entry.index <= ChangeEntry.requestReset.index) {
-        arguments.text(text ?? (throw ArgumentError.notNull('text')));
-      }
-      if (entry == ChangeEntry.requestContactChange || entry == ChangeEntry.confirmContactChange) {
-        arguments.u8((contact ?? (throw ArgumentError.notNull('contact'))).index);
-      }
-      if (entry == ChangeEntry.requestContactChange) arguments.optionalText(text);
-      if (_aboutAccount.contains(entry)) arguments.text(account ?? (throw ArgumentError.notNull('account')));
-    }).u64(),
+          ..text(role)
+          ..u8(entry.index);
+        if (!_withoutCaller.contains(entry)) {
+          final who = caller ?? (throw ArgumentError.notNull('caller'));
+          arguments
+            ..text(who.account)
+            ..text(who.role)
+            ..optionalText(who.session);
+        }
+        if (entry.index >= ChangeEntry.changePassword.index && entry.index <= ChangeEntry.requestReset.index) {
+          arguments.text(text ?? (throw ArgumentError.notNull('text')));
+        }
+        if (entry == ChangeEntry.requestContactChange || entry == ChangeEntry.confirmContactChange) {
+          arguments.u8((contact ?? (throw ArgumentError.notNull('contact'))).index);
+        }
+        if (entry == ChangeEntry.requestContactChange) arguments.optionalText(text);
+        if (_aboutAccount.contains(entry)) arguments.text(account ?? (throw ArgumentError.notNull('account')));
+      },
+    ).u64(),
   );
 
   ChangeSteps._(this._handle) {
@@ -453,10 +459,13 @@ final class ChangeSteps {
   /// when the change is over, and a [StateError] once closed.
   ChangeStep next(ChangeAnswer answer) {
     if (_isClosed) throw StateError('The change is closed.');
-    final step = kitCall(_Op.next, (arguments) {
-      arguments.u64(_handle);
-      answer._write(arguments);
-    });
+    final step = kitCall(
+      op: _Op.next,
+      write: (arguments) {
+        arguments.u64(_handle);
+        answer._write(arguments);
+      },
+    );
     return _step(step);
   }
 
@@ -491,28 +500,28 @@ final class ChangeAnswer {
   final int _choice;
 
   /// Nothing to say: the first call, and after the steps that only act.
-  const ChangeAnswer.nothing() : this._(0);
+  const ChangeAnswer.nothing() : this._(code: 0);
 
   /// Yes when [isTrue], no otherwise.
-  const ChangeAnswer.whether({required bool isTrue}) : this._(1, isTrue: isTrue);
+  const ChangeAnswer.whether({required bool isTrue}) : this._(code: 1, isTrue: isTrue);
 
   /// The account read, or null when there is none.
-  const ChangeAnswer.account(ChangeAccount? account) : this._(2, account: account);
+  const ChangeAnswer.account(ChangeAccount? account) : this._(code: 2, account: account);
 
   /// The text read, or null when there is none.
-  const ChangeAnswer.text(String? text) : this._(3, text: text);
+  const ChangeAnswer.text(String? text) : this._(code: 3, text: text);
 
   /// The token spent, or null when it does not hold.
-  const ChangeAnswer.token(ChangeToken? token) : this._(4, token: token);
+  const ChangeAnswer.token(ChangeToken? token) : this._(code: 4, token: token);
 
   /// How the move to another role went.
-  ChangeAnswer.moved(ChangeMove move) : this._(5, choice: move.index);
+  ChangeAnswer.moved(ChangeMove move) : this._(code: 5, choice: move.index);
 
   /// How the credential of a passkey opened.
-  ChangeAnswer.opened(ChangePasskeyOpening opening) : this._(5, choice: opening.index);
+  ChangeAnswer.opened(ChangePasskeyOpening opening) : this._(code: 5, choice: opening.index);
 
-  const ChangeAnswer._(
-    this._code, {
+  const ChangeAnswer._({
+    required this._code,
     this._isTrue = false,
     this._account,
     this._text,
@@ -606,7 +615,7 @@ final class ChangeRecentStep extends ChangeStep {
   final String account;
 
   /// Asks about [session] of [account].
-  const ChangeRecentStep(this.session, {required this.account});
+  const ChangeRecentStep({required this.session, required this.account});
 }
 
 /// Asks whether the account has a confirmed authenticator app: answer
@@ -626,7 +635,7 @@ final class ChangeLimitStep extends ChangeStep {
   final String? bucket;
 
   /// Counts on [limit].
-  const ChangeLimitStep(this.limit, {required this.bucket});
+  const ChangeLimitStep({required this.limit, required this.bucket});
 }
 
 /// Checks the code presented against the app of the account that is not
@@ -647,7 +656,7 @@ final class ChangeRefundStep extends ChangeStep {
   final String? bucket;
 
   /// Gives back an attempt on [limit].
-  const ChangeRefundStep(this.limit, {required this.bucket});
+  const ChangeRefundStep({required this.limit, required this.bucket});
 }
 
 /// Makes new recovery codes for the account and keeps them for the end:
@@ -799,7 +808,7 @@ final class ChangeSpendCodeStep extends ChangeStep {
   final String session;
 
   /// Spends the code for [purpose] of [session].
-  const ChangeSpendCodeStep(this.purpose, {required this.session});
+  const ChangeSpendCodeStep({required this.purpose, required this.session});
 }
 
 /// Writes that the owner of [session] proved who they are now: answer
@@ -822,7 +831,7 @@ final class ChangeHolderStep extends ChangeStep {
   final String address;
 
   /// Reads the holder of [address].
-  const ChangeHolderStep(this.contact, {required this.address});
+  const ChangeHolderStep({required this.contact, required this.address});
 }
 
 /// Sends [address] a link of [purpose] for the account, in the background,
@@ -894,8 +903,8 @@ final class ChangeSendCodeStep extends ChangeLastStep {
   final String session;
 
   /// Sends a code of [purpose] for [account].
-  const ChangeSendCodeStep(
-    this.account, {
+  const ChangeSendCodeStep({
+    required this.account,
     required this.contact,
     required this.purpose,
     required this.address,
@@ -986,7 +995,7 @@ final class ChangeSendProofStep extends ChangeLastStep {
   final String address;
 
   /// Sends a proof of [address] for [account].
-  const ChangeSendProofStep(this.account, {required this.address});
+  const ChangeSendProofStep({required this.account, required this.address});
 }
 
 /// Proves [address] of the account, if it still has it: answer
@@ -1039,7 +1048,7 @@ final class ChangePasskeyChallengeStep extends ChangeLastStep {
   final String session;
 
   /// Issues a challenge for [account].
-  const ChangePasskeyChallengeStep(this.account, {required this.session});
+  const ChangePasskeyChallengeStep({required this.account, required this.session});
 }
 
 /// Opens the credential presented: answer [ChangeAnswer.opened].
@@ -1064,7 +1073,7 @@ final class ChangeSpendChallengeStep extends ChangeStep {
   final String session;
 
   /// Spends the challenge for [purpose] of [session].
-  const ChangeSpendChallengeStep(this.purpose, {required this.session});
+  const ChangeSpendChallengeStep({required this.purpose, required this.session});
 }
 
 /// Checks the credential for the account, its challenge issued for
@@ -1095,11 +1104,11 @@ final class ChangeRemovePasskeyStep extends ChangeAccountStep {
 ChangeStep _step(KitReader step) => switch (step.u8()) {
   0 => ChangeAliveStep(step.text()),
   1 => ChangeFindStep(step.text()),
-  2 => ChangeRecentStep(step.text(), account: step.text()),
+  2 => ChangeRecentStep(session: step.text(), account: step.text()),
   3 => ChangeFactorEnabledStep(step.text()),
-  4 => ChangeLimitStep(ChangeLimit.values[step.u8()], bucket: step.optionalText()),
+  4 => ChangeLimitStep(limit: ChangeLimit.values[step.u8()], bucket: step.optionalText()),
   5 => ChangeAppCodeStep(step.text()),
-  6 => ChangeRefundStep(ChangeLimit.values[step.u8()], bucket: step.optionalText()),
+  6 => ChangeRefundStep(limit: ChangeLimit.values[step.u8()], bucket: step.optionalText()),
   7 => ChangeNewRecoveryCodesStep(step.text()),
   8 => ChangeRemoveFactorsStep(step.text()),
   9 => ChangeNotifyStep(step.text(), notice: ChangeNotice.values[step.u8()]),
@@ -1126,12 +1135,12 @@ ChangeStep _step(KitReader step) => switch (step.u8()) {
     previous: step.optionalText(),
   ),
   26 => ChangeSpendLinkStep(step.text()),
-  27 => ChangeSpendCodeStep(step.text(), session: step.text()),
+  27 => ChangeSpendCodeStep(purpose: step.text(), session: step.text()),
   28 => ChangeReauthenticatedStep(step.text()),
-  29 => ChangeHolderStep(ChangeContact.values[step.u8()], address: step.text()),
+  29 => ChangeHolderStep(contact: ChangeContact.values[step.u8()], address: step.text()),
   30 => ChangeSendLinkStep(step.text(), purpose: step.text(), address: step.text()),
   31 => ChangeSendCodeStep(
-    step.text(),
+    account: step.text(),
     contact: ChangeContact.values[step.u8()],
     purpose: step.text(),
     address: step.text(),
@@ -1146,15 +1155,15 @@ ChangeStep _step(KitReader step) => switch (step.u8()) {
   38 => ChangeRevokeAppleStep(step.text()),
   39 => ChangeCanSendStep(step.text()),
   40 => ChangeRoleOpenStep(step.text()),
-  41 => ChangeSendProofStep(step.text(), address: step.text()),
+  41 => ChangeSendProofStep(account: step.text(), address: step.text()),
   42 => ChangeProveAddressStep(step.text(), address: step.text()),
   43 => ChangeMoveRoleStep(step.text(), from: step.text(), to: step.text(), purposes: step.texts()),
   44 => ChangeWriteBanStep(step.text()),
   45 => const ChangePasskeyServedStep(),
-  46 => ChangePasskeyChallengeStep(step.text(), session: step.text()),
+  46 => ChangePasskeyChallengeStep(account: step.text(), session: step.text()),
   47 => const ChangeOpenPasskeyStep(),
   48 => const ChangeUnservedStep(),
-  49 => ChangeSpendChallengeStep(step.text(), session: step.text()),
+  49 => ChangeSpendChallengeStep(purpose: step.text(), session: step.text()),
   50 => _checkPasskey(step),
   51 => ChangeAddPasskeyStep(step.text()),
   52 => ChangeRemovePasskeyStep(step.text()),

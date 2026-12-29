@@ -69,11 +69,11 @@ void _writeError(Object error, StackTrace stackTrace) => stderr.writeln('$error\
 /// Hands [error] and [stackTrace] to [onError], and to [_writeError] what
 /// [onError] itself throws, so that no failure reaches the zone of the
 /// callback, where it would end the isolate.
-void _report(
-  void Function(Object error, StackTrace stackTrace) onError,
-  Object error,
-  StackTrace stackTrace,
-) {
+void _report({
+  required void Function(Object error, StackTrace stackTrace) onError,
+  required Object error,
+  required StackTrace stackTrace,
+}) {
   try {
     onError(error, stackTrace);
   } on Object catch (failure, trace) {
@@ -88,12 +88,12 @@ void _report(
 /// What [handle] throws goes to [onError], and the next event is handled
 /// all the same; a batch cut short reports its [FormatException] to
 /// [onError] once its whole events are handled.
-void _drain(
-  Pointer<Void> server,
-  int worker,
-  void Function(int kind, int id, Uint8List bytes) handle,
-  void Function(Object error, StackTrace stackTrace) onError,
-) {
+void _drain({
+  required Pointer<Void> server,
+  required int worker,
+  required void Function(int kind, int id, Uint8List bytes) handle,
+  required void Function(Object error, StackTrace stackTrace) onError,
+}) {
   final length = malloc<IntPtr>();
   try {
     final data = engineWorkerTake(server, worker, length);
@@ -104,11 +104,11 @@ void _drain(
         try {
           handle(kind, id, bytes);
         } on Object catch (error, stackTrace) {
-          _report(onError, error, stackTrace);
+          _report(onError: onError, error: error, stackTrace: stackTrace);
         }
       });
     } on FormatException catch (error, stackTrace) {
-      _report(onError, error, stackTrace);
+      _report(onError: onError, error: error, stackTrace: stackTrace);
     } finally {
       engineFree(data, size);
     }

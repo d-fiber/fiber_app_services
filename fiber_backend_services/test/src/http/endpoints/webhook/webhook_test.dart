@@ -68,10 +68,12 @@ final class _Events extends Webhook<Map<String, Object?>> {
   WebhookSignature get signature => _hmac;
 
   @override
-  Result call(RequestContext<Map<String, Object?>> context) => Ok({
-    'got': context.body,
-    'caller': '${context.caller.runtimeType}',
-  });
+  Result call(RequestContext<Map<String, Object?>> context) => Ok(
+    value: {
+      'got': context.body,
+      'caller': '${context.caller.runtimeType}',
+    },
+  );
 }
 
 final class _Counted extends Webhook<Map<String, Object?>> {
@@ -92,7 +94,7 @@ final class _Counted extends Webhook<Map<String, Object?>> {
     return switch (context.body) {
       {'fail': true} => throw StateError('down'),
       {'refuse': true} => throw const Refusal.invalid('Unknown event.'),
-      _ => const Ok({'handled': true}),
+      _ => const Ok(value: {'handled': true}),
     };
   }
 }
@@ -106,13 +108,13 @@ final class _Standard extends Webhook<Map<String, Object?>> {
   @override
   Result call(RequestContext<Map<String, Object?>> context) {
     calls++;
-    return const Ok(null);
+    return const Ok(value: null);
   }
 }
 
 Future<Reply> _deliver({required Endpoint<Object?> route, required String body, String? delivery}) {
   final router = RouteTable([
-    ScribeRoute('/hooks', endpoints: Endpoints([route])),
+    ScribeRoute(pattern: '/hooks', endpoints: Endpoints([route])),
   ]);
   return send(
     router.call,
@@ -202,13 +204,13 @@ final class _ShutsValkey extends Webhook<Map<String, Object?>> {
     RequestContext<Map<String, Object?>> context,
   ) {
     _valve.shut();
-    return const Ok({'charged': true});
+    return const Ok(value: {'charged': true});
   }
 }
 
 Handler _serving() {
   final router = RouteTable([
-    ScribeRoute('/hooks', endpoints: Endpoints([_Events()])),
+    ScribeRoute(pattern: '/hooks', endpoints: Endpoints([_Events()])),
   ]);
   return const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 }
@@ -491,7 +493,7 @@ void main() {
     test('handles every delivery that carries no identifier', () async {
       final route = _Events();
       final router = RouteTable([
-        ScribeRoute('/hooks', endpoints: Endpoints([route])),
+        ScribeRoute(pattern: '/hooks', endpoints: Endpoints([route])),
       ]);
       for (var i = 0; i < 2; i++) {
         final reply = await send(
@@ -514,7 +516,7 @@ void main() {
         Hmac(sha256, key).convert(utf8.encode('$delivery.$now.{}')).bytes,
       );
       final router = RouteTable([
-        ScribeRoute('/hooks', endpoints: Endpoints([route])),
+        ScribeRoute(pattern: '/hooks', endpoints: Endpoints([route])),
       ]);
       Future<Reply> deliver() => send(
         router.call,

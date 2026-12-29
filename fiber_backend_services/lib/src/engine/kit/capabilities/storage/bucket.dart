@@ -90,7 +90,7 @@ final class _BucketTable {
 final _BucketTable _table = _readTable();
 
 _BucketTable _readTable() {
-  final answer = kitCall(_Op.fileTypes, (_) {});
+  final answer = kitCall(op: _Op.fileTypes, write: (_) {});
   final types = <BucketFileType>[
     for (var left = answer.u32(); left > 0; left--)
       BucketFileType(
@@ -153,8 +153,8 @@ final class ReconcileRead extends ReconcileRange {
 /// ```
 ReconcileRange reconcileRange({required bool isComplete, required String? last}) {
   final answer = kitCall(
-    _Op.range,
-    (arguments) => arguments
+    op: _Op.range,
+    write: (arguments) => arguments
       ..u8(isComplete ? 1 : 0)
       ..optionalText(last),
   );
@@ -171,7 +171,7 @@ final class ListedKey {
 
   /// The object at [key], written by its provider at [modifiedUs]
   /// microseconds since the epoch.
-  const ListedKey(this.key, {required this.modifiedUs});
+  const ListedKey({required this.key, required this.modifiedUs});
 }
 
 /// A row of the index of a bucket, for [reconcileSlice] and
@@ -188,7 +188,7 @@ final class IndexedKey {
 
   /// The row of [key] in the bucket numbered [bucket], last written at
   /// [updatedUs] microseconds since the epoch.
-  const IndexedKey(this.key, {required this.bucket, required this.updatedUs});
+  const IndexedKey({required this.key, required this.bucket, required this.updatedUs});
 }
 
 /// What a step of a reconciliation found.
@@ -225,26 +225,29 @@ ReconcileStep reconcileSlice({
   required List<ListedKey> listed,
   required List<IndexedKey> rows,
 }) {
-  final answer = kitCall(_Op.slice, (arguments) {
-    arguments
-      ..u8(bucket)
-      ..u32(limit)
-      ..optionalText(end)
-      ..i64(cutoffUs)
-      ..u32(listed.length);
-    for (final object in listed) {
+  final answer = kitCall(
+    op: _Op.slice,
+    write: (arguments) {
       arguments
-        ..text(object.key)
-        ..i64(object.modifiedUs);
-    }
-    arguments.u32(rows.length);
-    for (final row in rows) {
-      arguments
-        ..text(row.key)
-        ..u8(row.bucket)
-        ..i64(row.updatedUs);
-    }
-  });
+        ..u8(bucket)
+        ..u32(limit)
+        ..optionalText(end)
+        ..i64(cutoffUs)
+        ..u32(listed.length);
+      for (final object in listed) {
+        arguments
+          ..text(object.key)
+          ..i64(object.modifiedUs);
+      }
+      arguments.u32(rows.length);
+      for (final row in rows) {
+        arguments
+          ..text(row.key)
+          ..u8(row.bucket)
+          ..i64(row.updatedUs);
+      }
+    },
+  );
   return ReconcileStep(orphans: _places(answer), missing: _places(answer), next: answer.optionalText());
 }
 
@@ -260,7 +263,7 @@ final class RemovableOrphans {
 
   /// The places of the keys to remove, and whether the whole index must be
   /// found not empty first.
-  const RemovableOrphans(this.places, {required this.isIndexChecked});
+  const RemovableOrphans({required this.places, required this.isIndexChecked});
 }
 
 /// The keys of [keys] a removal from the bucket numbered [bucket] may
@@ -270,18 +273,21 @@ final class RemovableOrphans {
 /// final found = removableOrphans(bucket: 0, keys: keys, rows: rows);
 /// ```
 RemovableOrphans removableOrphans({required int bucket, required List<String> keys, required List<IndexedKey> rows}) {
-  final answer = kitCall(_Op.orphans, (arguments) {
-    arguments
-      ..u8(bucket)
-      ..texts(keys)
-      ..u32(rows.length);
-    for (final row in rows) {
+  final answer = kitCall(
+    op: _Op.orphans,
+    write: (arguments) {
       arguments
-        ..text(row.key)
-        ..u8(row.bucket);
-    }
-  });
-  return RemovableOrphans(_places(answer), isIndexChecked: answer.boolean());
+        ..u8(bucket)
+        ..texts(keys)
+        ..u32(rows.length);
+      for (final row in rows) {
+        arguments
+          ..text(row.key)
+          ..u8(row.bucket);
+      }
+    },
+  );
+  return RemovableOrphans(places: _places(answer), isIndexChecked: answer.boolean());
 }
 
 /// The next list of places of [answer].

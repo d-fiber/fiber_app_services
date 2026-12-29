@@ -54,8 +54,18 @@ Future<void> _debounce({
   required String body,
   required Duration quiet,
 }) async {
-  final departure = Departure(MemoryBroker(), delayed, _keys);
-  await departure.send(queue, [OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet))], Duration.zero);
+  final departure = Departure(broker: MemoryBroker(), delayed: delayed, keys: _keys);
+  await departure.send(
+    queue: queue,
+    jobs: [
+      OutgoingJob(
+        id: Envelope.decode(body).id,
+        body: body,
+        gate: DebounceGate(key: key, span: quiet),
+      ),
+    ],
+    delay: Duration.zero,
+  );
 }
 
 final class _FailingBroker implements Broker {
@@ -80,7 +90,7 @@ void main() {
     broker = MemoryBroker();
     queue = 'delayed-${Identifier.next().substring(24)}';
     await broker.declare(queue);
-    delayed = await ValkeyDelayedJobs.initialize(valkey, broker: broker, keys: _keys);
+    delayed = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: broker, keys: _keys);
   });
   tearDown(() async {
     await valkey.command(['DEL', _keys.delayed, _keys.delayedIds]);
@@ -100,7 +110,7 @@ void main() {
   test(
     'publishes a due job once when two instances promote together',
     () async {
-      final other = await ValkeyDelayedJobs.initialize(valkey, broker: broker, keys: _keys);
+      final other = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: broker, keys: _keys);
       await delayed.park(queue, _job('once'), Duration.zero);
       await Future.wait([delayed.promote(), other.promote()]);
       expect(broker.bodies(queue), [_job('once')]);
@@ -108,7 +118,7 @@ void main() {
   );
 
   test('keeps a job it failed to publish, for after the lease', () async {
-    final failing = await ValkeyDelayedJobs.initialize(valkey, broker: _FailingBroker(), keys: _keys);
+    final failing = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: _FailingBroker(), keys: _keys);
     await failing.park(queue, _job('kept'), Duration.zero);
     expect(await failing.promote(), 0);
     expect(await valkey.command(['ZCARD', _keys.delayed]), 1);
@@ -147,7 +157,7 @@ void main() {
     final log = LogRecorder();
     Logger.configure(sink: log.call);
     addTearDown(Logger.reset);
-    final failing = await ValkeyDelayedJobs.initialize(valkey, broker: _FailingBroker(), keys: _keys);
+    final failing = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: _FailingBroker(), keys: _keys);
     for (var index = 0; index < 3; index++) {
       await valkey.command(['ZADD', _keys.delayed, 0, 'not json $index']);
       await failing.park(queue, _job('kept $index'), Duration.zero);
@@ -218,7 +228,7 @@ void main() {
       expect(await delayed.cancel('first'), isFalse);
       expect(await valkey.command(['ZCARD', _keys.delayed]), 1);
       expect(await delayed.cancel('second'), isTrue);
-      await valkey.command(['DEL', _keys.debounce(queue, 'doc')]);
+      await valkey.command(['DEL', _keys.debounce(queue: queue, key: 'doc')]);
     },
   );
 }

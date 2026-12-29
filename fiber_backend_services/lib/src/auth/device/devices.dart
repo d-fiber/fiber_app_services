@@ -98,7 +98,9 @@ final class Devices {
     final device = await _find(accountId: accountId, key: proof.id);
     final standing = kit.deviceStanding(
       Clock.now(),
-      stored: device == null ? null : kit.StoredDevice(device.tokenHash ?? '', trustedUntil: device.trustedUntil),
+      stored: device == null
+          ? null
+          : kit.StoredDevice(tokenHash: device.tokenHash ?? '', trustedUntil: device.trustedUntil),
       token: proof.token,
     );
     switch (standing) {

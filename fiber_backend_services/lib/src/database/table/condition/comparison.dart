@@ -78,7 +78,7 @@ final class Comparison extends Condition {
   const Comparison({required this.column, required this.comparator, required this.value});
 
   @override
-  void encode(QueryWriter writer) => writer.compare(column, comparator.index, value);
+  void encode(QueryWriter writer) => writer.compare(column: column, operator: comparator.index, value: value);
 }
 
 /// A column compared with another column of the same row, written
@@ -99,7 +99,7 @@ final class ColumnComparison extends Condition {
   const ColumnComparison({required this.left, required this.comparator, required this.right});
 
   @override
-  void encode(QueryWriter writer) => writer.columns(left, comparator.index, right);
+  void encode(QueryWriter writer) => writer.columns(left: left, operator: comparator.index, right: right);
 }
 
 /// A column checked for null, written `"note" IS NULL` or
@@ -115,7 +115,7 @@ final class NullCheck extends Condition {
   const NullCheck({required this.column, required this.isNull});
 
   @override
-  void encode(QueryWriter writer) => writer.nullCheck(column, isNull: isNull);
+  void encode(QueryWriter writer) => writer.nullCheck(column: column, isNull: isNull);
 }
 
 /// A column whose value is one of a list, written `"status" = ANY($1)` with
@@ -136,7 +136,7 @@ final class Membership extends Condition {
   const Membership({required this.column, required this.values});
 
   @override
-  void encode(QueryWriter writer) => writer.among(column, values);
+  void encode(QueryWriter writer) => writer.among(column: column, values: values);
 }
 
 /// A column of text that holds a literal text: at its start, or anywhere,
@@ -163,7 +163,7 @@ final class Prefix extends Condition {
 
   /// The rows whose [column] holds [text] anywhere, ignoring case when
   /// [ignoreCase].
-  const Prefix.anywhere(this.column, String text, {required bool ignoreCase})
+  const Prefix.anywhere({required this.column, required String text, required bool ignoreCase})
     : prefix = text,
       _match = ignoreCase ? _TextMatch.anywhereIgnoringCase : _TextMatch.anywhere;
 
@@ -175,7 +175,7 @@ final class Prefix extends Condition {
   bool get ignoreCase => _match == _TextMatch.anywhereIgnoringCase;
 
   @override
-  void encode(QueryWriter writer) => writer.text(column, _match.index, prefix);
+  void encode(QueryWriter writer) => writer.text(column: column, match: _match.index, text: prefix);
 }
 
 /// Where a [Prefix] looks for its text, and whether the case counts.

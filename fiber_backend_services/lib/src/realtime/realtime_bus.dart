@@ -156,7 +156,7 @@ final class RealtimeBus {
   /// meanwhile are lost for the clients of this instance. [dispose] closes
   /// the subscription, not [client], which belongs to whoever initialized it.
   static Future<RealtimeBus> initializeOver(ValkeyClient client) =>
-      _initialize((listener) => ValkeyTransport(client, listener));
+      _initialize((listener) => ValkeyTransport(client: client, listener: listener));
 
   /// A bus over the transport [connect] builds, for a test that makes a
   /// transport fail on purpose.

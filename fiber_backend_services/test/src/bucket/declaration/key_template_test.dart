@@ -32,9 +32,9 @@ import 'package:test/test.dart';
 
 void main() {
   test('renders its arguments in the order of its parameters', () {
-    final parent = KeyTemplate.parse('users/{userId}');
+    final parent = KeyTemplate.parse(source: 'users/{userId}');
     final template = KeyTemplate.parse(
-      'documents/{documentId}/contract',
+      source: 'documents/{documentId}/contract',
       parent: parent,
     );
     expect(template.parameters, ['userId', 'documentId']);
@@ -42,7 +42,7 @@ void main() {
   });
 
   test('names the template when the count of arguments is wrong', () {
-    final template = KeyTemplate.parse('users/{userId}');
+    final template = KeyTemplate.parse(source: 'users/{userId}');
     expect(
       () => template.render([]),
       throwsA(
@@ -58,7 +58,7 @@ void main() {
   test(
     'refuses an argument that would leave its folder or read differently',
     () {
-      final template = KeyTemplate.parse('users/{userId}');
+      final template = KeyTemplate.parse(source: 'users/{userId}');
       for (final argument in [
         '',
         '.',
@@ -90,31 +90,31 @@ void main() {
       'users/{id}/{id}',
     ]) {
       expect(
-        () => KeyTemplate.parse(source),
+        () => KeyTemplate.parse(source: source),
         throwsArgumentError,
         reason: source,
       );
     }
     expect(
       () => KeyTemplate.parse(
-        'docs/{userId}',
-        parent: KeyTemplate.parse('users/{userId}'),
+        source: 'docs/{userId}',
+        parent: KeyTemplate.parse(source: 'users/{userId}'),
       ),
       throwsArgumentError,
     );
   });
 
   test('gives the folder of the first parameters it is given', () {
-    final template = KeyTemplate.parse('users/{userId}/documents/{documentId}');
+    final template = KeyTemplate.parse(source: 'users/{userId}/documents/{documentId}');
     expect(template.prefix([]), 'users/');
     expect(template.prefix(['42']), 'users/42/documents/');
   });
 
   test('refuses a folder of as many arguments as the key, or a bad one', () {
-    final template = KeyTemplate.parse('users/{userId}/avatar');
+    final template = KeyTemplate.parse(source: 'users/{userId}/avatar');
     expect(() => template.prefix(['42']), throwsArgumentError);
     expect(
-      () => KeyTemplate.parse('users/{userId}/{id}').prefix(['..']),
+      () => KeyTemplate.parse(source: 'users/{userId}/{id}').prefix(['..']),
       throwsArgumentError,
     );
   });

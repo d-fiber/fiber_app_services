@@ -61,14 +61,14 @@ extension GeneratedTableClientExtension<
   /// a `conflict` failure when the row changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<T>> updateAtVersion(K key, int version, U Function(U o) values) =>
+  Future<WriteResult<T>> updateAtVersion({required K key, required int version, required U Function(U o) values}) =>
       TableSession(this)._updateAtVersion(key: key, version: version, values: values);
 
   /// Deletes the row of key [key] when its version column still holds
   /// [version]; a `conflict` failure when it changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<void>> deleteAtVersion(K key, int version) =>
+  Future<WriteResult<void>> deleteAtVersion({required K key, required int version}) =>
       TableSession(this)._deleteAtVersion(key: key, version: version);
 }
 
@@ -93,12 +93,13 @@ extension GeneratedTableSessionExtension<
   /// a `conflict` failure when the row changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<T>> updateAtVersion(K key, int version, U Function(U o) values) =>
+  Future<WriteResult<T>> updateAtVersion({required K key, required int version, required U Function(U o) values}) =>
       _updateAtVersion(key: key, version: version, values: values);
 
   /// Deletes the row of key [key] when its version column still holds
   /// [version]; a `conflict` failure when it changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<void>> deleteAtVersion(K key, int version) => _deleteAtVersion(key: key, version: version);
+  Future<WriteResult<void>> deleteAtVersion({required K key, required int version}) =>
+      _deleteAtVersion(key: key, version: version);
 }

@@ -108,8 +108,8 @@ final class MultipartWithoutBoundary extends FormEncoding {
 /// ```
 FormEncoding formEncoding(String? contentType) {
   final reader = kitCall(
-    _Op.encoding,
-    (arguments) => arguments.optionalText(contentType),
+    op: _Op.encoding,
+    write: (arguments) => arguments.optionalText(contentType),
   );
   return switch (reader.u8()) {
     0 => NotAForm(reader.text()),
@@ -177,7 +177,7 @@ enum UrlEncodedRefusal {
 /// // ReadUrlEncoded({name: ink jar, count: 2})
 /// ```
 UrlEncodedFields readUrlEncoded(String body) {
-  final reader = kitCall(_Op.urlEncoded, (arguments) => arguments.text(body));
+  final reader = kitCall(op: _Op.urlEncoded, write: (arguments) => arguments.text(body));
   final outcome = reader.u8();
   if (outcome != 0) return RefusedUrlEncoded(UrlEncodedRefusal.values[outcome - 1]);
   final count = reader.u32();
@@ -233,10 +233,10 @@ final class MultipartParser {
   List<FormEvent> feed(List<int> chunk) {
     final bytes = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
     return _events(
-      bytes,
-      kitCall(
-        _Op.feed,
-        (arguments) => arguments
+      chunk: bytes,
+      reader: kitCall(
+        op: _Op.feed,
+        write: (arguments) => arguments
           ..u64(_open)
           ..bytes(bytes),
       ),
@@ -250,8 +250,8 @@ final class MultipartParser {
   /// Throws a [StateError] once the parser is closed.
   List<FormEvent> finish() {
     final events = _events(
-      Uint8List(0),
-      kitCall(_Op.finish, (arguments) => arguments.u64(_open)),
+      chunk: Uint8List(0),
+      reader: kitCall(op: _Op.finish, write: (arguments) => arguments.u64(_open)),
     );
     close();
     return events;
@@ -273,19 +273,19 @@ final class MultipartParser {
   }
 
   /// The events [reader] holds, whose ranges are views of [chunk].
-  static List<FormEvent> _events(Uint8List chunk, KitReader reader) => [
+  static List<FormEvent> _events({required Uint8List chunk, required KitReader reader}) => [
     for (var count = reader.u32(); count > 0; count--)
       switch (reader.u8()) {
-        0 => FormField(reader.text(), reader.text()),
-        1 => FormFileStart(reader.text(), reader.text(), reader.optionalText()),
+        0 => FormField(name: reader.text(), value: reader.text()),
+        1 => FormFileStart(name: reader.text(), fileName: reader.text(), contentType: reader.optionalText()),
         2 => FormFileBytes(reader.bytes()),
         3 => FormFileBytes(
           Uint8List.sublistView(chunk, reader.u32(), reader.u32()),
         ),
         4 => const FormFileEnd(),
-        5 => FormRefused(FormRefusal.malformed, reader.text()),
-        6 => FormRefused(FormRefusal.nameless, reader.text()),
-        _ => FormRefused(FormRefusal.overBound, reader.text()),
+        5 => FormRefused(kind: FormRefusal.malformed, detail: reader.text()),
+        6 => FormRefused(kind: FormRefusal.nameless, detail: reader.text()),
+        _ => FormRefused(kind: FormRefusal.overBound, detail: reader.text()),
       },
   ];
 }
@@ -306,7 +306,7 @@ final class FormField extends FormEvent {
   final String value;
 
   /// The field [name] holding [value].
-  const FormField(this.name, this.value);
+  const FormField({required this.name, required this.value});
 }
 
 /// The start of a file; its bytes follow, then [FormFileEnd].
@@ -321,7 +321,7 @@ final class FormFileStart extends FormEvent {
   final String? contentType;
 
   /// The file [fileName] of the field [name], of [contentType].
-  const FormFileStart(this.name, this.fileName, this.contentType);
+  const FormFileStart({required this.name, required this.fileName, required this.contentType});
 }
 
 /// Bytes of the current file.
@@ -351,7 +351,7 @@ final class FormRefused extends FormEvent {
   final String detail;
 
   /// The refusal of [kind], with its [detail].
-  const FormRefused(this.kind, this.detail);
+  const FormRefused({required this.kind, required this.detail});
 }
 
 /// Why a multipart body is refused.

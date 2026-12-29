@@ -50,7 +50,7 @@ const ColumnSchema _position = ColumnSchema(
   notNull: true,
 );
 
-const TableSchema _stamped = TableSchema('stamped', [_key, _position]);
+const TableSchema _stamped = TableSchema(name: 'stamped', columns: [_key, _position]);
 
 const String _moveToVersion7 = 'ALTER TABLE "stamped" ALTER COLUMN "id" SET DEFAULT scribe_uuidv7();';
 

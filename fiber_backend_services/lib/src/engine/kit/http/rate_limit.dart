@@ -65,8 +65,8 @@ abstract final class _Op {
 /// rateAddressBucket(null); // ip:unknown
 /// ```
 String rateAddressBucket(String? address) => kitCall(
-  _Op.addressBucket,
-  (arguments) => arguments.optionalText(address),
+  op: _Op.addressBucket,
+  write: (arguments) => arguments.optionalText(address),
 ).text();
 
 /// A rate limit as [RateBuckets] counts it: a burst of [limit] calls,
@@ -169,8 +169,8 @@ final class RateBuckets {
   /// Buckets remembering at most [capacity], at least one.
   RateBuckets(this.capacity)
     : _handle = kitCall(
-        _Op.buckets,
-        (arguments) => arguments.u32(capacity),
+        op: _Op.buckets,
+        write: (arguments) => arguments.u32(capacity),
       ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -181,10 +181,10 @@ final class RateBuckets {
   /// A blocked bucket is refused for the rest of its block without being
   /// counted; a call past the allowance blocks the bucket for the penalty,
   /// doubled at each strike still remembered.
-  RateVerdict hit(String key, RateRule rule, int nowMicros) => _verdict(
+  RateVerdict hit({required String key, required RateRule rule, required int nowMicros}) => _verdict(
     kitCall(
-      _Op.hit,
-      (arguments) => arguments
+      op: _Op.hit,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(key)
         ..u32(rule.limit)
@@ -201,20 +201,22 @@ final class RateBuckets {
   ///
   /// A bucket never counted is allowed its whole limit; one whose allowance
   /// is spent is refused until one call comes back.
-  RateVerdict peek(String key, RateRule rule, int nowMicros) => _verdict(_call(_Op.peek, key, rule, nowMicros));
+  RateVerdict peek({required String key, required RateRule rule, required int nowMicros}) =>
+      _verdict(_call(op: _Op.peek, key: key, rule: rule, nowMicros: nowMicros));
 
   /// Gives back one call counted on the bucket [key] under [rule]; a
   /// bucket never counted, or blocked at [nowMicros], is left as it is.
-  void refund(String key, RateRule rule, int nowMicros) => _call(_Op.refund, key, rule, nowMicros).end();
+  void refund({required String key, required RateRule rule, required int nowMicros}) =>
+      _call(op: _Op.refund, key: key, rule: rule, nowMicros: nowMicros).end();
 
   /// Forgets every bucket.
-  void clear() => kitCall(_Op.clear, (arguments) => arguments.u64(_handle)).end();
+  void clear() => kitCall(op: _Op.clear, write: (arguments) => arguments.u64(_handle)).end();
 
   /// Runs [op], which reads the bucket [key], the limit and the window of
   /// [rule], and [nowMicros].
-  KitReader _call(int op, String key, RateRule rule, int nowMicros) => kitCall(
-    op,
-    (arguments) => arguments
+  KitReader _call({required int op, required String key, required RateRule rule, required int nowMicros}) => kitCall(
+    op: op,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(key)
       ..u32(rule.limit)

@@ -70,16 +70,16 @@ const Logger _log = Logger('cron');
 /// ```
 final class CallbackObserver implements CronObserver {
   /// The callbacks told when a try starts.
-  static final Callbacks<CronEvent> started = Callbacks('started', _log);
+  static final Callbacks<CronEvent> started = Callbacks(name: 'started', log: _log);
 
   /// The callbacks told when a try returns.
-  static final Callbacks<CronEvent> succeeded = Callbacks('succeeded', _log);
+  static final Callbacks<CronEvent> succeeded = Callbacks(name: 'succeeded', log: _log);
 
   /// The callbacks told when an occurrence fails for good.
-  static final Callbacks<CronEvent> failed = Callbacks('failed', _log);
+  static final Callbacks<CronEvent> failed = Callbacks(name: 'failed', log: _log);
 
   /// The callbacks told when an occurrence does not run.
-  static final Callbacks<CronEvent> skipped = Callbacks('skipped', _log);
+  static final Callbacks<CronEvent> skipped = Callbacks(name: 'skipped', log: _log);
 
   /// The observer of the callbacks, which holds nothing of its own.
   const CallbackObserver();
@@ -94,13 +94,13 @@ final class CallbackObserver implements CronObserver {
   @override
   Future<void> hear(CronNews news) => switch (news) {
     TryStarted(:final attempt) => started.tell(
-      () => _event(attempt, status: CronStatus.running),
+      () => _event(attempt: attempt, status: CronStatus.running),
       attempt.fields,
     ),
     TryRetried() => Future<void>.value(),
-    TryEnded(:final attempt, :final outcome) => _ended(attempt, outcome),
+    TryEnded(:final attempt, :final outcome) => _ended(attempt: attempt, outcome: outcome),
     TrySkipped(:final attempt, :final reason) => skipped.tell(
-      () => _event(attempt, skip: reason),
+      () => _event(attempt: attempt, skip: reason),
       attempt.fields,
     ),
   };
@@ -108,9 +108,9 @@ final class CallbackObserver implements CronObserver {
   /// Tells how [attempt] ended in [outcome], and runs the reaction of its cron
   /// after a failure or a timeout, logging rather than throwing what the
   /// reaction throws.
-  static Future<void> _ended(CronTry attempt, Outcome outcome) async {
+  static Future<void> _ended({required CronTry attempt, required Outcome outcome}) async {
     CronEvent event() => _event(
-      attempt,
+      attempt: attempt,
       status: outcome.status,
       duration: outcome.duration,
       error: outcome.error,
@@ -132,8 +132,8 @@ final class CallbackObserver implements CronObserver {
 
   /// The event that tells [attempt], with how it ended or why it was skipped;
   /// of an [error], only its type.
-  static CronEvent _event(
-    CronTry attempt, {
+  static CronEvent _event({
+    required CronTry attempt,
     CronStatus? status,
     Duration? duration,
     Object? error,

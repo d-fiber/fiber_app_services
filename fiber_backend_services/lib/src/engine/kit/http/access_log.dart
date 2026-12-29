@@ -92,25 +92,28 @@ AccessEntry accessEntry({
   String? error,
   String? stackTrace,
 }) {
-  final answer = kitCall(_Op.entry, (arguments) {
-    arguments
-      ..i64(startTime.microsecondsSinceEpoch)
-      ..i64(startTime.timeZoneOffset.inSeconds)
-      ..i64(elapsed.inMicroseconds)
-      ..text(method)
-      ..text(path)
-      ..text(query);
-    if (status != null) {
+  final answer = kitCall(
+    op: _Op.entry,
+    write: (arguments) {
       arguments
-        ..u8(0)
-        ..u32(status);
-    } else {
-      arguments
-        ..u8(1)
-        ..text(error ?? 'null')
-        ..text(stackTrace ?? 'null');
-    }
-  });
+        ..i64(startTime.microsecondsSinceEpoch)
+        ..i64(startTime.timeZoneOffset.inSeconds)
+        ..i64(elapsed.inMicroseconds)
+        ..text(method)
+        ..text(path)
+        ..text(query);
+      if (status != null) {
+        arguments
+          ..u8(0)
+          ..u32(status);
+      } else {
+        arguments
+          ..u8(1)
+          ..text(error ?? 'null')
+          ..text(stackTrace ?? 'null');
+      }
+    },
+  );
   return AccessEntry(
     isFailure: answer.boolean(),
     message: answer.text(),

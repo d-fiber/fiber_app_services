@@ -31,8 +31,8 @@ import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:test/test.dart';
 
 TableSchema _accounts({bool audited = true}) => TableSchema(
-  'accounts',
-  const [
+  name: 'accounts',
+  columns: const [
     ColumnSchema(
       name: 'id',
       sqlType: 'uuid',
@@ -81,8 +81,8 @@ const _teamMembers = MembershipSchema(
 );
 
 TableSchema _expiring(bool nullable) => TableSchema(
-  'teams',
-  [
+  name: 'teams',
+  columns: [
     _id,
     ColumnSchema(
       name: 'deleted_at',
@@ -91,7 +91,7 @@ TableSchema _expiring(bool nullable) => TableSchema(
       notNull: !nullable,
     ),
   ],
-  expiry: const ExpirySchema('deleted_at', after: Duration(days: 30)),
+  expiry: const ExpirySchema(column: 'deleted_at', after: Duration(days: 30)),
 );
 
 void main() {
@@ -113,7 +113,7 @@ void main() {
   test('bounds the index name of a long table and column to 63 bytes', () {
     final table = 'a' * 60;
     final column = 'owner_${'b' * 50}';
-    final sql = TableSchema(table, const []).ownerIndexSql(column);
+    final sql = TableSchema(name: table, columns: const []).ownerIndexSql(column);
     final name = SqlIdentifier.bounded('${table}_$column');
     expect(name.length, 63);
     expect(sql, startsWith('CREATE INDEX "$name" ON "$table"'));
@@ -122,8 +122,8 @@ void main() {
   test('bounds the key index name of a long materialized view to 63 bytes', () {
     final table = 'v' * 62;
     final sql = TableSchema(
-      table,
-      const [
+      name: table,
+      columns: const [
         ColumnSchema(
           name: 'id',
           sqlType: 'uuid',
@@ -132,7 +132,7 @@ void main() {
           primary: true,
         ),
       ],
-      view: const ViewSchema('SELECT 1', materialized: true),
+      view: const ViewSchema(sql: 'SELECT 1', materialized: true),
     ).createSql;
     expect(
       sql,
@@ -143,10 +143,14 @@ void main() {
   });
 
   test('compares the owner in the type of its column in the policy', () {
-    final sql = const TableSchema('notes', [
-      _id,
-      _ownerId,
-    ], owner: 'owner_id').rowSecuritySql();
+    final sql = const TableSchema(
+      name: 'notes',
+      columns: [
+        _id,
+        _ownerId,
+      ],
+      owner: 'owner_id',
+    ).rowSecuritySql();
     expect(
       sql,
       contains(
@@ -166,10 +170,14 @@ void main() {
   );
 
   test('writes the policies of an older database with the owner as text', () {
-    final sql = const TableSchema('notes', [
-      _id,
-      _ownerId,
-    ], owner: 'owner_id').textRowSecuritySql('"notes"');
+    final sql = const TableSchema(
+      name: 'notes',
+      columns: [
+        _id,
+        _ownerId,
+      ],
+      owner: 'owner_id',
+    ).textRowSecuritySql('"notes"');
     expect(
       sql,
       contains(

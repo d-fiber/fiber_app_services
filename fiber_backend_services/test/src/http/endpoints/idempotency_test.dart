@@ -50,7 +50,7 @@ final class _Orders extends Post<String> {
     runs++;
     await hold?.future;
     if (context.body == 'break') throw StateError('down');
-    return Ok('order $runs of ${context.body}', status: 201);
+    return Ok(value: 'order $runs of ${context.body}', status: 201);
   }
 }
 
@@ -64,14 +64,14 @@ final class _Uploads extends Post<void> {
       0,
       (count, chunk) => count + chunk.length,
     );
-    return Ok('upload $runs of $bytes bytes', status: 201);
+    return Ok(value: 'upload $runs of $bytes bytes', status: 201);
   }
 }
 
 final class _SignIn extends Post<void> {
   @override
   Result<String> call(RequestContext<void> context) => const Ok(
-    'signed in',
+    value: 'signed in',
     headers: {
       'set-cookie': ['session=a; HttpOnly', 'theme=dark'],
       'link': ['</a>; rel=next', '</b>; rel=prev'],
@@ -86,7 +86,7 @@ final class _Refresh extends Post<void> {
   Result<String> call(RequestContext<void> context) {
     runs++;
     return Ok(
-      'tokens $runs',
+      value: 'tokens $runs',
       headers: const {'cache-control': 'private, No-Store'},
     );
   }
@@ -348,12 +348,12 @@ void main() {
     final keys = IdempotencyKeys(Valkey.client);
     final key = _keyOf(presented);
     final fingerprint = '${sha256.convert(const [])}';
-    await keys.take(key, fingerprint);
+    await keys.take(key: key, fingerprint: fingerprint);
     await keys.settle(
-      key,
-      fingerprint,
+      key: key,
+      fingerprint: fingerprint,
       status: 200,
-      headers: const [HeaderField('Cache-Control', 'no-store')],
+      headers: const [HeaderField(name: 'Cache-Control', value: 'no-store')],
       answer: utf8.encode('tokens of a rotated refresh token'),
     );
 

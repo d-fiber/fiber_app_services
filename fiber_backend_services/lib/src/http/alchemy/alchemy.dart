@@ -103,11 +103,11 @@ const alchemyPath = '/_alchemy';
 Handler withAlchemy(Handler project, {int? api, String? site}) {
   if (site == null || !Directory(site).existsSync()) return project;
   final toApi = mountedAt(
-    '$alchemyPath/api',
+    prefix: '$alchemyPath/api',
     handler: (context) =>
         _isUpgrade(context.request) ? _relaySocket(context, port: api) : _forward(context.request, port: api),
   );
-  final toSite = mountedAt(alchemyPath, handler: _siteFiles(site));
+  final toSite = mountedAt(prefix: alchemyPath, handler: _siteFiles(site));
   Future<Response> withSite(RequestContext context) async {
     for (final handler in [toApi, toSite]) {
       final response = await handler(context);
@@ -236,12 +236,12 @@ Future<Response> _relaySocket(RequestContext context, {required int? port}) asyn
     host: '127.0.0.1',
     port: port,
   );
-  return webSocketHandler((page) => _relay(page, target: target))(context);
+  return webSocketHandler((page) => _relay(page: page, target: target))(context);
 }
 
 /// Passes each message of [page] to a socket opened on [target], the API,
 /// and each of its messages back, until either side closes.
-Future<void> _relay(RouteSocket page, {required Uri target}) async {
+Future<void> _relay({required RouteSocket page, required Uri target}) async {
   final WebSocket api;
   try {
     api = await WebSocket.connect(
@@ -249,13 +249,13 @@ Future<void> _relay(RouteSocket page, {required Uri target}) async {
       headers: {'x-scribe-alchemy': '1'},
     );
   } on Object {
-    await page.close(1011, 'The alchemy API of scribe dev did not answer.');
+    await page.close(code: 1011, reason: 'The alchemy API of scribe dev did not answer.');
     return;
   }
   final fromApi = api.listen(
     (message) => page.send(message as Object),
-    onDone: () => page.close(_sendable(api.closeCode), api.closeReason ?? ''),
-    onError: (Object _) => page.close(1011),
+    onDone: () => page.close(code: _sendable(api.closeCode), reason: api.closeReason ?? ''),
+    onError: (Object _) => page.close(code: 1011),
   );
   await for (final message in page.messages) {
     api.add(message);

@@ -72,7 +72,7 @@ final class Selection<W extends Where<W>> {
 
   /// A selection over the typed columns [_columns] builds, whose values
   /// come from [_source].
-  Selection._(this._columns, this._source);
+  Selection._({required this._columns, required this._source});
 
   /// The value of the column [column] names.
   ///
@@ -158,7 +158,10 @@ final class Selection<W extends Where<W>> {
   double? avg<V extends num>(OrderedField<W, V?> Function(W o) column) {
     final name = column(_columns()).name;
     return _aggregate(
-      aggregate: _Aggregate(asked: QueryAggregate(QueryAggregateKind.average, name), label: 'average of $name'),
+      aggregate: _Aggregate(
+        asked: QueryAggregate(kind: QueryAggregateKind.average, column: name),
+        label: 'average of $name',
+      ),
       decode: (value) => value as double?,
       placeholder: null,
     );
@@ -179,7 +182,10 @@ final class Selection<W extends Where<W>> {
   /// has the type of the field.
   V? _extreme<V>({required QueryAggregateKind kind, required String function, required OrderedField<W, V?> field}) =>
       _aggregate(
-        aggregate: _Aggregate(asked: QueryAggregate(kind, field.name), label: '$function of ${field.name}'),
+        aggregate: _Aggregate(
+          asked: QueryAggregate(kind: kind, column: field.name),
+          label: '$function of ${field.name}',
+        ),
         decode: (value) => value == null ? null : field.decode(value),
         placeholder: null,
       );
@@ -219,18 +225,32 @@ final class _Aggregate {
   const _Aggregate({required this.asked, required this.label});
 
   /// How many rows there are, `count(*)`.
-  const _Aggregate.count() : this(asked: const QueryAggregate(QueryAggregateKind.count), label: 'count');
+  const _Aggregate.count()
+    : this(
+        asked: const QueryAggregate(kind: QueryAggregateKind.count),
+        label: 'count',
+      );
 
   /// How many distinct values that are not null the column [column] holds.
   _Aggregate.countDistinct(String column)
-    : this(asked: QueryAggregate(QueryAggregateKind.countDistinct, column), label: 'distinct $column');
+    : this(
+        asked: QueryAggregate(kind: QueryAggregateKind.countDistinct, column: column),
+        label: 'distinct $column',
+      );
 
   /// The sum of the column [column], zero over no row rather than null.
-  _Aggregate.sum(String column) : this(asked: QueryAggregate(QueryAggregateKind.sum, column), label: 'sum of $column');
+  _Aggregate.sum(String column)
+    : this(
+        asked: QueryAggregate(kind: QueryAggregateKind.sum, column: column),
+        label: 'sum of $column',
+      );
 
   /// This sum read as text, so that it keeps every digit, which the driver
   /// would round through a floating point or overflow.
-  _Aggregate asText() => _Aggregate(asked: QueryAggregate(QueryAggregateKind.sumText, asked.column), label: label);
+  _Aggregate asText() => _Aggregate(
+    asked: QueryAggregate(kind: QueryAggregateKind.sumText, column: asked.column),
+    label: label,
+  );
 }
 
 /// The number Postgres wrote as [text], an [int] when [V] is `int` and a

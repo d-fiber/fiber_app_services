@@ -67,7 +67,9 @@ final class TableTopic<W extends Where<W>> extends Topic {
   TableTopic({required super.name, required super.key, required this._columns}) : filter = null;
 
   /// The topic [of] narrowed by [filter].
-  TableTopic._narrowed(TableTopic<W> of, this.filter) : _columns = of._columns, super(name: of.name, key: of.key);
+  TableTopic._narrowed({required TableTopic<W> of, required this.filter})
+    : _columns = of._columns,
+      super(name: of.name, key: of.key);
 
   /// This topic, kept to the rows [filter] holds for as well as those of
   /// the condition before.
@@ -80,8 +82,8 @@ final class TableTopic<W extends Where<W>> extends Topic {
     }
     final before = this.filter;
     return TableTopic._narrowed(
-      this,
-      before == null ? filter : (o) => filter(before(o)),
+      of: this,
+      filter: before == null ? filter : (o) => filter(before(o)),
     );
   }
 }

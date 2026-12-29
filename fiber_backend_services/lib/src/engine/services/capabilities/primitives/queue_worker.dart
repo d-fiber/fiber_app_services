@@ -131,7 +131,7 @@ final class QueueParked extends QueueSettlement {
   final Duration delay;
 
   /// The job parked at [attempt] for [delay].
-  const QueueParked(this.attempt, this.delay);
+  const QueueParked({required this.attempt, required this.delay});
 
   @override
   void _write(KitWriter answer) => answer
@@ -169,7 +169,7 @@ final class QueueAdmission {
 
   /// A message that ends as [settlement] without running, the whole queue
   /// waiting for its delay when [isHoldingQueue].
-  const QueueAdmission.settled(QueueSettlement this.settlement, {this.isHoldingQueue = false});
+  const QueueAdmission.settled({required QueueSettlement this.settlement, this.isHoldingQueue = false});
 }
 
 /// What a worker asks of the code of the project: the broker, the delayed
@@ -241,15 +241,15 @@ final class QueueWorkerHandle {
   /// Whether [dispose] dropped the worker.
   bool _isDisposed = false;
 
-  QueueWorkerHandle._(this._handle, int lane, this._host, this._timeout) {
+  QueueWorkerHandle._({required this._handle, required int lane, required this._host, required this._timeout}) {
     _lane = ServiceMailbox.serve(lane, _serve);
   }
 
   /// A worker of [queue] running up to [concurrency] handlers of [size]
   /// messages, hiding them for [lease], waiting up to [wait] in a receive
   /// of its loop, and counting a handler past [timeout] as failed, ready.
-  static Future<QueueWorkerHandle> initialize(
-    QueueWorkerHost host, {
+  static Future<QueueWorkerHandle> initialize({
+    required QueueWorkerHost host,
     required String queue,
     required int concurrency,
     required int size,
@@ -258,8 +258,8 @@ final class QueueWorkerHandle {
     required Duration timeout,
   }) async {
     final initialized = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
+      op: _Op.initialize,
+      write: (arguments) => arguments
         ..text(queue)
         ..u32(concurrency)
         ..u32(size)
@@ -270,18 +270,18 @@ final class QueueWorkerHandle {
     final handle = initialized.u64();
     final lane = initialized.u32();
     initialized.end();
-    return QueueWorkerHandle._(handle, lane, host, timeout);
+    return QueueWorkerHandle._(handle: handle, lane: lane, host: host, timeout: timeout);
   }
 
   /// Whether [dispose] dropped the worker.
   bool get isDisposed => _isDisposed;
 
   /// Runs the loop until [stop]; does nothing when it runs already.
-  void start() => unawaited(_call(_Op.start, (_) {}));
+  void start() => unawaited(_call(op: _Op.start, write: (_) {}));
 
   /// Stops the loop, and waits up to [grace] for it and the handlers
   /// running.
-  Future<void> stop(Duration grace) => _call(_Op.stop, (arguments) => arguments.i64(grace.inMilliseconds));
+  Future<void> stop(Duration grace) => _call(op: _Op.stop, write: (arguments) => arguments.i64(grace.inMilliseconds));
 
   /// Runs one turn, waiting up to [wait] for a first message, and answers
   /// how many came, or null when the receive failed.
@@ -299,19 +299,19 @@ final class QueueWorkerHandle {
   }
 
   /// Waits until no group runs.
-  Future<void> settled() => _call(_Op.settled, (_) {});
+  Future<void> settled() => _call(op: _Op.settled, write: (_) {});
 
   /// Leaves the lane and drops the worker; does nothing the second time.
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
     _lane.leave();
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
   }
 
   /// Calls [op] on this worker with what [write] adds, which answers
   /// nothing.
-  Future<void> _call(int op, void Function(KitWriter arguments) write) async {
+  Future<void> _call({required int op, required void Function(KitWriter arguments) write}) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments.u64(_handle);
       write(arguments);
@@ -367,7 +367,7 @@ final class QueueWorkerHandle {
         }
       case 8:
         final slot = reader.u64();
-        final settlements = await _run(task, slot, _ids(reader));
+        final settlements = await _run(task: task, slot: slot, ids: _ids(reader));
         if (settlements == null) {
           answer.u8(0);
         } else {
@@ -394,13 +394,13 @@ final class QueueWorkerHandle {
   /// on: once both happened, in either order, the slot is counted as
   /// ended, exactly once. What a handler throws after its timeout is
   /// dropped, as the engine settled its messages already.
-  Future<List<QueueSettlement>?> _run(ServiceTask task, int slot, List<int> ids) async {
+  Future<List<QueueSettlement>?> _run({required ServiceTask task, required int slot, required List<int> ids}) async {
     var isDone = false;
     void ended() {
       if (_isDisposed) return;
       kitCall(
-        _Op.ended,
-        (arguments) => arguments
+        op: _Op.ended,
+        write: (arguments) => arguments
           ..u64(_handle)
           ..u64(slot),
       ).end();

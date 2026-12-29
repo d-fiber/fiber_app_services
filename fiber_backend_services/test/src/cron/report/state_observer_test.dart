@@ -40,7 +40,9 @@ void main() {
 
   group('states', () {
     test('knows only the next occurrence of a cron that never ran', () async {
-      final scheduler = await Scheduler.initialize([everyMinute(name: 'fresh', work: () async {})]);
+      final scheduler = await Scheduler.initialize(
+        crons: [everyMinute(name: 'fresh', work: () async {})],
+      );
       final state = (await scheduler.states()).single;
       expect(state.name, 'fresh');
       expect(state.next, DateTime.utc(2026, 10, 1, 9, 1));
@@ -58,8 +60,8 @@ void main() {
           await release.future;
         },
       );
-      final runner = await Scheduler.initialize([cron]);
-      final observer = await Scheduler.initialize([cron]);
+      final runner = await Scheduler.initialize(crons: [cron]);
+      final observer = await Scheduler.initialize(crons: [cron]);
       harness.clock.advance(const Duration(seconds: 30));
       runner.tick();
       await started.future;
@@ -79,11 +81,13 @@ void main() {
     test(
       'reads the states of the other crons past one that cannot be decoded',
       () async {
-        final scheduler = await Scheduler.initialize([
-          everyMinute(name: 'healthy', work: () async {}),
-          everyMinute(name: 'garbled', work: () async {}),
-          everyMinute(name: 'renamed', work: () async {}),
-        ]);
+        final scheduler = await Scheduler.initialize(
+          crons: [
+            everyMinute(name: 'healthy', work: () async {}),
+            everyMinute(name: 'garbled', work: () async {}),
+            everyMinute(name: 'renamed', work: () async {}),
+          ],
+        );
         harness.clock.advance(const Duration(seconds: 30));
         scheduler.tick();
         await scheduler.settled();
@@ -114,14 +118,16 @@ void main() {
       'keeps the last success past a failure, and only the error type',
       () async {
         var runs = 0;
-        final scheduler = await Scheduler.initialize([
-          everyMinute(
-            name: 'wobbly',
-            work: () async {
-              if (++runs == 2) throw StateError('secret token abc');
-            },
-          ),
-        ]);
+        final scheduler = await Scheduler.initialize(
+          crons: [
+            everyMinute(
+              name: 'wobbly',
+              work: () async {
+                if (++runs == 2) throw StateError('secret token abc');
+              },
+            ),
+          ],
+        );
         harness.clock.advance(const Duration(seconds: 30));
         scheduler.tick();
         await scheduler.settled();
@@ -141,9 +147,11 @@ void main() {
       () async {
         CacheStore.use(StatelessStore(clientClosed));
         var runs = 0;
-        final scheduler = await Scheduler.initialize([
-          everyMinute(name: 'unrecorded', work: () async => runs++),
-        ]);
+        final scheduler = await Scheduler.initialize(
+          crons: [
+            everyMinute(name: 'unrecorded', work: () async => runs++),
+          ],
+        );
         harness.clock.advance(const Duration(seconds: 30));
         scheduler.tick();
         await scheduler.settled();
@@ -163,9 +171,11 @@ void main() {
     test('runs the work when the state cannot be written', () async {
       CacheStore.use(StatelessStore());
       var runs = 0;
-      final scheduler = await Scheduler.initialize([
-        everyMinute(name: 'unrecorded', work: () async => runs++),
-      ]);
+      final scheduler = await Scheduler.initialize(
+        crons: [
+          everyMinute(name: 'unrecorded', work: () async => runs++),
+        ],
+      );
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
       await scheduler.settled();

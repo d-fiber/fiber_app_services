@@ -62,14 +62,14 @@ final class ConfigurationError extends ProgrammingError {
       );
 
   /// An error for a [variable] whose value is not [expected].
-  ConfigurationError.invalid(String variable, String expected)
+  ConfigurationError.invalid({required String variable, required String expected})
     : super('The environment variable $variable must be $expected.');
 
   /// The error of a sealed value of [variable] for [environment] that the
   /// key of that environment does not open: sealed with another key, for
   /// another variable or environment, or altered. The value is never
   /// quoted, only where it was meant to go.
-  ConfigurationError.unsealed(String variable, String environment)
+  ConfigurationError.unsealed({required String variable, required String environment})
     : super(
         'The sealed value of $variable for the environment $environment '
         'does not open with ${privateKeyVariable(environment)}: it was '
@@ -87,7 +87,7 @@ final class ConfigurationError extends ProgrammingError {
   /// ```dart
   /// ConfigurationError.unsupportedScheme('MAIL_URL', 'smtp:// or smtps://');
   /// ```
-  ConfigurationError.unsupportedScheme(String variable, String accepted)
+  ConfigurationError.unsupportedScheme({required String variable, required String accepted})
     : super(
         'The environment variable $variable must start with $accepted. '
         'The scheme it starts with is not quoted, since an address that '

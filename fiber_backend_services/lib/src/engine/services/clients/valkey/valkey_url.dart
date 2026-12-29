@@ -47,7 +47,7 @@ final class ValkeyNode {
   final int port;
 
   /// The server at [host] on [port].
-  const ValkeyNode(this.host, {required this.port});
+  const ValkeyNode({required this.host, required this.port});
 
   @override
   bool operator ==(Object other) => other is ValkeyNode && other.host == host && other.port == port;
@@ -159,7 +159,7 @@ final class ValkeyUrl {
     : handle = answer.u64(),
       topology = ValkeyTopology.values[answer.u8()],
       nodes = List.unmodifiable([
-        for (var count = answer.u32(); count > 0; count--) ValkeyNode(answer.text(), port: answer.u32()),
+        for (var count = answer.u32(); count > 0; count--) ValkeyNode(host: answer.text(), port: answer.u32()),
       ]),
       secure = answer.boolean(),
       database = answer.u32(),
@@ -199,8 +199,8 @@ final class ValkeyUrl {
     int sharedBy = 1,
   }) {
     final answer = kitCall(
-      _Op.parse,
-      (arguments) => arguments
+      op: _Op.parse,
+      write: (arguments) => arguments
         ..text(raw)
         ..text(variable)
         ..optionalText(certificateAuthority)
@@ -211,7 +211,7 @@ final class ValkeyUrl {
     final refused = answer.text();
     final expected = answer.text();
     answer.end();
-    throw AddressRefusal(refused, expected, unsupportedScheme: outcome == 2);
+    throw AddressRefusal(variable: refused, expected: expected, unsupportedScheme: outcome == 2);
   }
 
   /// Whether [scheme] is one of an address of Valkey, `valkey`, `redis`,
@@ -223,7 +223,7 @@ final class ValkeyUrl {
   /// ValkeyUrl.speaks('valkeys+cluster'); // true
   /// ValkeyUrl.speaks('sqs'); // false
   /// ```
-  static bool speaks(String scheme) => kitCall(_Op.speaks, (arguments) => arguments.text(scheme)).boolean();
+  static bool speaks(String scheme) => kitCall(op: _Op.speaks, write: (arguments) => arguments.text(scheme)).boolean();
 
   /// The host of the first of [nodes], the server itself for a
   /// [ValkeyTopology.server] address.
@@ -244,8 +244,8 @@ final class ValkeyUrl {
   /// url.trusts(const ValkeyNode('attacker.test', port: 6379)); // false
   /// ```
   bool trusts(ValkeyNode node) => kitCall(
-    _Op.trusts,
-    (arguments) => arguments
+    op: _Op.trusts,
+    write: (arguments) => arguments
       ..u64(handle)
       ..text(node.host)
       ..u32(node.port),
@@ -284,10 +284,13 @@ final class ValkeyUrl {
 
   /// The address Rust derives from this one, its form written by [form].
   ValkeyUrl _derive(void Function(KitWriter arguments) form) => ValkeyUrl._(
-    kitCall(_Op.derive, (arguments) {
-      arguments.u64(handle);
-      form(arguments);
-    }),
+    kitCall(
+      op: _Op.derive,
+      write: (arguments) {
+        arguments.u64(handle);
+        form(arguments);
+      },
+    ),
   );
 }
 

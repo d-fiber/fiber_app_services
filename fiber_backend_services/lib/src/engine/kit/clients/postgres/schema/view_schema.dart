@@ -61,5 +61,5 @@ final class ViewSchema {
   final bool materialized;
 
   /// The view of [sql], materialized when [materialized], plain by default.
-  const ViewSchema(this.sql, {this.materialized = false});
+  const ViewSchema({required this.sql, this.materialized = false});
 }

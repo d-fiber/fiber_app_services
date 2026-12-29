@@ -70,7 +70,8 @@ final class ValkeyCacheStore implements CacheStore {
   ///
   /// Throws an [ArgumentError] for a [prefix] longer than 16 characters or
   /// with anything but lowercase letters, digits or dashes.
-  ValkeyCacheStore(this._client, {this.prefix = ''}) : _locks = ValkeyStoreLocks(_client, prefix: prefix) {
+  ValkeyCacheStore({required this._client, this.prefix = ''})
+    : _locks = ValkeyStoreLocks(client: _client, prefix: prefix) {
     if (!isValkeyStorePrefix(prefix)) {
       throw ArgumentError.value(
         prefix,
@@ -106,7 +107,7 @@ final class ValkeyCacheStore implements CacheStore {
   /// and the write, and a miss costs three round trips rather than four.
   @override
   Future<bool> releaseAfter(CacheWrite write, String key, String token) =>
-      _locks.releaseAfter(key, token, entry: write.key, value: write.value, ttl: write.ttl);
+      _locks.releaseAfter(key: key, token: token, entry: write.key, value: write.value, ttl: write.ttl);
 
   /// Sends one `UNLINK` per key, pipelined and in the order of [keys], for
   /// the reason [_readKeys] gives: the cache removes the lock of a key right
@@ -119,7 +120,7 @@ final class ValkeyCacheStore implements CacheStore {
 
   @override
   Future<bool> claim({required String key, required String token, required Duration hold}) =>
-      _locks.claim(key, token, hold: hold);
+      _locks.claim(key: key, token: token, hold: hold);
 
   /// Takes the lock at [key] for [hold] under [token] when it is free, and
   /// answers true as well when [token] already holds it, without changing
@@ -140,11 +141,11 @@ final class ValkeyCacheStore implements CacheStore {
       _locks.claimOrKeep(key, token, hold: hold);
 
   @override
-  Future<bool> release({required String key, required String token}) => _locks.release(key, token);
+  Future<bool> release({required String key, required String token}) => _locks.release(key: key, token: token);
 
   @override
   Future<bool> extend({required String key, required String token, required Duration hold}) =>
-      _locks.extend(key, token, hold: hold);
+      _locks.extend(key: key, token: token, hold: hold);
 
   @override
   CacheEntry key(String key) => CacheEntry(

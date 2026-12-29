@@ -44,7 +44,7 @@ final class _Text extends Get<void> {
   _Text(this.text);
 
   @override
-  Result<String> call(RequestContext<void> context) => Ok(text(context));
+  Result<String> call(RequestContext<void> context) => Ok(value: text(context));
 }
 
 Endpoints _answering(String Function(RequestContext<void> context) text) => Endpoints([_Text(text)]);
@@ -61,21 +61,21 @@ List<ScribeRoute> _buildRoutes() {
   );
   return [
     ScribeRoute(
-      '/<user>/<id>',
+      pattern: '/<user>/<id>',
       endpoints: post,
       folder: '/<user>',
       middleware: [global, user],
     ),
-    ScribeRoute('/files/', endpoints: files, folder: '/files', middleware: [global]),
+    ScribeRoute(pattern: '/files/', endpoints: files, folder: '/files', middleware: [global]),
     ScribeRoute(
-      '/files/readme',
+      pattern: '/files/readme',
       endpoints: readme,
       folder: '/files',
       middleware: [global],
     ),
-    ScribeRoute('/about', endpoints: about, middleware: [global]),
-    ScribeRoute('/files', endpoints: files, folder: '/files', middleware: [global]),
-    ScribeRoute('/', endpoints: index, middleware: [global]),
+    ScribeRoute(pattern: '/about', endpoints: about, middleware: [global]),
+    ScribeRoute(pattern: '/files', endpoints: files, folder: '/files', middleware: [global]),
+    ScribeRoute(pattern: '/', endpoints: index, middleware: [global]),
   ];
 }
 

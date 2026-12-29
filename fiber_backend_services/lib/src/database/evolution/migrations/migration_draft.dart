@@ -70,11 +70,11 @@ final class MigrationDraft {
           notes.add(what);
       }
     }
-    return MigrationDraft._(sql, notes);
+    return MigrationDraft._(sql: sql, notes: notes);
   }
 
   /// A draft of [sql] and [notes], already split by [MigrationDraft.of].
-  const MigrationDraft._(this.sql, this.notes);
+  const MigrationDraft._({required this.sql, required this.notes});
 
   /// Whether the database already matches the models.
   bool get isEmpty => sql.isEmpty && notes.isEmpty;

@@ -52,7 +52,7 @@ import 'package:meta/meta.dart';
 @immutable
 final class TimeOfDay {
   /// Midnight, 00:00, the start of a day.
-  static const TimeOfDay midnight = TimeOfDay(0);
+  static const TimeOfDay midnight = TimeOfDay(hour: 0);
 
   /// The hour, 0 to 23.
   final int hour;
@@ -68,7 +68,7 @@ final class TimeOfDay {
   /// const TimeOfDay(18, 30); // 18:30
   /// const TimeOfDay(24);     // does not compile
   /// ```
-  const TimeOfDay(this.hour, [this.minute = 0])
+  const TimeOfDay({required this.hour, this.minute = 0})
     : assert(hour >= 0 && hour <= 23, 'an hour goes from 0 to 23'),
       assert(minute >= 0 && minute <= 59, 'a minute goes from 0 to 59');
 

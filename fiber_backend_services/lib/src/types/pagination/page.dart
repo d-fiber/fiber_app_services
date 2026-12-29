@@ -60,26 +60,26 @@ final class Page<T> {
   final bool hasMore;
 
   /// The page of [items] at [offset], [size] asked for.
-  const Page._(this.items, this.offset, this.size, {required this.hasMore});
+  const Page._({required this.items, required this.offset, required this.size, required this.hasMore});
 
   /// The page for [request] that has nothing in it.
   factory Page.empty(PageRequest request) => Page._(
-    List<T>.unmodifiable(const []),
-    request.offset,
-    request.size,
+    items: List<T>.unmodifiable(const []),
+    offset: request.offset,
+    size: request.size,
     hasMore: false,
   );
 
   /// The page for [request] made of [rows], read with [PageRequest.limit].
   ///
   /// When [rows] holds the extra row, it is dropped and [hasMore] is true.
-  factory Page.of(List<T> rows, PageRequest request) {
+  factory Page.of({required List<T> rows, required PageRequest request}) {
     final hasMore = rows.length > request.size;
     final items = hasMore ? rows.sublist(0, request.size) : rows;
     return Page._(
-      List<T>.unmodifiable(items),
-      request.offset,
-      request.size,
+      items: List<T>.unmodifiable(items),
+      offset: request.offset,
+      size: request.size,
       hasMore: hasMore,
     );
   }
@@ -87,9 +87,9 @@ final class Page<T> {
   /// This page with each item turned by [convert], the same position and
   /// the same answer to [hasMore].
   Page<U> map<U>(U Function(T item) convert) => Page._(
-    List<U>.unmodifiable(items.map(convert)),
-    offset,
-    size,
+    items: List<U>.unmodifiable(items.map(convert)),
+    offset: offset,
+    size: size,
     hasMore: hasMore,
   );
 

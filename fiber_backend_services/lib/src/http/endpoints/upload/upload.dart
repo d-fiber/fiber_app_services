@@ -158,16 +158,18 @@ abstract class Upload<T> extends Endpoint<T> {
     final upload = await uploads.key(token).require(path: context.path, account: context.account?.id);
     if (context.header('upload-cancel') != null) {
       await uploads.cancel(upload);
-      return const Ok(null, status: 204);
+      return const Ok(value: null, status: 204);
     }
     final offset = context.header('upload-offset');
     if (offset == null) {
-      return Ok({
-        'offset': upload.received,
-        'size': upload.byteSize,
-        'chunkSize': uploadChunkBytes,
-        'expiresAt': upload.expiresAt.toUtc().toIso8601String(),
-      });
+      return Ok(
+        value: {
+          'offset': upload.received,
+          'size': upload.byteSize,
+          'chunkSize': uploadChunkBytes,
+          'expiresAt': upload.expiresAt.toUtc().toIso8601String(),
+        },
+      );
     }
     final start =
         int.tryParse(offset) ??
@@ -183,9 +185,9 @@ abstract class Upload<T> extends Endpoint<T> {
       part: builder.takeBytes(),
     )) {
       case UploadPartial(:final received):
-        return Ok({'offset': received});
+        return Ok(value: {'offset': received});
       case UploadComplete(:final upload):
-        return _finish(context, uploads: uploads, upload: upload);
+        return _finish(context: context, uploads: uploads, upload: upload);
     }
   }
 
@@ -234,7 +236,7 @@ abstract class Upload<T> extends Endpoint<T> {
     final data = json['data'];
     final uploads = PendingUploads.current..checkStart(name, size, maxFileBytes: maxFileBytes);
     await start(
-      UploadStartContext(context, body: _dataOf(data), name: name, size: size),
+      UploadStartContext(context: context, body: _dataOf(data), name: name, size: size),
     );
     final started = await uploads.start(
       path: context.path,
@@ -244,7 +246,7 @@ abstract class Upload<T> extends Endpoint<T> {
       data: data == null ? null : jsonEncode(data),
     );
     return Ok(
-      {
+      value: {
         'upload': started.token,
         'offset': 0,
         'chunkSize': uploadChunkBytes,
@@ -261,13 +263,13 @@ abstract class Upload<T> extends Endpoint<T> {
   /// A removal that fails is written to the journal rather than answered:
   /// the route did its work, and the sweep of expired uploads takes the
   /// file later.
-  Future<Result> _finish(
-    RequestContext context, {
+  Future<Result> _finish({
+    required RequestContext context,
     required PendingUploads uploads,
     required PendingUpload upload,
   }) async {
     final file = ReceivedFile(
-      upload.name,
+      name: upload.name,
       size: upload.byteSize,
       read: () => uploads.bytesOf(upload),
     );
@@ -277,7 +279,7 @@ abstract class Upload<T> extends Endpoint<T> {
     });
     Response response;
     try {
-      final result = await call(UploadContext(context, body: data, file: file));
+      final result = await call(UploadContext(context: context, body: data, file: file));
       response = result.toResponse();
     } on Refusal catch (refusal) {
       response = Failure(refusal).toResponse();
@@ -343,11 +345,11 @@ final class ReceivedFile {
   final Stream<List<int>> Function() _read;
 
   /// The file [name] of [size] bytes, whose bytes `read` streams.
-  ReceivedFile(this.name, {required this.size, required this._read});
+  ReceivedFile({required this.name, required this.size, required this._read});
 
   /// The file [name] whose bytes are [bytes], for a test.
-  ReceivedFile.fromBytes(String name, {required List<int> bytes})
-    : this(name, size: bytes.length, read: () => Stream.value(bytes));
+  ReceivedFile.fromBytes({required String name, required List<int> bytes})
+    : this(name: name, size: bytes.length, read: () => Stream.value(bytes));
 
   /// The bytes of the file, a part at a time.
   Stream<List<int>> bytes() => _read();
@@ -372,7 +374,7 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
 
   /// The context of a request, wrapped, that starts an upload of [size]
   /// bytes named [name] with the data [body].
-  UploadStartContext(super.context, {required super.body, required this.name, required this.size});
+  UploadStartContext({required super.context, required super.body, required this.name, required this.size});
 }
 
 /// What [Upload.call] receives once the last part arrived: the request of
@@ -388,5 +390,5 @@ final class UploadContext<T> extends _DecodedContext<T> {
 
   /// The context of the last request, wrapped, with the data [body] and
   /// [file].
-  UploadContext(super.context, {required super.body, required this.file});
+  UploadContext({required super.context, required super.body, required this.file});
 }

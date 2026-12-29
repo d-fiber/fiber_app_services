@@ -62,7 +62,7 @@ final class MailAddressParts {
   final String? name;
 
   /// The parts [email] and [name] of a written address.
-  const MailAddressParts(this.email, {this.name});
+  const MailAddressParts({required this.email, this.name});
 }
 
 /// [text] cut into its address and its display name: `Name <address>`
@@ -72,8 +72,8 @@ final class MailAddressParts {
 /// splitMailAddress('ada@example.com').name; // null
 /// ```
 MailAddressParts splitMailAddress(String text) {
-  final answer = kitCall(_Op.split, (arguments) => arguments.text(text));
-  return MailAddressParts(answer.text(), name: answer.optionalText());
+  final answer = kitCall(op: _Op.split, write: (arguments) => arguments.text(text));
+  return MailAddressParts(email: answer.text(), name: answer.optionalText());
 }
 
 /// Why [email] with the display name [name] cannot be sent to, or null
@@ -88,8 +88,8 @@ MailAddressParts splitMailAddress(String text) {
 /// mailAddressProblem('ada@localhost'); // The email is not a plain address.
 /// ```
 String? mailAddressProblem(String email, {String? name}) => kitCall(
-  _Op.problem,
-  (arguments) => arguments
+  op: _Op.problem,
+  write: (arguments) => arguments
     ..text(email)
     ..optionalText(name),
 ).optionalText();
@@ -103,7 +103,7 @@ String? mailAddressProblem(String email, {String? name}) => kitCall(
 /// readMailDomains(['example.com', '']); // null
 /// ```
 List<String>? readMailDomains(List<String> entries) {
-  final answer = kitCall(_Op.domains, (arguments) => arguments.texts(entries));
+  final answer = kitCall(op: _Op.domains, write: (arguments) => arguments.texts(entries));
   return answer.boolean() ? answer.texts() : null;
 }
 
@@ -116,8 +116,8 @@ List<String>? readMailDomains(List<String> entries) {
 /// isAllowedMailDomain('badexample.com', ['example.com']); // false
 /// ```
 bool isAllowedMailDomain(String domain, List<String> allowed) => kitCall(
-  _Op.allowed,
-  (arguments) => arguments
+  op: _Op.allowed,
+  write: (arguments) => arguments
     ..text(domain)
     ..texts(allowed),
 ).boolean();

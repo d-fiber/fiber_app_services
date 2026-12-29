@@ -37,7 +37,7 @@ import '../../support/serving.dart';
 
 final class _Hello extends Get<void> {
   @override
-  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok({'message': 'hello world'});
+  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok(value: {'message': 'hello world'});
 }
 
 final class _Streamed extends Get<void> {
@@ -52,7 +52,7 @@ final class _Streamed extends Get<void> {
 
 final class _Empty extends Get<void> {
   @override
-  Result<void> call(RequestContext<void> context) => const Ok(null, status: 204);
+  Result<void> call(RequestContext<void> context) => const Ok(value: null, status: 204);
 }
 
 late HttpServer _server;
@@ -87,12 +87,12 @@ Future<String> _headers({required String method, required String path}) =>
 void main() {
   setUpAll(() async {
     final table = RouteTable([
-      ScribeRoute('/hello', endpoints: Endpoints([_Hello()])),
-      ScribeRoute('/streamed', endpoints: Endpoints([_Streamed()])),
-      ScribeRoute('/empty', endpoints: Endpoints([_Empty()])),
+      ScribeRoute(pattern: '/hello', endpoints: Endpoints([_Hello()])),
+      ScribeRoute(pattern: '/streamed', endpoints: Endpoints([_Streamed()])),
+      ScribeRoute(pattern: '/empty', endpoints: Endpoints([_Empty()])),
     ]);
     final bare = routesByPath({
-      '/not-modified': (_) => const Ok(null, status: 304).toResponse(),
+      '/not-modified': (_) => const Ok(value: null, status: 304).toResponse(),
       '/routed': (_) => Response(body: 'some text'),
       '/routed-stream': (_) => Response.stream(body: Stream.value(utf8.encode('a'))),
     });

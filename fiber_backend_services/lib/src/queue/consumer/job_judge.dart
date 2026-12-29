@@ -113,9 +113,11 @@ final class JobJudge<T extends JsonModel> {
   QueueSettlement unopened(ReceivedMessage delivery, UnknownSealKey error) {
     final attempt = Envelope.decode(delivery.body).attempt + delivery.redeliveries;
     return _settled(
-      kit.JobUnopenedCase(chosen: _chosen(error, attempt)),
-      attempt,
-      {'queue': queue.name, 'attempt': attempt},
+      jobCase: kit.JobUnopenedCase(
+        chosen: _chosen(error: error, attempt: attempt),
+      ),
+      attempt: attempt,
+      fields: {'queue': queue.name, 'attempt': attempt},
     ).settlement;
   }
 
@@ -137,19 +139,19 @@ final class JobJudge<T extends JsonModel> {
       wait = await queue.rateLimitOf?.waitFor(message.data);
     } on Object catch (error) {
       final ended = _settled(
-        const kit.JobLimitUnreadableCase(),
-        message.attempt,
-        {...fields, 'reason': '${error.runtimeType}'},
+        jobCase: const kit.JobLimitUnreadableCase(),
+        attempt: message.attempt,
+        fields: {...fields, 'reason': '${error.runtimeType}'},
       );
-      return Throttle(ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
+      return Throttle(parking: ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
     }
     if (wait == null) return null;
     final ended = _settled(
-      kit.JobThrottledCase(wait, isOneBucket: queue.rateLimitOf!.sharesOneBucket),
-      message.attempt,
-      fields,
+      jobCase: kit.JobThrottledCase(wait: wait, isOneBucket: queue.rateLimitOf!.sharesOneBucket),
+      attempt: message.attempt,
+      fields: fields,
     );
-    return Throttle(ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
+    return Throttle(parking: ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
   }
 
   /// The settlement of [message] after its handler threw [error], logged.
@@ -169,15 +171,21 @@ final class JobJudge<T extends JsonModel> {
     };
     return switch (error) {
       JobDiscarded(:final reason) => _settled(
-        const kit.JobDiscardedCase(),
-        message.attempt,
-        {...fields, 'reason': reason},
+        jobCase: const kit.JobDiscardedCase(),
+        attempt: message.attempt,
+        fields: {...fields, 'reason': reason},
       ).settlement,
-      JobSnoozed(:final delay) => _settled(kit.JobSnoozedCase(delay), message.attempt, fields).settlement,
+      JobSnoozed(:final delay) => _settled(
+        jobCase: kit.JobSnoozedCase(delay),
+        attempt: message.attempt,
+        fields: fields,
+      ).settlement,
       _ => _settled(
-        kit.JobFailedCase(chosen: _chosen(error, message.attempt)),
-        message.attempt,
-        {...fields, 'reason': '${error.runtimeType}'},
+        jobCase: kit.JobFailedCase(
+          chosen: _chosen(error: error, attempt: message.attempt),
+        ),
+        attempt: message.attempt,
+        fields: {...fields, 'reason': '${error.runtimeType}'},
         error: error,
         stackTrace: stackTrace,
       ).settlement,
@@ -187,10 +195,10 @@ final class JobJudge<T extends JsonModel> {
   /// The verdict of the engine on a job in [jobCase] at [attempt], logged
   /// with [fields] as the engine says, and [error] with [stackTrace] on a
   /// line of error.
-  _Ended _settled(
-    kit.JobCase jobCase,
-    int attempt,
-    Map<String, Object?> fields, {
+  _Ended _settled({
+    required kit.JobCase jobCase,
+    required int attempt,
+    required Map<String, Object?> fields,
     Object? error,
     StackTrace? stackTrace,
   }) {
@@ -201,7 +209,9 @@ final class JobJudge<T extends JsonModel> {
       first: _retry.first,
       max: _retry.max,
     );
-    final settlement = verdict.isParked ? QueueParked(verdict.attempt, verdict.delay) : QueueBuried(verdict.reason);
+    final settlement = verdict.isParked
+        ? QueueParked(attempt: verdict.attempt, delay: verdict.delay)
+        : QueueBuried(verdict.reason);
     if (verdict.line case final line?) {
       final logged = {...fields, if (line.isWithWait) 'retry_in_ms': verdict.delay.inMilliseconds};
       if (line.severity == 'error') {
@@ -227,9 +237,9 @@ final class JobJudge<T extends JsonModel> {
   /// would leave the error unhandled, which ends the isolate and with it
   /// the server, and the message would only come back once its lease ran
   /// out. Its error is logged instead, and the doubled wait applies.
-  Duration? _chosen(Object error, int attempt) {
+  Duration? _chosen({required Object error, required int attempt}) {
     try {
-      return _retry.chosenAfter(error, attempt);
+      return _retry.chosenAfter(error: error, attempt: attempt);
     } on Object catch (failure, stackTrace) {
       _log.error(
         message: 'retry wait failed, the doubled wait is kept',
@@ -276,5 +286,5 @@ final class Throttle {
 
   /// The holding back of a job settled by [parking], the whole queue
   /// waiting with it when [holdsQueue].
-  const Throttle(this.parking, {required this.holdsQueue});
+  const Throttle({required this.parking, required this.holdsQueue});
 }

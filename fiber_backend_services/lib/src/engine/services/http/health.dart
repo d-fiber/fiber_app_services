@@ -49,7 +49,7 @@ abstract final class _Op {
 /// ```dart
 /// followDatabaseHealth(pool);
 /// ```
-void followDatabaseHealth(PostgresPoolHandle pool) => _follow(0, pool.handle);
+void followDatabaseHealth(PostgresPoolHandle pool) => _follow(service: 0, handle: pool.handle);
 
 /// Has the readiness probe of the engine check [client] with `PING`, as
 /// [followDatabaseHealth] says.
@@ -57,12 +57,12 @@ void followDatabaseHealth(PostgresPoolHandle pool) => _follow(0, pool.handle);
 /// ```dart
 /// followValkeyHealth(client);
 /// ```
-void followValkeyHealth(ValkeyClient client) => _follow(1, client.handle);
+void followValkeyHealth(ValkeyClient client) => _follow(service: 1, handle: client.handle);
 
 /// Follows the [handle] of a pool (0) or a client (1) of [service].
-void _follow(int service, int handle) => kitCall(
-  _Op.follow,
-  (arguments) => arguments
+void _follow({required int service, required int handle}) => kitCall(
+  op: _Op.follow,
+  write: (arguments) => arguments
     ..u8(service)
     ..u64(handle),
 ).end();

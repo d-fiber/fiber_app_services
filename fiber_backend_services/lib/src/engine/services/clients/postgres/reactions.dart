@@ -179,7 +179,7 @@ final class PostgresReactionSession {
   /// Writes this session as the engine reads it.
   void _write(KitWriter arguments) {
     arguments.u64(pool._handle);
-    _writeSettings(arguments, settings);
+    _writeSettings(arguments: arguments, settings: settings);
     arguments.i64(slowQuery.inMilliseconds);
   }
 
@@ -201,7 +201,7 @@ Object postgresFailureOf(List<int> answer) {
       case _ReactionRefused.argument:
         return ArgumentError.value(reader.text(), reader.text(), reader.text());
       case final code:
-        _fail(code, reader);
+        _fail(code: code, answer: reader);
     }
   } on Object catch (error) {
     return error;
@@ -342,12 +342,15 @@ final class PostgresReactions {
 
   /// The reactions the engine set up with [initialized], their tasks run by
   /// [onChange] and [stillFollowed].
-  PostgresReactions._(
-    KitReader initialized,
-    FutureOr<void> Function(PostgresChange change) onChange,
-    List<bool> Function(List<String> tables) stillFollowed,
-  ) : _handle = initialized.u64() {
-    _lane = ServiceMailbox.serve(initialized.u32(), (task) => _run(task.payload, onChange, stillFollowed));
+  PostgresReactions._({
+    required KitReader initialized,
+    required FutureOr<void> Function(PostgresChange change) onChange,
+    required List<bool> Function(List<String> tables) stillFollowed,
+  }) : _handle = initialized.u64() {
+    _lane = ServiceMailbox.serve(
+      initialized.u32(),
+      (task) => _run(payload: task.payload, onChange: onChange, stillFollowed: stillFollowed),
+    );
     initialized.end();
   }
 
@@ -356,15 +359,19 @@ final class PostgresReactions {
   static Future<PostgresReactions> initialize({
     required FutureOr<void> Function(PostgresChange change) onChange,
     required List<bool> Function(List<String> tables) stillFollowed,
-  }) async => PostgresReactions._(kitCall(_ReactionOp.initialize, (_) {}), onChange, stillFollowed);
+  }) async => PostgresReactions._(
+    initialized: kitCall(op: _ReactionOp.initialize, write: (_) {}),
+    onChange: onChange,
+    stillFollowed: stillFollowed,
+  );
 
   /// Runs the task [payload] of the lane: a change for [onChange], or the
   /// tables to ask [stillFollowed] about.
-  static Future<List<int>> _run(
-    Uint8List payload,
-    FutureOr<void> Function(PostgresChange change) onChange,
-    List<bool> Function(List<String> tables) stillFollowed,
-  ) async {
+  static Future<List<int>> _run({
+    required Uint8List payload,
+    required FutureOr<void> Function(PostgresChange change) onChange,
+    required List<bool> Function(List<String> tables) stillFollowed,
+  }) async {
     final task = KitReader(payload);
     if (task.u8() == 1) {
       final tables = task.texts();
@@ -388,9 +395,9 @@ final class PostgresReactions {
   /// Follows the tables [lease] ahead, extended every [renewal], instead of
   /// the policy, for a test that waits for a follow to end; the follows held are
   /// forgotten.
-  void followFor(Duration lease, {required Duration renewal}) => kitCall(
-    _ReactionOp.followFor,
-    (arguments) => arguments
+  void followFor({required Duration lease, required Duration renewal}) => kitCall(
+    op: _ReactionOp.followFor,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..i64(lease.inMilliseconds)
       ..i64(renewal.inMilliseconds),
@@ -407,24 +414,28 @@ final class PostgresReactions {
   ///
   /// Throws a [StateError] naming a table that does not exist, and what
   /// Postgres throws.
-  Future<PostgresInstalled> install(
-    PostgresReactionSession session,
-    List<PostgresReactionTable> declared, {
+  Future<PostgresInstalled> install({
+    required PostgresReactionSession session,
+    required List<PostgresReactionTable> declared,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
-    final answer = await _stream(_ReactionOp.install, onEvent, (arguments) {
-      arguments.u64(_handle);
-      session._write(arguments);
-      arguments.u32(declared.length);
-      for (final table in declared) {
-        arguments
-          ..text(table.table)
-          ..u8(_bits(table.operations))
-          ..u8(_bits(table.reacted))
-          ..texts(table.textColumns)
-          ..texts(table.parents);
-      }
-    });
+    final answer = await _stream(
+      op: _ReactionOp.install,
+      onEvent: onEvent,
+      write: (arguments) {
+        arguments.u64(_handle);
+        session._write(arguments);
+        arguments.u32(declared.length);
+        for (final table in declared) {
+          arguments
+            ..text(table.table)
+            ..u8(_bits(table.operations))
+            ..u8(_bits(table.reacted))
+            ..texts(table.textColumns)
+            ..texts(table.parents);
+        }
+      },
+    );
     final installed = PostgresInstalled(wakers: answer.texts().toSet(), followable: answer.texts().toSet());
     answer.end();
     return installed;
@@ -432,14 +443,18 @@ final class PostgresReactions {
 
   /// Takes one turn of the delivery on [session] and answers how many
   /// changes it claimed; [onEvent] hears the lines to log.
-  Future<int> deliver(
-    PostgresReactionSession session, {
+  Future<int> deliver({
+    required PostgresReactionSession session,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
-    final answer = await _stream(_ReactionOp.deliver, onEvent, (arguments) {
-      arguments.u64(_handle);
-      session._write(arguments);
-    });
+    final answer = await _stream(
+      op: _ReactionOp.deliver,
+      onEvent: onEvent,
+      write: (arguments) {
+        arguments.u64(_handle);
+        session._write(arguments);
+      },
+    );
     final claimed = answer.u32();
     answer.end();
     return claimed;
@@ -448,24 +463,28 @@ final class PostgresReactions {
   /// Runs the delivery on [session] until [stop], and completes once the
   /// turn in flight finished; completes at once when it runs already.
   /// [onEvent] hears the lines to log.
-  Future<void> run(
-    PostgresReactionSession session, {
+  Future<void> run({
+    required PostgresReactionSession session,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
-    final answer = await _stream(_ReactionOp.run, onEvent, (arguments) {
-      arguments.u64(_handle);
-      session._write(arguments);
-    });
+    final answer = await _stream(
+      op: _ReactionOp.run,
+      onEvent: onEvent,
+      write: (arguments) {
+        arguments.u64(_handle);
+        session._write(arguments);
+      },
+    );
     answer.end();
   }
 
   /// Takes the next turn of the delivery now, or right after the one
   /// running; does nothing while the delivery is stopped.
-  void wake() => kitCall(_ReactionOp.wake, (arguments) => arguments.u64(_handle));
+  void wake() => kitCall(op: _ReactionOp.wake, write: (arguments) => arguments.u64(_handle));
 
   /// Stops the delivery, the turn in flight finishing, and forgets the
   /// follows.
-  void stop() => kitCall(_ReactionOp.stop, (arguments) => arguments.u64(_handle));
+  void stop() => kitCall(op: _ReactionOp.stop, write: (arguments) => arguments.u64(_handle));
 
   /// Makes the capture of [table] copy every change once this completes,
   /// on [session], and keeps it so while the `stillFollowed` of these reactions says a client
@@ -473,9 +492,9 @@ final class PostgresReactions {
   /// lapses of the follows and the lines of their extensions.
   ///
   /// Throws what Postgres throws when the follow cannot be recorded.
-  Future<PostgresFollow> follow(
-    PostgresReactionSession session,
-    String table, {
+  Future<PostgresFollow> follow({
+    required PostgresReactionSession session,
+    required String table,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
     _onLapse = onEvent;
@@ -484,11 +503,15 @@ final class PostgresReactions {
       (arguments) => arguments.u64(_handle),
       (event) => _onLapse?.call(_event(event)),
     )..done.ignore();
-    final answer = await _stream(_ReactionOp.follow, onEvent, (arguments) {
-      arguments.u64(_handle);
-      session._write(arguments);
-      arguments.text(table);
-    });
+    final answer = await _stream(
+      op: _ReactionOp.follow,
+      onEvent: onEvent,
+      write: (arguments) {
+        arguments.u64(_handle);
+        session._write(arguments);
+        arguments.text(table);
+      },
+    );
     final follow = PostgresFollow(isFollowed: answer.boolean(), isStarted: answer.boolean());
     answer.end();
     return follow;
@@ -502,18 +525,18 @@ final class PostgresReactions {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_ReactionOp.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _ReactionOp.dispose, write: (arguments) => arguments.u64(_handle));
     _lane.leave();
     _lapses = null;
   }
 
   /// How many changes wait on [session], since when, and how many failed;
   /// [onEvent] hears the lines to log.
-  static Future<PostgresBacklog> backlog(
-    PostgresReactionSession session, {
+  static Future<PostgresBacklog> backlog({
+    required PostgresReactionSession session,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
-    final answer = await _stream(_ReactionOp.backlog, onEvent, session._write);
+    final answer = await _stream(op: _ReactionOp.backlog, onEvent: onEvent, write: session._write);
     final backlog = PostgresBacklog(
       waiting: answer.i64(),
       oldest: answer.boolean() ? DateTime.fromMicrosecondsSinceEpoch(answer.i64(), isUtc: true) : null,
@@ -525,11 +548,11 @@ final class PostgresReactions {
 
   /// Gives every failed change on [session] its attempts again, and
   /// answers how many; [onEvent] hears the lines to log.
-  static Future<int> retryFailed(
-    PostgresReactionSession session, {
+  static Future<int> retryFailed({
+    required PostgresReactionSession session,
     void Function(PostgresReactionEvent event)? onEvent,
   }) async {
-    final answer = await _stream(_ReactionOp.retryFailed, onEvent, session._write);
+    final answer = await _stream(op: _ReactionOp.retryFailed, onEvent: onEvent, write: session._write);
     final retried = answer.i64();
     answer.end();
     return retried;
@@ -538,11 +561,11 @@ final class PostgresReactions {
   /// Runs the streaming operation [op], its arguments written by [write],
   /// its events to [onEvent], and answers its answer past its code, or
   /// throws its failure.
-  static Future<KitReader> _stream(
-    int op,
-    void Function(PostgresReactionEvent event)? onEvent,
-    void Function(KitWriter arguments) write,
-  ) async {
+  static Future<KitReader> _stream({
+    required int op,
+    required void Function(PostgresReactionEvent event)? onEvent,
+    required void Function(KitWriter arguments) write,
+  }) async {
     final answer = await ServiceMailbox.stream(op, write, (event) => onEvent?.call(_event(event))).done;
     switch (answer.u8()) {
       case 0:
@@ -552,7 +575,7 @@ final class PostgresReactions {
       case _ReactionRefused.argument:
         throw ArgumentError.value(answer.text(), answer.text(), answer.text());
       case final code:
-        _fail(code, answer);
+        _fail(code: code, answer: answer);
     }
   }
 

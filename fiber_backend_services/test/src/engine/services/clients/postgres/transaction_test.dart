@@ -38,7 +38,7 @@ Future<PostgresPoolHandle> _pool() {
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -48,9 +48,9 @@ Future<PostgresPoolHandle> _pool() {
   );
 }
 
-const PostgresSetting _alice = PostgresSetting('fiber.owner', 'alice');
+const PostgresSetting _alice = PostgresSetting(name: 'fiber.owner', value: 'alice');
 
-const PostgresSetting _quoted = PostgresSetting('fiber.owner', "o'neil");
+const PostgresSetting _quoted = PostgresSetting(name: 'fiber.owner', value: "o'neil");
 
 const String _owner = "SELECT current_setting('fiber.owner', true) AS owner";
 
@@ -74,7 +74,7 @@ void main() {
 
   test('commits what its body wrote, under the settings each statement reads', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool, settings: [_alice]);
+    final transaction = await PostgresTransaction.begin(pool: pool, settings: [_alice]);
 
     // Act
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
@@ -90,7 +90,7 @@ void main() {
 
   test('rolls a refused guarded write back alone and commits the others', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
 
     // Act
@@ -109,14 +109,14 @@ void main() {
 
   test('rolls a nested frame back and answers the error that aborted it', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
     final nested = await transaction.savepoint(PostgresTransaction.root);
     await transaction.execute(nested, 'INSERT INTO $table VALUES (2)');
     await expectLater(transaction.execute(nested, 'SELECT 1/0'), throwsA(isA<PostgresServerError>()));
 
     // Act
-    final thrown = await transaction.release(nested, isFailed: false);
+    final thrown = await transaction.release(frame: nested, isFailed: false);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (3)');
     await transaction.end(isCommitted: true);
 
@@ -127,12 +127,12 @@ void main() {
 
   test('refuses a statement of an ended frame or beside a nested one', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     final nested = await transaction.savepoint(PostgresTransaction.root);
 
     // Act
     final beside = expectLater(transaction.execute(PostgresTransaction.root, 'SELECT 1'), throwsStateError);
-    await transaction.release(nested, isFailed: false);
+    await transaction.release(frame: nested, isFailed: false);
     final late = expectLater(transaction.execute(nested, 'SELECT 1'), throwsStateError);
 
     // Assert
@@ -143,7 +143,7 @@ void main() {
 
   test('throws the error of a statement it could not write, and again at the end', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
 
     // Act
@@ -157,7 +157,7 @@ void main() {
 
   test('keeps the settings of each statement started at once', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
 
     // Act
     final answers = await Future.wait(
@@ -166,7 +166,7 @@ void main() {
             (owner) => transaction.execute(
               PostgresTransaction.root,
               _owner,
-              settings: [PostgresSetting('fiber.owner', owner)],
+              settings: [PostgresSetting(name: 'fiber.owner', value: owner)],
             ),
           )
           .toList(),

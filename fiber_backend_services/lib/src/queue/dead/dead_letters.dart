@@ -94,7 +94,7 @@ final class DeadLetters<T extends JsonModel> {
       visibility: hold,
       wait: Duration.zero,
     );
-    return messages.map((message) => DeadJob._read(_queue, message)).toList();
+    return messages.map((message) => DeadJob._read(queue: _queue, message: message)).toList();
   }
 
   /// Every dead job of the queue, which [DeadLetterJobs.retry] runs again.
@@ -220,11 +220,11 @@ final class DeadJob<T extends JsonModel> {
 
   /// The dead job of [_queue] carried by [_message], with the identifier
   /// and the attempt of its [_envelope] and its [data].
-  DeadJob._(this._queue, this._message, this._envelope, this.data);
+  DeadJob._({required this._queue, required this._message, required this._envelope, required this.data});
 
   /// The job [message] carries, with its data read as a `T` when it can
   /// be.
-  factory DeadJob._read(QueueClient<T> queue, ReceivedMessage message) {
+  factory DeadJob._read({required QueueClient<T> queue, required ReceivedMessage message}) {
     try {
       final envelope = Envelope.decode(message.body);
       T? data;
@@ -233,9 +233,14 @@ final class DeadJob<T extends JsonModel> {
       } on Object {
         data = null;
       }
-      return DeadJob._(queue, message, _Envelope(JobId<T>.trusted(envelope.id), attempt: envelope.attempt), data);
+      return DeadJob._(
+        queue: queue,
+        message: message,
+        envelope: _Envelope(JobId<T>.trusted(envelope.id), attempt: envelope.attempt),
+        data: data,
+      );
     } on FormatException {
-      return DeadJob._(queue, message, null, null);
+      return DeadJob._(queue: queue, message: message, envelope: null, data: null);
     }
   }
 

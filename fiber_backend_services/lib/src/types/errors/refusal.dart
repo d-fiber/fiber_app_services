@@ -111,43 +111,45 @@ final class Refusal implements Exception {
   final Duration? retryAfter;
 
   /// The refusal of [kind] saying [message], about [field] when given.
-  const Refusal._(this.kind, this.message, {this.field, this.retryAfter});
+  const Refusal._({required this.kind, required this.message, this.field, this.retryAfter});
 
   /// The refusal of the kind named [kind], as `engine_kit` names it, with
   /// [message]; for a refusal the kit decides, such as the one a SQLSTATE
   /// stands for.
   @internal
-  Refusal.ofKind(String kind, String message) : this._(RefusalKind.values.byName(kind), message);
+  Refusal.ofKind({required String kind, required String message})
+    : this._(kind: RefusalKind.values.byName(kind), message: message);
 
   /// A refusal because the caller proved none of the callers the route
   /// allows, 401.
-  const Refusal.unauthenticated(String message) : this._(RefusalKind.unauthenticated, message);
+  const Refusal.unauthenticated(String message) : this._(kind: RefusalKind.unauthenticated, message: message);
 
   /// A refusal because what the request names does not exist, 404.
-  const Refusal.missing(String message) : this._(RefusalKind.missing, message);
+  const Refusal.missing(String message) : this._(kind: RefusalKind.missing, message: message);
 
   /// A refusal because the caller may not do this, 403.
-  const Refusal.denied(String message) : this._(RefusalKind.denied, message);
+  const Refusal.denied(String message) : this._(kind: RefusalKind.denied, message: message);
 
   /// A refusal because the request clashes with the current state, 409.
-  const Refusal.conflict(String message) : this._(RefusalKind.conflict, message);
+  const Refusal.conflict(String message) : this._(kind: RefusalKind.conflict, message: message);
 
   /// A refusal because the request is wrong, 400, naming the [field] at
   /// fault when there is one.
-  const Refusal.invalid(String message, {String? field}) : this._(RefusalKind.invalid, message, field: field);
+  const Refusal.invalid(String message, {String? field})
+    : this._(kind: RefusalKind.invalid, message: message, field: field);
 
   /// A refusal because the request carries too much, 413.
-  const Refusal.tooLarge(String message) : this._(RefusalKind.tooLarge, message);
+  const Refusal.tooLarge(String message) : this._(kind: RefusalKind.tooLarge, message: message);
 
   /// A refusal because the caller made more calls than the route allows,
   /// 429, telling it to come back after [retryAfter] when given.
-  const Refusal.tooManyRequests(String message, {Duration? retryAfter})
-    : this._(RefusalKind.tooManyRequests, message, retryAfter: retryAfter);
+  const Refusal.tooManyRequests({required String message, Duration? retryAfter})
+    : this._(kind: RefusalKind.tooManyRequests, message: message, retryAfter: retryAfter);
 
   /// A refusal because what the route depends on is down for now, 503,
   /// telling the caller to come back after [retryAfter] when given.
   const Refusal.unavailable(String message, {Duration? retryAfter})
-    : this._(RefusalKind.unavailable, message, retryAfter: retryAfter);
+    : this._(kind: RefusalKind.unavailable, message: message, retryAfter: retryAfter);
 
   /// This refusal as the body of its response, as `engine_kit` writes it.
   Map<String, Object?> toJson() =>

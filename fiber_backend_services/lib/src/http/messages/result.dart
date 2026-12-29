@@ -79,7 +79,7 @@ final class Ok<T> extends Result<T> {
   final Map<String, Object> headers;
 
   /// The result of [value], sent with [status] and [headers].
-  const Ok(this.value, {this.status = HttpStatus.ok, this.headers = const {}});
+  const Ok({required this.value, this.status = HttpStatus.ok, this.headers = const {}});
 
   /// A null [value] with a status that has no body, a 1xx, a 204 or a
   /// 304, is sent as an empty stream, whose length is unknown, so that no

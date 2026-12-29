@@ -123,7 +123,7 @@ final class Worker<T extends JsonModel> {
 
   /// A worker consuming [queue] from [broker], hiding the messages it holds
   /// for [lease] at a time, once [initialize] gave it its handle.
-  Worker._(this.queue, this.broker, {required this.lease});
+  Worker._({required this.queue, required this.broker, required this.lease});
 
   /// A worker consuming [queue] from [broker], parking in [delayed], and
   /// hiding the messages it holds for [lease] at a time.
@@ -133,9 +133,9 @@ final class Worker<T extends JsonModel> {
     required DelayedJobs delayed,
     Duration lease = defaultLease,
   }) async {
-    final worker = Worker<T>._(queue, broker, lease: lease);
+    final worker = Worker<T>._(queue: queue, broker: broker, lease: lease);
     worker._handle = await QueueWorkerHandle.initialize(
-      _Hands<T>(worker, delayed),
+      host: _Hands<T>(worker: worker, delayed: delayed),
       queue: queue.name,
       concurrency: queue.maxConcurrency,
       size: queue.handler.size,
@@ -218,7 +218,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   int _next = 0;
 
   /// The hands of [worker], parking in [delayed].
-  _Hands(this.worker, this.delayed) : _judge = JobJudge(worker.queue), _zone = Zone.current;
+  _Hands({required this.worker, required this.delayed}) : _judge = JobJudge(worker.queue), _zone = Zone.current;
 
   /// The queue consumed.
   QueueClient<T> get _queue => worker.queue;
@@ -230,11 +230,11 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   ReceivedMessage _delivery(int id) => _held[id]!.delivery;
 
   /// Runs [step] in the zone of the worker, writing [line] when it throws.
-  Future<R> _step<R>(QueueWorkerLine? line, Future<R> Function() step) => _inZone(() async {
+  Future<R> _step<R>({required QueueWorkerLine? line, required Future<R> Function() step}) => _inZone(() async {
     try {
       return await step();
     } on Object catch (error, stackTrace) {
-      if (line != null) _write(line, error, stackTrace);
+      if (line != null) _write(line: line, error: error, stackTrace: stackTrace);
       rethrow;
     }
   });
@@ -254,7 +254,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   }
 
   /// Writes [line], with the [error] of the step it goes with.
-  void _write(QueueWorkerLine line, Object? error, StackTrace? stackTrace) {
+  void _write({required QueueWorkerLine line, required Object? error, required StackTrace? stackTrace}) {
     switch (line.style) {
       case QueueLineStyle.failure:
         _log.failure(line.message, line.fields, error!, stackTrace!);
@@ -273,8 +273,8 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
     final List<ReceivedMessage> deliveries;
     try {
       deliveries = await _step(
-        line,
-        () => _broker.receive(_queue.name, max: max, visibility: lease, wait: wait),
+        line: line,
+        step: () => _broker.receive(_queue.name, max: max, visibility: lease, wait: wait),
       );
     } on Object catch (error, stackTrace) {
       worker
@@ -294,27 +294,33 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
 
   @override
   Future<void> extend(int id, Duration lease, QueueWorkerLine line) =>
-      _step(line, () => _broker.extend(_queue.name, _delivery(id), lease));
+      _step(line: line, step: () => _broker.extend(_queue.name, _delivery(id), lease));
 
   @override
   Future<void> acknowledge(int id, QueueWorkerLine line) =>
-      _step(line, () => _broker.acknowledge(_queue.name, _delivery(id)));
+      _step(line: line, step: () => _broker.acknowledge(_queue.name, _delivery(id)));
 
   @override
-  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line}) => _step(line, () {
-    final delivery = _delivery(id);
-    if (isDead) return _broker.publish(_queue.deadLetterName, delivery.body);
-    return _broker.publish(_queue.name, _handedBack(delivery));
-  });
+  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line}) => _step(
+    line: line,
+    step: () {
+      final delivery = _delivery(id);
+      if (isDead) return _broker.publish(_queue.deadLetterName, delivery.body);
+      return _broker.publish(_queue.name, _handedBack(delivery));
+    },
+  );
 
   @override
-  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line) => _step(line, () {
-    final next = Envelope.decode(_delivery(id).body).at(attempt);
-    return delayed.park(_queue.name, next.encode(), delay);
-  });
+  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line) => _step(
+    line: line,
+    step: () {
+      final next = Envelope.decode(_delivery(id).body).at(attempt);
+      return delayed.park(_queue.name, next.encode(), delay);
+    },
+  );
 
   @override
-  void log(QueueWorkerLine line) => _write(line, null, null);
+  void log(QueueWorkerLine line) => _write(line: line, error: null, stackTrace: null);
 
   @override
   void forget(List<int> ids) {
@@ -339,11 +345,11 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
     try {
       message = _judge.read(held.delivery);
     } on UnknownSealKey catch (error) {
-      return QueueAdmission.settled(_judge.unopened(held.delivery, error));
+      return QueueAdmission.settled(settlement: _judge.unopened(held.delivery, error));
     }
-    if (message == null) return const QueueAdmission.settled(QueueBuried('unreadable'));
+    if (message == null) return const QueueAdmission.settled(settlement: QueueBuried('unreadable'));
     if (await _judge.throttled(message) case final throttle?) {
-      return QueueAdmission.settled(throttle.parking, isHoldingQueue: throttle.holdsQueue);
+      return QueueAdmission.settled(settlement: throttle.parking, isHoldingQueue: throttle.holdsQueue);
     }
     held.message = message;
     return const QueueAdmission.ready();

@@ -95,10 +95,10 @@ final class PostgresRelay {
   int _secured = 0;
 
   /// A relay that listens on [_server].
-  PostgresRelay._(
-    this._server,
-    this._upstreamHost,
-    this._upstreamPort, {
+  PostgresRelay._({
+    required this._server,
+    required this._upstreamHost,
+    required this._upstreamPort,
     this._readOnly = false,
     this._tls,
     this._delay = Duration.zero,
@@ -122,9 +122,9 @@ final class PostgresRelay {
     bool readOnly = false,
     Duration delay = Duration.zero,
   }) async => PostgresRelay._(
-    await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-    host,
-    port,
+    server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+    upstreamHost: host,
+    upstreamPort: port,
     readOnly: readOnly,
     delay: delay,
   );
@@ -134,15 +134,15 @@ final class PostgresRelay {
   /// socket of a server on the default port.
   static Future<PostgresRelay> onSocket({required String directory, required String host, required int port}) async =>
       PostgresRelay._(
-        await ServerSocket.bind(
+        server: await ServerSocket.bind(
           InternetAddress(
             '$directory/.s.PGSQL.5432',
             type: InternetAddressType.unix,
           ),
           0,
         ),
-        host,
-        port,
+        upstreamHost: host,
+        upstreamPort: port,
       );
 
   /// Starts a relay to the Postgres at [host] and [port], listening on a
@@ -151,9 +151,9 @@ final class PostgresRelay {
   /// relays the session in clear to the upstream server.
   static Future<PostgresRelay> withTls({required String host, required int port, required SecurityContext tls}) async =>
       PostgresRelay._(
-        await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-        host,
-        port,
+        server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+        upstreamHost: host,
+        upstreamPort: port,
         tls: tls,
       );
 

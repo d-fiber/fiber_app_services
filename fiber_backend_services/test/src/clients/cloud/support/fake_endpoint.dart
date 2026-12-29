@@ -41,7 +41,7 @@ final class FakeEndpoint {
 
   /// The endpoint of [_server], which records into [requests]; [start]
   /// builds one.
-  FakeEndpoint._(this._server, this.requests);
+  FakeEndpoint._({required this._server, required this.requests});
 
   /// Starts a server on a free port of the loopback interface, which
   /// answers each request with the status and body [respond] gives.
@@ -67,7 +67,7 @@ final class FakeEndpoint {
       }
       await request.response.close();
     });
-    return FakeEndpoint._(server, requests);
+    return FakeEndpoint._(server: server, requests: requests);
   }
 
   /// The address of this server, followed by [path].

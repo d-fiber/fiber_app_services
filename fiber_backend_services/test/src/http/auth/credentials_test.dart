@@ -33,7 +33,7 @@ import 'package:fiber_backend_services/server.dart';
 import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 import 'package:test/test.dart';
 
-Request _request(Map<String, String> headers) => Request.get(Uri.parse('http://localhost/'), headers: headers);
+Request _request(Map<String, String> headers) => Request.get(uri: Uri.parse('http://localhost/'), headers: headers);
 
 String _basic(String credentials) => 'Basic ${base64Encode(utf8.encode(credentials))}';
 

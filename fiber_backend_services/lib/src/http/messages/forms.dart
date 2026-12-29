@@ -173,7 +173,7 @@ final class _MultipartReading {
         ):
           _chunks = [];
           _files[name] = UploadedFile(
-            fileName,
+            name: fileName,
             contentType: ContentType.parse(contentType ?? 'text/plain'),
             bytes: Stream.fromIterable(_chunks),
           );
@@ -243,7 +243,8 @@ class UploadedFile {
   final Stream<List<int>> _byteStream;
 
   /// The file [name] of type [contentType], whose bytes [bytes] produces.
-  const UploadedFile(this.name, {required this.contentType, required Stream<List<int>> bytes}) : _byteStream = bytes;
+  const UploadedFile({required this.name, required this.contentType, required Stream<List<int>> bytes})
+    : _byteStream = bytes;
 
   /// The bytes of this file, gathered in one list.
   Future<List<int>> readAsBytes() async {

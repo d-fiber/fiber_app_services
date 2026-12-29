@@ -128,22 +128,22 @@ final class _Guarded extends Subscription {
 Future<HttpServer> _serve(RealtimeBus hub) {
   RealtimeBus.current = hub;
   final router = RouteTable([
-    ScribeRoute('/todos/<id>/live', endpoints: Endpoints([_TodoLive()])),
-    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-    ScribeRoute('/crowd', endpoints: Endpoints([_Crowd()])),
-    ScribeRoute('/kept/live', endpoints: Endpoints([_KeptLive()])),
-    ScribeRoute('/room', endpoints: Endpoints([_RoomLive()])),
+    ScribeRoute(pattern: '/todos/<id>/live', endpoints: Endpoints([_TodoLive()])),
+    ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute(pattern: '/crowd', endpoints: Endpoints([_Crowd()])),
+    ScribeRoute(pattern: '/kept/live', endpoints: Endpoints([_KeptLive()])),
+    ScribeRoute(pattern: '/room', endpoints: Endpoints([_RoomLive()])),
     ScribeRoute(
-      '/roomy',
+      pattern: '/roomy',
       endpoints: Endpoints([
         Subscription.typed(_Roomy(), receiveOf: (route) => route.receive),
       ]),
     ),
-    ScribeRoute('/guarded', endpoints: Endpoints([_Guarded()])),
-    ScribeRoute('/chat', endpoints: Endpoints([_Chat()])),
-    ScribeRoute('/private', endpoints: Endpoints([_Private()])),
+    ScribeRoute(pattern: '/guarded', endpoints: Endpoints([_Guarded()])),
+    ScribeRoute(pattern: '/chat', endpoints: Endpoints([_Chat()])),
+    ScribeRoute(pattern: '/private', endpoints: Endpoints([_Private()])),
     ScribeRoute(
-      '/members/chat',
+      pattern: '/members/chat',
       endpoints: Endpoints([_Chat()]),
       folder: '/members',
       middleware: [
@@ -154,7 +154,7 @@ Future<HttpServer> _serve(RealtimeBus hub) {
       ],
     ),
     ScribeRoute(
-      '/count',
+      pattern: '/count',
       endpoints: Endpoints([
         Subscription.typed(_Counter(), receiveOf: (route) => route.receive),
       ]),

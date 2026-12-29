@@ -109,7 +109,7 @@ abstract final class QueueCapability {
   }) async {
     final parsed = QueueUrl.parse(url);
     return initializeWith(
-      await brokerFor(parsed),
+      broker: await brokerFor(parsed),
       queues: queues,
       prefix: parsed.prefix,
       durable: true,
@@ -139,8 +139,8 @@ abstract final class QueueCapability {
   /// await QueueCapability.initializeWith(MemoryBroker(), queues: [Queue.welcomeEmails]);
   /// await QueueCapability.initializeWith(broker, queues: queues, durable: true);
   /// ```
-  static Future<void> initializeWith(
-    Broker broker, {
+  static Future<void> initializeWith({
+    required Broker broker,
     required List<QueueClient<JsonModel>> queues,
     String prefix = '',
     bool durable = false,
@@ -172,11 +172,11 @@ abstract final class QueueCapability {
   /// Google Cloud, SQS on AWS.
   static Future<Broker> brokerFor(QueueUrl url) async => switch (url) {
     ValkeyQueueUrl(:final valkey, :final prefix) => await ValkeyBroker.initialize(
-      valkey,
+      url: valkey,
       prefix: prefix,
     ),
-    PubSubQueueUrl() => await PubSubBroker.initialize(url),
-    SqsQueueUrl() => await SqsBroker.initialize(url),
+    PubSubQueueUrl() => await PubSubBroker.initialize(url: url),
+    SqsQueueUrl() => await SqsBroker.initialize(url: url),
   };
 
   /// The broker, once initialized, for the code of the package that reaches it

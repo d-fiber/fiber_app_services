@@ -170,7 +170,7 @@ final class KeyQuery<T extends JsonModel, W extends Where<W>, U extends Updates<
   /// The row `row` reads, kept under the key `key`, which the error of
   /// [require] names.
   @internal
-  KeyQuery(this._row, {required this._key});
+  KeyQuery({required this._row, required this._key});
 
   /// The row, or `null` when none is kept under the key or the caller may
   /// not reach it.
@@ -227,7 +227,7 @@ final class UniqueQuery<T extends JsonModel, W extends Where<W>, U extends Updat
   /// The row `row` reads, kept under the value `key` of its unique column,
   /// written by [save].
   @internal
-  UniqueQuery(super._row, {required super.key, required this._save});
+  UniqueQuery({required super.row, required super.key, required this._save});
 
   /// Writes [value], replacing the row whose unique column holds the same
   /// value, which keeps its key; every other column it writes replaces the
@@ -254,7 +254,7 @@ final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Update
   /// The column `field` of the rows `all` reaches, whose unique rows
   /// `save` writes.
   @internal
-  ColumnRows(this._all, this._field, {required this._save});
+  ColumnRows({required this._all, required this._field, required this._save});
 
   /// The rows whose column holds one of [values]; none for an empty list.
   ///
@@ -274,7 +274,7 @@ final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Update
   UniqueQuery<T, W, U, D> unique(V value) {
     final condition = _field.eq(value).conditions.single;
     return UniqueQuery(
-      FilteredQuery._(
+      row: FilteredQuery._(
         _all._state.copyWith(
           condition: _and(current: _all._condition, added: [condition]),
         ),

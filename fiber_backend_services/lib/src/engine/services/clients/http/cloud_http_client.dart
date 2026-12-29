@@ -103,7 +103,7 @@ final class CloudHttpAnswer {
   final Uint8List body;
 
   /// The answer of [status] with [headers] and [body].
-  const CloudHttpAnswer(this.status, {required this.headers, required this.body});
+  const CloudHttpAnswer({required this.status, required this.headers, required this.body});
 }
 
 /// The HTTP client of the calls to the clouds, run in Rust by
@@ -145,8 +145,8 @@ final class CloudHttpClient {
     this.maxPerHost = 32,
     this.maxBytes = 16 * 1024 * 1024,
   }) : _handle = kitCall(
-         _Op.client,
-         (arguments) => arguments
+         op: _Op.client,
+         write: (arguments) => arguments
            ..u64(connectTimeout.inMilliseconds)
            ..u64(timeout.inMilliseconds)
            ..u32(maxPerHost)
@@ -199,9 +199,9 @@ final class CloudHttpClient {
     final answer = await ServiceMailbox.call(_Op.send, (arguments) {
       arguments.u64(_handle);
       writeCloudCall(
-        arguments,
-        method,
-        uri,
+        arguments: arguments,
+        method: method,
+        uri: uri,
         headers: headers,
         body: body,
         timeout: timeout,
@@ -209,7 +209,7 @@ final class CloudHttpClient {
         poll: poll,
       );
     });
-    return readCloudAnswer(answer);
+    return readCloudAnswer(answer: answer);
   }
 
   /// Closes both pools; every call afterwards throws a [StateError]. Does
@@ -217,17 +217,17 @@ final class CloudHttpClient {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
   }
 }
 
 /// Writes the call of [method] on [uri] as the operations that send one
 /// read it after their own arguments.
 @internal
-void writeCloudCall(
-  KitWriter arguments,
-  String method,
-  Uri uri, {
+void writeCloudCall({
+  required KitWriter arguments,
+  required String method,
+  required Uri uri,
   required Map<String, String> headers,
   required List<int>? body,
   required Duration? timeout,
@@ -258,8 +258,8 @@ void writeCloudCall(
 /// Throws a [CloudHttpRefused], a [CloudHttpUnavailable], a
 /// [CloudHttpTimedOut], what [otherFailure] gives, or a [StateError].
 @internal
-CloudHttpAnswer readCloudAnswer(
-  KitReader answer, {
+CloudHttpAnswer readCloudAnswer({
+  required KitReader answer,
   Exception Function(int code, KitReader answer)? otherFailure,
 }) {
   final code = answer.u8();
@@ -271,7 +271,7 @@ CloudHttpAnswer readCloudAnswer(
       };
       final body = answer.bytes();
       answer.end();
-      return CloudHttpAnswer(status, headers: headers, body: body);
+      return CloudHttpAnswer(status: status, headers: headers, body: body);
     case 1:
       throw CloudHttpRefused(answer.u32(), answer.text());
     case 2:

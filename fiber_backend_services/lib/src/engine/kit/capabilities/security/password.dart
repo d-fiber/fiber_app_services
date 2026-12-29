@@ -67,8 +67,8 @@ String hashPassword(
   required int memoryKib,
   required int iterations,
 }) => kitCall(
-  _Op.hash,
-  (arguments) => arguments
+  op: _Op.hash,
+  write: (arguments) => arguments
     ..u32(memoryKib)
     ..u32(iterations)
     ..text(password),
@@ -80,8 +80,8 @@ String hashPassword(
 /// The derived bytes are compared in constant time, and a malformed
 /// [encoded] answers false. It blocks as long as [hashPassword].
 bool verifyPassword(String password, String encoded) => kitCall(
-  _Op.verify,
-  (arguments) => arguments
+  op: _Op.verify,
+  write: (arguments) => arguments
     ..text(password)
     ..text(encoded),
 ).boolean();
@@ -97,8 +97,8 @@ bool passwordNeedsRehash(
   required int memoryKib,
   required int iterations,
 }) => kitCall(
-  _Op.needsRehash,
-  (arguments) => arguments
+  op: _Op.needsRehash,
+  write: (arguments) => arguments
     ..text(encoded)
     ..u32(memoryKib)
     ..u32(iterations),
@@ -124,7 +124,7 @@ final class BreachRange {
 
   /// The range of [password], its SHA-1 in UTF-8, in upper-case hexadecimal.
   factory BreachRange.of(String password) {
-    final answer = kitCall(_Op.breachRange, (arguments) => arguments.text(password));
+    final answer = kitCall(op: _Op.breachRange, write: (arguments) => arguments.text(password));
     return BreachRange._(prefix: answer.text(), suffix: answer.text());
   }
 
@@ -143,8 +143,8 @@ final class BreachRange {
 /// isBreachListed('...:0\r\nE214...:12', suffix: range.suffix);
 /// ```
 bool isBreachListed(String answer, {required String suffix}) => kitCall(
-  _Op.breachListed,
-  (arguments) => arguments
+  op: _Op.breachListed,
+  write: (arguments) => arguments
     ..text(suffix)
     ..text(answer),
 ).boolean();

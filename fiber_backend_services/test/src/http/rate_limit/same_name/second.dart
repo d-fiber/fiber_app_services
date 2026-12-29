@@ -42,5 +42,5 @@ final class Token {
 /// `routes/` may.
 final class Live extends Get<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('second');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'second');
 }

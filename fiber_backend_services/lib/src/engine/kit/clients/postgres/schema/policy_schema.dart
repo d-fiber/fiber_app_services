@@ -158,7 +158,7 @@ final class PolicySchema {
   ///
   /// Throws an [ArgumentError] when [column] is not a lower-case
   /// identifier, or for a grant to a role that names none.
-  String get conditionSql => _sql('', '').text();
+  String get conditionSql => _sql(target: '', name: '').text();
 
   /// The statement that creates this grant on [target], a quoted table, as
   /// the policy [name].
@@ -166,14 +166,14 @@ final class PolicySchema {
   /// A read grant is a policy `FOR SELECT`; a write grant covers every
   /// command, with the same condition in `USING` and `WITH CHECK`, so a
   /// granted caller cannot write a row out of its own reach.
-  String createSql(String target, String name) => (_sql(target, name)..text()).text();
+  String createSql(String target, String name) => (_sql(target: target, name: name)..text()).text();
 
   /// The answer of the kit for this grant as the policy [name] on
   /// [target]: its [conditionSql], then its [createSql]; the condition
   /// does not depend on either.
-  KitReader _sql(String target, String name) => schemaCall(
-    SchemaOp.policy,
-    (arguments) {
+  KitReader _sql({required String target, required String name}) => schemaCall(
+    op: SchemaOp.policy,
+    write: (arguments) {
       writePolicy(arguments, this);
       arguments
         ..text(target)

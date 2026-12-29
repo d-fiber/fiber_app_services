@@ -119,7 +119,7 @@ abstract final class Metrics {
     help: help,
     labels: labels,
     kind: PrometheusKind.counter,
-    create: (handle) => Counter._(handle, name, help, labels),
+    create: (handle) => Counter._(handle: handle, name: name, help: help, labels: labels),
   );
 
   /// The gauge [name], declared with [help] and [labels] on its first
@@ -138,7 +138,7 @@ abstract final class Metrics {
     help: help,
     labels: labels,
     kind: PrometheusKind.gauge,
-    create: (handle) => Gauge._(handle, name, help, labels),
+    create: (handle) => Gauge._(handle: handle, name: name, help: help, labels: labels),
   );
 
   /// The histogram [name], declared with [help], [labels] and the upper
@@ -163,7 +163,7 @@ abstract final class Metrics {
     labels: labels,
     kind: PrometheusKind.histogram,
     bounds: buckets,
-    create: (handle) => Histogram._(handle, name, help, labels),
+    create: (handle) => Histogram._(handle: handle, name: name, help: help, labels: labels),
   );
 
   /// The page of every metric of the process in the text format of
@@ -231,7 +231,8 @@ sealed class Metric {
 
   /// The metric the kit numbers [_handle], named [name], described by
   /// [help], whose series are told apart by the label names [labels].
-  Metric(this._handle, this.name, this.help, List<String> labels) : labels = List.unmodifiable(labels);
+  Metric({required this._handle, required this.name, required this.help, required List<String> labels})
+    : labels = List.unmodifiable(labels);
 
   /// Throws or warns for what recording [amount] in the series of
   /// [values] did.
@@ -263,7 +264,7 @@ sealed class Metric {
 /// ```
 final class Counter extends Metric {
   /// The counter [name], with [help] and [labels].
-  Counter._(super._handle, super.name, super.help, super.labels);
+  Counter._({required super.handle, required super.name, required super.help, required super.labels});
 
   /// Adds [amount], one by default, to the series of [values].
   ///
@@ -286,7 +287,7 @@ final class Counter extends Metric {
 /// ```
 final class Gauge extends Metric {
   /// The gauge [name], with [help] and [labels].
-  Gauge._(super._handle, super.name, super.help, super.labels);
+  Gauge._({required super.handle, required super.name, required super.help, required super.labels});
 
   /// Sets the series of [values] to [value].
   void set({required num value, List<String> values = const []}) => _recorded(
@@ -318,12 +319,7 @@ final class Gauge extends Metric {
 /// ```
 final class Histogram extends Metric {
   /// The histogram [name], with [help] and [labels].
-  Histogram._(
-    super._handle,
-    super.name,
-    super.help,
-    super.labels,
-  );
+  Histogram._({required super.handle, required super.name, required super.help, required super.labels});
 
   /// Counts [value] in its bucket of the series of [values], and in the
   /// sum and the number of that series.

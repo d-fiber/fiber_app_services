@@ -59,7 +59,7 @@ final class Through<PW extends Where<PW>, P extends JsonModel, J extends JsonMod
   final RelationLink<dynamic, J, T?> _target;
 
   /// The rows [_target] names from each join row [_joins] reads.
-  const Through._(this._joins, this._target);
+  const Through._({required this._joins, required this._target});
 
   @override
   Future<List<List<T>>> _loadFor({required List<Map<String, Object?>> rows, required System? system}) async {

@@ -53,10 +53,13 @@ abstract final class _Op {
 /// reactionParents('orders', ordersSchema); // ['customers']
 /// ```
 List<String> reactionParents(String table, TableSchema schema) {
-  final answer = schemaCall(_Op.table, (arguments) {
-    arguments.text(table);
-    writeTable(arguments, schema);
-  });
+  final answer = schemaCall(
+    op: _Op.table,
+    write: (arguments) {
+      arguments.text(table);
+      writeTable(arguments: arguments, table: schema);
+    },
+  );
   if (answer.u8() == 0) return answer.texts();
   throw ArgumentError.value(table, 'table', answer.text());
 }
@@ -68,5 +71,6 @@ List<String> reactionParents(String table, TableSchema schema) {
 /// reactionRetryDelay(1); // 10 seconds
 /// reactionRetryDelay(3); // 40 seconds
 /// ```
-Duration reactionRetryDelay(int attempt) =>
-    Duration(milliseconds: kitCall(_Op.retryDelay, (arguments) => arguments.i64(attempt)).i64());
+Duration reactionRetryDelay(int attempt) => Duration(
+  milliseconds: kitCall(op: _Op.retryDelay, write: (arguments) => arguments.i64(attempt)).i64(),
+);

@@ -77,18 +77,21 @@ final class _Clip extends Upload<_Note?> {
       throw StateError('the disk is full');
     }
     final digest = await sha256.bind(context.file.bytes()).first;
-    return Ok({
-      'name': context.file.name,
-      'size': context.file.size,
-      'sha256': '$digest',
-      'caption': context.body?.caption,
-    }, status: 201);
+    return Ok(
+      value: {
+        'name': context.file.name,
+        'size': context.file.size,
+        'sha256': '$digest',
+        'caption': context.body?.caption,
+      },
+      status: 201,
+    );
   }
 }
 
 final class _Required extends Upload<_Note> {
   @override
-  Result call(UploadContext<_Note> context) => Ok(context.body.caption);
+  Result call(UploadContext<_Note> context) => Ok(value: context.body.caption);
 }
 
 /// The status of an answer and its body, read as JSON, or null when empty.
@@ -107,7 +110,8 @@ final class _Server {
 
   static Future<_Server> start(Map<String, Endpoints> routes) async {
     final table = RouteTable([
-      for (final MapEntry(key: path, value: endpoints) in routes.entries) ScribeRoute(path, endpoints: endpoints),
+      for (final MapEntry(key: path, value: endpoints) in routes.entries)
+        ScribeRoute(pattern: path, endpoints: endpoints),
     ]);
     final server = await serve(table.call, address: InternetAddress.loopbackIPv4, port: 0);
     return _Server._(server, client: HttpClient());
@@ -452,7 +456,7 @@ final class _Huge extends Upload<void> {
   int get maxFileBytes => 81 << 30;
 
   @override
-  Result call(UploadContext<void> context) => const Ok(null);
+  Result call(UploadContext<void> context) => const Ok(value: null);
 }
 
 Future<int> pendingRows() async {

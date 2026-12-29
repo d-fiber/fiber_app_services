@@ -106,9 +106,13 @@ sealed class Schedule {
     if (minute < 0 || minute > 59) {
       throw ArgumentError.value(minute, 'minute', 'must be 0 to 59');
     }
-    return Calendar._(zone, ScheduleDays.everyDay, [
-      for (var hour = 0; hour < 24; hour++) CalendarTime(hour: hour, minute: minute),
-    ]);
+    return Calendar._(
+      zone: zone,
+      days: ScheduleDays.everyDay,
+      times: [
+        for (var hour = 0; hour < 24; hour++) CalendarTime(hour: hour, minute: minute),
+      ],
+    );
   }
 
   /// At each of [times], every day, on the clocks of [zone].
@@ -128,7 +132,7 @@ sealed class Schedule {
     TimeZone zone = TimeZone.utc,
   }) {
     if (times.isEmpty) throw ArgumentError.value(times, 'times', 'is empty');
-    return Calendar._(zone, ScheduleDays.everyDay, _timesOf(times));
+    return Calendar._(zone: zone, days: ScheduleDays.everyDay, times: _timesOf(times));
   }
 
   /// At [at], Monday to Friday, on the clocks of [zone].
@@ -158,9 +162,9 @@ sealed class Schedule {
   }) {
     if (days.isEmpty) throw ArgumentError.value(days, 'days', 'is empty');
     return Calendar._(
-      zone,
-      ScheduleDays.weekdays(days.map((day) => day.number).toList()),
-      _timesOf([at]),
+      zone: zone,
+      days: ScheduleDays.weekdays(days.map((day) => day.number).toList()),
+      times: _timesOf([at]),
     );
   }
 
@@ -183,7 +187,7 @@ sealed class Schedule {
     TimeZone zone = TimeZone.utc,
   }) {
     day.check();
-    return Calendar._(zone, day.days, _timesOf([at]));
+    return Calendar._(zone: zone, days: day.days, times: _timesOf([at]));
   }
 
   /// The first instant strictly after [after], in UTC.
@@ -270,7 +274,7 @@ final class Calendar extends Schedule {
   final CronSchedule _computed;
 
   /// The schedule of [times] on [days], read on the clocks of [zone].
-  Calendar._(this.zone, ScheduleDays days, List<CalendarTime> times)
+  Calendar._({required this.zone, required ScheduleDays days, required List<CalendarTime> times})
     : _computed = CronSchedule.calendar(
         zone: zone.name,
         days: days,

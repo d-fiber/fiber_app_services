@@ -75,17 +75,20 @@ WebSocketOpening webSocketOpening(
   String version,
   Map<String, String> headers,
 ) {
-  final answer = kitCall(_Op.opening, (arguments) {
-    arguments
-      ..text(method)
-      ..text(version)
-      ..u32(headers.length);
-    for (final MapEntry(:key, :value) in headers.entries) {
+  final answer = kitCall(
+    op: _Op.opening,
+    write: (arguments) {
       arguments
-        ..text(key)
-        ..text(value);
-    }
-  });
+        ..text(method)
+        ..text(version)
+        ..u32(headers.length);
+      for (final MapEntry(:key, :value) in headers.entries) {
+        arguments
+          ..text(key)
+          ..text(value);
+      }
+    },
+  );
   return WebSocketOpening.values[answer.u8()];
 }
 
@@ -104,14 +107,17 @@ bool webSocketOriginAdmitted(
   required String scheme,
   required String host,
   List<String>? allowed,
-}) => kitCall(_Op.origin, (arguments) {
-  arguments
-    ..text(origin)
-    ..text(scheme)
-    ..text(host)
-    ..u8(allowed == null ? 0 : 1);
-  if (allowed != null) arguments.texts(allowed);
-}).boolean();
+}) => kitCall(
+  op: _Op.origin,
+  write: (arguments) {
+    arguments
+      ..text(origin)
+      ..text(scheme)
+      ..text(host)
+      ..u8(allowed == null ? 0 : 1);
+    if (allowed != null) arguments.texts(allowed);
+  },
+).boolean();
 
 /// The subprotocol a socket opens with: the first of [preferred], the
 /// server's in its order, that [requested], the `Sec-WebSocket-Protocol`
@@ -121,8 +127,8 @@ bool webSocketOriginAdmitted(
 /// webSocketProtocol('bearer.abc, scribe', ['scribe']); // scribe
 /// ```
 String? webSocketProtocol(String? requested, List<String> preferred) => kitCall(
-  _Op.protocol,
-  (arguments) => arguments
+  op: _Op.protocol,
+  write: (arguments) => arguments
     ..texts([?requested])
     ..texts(preferred),
 ).optionalText();

@@ -73,7 +73,7 @@ Future<void> main() async {
       accessLog: false,
     ),
     routes: const [
-      EngineRoute(['GET'], '/todos/<id>'),
+      EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
     ],
     onRequest: (request) => request.respond(204),
   );

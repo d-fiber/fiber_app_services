@@ -123,7 +123,7 @@ final class AccountPasskeys {
 
   /// The passkey [id] of this account, which [AccountPasskey.delete]
   /// removes; a passkey of another account is never reached.
-  AccountPasskey key(PasskeyId id) => AccountPasskey._(_accountId, id: id);
+  AccountPasskey key(PasskeyId id) => AccountPasskey._(accountId: _accountId, id: id);
 }
 
 /// One passkey of one account, as [AccountPasskeys.key] selects it.
@@ -135,7 +135,7 @@ final class AccountPasskey {
   final PasskeyId _id;
 
   /// The passkey [_id] of [_accountId].
-  const AccountPasskey._(this._accountId, {required this._id});
+  const AccountPasskey._({required this._accountId, required this._id});
 
   /// Removes the passkey when it belongs to the account, and answers
   /// whether it existed there.

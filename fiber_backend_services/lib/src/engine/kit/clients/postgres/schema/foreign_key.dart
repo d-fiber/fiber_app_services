@@ -74,9 +74,9 @@ final class ForeignKey {
 
   /// A reference to [column] of [table], whose actions are `NO ACTION`
   /// unless given.
-  const ForeignKey(
-    this.table,
-    this.column, {
+  const ForeignKey({
+    required this.table,
+    required this.column,
     this.onDelete = OnChange.noAction,
     this.onUpdate = OnChange.noAction,
     this.parentDeletedAt,
@@ -142,7 +142,7 @@ final class CompositeForeignKey {
 
   /// The answer of the kit for this key: its [shape], then its [sql].
   KitReader _sql() => schemaCall(
-    SchemaOp.compositeKey,
-    (arguments) => writeCompositeKey(arguments, this),
+    op: SchemaOp.compositeKey,
+    write: (arguments) => writeCompositeKey(arguments, this),
   );
 }

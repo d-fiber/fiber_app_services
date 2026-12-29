@@ -60,7 +60,8 @@ abstract final class _Op {
 /// ```dart
 /// sha256Digest(utf8.encode('abc')).length; // 32
 /// ```
-Uint8List sha256Digest(List<int> bytes) => kitCall(_Op.sha256, (arguments) => arguments.bytes(bytes)).bytes();
+Uint8List sha256Digest(List<int> bytes) =>
+    kitCall(op: _Op.sha256, write: (arguments) => arguments.bytes(bytes)).bytes();
 
 /// The HMAC-SHA256 of [message] keyed with [key], 32 bytes (RFC 2104).
 ///
@@ -68,8 +69,8 @@ Uint8List sha256Digest(List<int> bytes) => kitCall(_Op.sha256, (arguments) => ar
 /// hmacSha256(utf8.encode('text'), key: utf8.encode('key')).length; // 32
 /// ```
 Uint8List hmacSha256(List<int> message, {required List<int> key}) => kitCall(
-  _Op.hmacSha256,
-  (arguments) => arguments
+  op: _Op.hmacSha256,
+  write: (arguments) => arguments
     ..bytes(key)
     ..bytes(message),
 ).bytes();
@@ -82,8 +83,8 @@ Uint8List hmacSha256(List<int> message, {required List<int> key}) => kitCall(
 /// // '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'
 /// ```
 String hmacSha256Hex(List<int> message, {required List<int> key}) => kitCall(
-  _Op.hmacSha256Hex,
-  (arguments) => arguments
+  op: _Op.hmacSha256Hex,
+  write: (arguments) => arguments
     ..bytes(key)
     ..bytes(message),
 ).text();
@@ -113,7 +114,7 @@ final class Sha256Stream {
   bool _isClosed = false;
 
   /// A hash over no bytes yet.
-  factory Sha256Stream() => Sha256Stream._(kitCall(_Op.streamStart, (_) {}).u64());
+  factory Sha256Stream() => Sha256Stream._(kitCall(op: _Op.streamStart, write: (_) {}).u64());
 
   /// A hash on the hash of [_handle] in the kit.
   Sha256Stream._(this._handle) {
@@ -124,8 +125,8 @@ final class Sha256Stream {
   ///
   /// Throws a [StateError] once the hash is closed.
   void add(List<int> bytes) => kitCall(
-    _Op.streamAdd,
-    (arguments) => arguments
+    op: _Op.streamAdd,
+    write: (arguments) => arguments
       ..u64(_open)
       ..bytes(bytes),
   );
@@ -135,7 +136,7 @@ final class Sha256Stream {
   ///
   /// Throws a [StateError] once the hash is closed.
   String finish() {
-    final digest = kitCall(_Op.streamFinish, (arguments) => arguments.u64(_open)).text();
+    final digest = kitCall(op: _Op.streamFinish, write: (arguments) => arguments.u64(_open)).text();
     _isClosed = true;
     return digest;
   }

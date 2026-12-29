@@ -344,7 +344,7 @@ void main() {
         final count = await Postgres.execute(
           sql: 'SELECT count(*) FROM documents WHERE deleted_at IS NULL',
           parameters: const [],
-          scope: RowScope.owner(alice),
+          scope: RowScope.owner(owner: alice),
         );
         expect(count.single[0], 1, reason: 'the database holds the same rule');
       },
@@ -564,9 +564,9 @@ void main() {
       );
 
       final history = await DatabaseCapability.history(
-        testSystem,
-        orderTable.schema.name,
-        order.id,
+        system: testSystem,
+        table: orderTable.schema.name,
+        key: order.id,
         limit: 2,
       );
 
@@ -581,9 +581,9 @@ void main() {
       'writes the actor of an audited table without row-level security',
       () async {
         final auditedNotes = TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft>(
-          TableSchema(
-            'notes',
-            noteTable.schema.columns,
+          schema: TableSchema(
+            name: 'notes',
+            columns: noteTable.schema.columns,
             version: 'version',
             changedAt: 'changed_at',
             audited: true,
@@ -852,7 +852,7 @@ void main() {
         final rows = await Postgres.execute(
           sql: 'UPDATE documents SET title = title',
           parameters: const [],
-          scope: RowScope.owner(bob),
+          scope: RowScope.owner(owner: bob),
         );
         expect(
           rows.affectedRows,
@@ -909,7 +909,7 @@ void main() {
                   scope: scope,
                 )).single[0]!
                 as int;
-        expect(await countAs(RowScope.owner(alice)), 1);
+        expect(await countAs(RowScope.owner(owner: alice)), 1);
         expect(await countAs(RowScope.nobody()), 0);
         expect(await countAs(RowScope.system()), 2);
         await expectLater(
@@ -919,7 +919,7 @@ void main() {
                 r"VALUES (gen_random_uuid(), $1, 'stolen', 0)",
             parameters: [bob],
             types: const [PostgresTypes.text],
-            scope: RowScope.owner(alice),
+            scope: RowScope.owner(owner: alice),
           ),
           throwsA(isA<PostgresServerError>()),
           reason: 'a row written for someone else breaks the policy',

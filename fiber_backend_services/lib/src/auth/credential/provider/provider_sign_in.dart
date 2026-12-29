@@ -224,7 +224,7 @@ final class _Presented implements ProviderWay {
       checked == null
           ? null
           : kit.SignInIdentity(
-              checked.provider.name,
+              method: checked.provider.name,
               subject: checked.subject,
               email: checked.email,
               isEmailVerified: checked.emailVerified,

@@ -126,8 +126,8 @@ final class AuthSettings {
 
   /// The settings [AuthSettings.from] reads, with the environment kept
   /// for the OpenID Connect providers the roles name.
-  const AuthSettings._read(
-    this._environment, {
+  const AuthSettings._read({
+    required this._environment,
     required this.sessionSecret,
     required this.tokenSecret,
     required this.previousSessionSecret,
@@ -157,8 +157,8 @@ final class AuthSettings {
     final token = _secret(environment: environment, name: 'TOKEN_SECRET');
     if (session == token) {
       throw ConfigurationError.invalid(
-        'TOKEN_SECRET',
-        'a secret other than SESSION_SECRET',
+        variable: 'TOKEN_SECRET',
+        expected: 'a secret other than SESSION_SECRET',
       );
     }
     final previous = environment.get<String?>('SESSION_SECRET_PREVIOUS') == null
@@ -166,8 +166,8 @@ final class AuthSettings {
         : _secret(environment: environment, name: 'SESSION_SECRET_PREVIOUS');
     if (previous == session || previous == token) {
       throw ConfigurationError.invalid(
-        'SESSION_SECRET_PREVIOUS',
-        'the secret SESSION_SECRET replaces, other than both current secrets',
+        variable: 'SESSION_SECRET_PREVIOUS',
+        expected: 'the secret SESSION_SECRET replaces, other than both current secrets',
       );
     }
     final mails = environment.get<String?>('MAIL_URL') != null;
@@ -176,7 +176,7 @@ final class AuthSettings {
     final rpId = domain.rpId;
     final origins = domain.origins;
     return AuthSettings._read(
-      environment,
+      environment: environment,
       sessionSecret: session,
       tokenSecret: token,
       previousSessionSecret: previous,
@@ -217,8 +217,8 @@ final class AuthSettings {
     final value = environment.get<String>(name);
     if (!kit.isAcceptableSecret(value)) {
       throw ConfigurationError.invalid(
-        name,
-        'a secret of 32 characters at least',
+        variable: name,
+        expected: 'a secret of 32 characters at least',
       );
     }
     return value;

@@ -100,7 +100,8 @@ final class TrustedOrigins {
 String _originOf(String entry) =>
     trustedOrigin(entry) ??
     (throw ConfigurationError.invalid(
-      TrustedOrigins.variable,
-      'a list of origins such as https://app.example.com, without a '
-      'wildcard',
+      variable: TrustedOrigins.variable,
+      expected:
+          'a list of origins such as https://app.example.com, without a '
+          'wildcard',
     ));

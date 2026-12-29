@@ -44,12 +44,12 @@ final class _Echo extends Subscription {
 }
 
 ScribeRoute get _live => ScribeRoute(
-  '/live',
+  pattern: '/live',
   endpoints: Endpoints([Subscription.typed(_Echo(), receiveOf: (route) => route.receive)]),
 );
 
 Future<EngineHttpServer> _start() async {
-  final table = engineTableOf([_live], wrap: (handler) => handler);
+  final table = engineTableOf(routes: [_live], wrap: (handler) => handler);
   final routes = table.routes;
   final handlers = table.handlers;
   final server = startEngine(
@@ -59,7 +59,7 @@ Future<EngineHttpServer> _start() async {
       accessLog: false,
     ),
     routes: routes,
-    dispatch: EngineDispatch(handlers),
+    dispatch: EngineDispatch(handlers: handlers),
     address: InternetAddress.loopbackIPv4,
   );
   addTearDown(() => server.close(force: true));

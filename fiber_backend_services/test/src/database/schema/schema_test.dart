@@ -74,7 +74,7 @@ EverythingDraft _sample() => EverythingDraft(
   },
   list: const [1, 'two', null],
   document: const Address(street: 'Main', zip: '75001'),
-  spot: const PgPoint(1.5, -2),
+  spot: const PgPoint(x: 1.5, y: -2),
   span: const PgRange(lower: 1, upper: 10, upperInclusive: true),
   window: PgRange(lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500), upper: null),
   days: PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),

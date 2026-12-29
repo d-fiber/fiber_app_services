@@ -57,7 +57,7 @@ final class BasicCredentials extends Credentials {
   final String password;
 
   /// The credentials of [username] with [password].
-  const BasicCredentials(this.username, {required this.password});
+  const BasicCredentials({required this.username, required this.password});
 
   /// The Basic credentials of [request], or null when it sends none or
   /// they do not decode.
@@ -73,7 +73,7 @@ final class BasicCredentials extends Credentials {
   static BasicCredentials? of(Request request) {
     final read = readBasicCredentials(request.headers['Authorization']);
     if (read == null) return null;
-    return BasicCredentials(read.username, password: read.password);
+    return BasicCredentials(username: read.username, password: read.password);
   }
 }
 

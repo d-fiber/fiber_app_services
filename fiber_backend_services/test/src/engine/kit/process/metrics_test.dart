@@ -89,7 +89,8 @@ app_numbers{n="e16"} 12345678901234568.0
 # TYPE app_empty counter
 ''';
 
-PrometheusSeries gauge({required String name, required double value}) => PrometheusSeries([name], [value]);
+PrometheusSeries gauge({required String name, required double value}) =>
+    PrometheusSeries(values: [name], numbers: [value]);
 
 final List<PrometheusFamily> families = [
   const PrometheusFamily(
@@ -99,8 +100,8 @@ final List<PrometheusFamily> families = [
     bounds: [],
     labels: ['template', 'kind'],
     series: [
-      PrometheusSeries(['wel"come', 'a\\b\nc'], [3]),
-      PrometheusSeries(['plain', 'x'], [0.5]),
+      PrometheusSeries(values: ['wel"come', 'a\\b\nc'], numbers: [3]),
+      PrometheusSeries(values: ['plain', 'x'], numbers: [0.5]),
     ],
   ),
   const PrometheusFamily(
@@ -110,7 +111,7 @@ final List<PrometheusFamily> families = [
     bounds: [],
     labels: [],
     series: [
-      PrometheusSeries([], [-2.5]),
+      PrometheusSeries(values: [], numbers: [-2.5]),
     ],
   ),
   const PrometheusFamily(
@@ -121,8 +122,8 @@ final List<PrometheusFamily> families = [
     labels: ['route'],
     series: [
       PrometheusSeries(
-        ['/a'],
-        [
+        values: ['/a'],
+        numbers: [
           2,
           0,
           0,
@@ -148,7 +149,7 @@ final List<PrometheusFamily> families = [
     bounds: [1e-7, 0.5, 1e15, 1e21],
     labels: [],
     series: [
-      PrometheusSeries([], [0, 0, 1, 0, 0, 3, 1]),
+      PrometheusSeries(values: [], numbers: [0, 0, 1, 0, 0, 3, 1]),
     ],
   ),
   PrometheusFamily(
@@ -196,7 +197,7 @@ PrometheusFamily counter({required List<String> values, required List<double> nu
   kind: PrometheusKind.counter,
   bounds: const [],
   labels: const ['x'],
-  series: [PrometheusSeries(values, numbers)],
+  series: [PrometheusSeries(values: values, numbers: numbers)],
 );
 
 void main() {

@@ -46,7 +46,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: _answerTodo,
     );
@@ -90,8 +90,8 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/held'),
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/held'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) async {
         if (request.head.path == '/held') await held.future;
@@ -124,7 +124,7 @@ void main() {
 
 void _answerTodo(EngineRequest request) => request.respond(
   200,
-  headers: const [HeaderField('content-type', 'application/json')],
+  headers: const [HeaderField(name: 'content-type', value: 'application/json')],
   body: utf8.encode(jsonEncode({'id': request.head.params['id']})),
 );
 

@@ -72,7 +72,7 @@ void main() {
     final target = Uri.directory('${work.path}/target');
 
     final library = await compileFromSource(
-      Uri.directory(clone.path),
+      source: Uri.directory(clone.path),
       cargo: cargo,
       triple: 'x86_64-unknown-linux-gnu',
       targetDirectory: target,
@@ -95,7 +95,7 @@ void main() {
 
     expect(
       compileFromSource(
-        Uri.directory(folder.path),
+        source: Uri.directory(folder.path),
         cargo: cargo,
         triple: 'x86_64-unknown-linux-gnu',
         targetDirectory: Uri.directory('${work.path}/target'),
@@ -115,7 +115,7 @@ void main() {
 
     expect(
       compileFromSource(
-        Uri.directory(clone.path),
+        source: Uri.directory(clone.path),
         cargo: cargo,
         triple: 'x86_64-unknown-linux-gnu',
         targetDirectory: Uri.directory('${work.path}/target'),

@@ -70,8 +70,8 @@ enum SmsVerdict {
 /// ```
 SmsVerdict checkSms({required String to, required String text}) =>
     SmsVerdict.values[kitCall(
-      _Op.check,
-      (arguments) => arguments
+      op: _Op.check,
+      write: (arguments) => arguments
         ..text(to)
         ..text(text),
     ).u8()];
@@ -99,8 +99,8 @@ final class SmsAllowReading {
 /// ```
 SmsAllowReading readSmsAllow(List<String> prefixes, {required bool isTrimmed}) {
   final answer = kitCall(
-    _Op.allow,
-    (arguments) => arguments
+    op: _Op.allow,
+    write: (arguments) => arguments
       ..texts(prefixes)
       ..u8(isTrimmed ? 1 : 0),
   );
@@ -132,29 +132,30 @@ final class SmsDeliveryAnswer {
   final int _status;
 
   /// Nothing to say: the first call, and after a step that asks nothing.
-  const SmsDeliveryAnswer.nothing() : this._(0);
+  const SmsDeliveryAnswer.nothing() : this._(code: 0);
 
   /// The marker of the message is not in the cache.
-  const SmsDeliveryAnswer.missing() : this._(1);
+  const SmsDeliveryAnswer.missing() : this._(code: 1);
 
   /// The marker of the message is in the cache.
-  const SmsDeliveryAnswer.found() : this._(2);
+  const SmsDeliveryAnswer.found() : this._(code: 2);
 
   /// The cache failed, whatever it threw, for [reason].
-  const SmsDeliveryAnswer.failed(String reason) : this._(3, text: reason);
+  const SmsDeliveryAnswer.failed(String reason) : this._(code: 3, text: reason);
 
   /// The provider took the message.
-  const SmsDeliveryAnswer.sent() : this._(4);
+  const SmsDeliveryAnswer.sent() : this._(code: 4);
 
   /// The provider refused the message for good, answering [status] and
   /// [message].
-  const SmsDeliveryAnswer.refused(String message, {required int status}) : this._(5, text: message, status: status);
+  const SmsDeliveryAnswer.refused(String message, {required int status})
+    : this._(code: 5, text: message, status: status);
 
   /// The provider could not take the message now, or did not answer in
   /// time, saying [message].
-  const SmsDeliveryAnswer.unavailable(String message) : this._(6, text: message);
+  const SmsDeliveryAnswer.unavailable(String message) : this._(code: 6, text: message);
 
-  const SmsDeliveryAnswer._(this._code, {this._text, this._status = 0});
+  const SmsDeliveryAnswer._({required this._code, this._text, this._status = 0});
 }
 
 /// What the host does next, as [SmsDelivery.next] gives it.
@@ -186,7 +187,7 @@ final class SmsDeliveryLog extends SmsDeliveryStep {
   final Map<String, Object> fields;
 
   /// The line [message] at [level], with [fields].
-  const SmsDeliveryLog(this.message, {required this.level, required this.fields});
+  const SmsDeliveryLog({required this.message, required this.level, required this.fields});
 }
 
 /// Hands the message to the provider: answer [SmsDeliveryAnswer.sent],
@@ -206,7 +207,7 @@ final class SmsDeliveryWriteMarker extends SmsDeliveryStep {
   final Duration lifetime;
 
   /// The write of the marker [key].
-  const SmsDeliveryWriteMarker(this.key, {required this.lifetime});
+  const SmsDeliveryWriteMarker({required this.key, required this.lifetime});
 }
 
 /// The delivery is over; with [isRethrown], the host throws the failure of
@@ -265,7 +266,7 @@ final class _Rules {
   _Rules._({required this.markerPrefix, required this.lifetime, required this.fields, required this._table});
 
   factory _Rules._read() {
-    final answer = kitCall(_Op.rules, (_) {});
+    final answer = kitCall(op: _Op.rules, write: (_) {});
     final markerPrefix = answer.text();
     final lifetime = Duration(milliseconds: answer.i64());
     final fields = answer.texts();
@@ -286,7 +287,8 @@ final class _Rules {
     return _Rules._(markerPrefix: markerPrefix, lifetime: lifetime, fields: fields, table: table);
   }
 
-  _Rule? at(int stage, int heard) => heard < 0 || heard > 15 || stage > 3 ? null : _table[stage * 16 + heard];
+  _Rule? at({required int stage, required int heard}) =>
+      heard < 0 || heard > 15 || stage > 3 ? null : _table[stage * 16 + heard];
 }
 
 /// The delivery of one SMS, decided by the engine: whether its number may
@@ -321,12 +323,15 @@ final class SmsDelivery {
   /// written by [template] unless null, texted only when it starts with
   /// one of [allowed] unless null.
   factory SmsDelivery({required String id, required String to, String? template, List<String>? allowed}) {
-    final plan = kitCall(_Op.plan, (arguments) {
-      arguments
-        ..text(to)
-        ..u8(allowed == null ? 0 : 1);
-      if (allowed != null) arguments.texts(allowed);
-    });
+    final plan = kitCall(
+      op: _Op.plan,
+      write: (arguments) {
+        arguments
+          ..text(to)
+          ..u8(allowed == null ? 0 : 1);
+        if (allowed != null) arguments.texts(allowed);
+      },
+    );
     final isHeld = plan.u8() == 1;
     final rules = _Rules.current;
     final names = rules.fields;
@@ -358,16 +363,18 @@ final class SmsDelivery {
       48 => 8,
       _ => -1,
     };
-    final rule = _Rules.current.at(_stage, heard) ?? (throw StateError('The SMS delivery cannot hear that now.'));
+    final rule =
+        _Rules.current.at(stage: _stage, heard: heard) ?? (throw StateError('The SMS delivery cannot hear that now.'));
     final said = rule.said;
     if (said == null) return _go(rule.next);
     _then = rule.next;
-    if (!said.isStatus && said.reason == 0) return SmsDeliveryLog(said.message, level: said.level, fields: _fields);
+    if (!said.isStatus && said.reason == 0)
+      return SmsDeliveryLog(message: said.message, level: said.level, fields: _fields);
     final fields = {..._fields};
     if (said.isStatus) fields['status'] = answer._status;
     final reason = answer._text ?? '';
-    if (said.reason == 2) fields['reason'] = kitCall(_Op.mask, (arguments) => arguments.text(reason)).text();
-    return SmsDeliveryLog(said.message, level: said.level, fields: fields);
+    if (said.reason == 2) fields['reason'] = kitCall(op: _Op.mask, write: (arguments) => arguments.text(reason)).text();
+    return SmsDeliveryLog(message: said.message, level: said.level, fields: fields);
   }
 
   SmsDeliveryStep _go(int next) {
@@ -380,7 +387,7 @@ final class SmsDelivery {
         return const SmsDeliverySend();
       case 2:
         _stage = 3;
-        return SmsDeliveryWriteMarker(_key, lifetime: _Rules.current.lifetime);
+        return SmsDeliveryWriteMarker(key: _key, lifetime: _Rules.current.lifetime);
       default:
         _isOver = true;
         return SmsDeliveryEnd(isRethrown: next == 4);

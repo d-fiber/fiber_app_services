@@ -68,7 +68,7 @@ final class SmtpSendRefused implements Exception {
   final List<int> recipients;
 
   /// A refusal saying [message], naming the [recipients] refused.
-  const SmtpSendRefused(this.message, this.recipients);
+  const SmtpSendRefused({required this.message, required this.recipients});
 
   @override
   String toString() => 'SmtpSendRefused: $message';
@@ -118,8 +118,8 @@ final class SmtpMailerHandle {
     Duration limit = const Duration(seconds: 50),
     bool acceptAnyCertificate = false,
   }) : _handle = kitCall(
-         _Op.mailer,
-         (arguments) => arguments
+         op: _Op.mailer,
+         write: (arguments) => arguments
            ..text(host)
            ..u32(port)
            ..u8(protection.index)
@@ -191,7 +191,7 @@ final class SmtpMailerHandle {
         ..u64(_handle)
         ..text(sender)
         ..texts(recipients);
-      writeMimeEmail(arguments, email);
+      writeMimeEmail(arguments: arguments, email: email);
       arguments.u32(files.length);
       for (final file in files) {
         arguments.bytes(file);
@@ -202,9 +202,12 @@ final class SmtpMailerHandle {
         answer.end();
       case 1:
         final message = answer.text();
-        throw SmtpSendRefused(message, [
-          for (var count = answer.u32(); count > 0; count--) answer.u32(),
-        ]);
+        throw SmtpSendRefused(
+          message: message,
+          recipients: [
+            for (var count = answer.u32(); count > 0; count--) answer.u32(),
+          ],
+        );
       default:
         throw SmtpSendUnavailable(answer.text());
     }

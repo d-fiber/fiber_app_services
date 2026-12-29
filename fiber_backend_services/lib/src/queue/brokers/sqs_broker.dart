@@ -64,9 +64,9 @@ final class SqsBroker implements Broker {
   final QueueBrokerHandle _broker;
 
   /// The broker of [url] over [_api].
-  SqsBroker._(SqsQueueUrl url, this._api)
+  SqsBroker._({required SqsQueueUrl url, required this._api})
     : _broker = QueueBrokerHandle.sqs(
-        _api.engine,
+        api: _api.engine,
         endpoint: url.endpoint,
         region: url.region,
         prefix: url.prefix,
@@ -75,13 +75,13 @@ final class SqsBroker implements Broker {
 
   /// A broker of the queues [url] names, signing with [credentials] and
   /// calling through [client], new ones by default.
-  static Future<SqsBroker> initialize(
-    SqsQueueUrl url, {
+  static Future<SqsBroker> initialize({
+    required SqsQueueUrl url,
     AwsCredentialChain? credentials,
     CloudClient? client,
   }) async => SqsBroker._(
-    url,
-    await AwsApi.initialize(region: url.region, service: 'sqs', credentials: credentials, client: client),
+    url: url,
+    api: await AwsApi.initialize(region: url.region, service: 'sqs', credentials: credentials, client: client),
   );
 
   /// Looks the address of [queue] up again, creating the queue when the
@@ -90,10 +90,11 @@ final class SqsBroker implements Broker {
   /// Throws a [StateError] for a queue that does not exist and may not be
   /// created, saying how to create it.
   @override
-  Future<void> declare(String queue) => cloudCall(() => _broker.declare(queue, now: Clock.now()));
+  Future<void> declare(String queue) => cloudCall(() => _broker.declare(queue: queue, now: Clock.now()));
 
   @override
-  Future<void> publish(String queue, String body) => cloudCall(() => _broker.publish(queue, body, now: Clock.now()));
+  Future<void> publish(String queue, String body) =>
+      cloudCall(() => _broker.publish(queue: queue, body: body, now: Clock.now()));
 
   /// At most [max] messages of [queue], 1 to 10, waiting up to [wait], at
   /// most 20 seconds, on connections of their own.
@@ -106,7 +107,7 @@ final class SqsBroker implements Broker {
   }) async =>
       (await cloudCall(
             () => _broker.receive(
-              queue,
+              queue: queue,
               now: Clock.now(),
               max: max,
               visibility: visibility,
@@ -129,8 +130,8 @@ final class SqsBroker implements Broker {
     Duration visibility,
   ) => cloudCall(
     () => _broker.extend(
-      queue,
-      message.receipt as String,
+      queue: queue,
+      receipt: message.receipt as String,
       now: Clock.now(),
       visibility: visibility,
     ),
@@ -138,11 +139,11 @@ final class SqsBroker implements Broker {
 
   @override
   Future<void> acknowledge(String queue, ReceivedMessage message) => cloudCall(
-    () => _broker.acknowledge(queue, message.receipt as String, now: Clock.now()),
+    () => _broker.acknowledge(queue: queue, receipt: message.receipt as String, now: Clock.now()),
   );
 
   @override
-  Future<int?> waiting(String queue) => cloudCall(() => _broker.waiting(queue, now: Clock.now()));
+  Future<int?> waiting(String queue) => cloudCall(() => _broker.waiting(queue: queue, now: Clock.now()));
 
   @override
   Future<void> dispose() async => _api.dispose();

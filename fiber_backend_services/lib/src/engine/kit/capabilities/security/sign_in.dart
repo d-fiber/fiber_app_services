@@ -171,8 +171,8 @@ final class SignInRole {
 
   /// The role [name]: whether it [isMfaRequired], [isChallengingNewDevices]
   /// and [isCodeSendable].
-  const SignInRole(
-    this.name, {
+  const SignInRole({
+    required this.name,
     required this.isMfaRequired,
     required this.isChallengingNewDevices,
     required this.isCodeSendable,
@@ -203,8 +203,8 @@ final class SignInAccount {
 
   /// The account [id] of [role], with its [email] and [phone] and when
   /// each was proven.
-  const SignInAccount(
-    this.id, {
+  const SignInAccount({
+    required this.id,
     required this.role,
     this.email,
     this.emailVerifiedAt,
@@ -218,13 +218,13 @@ final class SignInAccount {
       ..text(id)
       ..text(role)
       ..optionalText(email);
-    _proof(arguments, emailVerifiedAt);
+    _proof(arguments: arguments, at: emailVerifiedAt);
     arguments.optionalText(phone);
-    _proof(arguments, phoneVerifiedAt);
+    _proof(arguments: arguments, at: phoneVerifiedAt);
   }
 
   /// Writes when an address was proven, if it was.
-  static void _proof(KitWriter arguments, DateTime? at) {
+  static void _proof({required KitWriter arguments, required DateTime? at}) {
     if (at == null) {
       arguments.u8(0);
     } else {
@@ -252,7 +252,7 @@ final class SignInToken {
 
   /// The token of [purpose], for [account], sent to [target], carrying
   /// [payload].
-  const SignInToken(this.purpose, {required this.target, this.account, this.payload});
+  const SignInToken({required this.purpose, required this.target, this.account, this.payload});
 }
 
 /// The person a provider's identity token names, once checked.
@@ -274,7 +274,7 @@ final class SignInIdentity {
   /// The person [subject] at the provider the session will name [method],
   /// with the [email] the token carries, which [isEmailVerified] when the
   /// provider says it proved it.
-  const SignInIdentity(this.method, {required this.subject, required this.isEmailVerified, this.email});
+  const SignInIdentity({required this.method, required this.subject, required this.isEmailVerified, this.email});
 }
 
 /// A passkey as the store keeps it.
@@ -294,7 +294,7 @@ final class SignInPasskey {
 
   /// The passkey [id] of [account], of the COSE key [publicKey], which
   /// last signed [signCount].
-  const SignInPasskey(this.id, {required this.account, required this.publicKey, required this.signCount});
+  const SignInPasskey({required this.id, required this.account, required this.publicKey, required this.signCount});
 }
 
 /// Where a sign-in starts.
@@ -329,7 +329,7 @@ final class SignInEntry {
   final bool _isOther;
 
   /// A password presented with [email], as typed.
-  const SignInEntry.password(String email) : this._(0, text: email);
+  const SignInEntry.password(String email) : this._(code: 0, text: email);
 
   /// A code to send to [address] of [contact], normalized, or null when it
   /// cannot be; [isFieldsKept] says whether the fields of a sign-up can
@@ -340,58 +340,59 @@ final class SignInEntry {
   /// ```dart
   /// SignInEntry.sendCode(SignInContact.phone, address: '+33612345678', isFieldsKept: true, isSmsSendable: false);
   /// ```
-  const SignInEntry.sendCode(
-    SignInContact contact, {
+  const SignInEntry.sendCode({
+    required SignInContact contact,
     required String? address,
     required bool isFieldsKept,
     required bool isSmsSendable,
-  }) : this._(1, contact: contact, text: address, isFlag: isFieldsKept, isOther: isSmsSendable);
+  }) : this._(code: 1, contact: contact, text: address, isFlag: isFieldsKept, isOther: isSmsSendable);
 
   /// A code sent by email or SMS, confirmed.
-  const SignInEntry.confirm() : this._(2);
+  const SignInEntry.confirm() : this._(code: 2);
 
   /// The second factor of a ticket.
-  const SignInEntry.secondFactor() : this._(3);
+  const SignInEntry.secondFactor() : this._(code: 3);
 
   /// The last steps of a way in that proved [account]: the ban, the
   /// admission, the second factor, the device and the session.
-  const SignInEntry.open(SignInAccount account, {required SignInCheck check, required String method})
-    : this._(4, account: account, check: check, text: method);
+  const SignInEntry.open({required SignInAccount account, required SignInCheck check, required String method})
+    : this._(code: 4, account: account, check: check, text: method);
 
   /// The ban, the admission, the device and the session of [account],
   /// whose way in asks no second factor.
-  const SignInEntry.enter(SignInAccount account, {required SignInCheck check, required String method})
-    : this._(5, account: account, check: check, text: method);
+  const SignInEntry.enter({required SignInAccount account, required SignInCheck check, required String method})
+    : this._(code: 5, account: account, check: check, text: method);
 
   /// The second factor [account] gives before its session opens, if any.
-  const SignInEntry.gate(SignInAccount account, {required String method}) : this._(6, account: account, text: method);
+  const SignInEntry.gate({required SignInAccount account, required String method})
+    : this._(code: 6, account: account, text: method);
 
   /// The nonce of a sign-in through a provider.
-  const SignInEntry.nonce() : this._(7);
+  const SignInEntry.nonce() : this._(code: 7);
 
   /// A sign-in through a provider, which trades Apple's authorization code
   /// when [isApple] (Apple, with a key of Sign in with Apple), and was
   /// presented one when [hasCode].
   const SignInEntry.provider({required bool isApple, required bool hasCode})
-    : this._(8, isFlag: isApple, isOther: hasCode);
+    : this._(code: 8, isFlag: isApple, isOther: hasCode);
 
   /// The options of a sign-in by passkey, of a project that serves
   /// passkeys when [isServed].
-  const SignInEntry.passkeyOptions({required bool isServed}) : this._(9, isFlag: isServed);
+  const SignInEntry.passkeyOptions({required bool isServed}) : this._(code: 9, isFlag: isServed);
 
   /// A sign-in by the passkey [credential], the JSON of
   /// `PublicKeyCredential.toJSON()`, on [domain], or on none when the
   /// project serves no passkey.
-  const SignInEntry.passkey(PasskeyDomain? domain, {required String credential})
-    : this._(10, domain: domain, text: credential);
+  const SignInEntry.passkey({required PasskeyDomain? domain, required String credential})
+    : this._(code: 10, domain: domain, text: credential);
 
   /// A sign-up by [password] with [email], as typed, in a role that proves
   /// the email before the account exists when [isProvingFirst].
-  const SignInEntry.signUp(String email, {required String password, required bool isProvingFirst})
-    : this._(11, text: email, password: password, isFlag: isProvingFirst);
+  const SignInEntry.signUp({required String email, required String password, required bool isProvingFirst})
+    : this._(code: 11, text: email, password: password, isFlag: isProvingFirst);
 
-  const SignInEntry._(
-    this._code, {
+  const SignInEntry._({
+    required this._code,
     this._text,
     this._password,
     this._contact,
@@ -473,43 +474,43 @@ final class SignInAnswer {
   final SignInPasskey? _passkey;
 
   /// Nothing to say: the first call, and after the steps that only act.
-  const SignInAnswer.nothing() : this._(0);
+  const SignInAnswer.nothing() : this._(code: 0);
 
   /// Yes ([isTrue]) or no.
-  const SignInAnswer.whether({required bool isTrue}) : this._(1, isTrue: isTrue);
+  const SignInAnswer.whether({required bool isTrue}) : this._(code: 1, isTrue: isTrue);
 
   /// The [account] read, or null when there is none.
-  const SignInAnswer.account(SignInAccount? account) : this._(2, account: account);
+  const SignInAnswer.account(SignInAccount? account) : this._(code: 2, account: account);
 
   /// The [reason] of a ban or of the role, or null when there is none.
-  const SignInAnswer.reason(String? reason) : this._(3, text: reason);
+  const SignInAnswer.reason(String? reason) : this._(code: 3, text: reason);
 
   /// The [account] read again, or null when it is gone, and the reason it
   /// is [banned], if it is.
   const SignInAnswer.reread(SignInAccount? account, {required String? banned})
-    : this._(4, account: account, text: banned);
+    : this._(code: 4, account: account, text: banned);
 
   /// The [token] spent or checked, or null when there is none.
-  const SignInAnswer.token(SignInToken? token) : this._(5, token: token);
+  const SignInAnswer.token(SignInToken? token) : this._(code: 5, token: token);
 
   /// The [identity] a token names, or null when it does not verify.
-  const SignInAnswer.identity(SignInIdentity? identity) : this._(6, identity: identity);
+  const SignInAnswer.identity(SignInIdentity? identity) : this._(code: 6, identity: identity);
 
   /// The provider cannot be reached.
-  const SignInAnswer.unavailable() : this._(7);
+  const SignInAnswer.unavailable() : this._(code: 7);
 
   /// The person [subject] Apple's grant names, or null when Apple refused
   /// the code.
-  const SignInAnswer.grant(String? subject) : this._(8, text: subject);
+  const SignInAnswer.grant(String? subject) : this._(code: 8, text: subject);
 
   /// The [account] a credential links, or null when none does.
-  const SignInAnswer.linked(String? account) : this._(9, text: account);
+  const SignInAnswer.linked(String? account) : this._(code: 9, text: account);
 
   /// The [passkey] of a credential, or null when none is registered.
-  const SignInAnswer.passkey(SignInPasskey? passkey) : this._(10, passkey: passkey);
+  const SignInAnswer.passkey(SignInPasskey? passkey) : this._(code: 10, passkey: passkey);
 
-  const SignInAnswer._(
-    this._code, {
+  const SignInAnswer._({
+    required this._code,
     this._isTrue = false,
     this._account,
     this._text,
@@ -612,7 +613,7 @@ final class SignInLimitStep extends SignInStep {
   final String? bucket;
 
   /// Counts on [limit].
-  const SignInLimitStep(this.limit, {this.bucket});
+  const SignInLimitStep({required this.limit, this.bucket});
 }
 
 /// Counts the limiters of a code sent to [address] of [contact], the
@@ -626,7 +627,7 @@ final class SignInLimitCodeStep extends SignInStep {
   final String address;
 
   /// Counts the limiters of a code to [address].
-  const SignInLimitCodeStep(this.contact, {required this.address});
+  const SignInLimitCodeStep({required this.contact, required this.address});
 }
 
 /// Gives back the attempt counted on [limit] for [bucket]; answer
@@ -639,7 +640,7 @@ final class SignInRefundStep extends SignInStep {
   final String bucket;
 
   /// Gives back an attempt on [limit].
-  const SignInRefundStep(this.limit, {required this.bucket});
+  const SignInRefundStep({required this.limit, required this.bucket});
 }
 
 /// Reads the account of the role that holds [address] of [contact];
@@ -652,7 +653,7 @@ final class SignInHolderStep extends SignInStep {
   final String address;
 
   /// Reads the holder of [address].
-  const SignInHolderStep(this.contact, {required this.address});
+  const SignInHolderStep({required this.contact, required this.address});
 }
 
 /// A step about one [account].
@@ -718,7 +719,7 @@ final class SignInRequireMfaStep extends SignInLastStep {
   final String method;
 
   /// Requires the second factor of [account].
-  const SignInRequireMfaStep(this.account, {required this.method});
+  const SignInRequireMfaStep({required this.account, required this.method});
 }
 
 /// Starts an authenticator app for [account] and issues the ticket of its
@@ -731,7 +732,7 @@ final class SignInEnrollMfaStep extends SignInLastStep {
   final String method;
 
   /// Enrolls an app for [account].
-  const SignInEnrollMfaStep(this.account, {required this.method});
+  const SignInEnrollMfaStep({required this.account, required this.method});
 }
 
 /// Asks whether the device is trusted by [account]; answer
@@ -751,7 +752,7 @@ final class SignInChallengeDeviceStep extends SignInLastStep {
   final String email;
 
   /// Challenges the device of [account].
-  const SignInChallengeDeviceStep(this.account, {required this.email});
+  const SignInChallengeDeviceStep({required this.account, required this.email});
 }
 
 /// Trusts the device and opens the session of [account]; answer
@@ -793,7 +794,7 @@ final class SignInSignedInStep extends SignInLastStep {
   final String method;
 
   /// The session of [account] opened.
-  const SignInSignedInStep(this.account, {required this.method});
+  const SignInSignedInStep({required this.account, required this.method});
 }
 
 /// Spends the code presented; answer [SignInAnswer.token].
@@ -847,7 +848,7 @@ final class SignInAdmitNewStep extends SignInStep {
   final String address;
 
   /// Asks the admission of a new account.
-  const SignInAdmitNewStep(this.contact, {required this.address});
+  const SignInAdmitNewStep({required this.contact, required this.address});
 }
 
 /// Creates the account the sign-up of the code left waiting, holding the
@@ -906,7 +907,7 @@ final class SignInSendCodeStep extends SignInLastStep {
   final String? account;
 
   /// Sends a code to [address].
-  const SignInSendCodeStep(this.contact, {required this.purpose, required this.address, this.account});
+  const SignInSendCodeStep({required this.contact, required this.purpose, required this.address, this.account});
 }
 
 /// No second factor is asked: the gate is over.
@@ -924,7 +925,7 @@ final class SignInRefuseStep extends SignInLastStep {
   final String? detail;
 
   /// Refuses for [denial].
-  const SignInRefuseStep(this.denial, {this.detail});
+  const SignInRefuseStep({required this.denial, this.detail});
 }
 
 /// Refuses the sign-in as the last limiter decided: it is over.
@@ -970,7 +971,7 @@ final class SignInLinkedStep extends SignInStep {
   final String subject;
 
   /// Reads the credential of [subject].
-  const SignInLinkedStep(this.method, {required this.subject});
+  const SignInLinkedStep({required this.method, required this.subject});
 }
 
 /// Seals the grant again in the credential of [account]; answer
@@ -1065,7 +1066,7 @@ final class SignInUsePasskeyStep extends SignInStep {
   final bool isCounted;
 
   /// Records the use of [passkey].
-  const SignInUsePasskeyStep(this.passkey, {required this.signCount, required this.isCounted});
+  const SignInUsePasskeyStep({required this.passkey, required this.signCount, required this.isCounted});
 }
 
 /// Tells that the counter of [passkey] of [account] went back, so a copy
@@ -1078,7 +1079,7 @@ final class SignInCopiedPasskeyStep extends SignInStep {
   final String passkey;
 
   /// Tells of [passkey].
-  const SignInCopiedPasskeyStep(this.account, {required this.passkey});
+  const SignInCopiedPasskeyStep({required this.account, required this.passkey});
 }
 
 /// Asks whether the role admits a new account holding [address], not
@@ -1150,15 +1151,18 @@ final class SignInSteps {
   bool _isClosed = false;
 
   /// A sign-in to [role] from [entry].
-  factory SignInSteps(SignInRole role, SignInEntry entry) => SignInSteps._(
-    kitCall(_Op.open, (arguments) {
-      arguments
-        ..text(role.name)
-        ..u8(role.isMfaRequired ? 1 : 0)
-        ..u8(role.isChallengingNewDevices ? 1 : 0)
-        ..u8(role.isCodeSendable ? 1 : 0);
-      entry._write(arguments);
-    }).u64(),
+  factory SignInSteps({required SignInRole role, required SignInEntry entry}) => SignInSteps._(
+    kitCall(
+      op: _Op.open,
+      write: (arguments) {
+        arguments
+          ..text(role.name)
+          ..u8(role.isMfaRequired ? 1 : 0)
+          ..u8(role.isChallengingNewDevices ? 1 : 0)
+          ..u8(role.isCodeSendable ? 1 : 0);
+        entry._write(arguments);
+      },
+    ).u64(),
   );
 
   SignInSteps._(this._handle) {
@@ -1171,10 +1175,13 @@ final class SignInSteps {
   /// for, or when the sign-in is over, and a [StateError] once closed.
   SignInStep next(SignInAnswer answer) {
     if (_isClosed) throw StateError('The sign-in is closed.');
-    final step = kitCall(_Op.next, (arguments) {
-      arguments.u64(_handle);
-      answer._write(arguments);
-    });
+    final step = kitCall(
+      op: _Op.next,
+      write: (arguments) {
+        arguments.u64(_handle);
+        answer._write(arguments);
+      },
+    );
     return _step(step);
   }
 
@@ -1189,51 +1196,51 @@ final class SignInSteps {
 
 /// The step [step] holds.
 SignInStep _step(KitReader step) => switch (step.u8()) {
-  0 => SignInLimitStep(SignInLimit.values[step.u8()], bucket: step.optionalText()),
-  1 => SignInLimitCodeStep(SignInContact.values[step.u8()], address: step.text()),
-  2 => SignInRefundStep(SignInLimit.values[step.u8()], bucket: step.text()),
-  3 => SignInHolderStep(SignInContact.values[step.u8()], address: step.text()),
+  0 => SignInLimitStep(limit: SignInLimit.values[step.u8()], bucket: step.optionalText()),
+  1 => SignInLimitCodeStep(contact: SignInContact.values[step.u8()], address: step.text()),
+  2 => SignInRefundStep(limit: SignInLimit.values[step.u8()], bucket: step.text()),
+  3 => SignInHolderStep(contact: SignInContact.values[step.u8()], address: step.text()),
   4 => SignInCredentialStep(step.text()),
   5 => SignInVerifyStep(isDecoy: step.boolean()),
   6 => const SignInRehashStep(),
   7 => SignInBanStep(step.text()),
   8 => SignInAdmissionStep(step.text()),
   9 => SignInFactorEnabledStep(step.text()),
-  10 => SignInRequireMfaStep(step.text(), method: step.text()),
-  11 => SignInEnrollMfaStep(step.text(), method: step.text()),
+  10 => SignInRequireMfaStep(account: step.text(), method: step.text()),
+  11 => SignInEnrollMfaStep(account: step.text(), method: step.text()),
   12 => SignInStandingStep(step.text()),
-  13 => SignInChallengeDeviceStep(step.text(), email: step.text()),
+  13 => SignInChallengeDeviceStep(account: step.text(), email: step.text()),
   14 => SignInOpenStep(step.text()),
   15 => SignInRereadStep(step.text()),
   16 => const SignInRevokeStep(),
   17 => SignInNotifyStep(step.text(), notice: SignInNotice.values[step.u8()]),
-  18 => SignInSignedInStep(step.text(), method: step.text()),
+  18 => SignInSignedInStep(account: step.text(), method: step.text()),
   19 => const SignInSpendCodeStep(),
   20 => const SignInCheckTicketStep(),
   21 => SignInFindStep(step.text()),
   22 => SignInClaimStep(step.text()),
   23 => SignInMarkProvenStep(step.text(), contact: SignInContact.values[step.u8()]),
   24 => SignInRevokeAllStep(step.text()),
-  25 => SignInAdmitNewStep(SignInContact.values[step.u8()], address: step.text()),
+  25 => SignInAdmitNewStep(contact: SignInContact.values[step.u8()], address: step.text()),
   26 => SignInCreateStep(SignInContact.values[step.u8()]),
   27 => SignInAppCodeStep(step.text(), isEnrolling: step.boolean()),
   28 => SignInRecoveryCodeStep(step.text()),
   29 => const SignInRemoveTicketStep(),
   30 => SignInNewRecoveryCodesStep(step.text()),
   31 => SignInSendCodeStep(
-    SignInContact.values[step.u8()],
+    contact: SignInContact.values[step.u8()],
     purpose: step.text(),
     address: step.text(),
     account: step.optionalText(),
   ),
   32 => const SignInPassStep(),
-  33 => SignInRefuseStep(SignInDenial.values[step.u8()], detail: step.optionalText()),
+  33 => SignInRefuseStep(denial: SignInDenial.values[step.u8()], detail: step.optionalText()),
   34 => const SignInRefuseLimitedStep(),
   35 => const SignInIssueNonceStep(),
   36 => const SignInIdentifyStep(),
   37 => const SignInSpendNonceStep(),
   38 => const SignInExchangeStep(),
-  39 => SignInLinkedStep(step.text(), subject: step.text()),
+  39 => SignInLinkedStep(method: step.text(), subject: step.text()),
   40 => SignInResealStep(step.text()),
   41 => SignInLinkStep(step.text()),
   42 => SignInAdmitIdentityStep(email: step.optionalText()),
@@ -1244,8 +1251,8 @@ SignInStep _step(KitReader step) => switch (step.u8()) {
   47 => const SignInPasskeyChallengeStep(),
   48 => SignInSpendChallengeStep(step.text()),
   49 => SignInFindPasskeyStep(step.text()),
-  50 => SignInUsePasskeyStep(step.text(), signCount: step.u32(), isCounted: step.boolean()),
-  51 => SignInCopiedPasskeyStep(step.text(), passkey: step.text()),
+  50 => SignInUsePasskeyStep(passkey: step.text(), signCount: step.u32(), isCounted: step.boolean()),
+  51 => SignInCopiedPasskeyStep(account: step.text(), passkey: step.text()),
   52 => SignInAdmitSignUpStep(step.text()),
   53 => const SignInBreachedStep(),
   54 => const SignInHashStep(),

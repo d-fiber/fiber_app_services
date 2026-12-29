@@ -40,7 +40,7 @@ Future<PostgresPoolHandle> _pool({String? schema}) {
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -122,7 +122,7 @@ String _quoted(String text) => '"${text.replaceAll(r'\', r'\\').replaceAll('"', 
 
 Future<QueueSendingHandle> _sending({required _Host host, required bool isDurable}) async {
   final sending = await QueueSendingHandle.initialize(
-    host,
+    host: host,
     isDurable: isDurable,
     prefix: 'p1',
     turnTimeout: const Duration(seconds: 30),

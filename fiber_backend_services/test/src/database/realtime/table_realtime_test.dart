@@ -420,7 +420,7 @@ void main() {
     Future<TableRealtime<Parcel, ParcelWhere>> followedRealtime() async {
       final realtime = await _byId();
       TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
-        parcelTable.schema,
+        schema: parcelTable.schema,
         read: parcelTable.read,
         write: parcelTable.write,
         columns: parcelTable.columns,
@@ -430,7 +430,7 @@ void main() {
       return realtime;
     }
 
-    Future<List<Row>> sql(String text) => DatabaseCapability.unscopedSql(_system, text);
+    Future<List<Row>> sql(String text) => DatabaseCapability.unscopedSql(system: _system, sql: text);
 
     Future<int> outbox() async => (await sql(
       'SELECT count(*)::int AS n FROM __trigger_outbox__',
@@ -441,7 +441,7 @@ void main() {
       () async {
         final realtime = await _byId();
         TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
-          parcelTable.schema,
+          schema: parcelTable.schema,
           read: parcelTable.read,
           write: parcelTable.write,
           columns: parcelTable.columns,
@@ -455,20 +455,20 @@ void main() {
         );
         addTearDown(subscription.cancel);
         await DatabaseCapability.unscopedSql(
-          _system,
-          "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')",
+          system: _system,
+          sql: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')",
         );
         await expectLater(
           DatabaseCapability.transaction(() async {
             await DatabaseCapability.unscopedSql(
-              _system,
-              "INSERT INTO parcels (id, status) VALUES ('$_second', 'new')",
+              system: _system,
+              sql: "INSERT INTO parcels (id, status) VALUES ('$_second', 'new')",
             );
             throw StateError('rolled back');
           }),
           throwsStateError,
         );
-        await DatabaseCapability.unscopedSql(_system, 'DELETE FROM parcels');
+        await DatabaseCapability.unscopedSql(system: _system, sql: 'DELETE FROM parcels');
         while (await Reactions.deliver() > 0) {}
         await pumpEventQueue();
         expect(
@@ -685,7 +685,7 @@ void main() {
           ),
         );
         TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
-          parcelTable.schema,
+          schema: parcelTable.schema,
           read: parcelTable.read,
           write: parcelTable.write,
           columns: parcelTable.columns,

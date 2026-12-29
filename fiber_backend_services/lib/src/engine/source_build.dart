@@ -64,8 +64,8 @@ const engineCrates = ['engine', 'host', 'kit', 'services', 'ffi'];
 ///   fileName: 'libengine_ffi.dylib',
 /// );
 /// ```
-Future<File> compileFromSource(
-  Uri source, {
+Future<File> compileFromSource({
+  required Uri source,
   required String cargo,
   required String triple,
   required Uri targetDirectory,

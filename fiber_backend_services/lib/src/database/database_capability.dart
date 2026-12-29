@@ -154,22 +154,23 @@ abstract final class DatabaseCapability {
   /// ```dart
   /// final removed = await DatabaseCapability.purgeExpired(run.system);
   /// ```
-  static Future<Map<String, int>> purgeExpired(
-    System system, {
+  static Future<Map<String, int>> purgeExpired({
+    required System system,
     int batchSize = 1000,
   }) => Postgres.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted
   /// them, past the owner filter that [system] proves; -1 before the table
   /// was ever analyzed.
-  static Future<int> estimatedRows(System system, TableSchema schema) =>
+  static Future<int> estimatedRows({required System system, required TableSchema schema}) =>
       Postgres.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view], past the owner filter that
   /// [system] proves.
   ///
   /// Throws a [StateError] when [view] is not a materialized view.
-  static Future<void> refresh(System system, TableSchema view) => Postgres.refresh(system: system, view: view);
+  static Future<void> refresh({required System system, required TableSchema view}) =>
+      Postgres.refresh(system: system, view: view);
 
   /// The last [limit] changes of the row [key] of the audited [table],
   /// newest first, past the owner filter that [system] proves.
@@ -180,10 +181,10 @@ abstract final class DatabaseCapability {
   /// final changes = await DatabaseCapability.history(system, 'orders', id);
   /// changes.first.operation; // the latest change, AuditOperation.delete
   /// ```
-  static Future<List<AuditEntry>> history(
-    System system,
-    String table,
-    Object key, {
+  static Future<List<AuditEntry>> history({
+    required System system,
+    required String table,
+    required Object key,
     int limit = 1000,
   }) => Postgres.history(system: system, table: table, key: key, limit: limit);
 
@@ -198,10 +199,10 @@ abstract final class DatabaseCapability {
 
   /// Every row the account [ownerId] owns, table by table, for the export
   /// the GDPR gives a person, past the owner filter that [system] proves.
-  static Stream<ExportedRow> exportOwner(
-    System system,
-    String ownerId,
-  ) => Postgres.exportOwner(system: system, ownerId: ownerId);
+  static Stream<ExportedRow> exportOwner({
+    required System system,
+    required String ownerId,
+  }) => Postgres.exportOwner(system: system, ownerId: ownerId);
 
   /// Runs [sql], with `$1`-style [parameters], past the owner filter that
   /// [system] proves, and answers its rows.
@@ -211,11 +212,11 @@ abstract final class DatabaseCapability {
   /// ```dart
   /// final rows = await Database.unscopedSql(system, sql, parameters);
   /// ```
-  static Future<List<Row>> unscopedSql(
-    System system,
-    String sql, [
+  static Future<List<Row>> unscopedSql({
+    required System system,
+    required String sql,
     List<Object?> parameters = const [],
-  ]) => Postgres.unscopedSql(system, sql, parameters);
+  }) => Postgres.unscopedSql(system, sql, parameters);
 
   /// Compares each of [schemas] with the database, after the migrations.
   ///

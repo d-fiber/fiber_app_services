@@ -114,13 +114,19 @@ final class ValkeyRateLimits {
     required Duration penalty,
     required Duration maxPenalty,
     required Duration strikeMemory,
-  }) => _ask(_Op.hit, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-    penalty.inMilliseconds,
-    maxPenalty.inMilliseconds,
-    strikeMemory.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.hit,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+      penalty.inMilliseconds,
+      maxPenalty.inMilliseconds,
+      strikeMemory.inMilliseconds,
+    ],
+  );
 
   /// Reads whether a call of [bucket] would pass, without counting it.
   Future<ValkeyRateVerdict> peek({
@@ -129,10 +135,16 @@ final class ValkeyRateLimits {
     required String bucket,
     required int limit,
     required Duration window,
-  }) => _ask(_Op.peek, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.peek,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+    ],
+  );
 
   /// Gives back the last call counted in [bucket]; the verdict always
   /// lets a call through, and says nothing more.
@@ -142,20 +154,26 @@ final class ValkeyRateLimits {
     required String bucket,
     required int limit,
     required Duration window,
-  }) => _ask(_Op.refund, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.refund,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+    ],
+  );
 
   /// The verdict of the operation [op] on the bucket [bucket] of
   /// [limitKey] under [prefix], with [numbers].
-  Future<ValkeyRateVerdict> _ask(
-    int op,
-    String prefix,
-    String limitKey,
-    String bucket,
-    List<int> numbers,
-  ) async {
+  Future<ValkeyRateVerdict> _ask({
+    required int op,
+    required String prefix,
+    required String limitKey,
+    required String bucket,
+    required List<int> numbers,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)

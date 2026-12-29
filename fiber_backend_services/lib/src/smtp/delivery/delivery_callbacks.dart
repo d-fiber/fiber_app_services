@@ -58,13 +58,13 @@ const Logger _log = Logger('mail');
 /// ```
 final class DeliveryCallbacks {
   /// The callbacks told when the service took an email.
-  final Callbacks<MailEvent> sent = Callbacks('sent', _log);
+  final Callbacks<MailEvent> sent = Callbacks(name: 'sent', log: _log);
 
   /// The callbacks told when the service refused an email for good.
-  final Callbacks<MailEvent> refused = Callbacks('refused', _log);
+  final Callbacks<MailEvent> refused = Callbacks(name: 'refused', log: _log);
 
   /// The callbacks told when the service could not take an email now.
-  final Callbacks<MailEvent> failed = Callbacks('failed', _log);
+  final Callbacks<MailEvent> failed = Callbacks(name: 'failed', log: _log);
 
   /// Calls the callbacks of [outcome] for [email], each in turn, logging
   /// rather than throwing what one throws; [reason] is the words of the

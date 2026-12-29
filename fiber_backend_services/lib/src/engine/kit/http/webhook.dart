@@ -70,8 +70,8 @@ bool verifyStandardWebhook({
   required String body,
   required DateTime now,
 }) => kitCall(
-  _Op.standard,
-  (arguments) => arguments
+  op: _Op.standard,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(id)
     ..text(timestamp)
@@ -99,8 +99,8 @@ bool verifyHmacWebhook({
   required String presented,
   required String body,
 }) => kitCall(
-  _Op.hmac,
-  (arguments) => arguments
+  op: _Op.hmac,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(presented)
     ..text(body),

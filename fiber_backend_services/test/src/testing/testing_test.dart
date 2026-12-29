@@ -104,10 +104,10 @@ void main() {
     });
 
     test('match the response of an Ok or a Failure', () {
-      expect(const Ok('hi'), isOk);
-      expect(const Ok(null, status: 204), isNoContent);
+      expect(const Ok(value: 'hi'), isOk);
+      expect(const Ok(value: null, status: 204), isNoContent);
       expect(const Failure(Refusal.conflict('Taken.')), isConflict);
-      expectBody(const Ok('hi'), body: 'hi');
+      expectBody(const Ok(value: 'hi'), body: 'hi');
       expectJsonBody(
         const Failure(Refusal.missing('Gone.')),
         body: {

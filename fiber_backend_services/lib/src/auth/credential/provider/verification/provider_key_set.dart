@@ -80,7 +80,7 @@ final class ProviderKeySet {
   /// at the same moment wait for, or null.
   Future<void>? _fetching;
 
-  ProviderKeySet._(this.provider, this._client)
+  ProviderKeySet._({required this.provider, required this._client})
     : _cache = KeyCache(
         ProviderProfile(
           name: provider.name,
@@ -94,7 +94,10 @@ final class ProviderKeySet {
   /// The keys of [provider], fetched through [client], by default one that
   /// gives up after ten seconds.
   static Future<ProviderKeySet> initialize({required IdentityProvider provider, CloudClient? client}) async =>
-      ProviderKeySet._(provider, client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)));
+      ProviderKeySet._(
+        provider: provider,
+        client: client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
+      );
 
   /// Releases the connections of the client.
   void dispose() => _client.dispose();
@@ -109,7 +112,7 @@ final class ProviderKeySet {
     required Iterable<String> audiences,
     required Duration skew,
     bool isFresh = false,
-  }) => _cache.verify(token, nonce: nonce, audiences: audiences, now: Clock.now(), skew: skew, isFresh: isFresh);
+  }) => _cache.verify(token: token, nonce: nonce, audiences: audiences, now: Clock.now(), skew: skew, isFresh: isFresh);
 
   /// Fetches the keys again, for a token that names a key the keys held do
   /// not, and answers whether fresh keys are there to check it, false when

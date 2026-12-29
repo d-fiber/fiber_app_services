@@ -196,7 +196,7 @@ void main() {
       await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');
       await Valkey.client.command(['DEL', 'q:delayed']);
       broker = MemoryBroker();
-      await QueueCapability.initializeWith(broker, queues: [SmsCapability.queue]);
+      await QueueCapability.initializeWith(broker: broker, queues: [SmsCapability.queue]);
     });
     tearDown(() async {
       await QueueCapability.reset();

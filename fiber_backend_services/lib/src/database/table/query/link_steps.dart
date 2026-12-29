@@ -56,7 +56,7 @@ extension HasManyThroughExtension<PW extends Where<PW>, P extends JsonModel, J e
   /// that meet it; a join row whose target cannot be read is left out.
   Through<PW, P, J, T> through<T>(
     RelationLink<JW, J, T?> Function(JW j) target,
-  ) => Through._(this, target(_table.columns()));
+  ) => Through._(joins: this, target: target(_table.columns()));
 }
 
 /// The relations a [HasMany] of plain rows includes in each row.

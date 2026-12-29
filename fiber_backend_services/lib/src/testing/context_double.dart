@@ -117,7 +117,7 @@ class TestRequestContext {
   /// fields of this object.
   RequestContext<T> _stubbed<T>(_MockRequestContext<T> mock) {
     final request = Request(
-      method.value,
+      method: method.value,
       uri: Uri.parse('$basePath$path'),
       headers: headers,
       body: body,
@@ -167,16 +167,16 @@ class TestRequestContext {
   ///
   /// Throws a [Refusal] for a [size] outside 1 to 100, as the server does.
   PaginationContext page({int size = 20, String? after}) => PaginationContext(
-    context,
+    context: context,
     page: CursorRequest(size: size, after: after),
   );
 
   /// The context [Subscription.send] takes.
-  SendContext send() => SendContext(context);
+  SendContext send() => SendContext(context: context);
 
   /// The context [Subscription.receive] takes for the client message
   /// [message], already decoded as the [M] of the route.
-  ReceiveContext<M> receive<M>(M message) => ReceiveContext(context, message: message);
+  ReceiveContext<M> receive<M>(M message) => ReceiveContext(context: context, message: message);
 
   /// The context [Upload.start] takes for a file of [size] bytes named
   /// [name], with the data [data], already decoded as the [T] of the route.
@@ -185,7 +185,7 @@ class TestRequestContext {
   /// await VideoUpload().start(TestRequestContext(path: '/videos').uploadStart(null, name: 'clip.mp4', size: 1024));
   /// ```
   UploadStartContext<T> uploadStart<T>({required T data, required String name, required int size}) =>
-      UploadStartContext(context, body: data, name: name, size: size);
+      UploadStartContext(context: context, body: data, name: name, size: size);
 
   /// The context [Upload.call] takes once the file named [name] holding
   /// [bytes] arrived whole, with the data [data], already decoded as the
@@ -198,8 +198,8 @@ class TestRequestContext {
   /// final result = await VideoUpload().call(TestRequestContext(path: '/videos').upload(null, name: 'clip.mp4', bytes: clip));
   /// ```
   UploadContext<T> upload<T>({required T data, required String name, required List<int> bytes}) => UploadContext(
-    context,
+    context: context,
     body: data,
-    file: ReceivedFile.fromBytes(name, bytes: bytes),
+    file: ReceivedFile.fromBytes(name: name, bytes: bytes),
   );
 }

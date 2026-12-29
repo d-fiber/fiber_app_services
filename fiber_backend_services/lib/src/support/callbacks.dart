@@ -65,7 +65,7 @@ final class Callbacks<T> {
 
   /// No callback yet, named [name] in the lines the logger of the
   /// capability writes for one that throws.
-  Callbacks(this.name, this._log);
+  Callbacks({required this.name, required this._log});
 
   /// Runs [callback] after those added before it, each time [tell] is called.
   void add(Future<void> Function(T event) callback) => _callbacks.add(callback);

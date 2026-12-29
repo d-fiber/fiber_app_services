@@ -57,7 +57,7 @@ const String redactionMask = '[redacted]';
 /// redactText('GET /x?token=abc&page=2'); // GET /x?token=[redacted]&page=2
 /// redactText('postgres://app:hunter2@db/x'); // postgres://[redacted]@db/x
 /// ```
-String redactText(String text) => kitCall(_Op.text, (arguments) => arguments.text(text)).text();
+String redactText(String text) => kitCall(op: _Op.text, write: (arguments) => arguments.text(text)).text();
 
 /// Whether a field named [key] may hold a secret.
 ///
@@ -69,4 +69,4 @@ String redactText(String text) => kitCall(_Op.text, (arguments) => arguments.tex
 /// isSensitiveKey('X-Api-Key'); // true
 /// isSensitiveKey('cache_key_count'); // false
 /// ```
-bool isSensitiveKey(String key) => kitCall(_Op.isSensitiveKey, (arguments) => arguments.text(key)).boolean();
+bool isSensitiveKey(String key) => kitCall(op: _Op.isSensitiveKey, write: (arguments) => arguments.text(key)).boolean();

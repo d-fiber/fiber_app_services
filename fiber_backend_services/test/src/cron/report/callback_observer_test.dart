@@ -56,7 +56,11 @@ void main() {
     test('tells when a try starts and when it succeeds', () async {
       final started = record(CronCapability.onStarted);
       final succeeded = record(CronCapability.onSucceeded);
-      await runOnce(await Scheduler.initialize([everyMinute(name: 'announced', work: () async {})]));
+      await runOnce(
+        await Scheduler.initialize(
+          crons: [everyMinute(name: 'announced', work: () async {})],
+        ),
+      );
       expect(started.single.status, CronStatus.running);
       expect(started.single.duration, isNull);
       expect(succeeded.single.cron, 'announced');
@@ -76,7 +80,9 @@ void main() {
           if (harness.messages.contains('occurrence ran')) order.add('logged');
         });
         await runOnce(
-          await Scheduler.initialize([everyMinute(name: 'ordered', work: () async => order.add('work'))]),
+          await Scheduler.initialize(
+            crons: [everyMinute(name: 'ordered', work: () async => order.add('work'))],
+          ),
         );
         expect(
           order,
@@ -90,7 +96,11 @@ void main() {
       final order = <int>[];
       CronCapability.onSucceeded((_) async => order.add(1));
       CronCapability.onSucceeded((_) async => order.add(2));
-      await runOnce(await Scheduler.initialize([everyMinute(name: 'twice', work: () async {})]));
+      await runOnce(
+        await Scheduler.initialize(
+          crons: [everyMinute(name: 'twice', work: () async {})],
+        ),
+      );
       expect(order, [1, 2]);
     });
 
@@ -101,16 +111,18 @@ void main() {
         final order = <String>[];
         CronCapability.onFailed((_) async => order.add('callback'));
         final reactions = <CronEvent>[];
-        final scheduler = await Scheduler.initialize([
-          CronClientBuilder('sinking')
-            ..schedule(Schedule.every(const Duration(hours: 1)))
-            ..run((_) async => throw StateError('password=hunter2'))
-            ..retry(1)
-            ..onFailure((failure) async {
-              reactions.add(failure);
-              order.add('reaction');
-            }),
-        ]);
+        final scheduler = await Scheduler.initialize(
+          crons: [
+            CronClientBuilder('sinking')
+              ..schedule(Schedule.every(const Duration(hours: 1)))
+              ..run((_) async => throw StateError('password=hunter2'))
+              ..retry(1)
+              ..onFailure((failure) async {
+                reactions.add(failure);
+                order.add('reaction');
+              }),
+          ],
+        );
         harness.clock.advance(const Duration(minutes: 59, seconds: 30));
         scheduler.tick();
         await scheduler.settled();
@@ -130,12 +142,14 @@ void main() {
     test('tells a try that timed out as a failure', () async {
       final failed = record(CronCapability.onFailed);
       await runOnce(
-        await Scheduler.initialize([
-          CronClientBuilder('overrun')
-            ..schedule(Schedule.every(const Duration(minutes: 1)))
-            ..run((run) => run.whenCancelled)
-            ..timeout(const Duration(milliseconds: 20)),
-        ]),
+        await Scheduler.initialize(
+          crons: [
+            CronClientBuilder('overrun')
+              ..schedule(Schedule.every(const Duration(minutes: 1)))
+              ..run((run) => run.whenCancelled)
+              ..timeout(const Duration(milliseconds: 20)),
+          ],
+        ),
       );
       expect(failed.single.status, CronStatus.timedOut);
     });
@@ -151,10 +165,10 @@ void main() {
           await release.future;
         },
       );
-      final busy = await Scheduler.initialize([cron]);
-      final idle = await Scheduler.initialize([cron]);
+      final busy = await Scheduler.initialize(crons: [cron]);
+      final idle = await Scheduler.initialize(crons: [cron]);
       final quiet = everyMinute(name: 'halted', work: () async {});
-      final halted = await Scheduler.initialize([quiet]);
+      final halted = await Scheduler.initialize(crons: [quiet]);
       await halted.pause(quiet);
       harness.clock.advance(const Duration(seconds: 30));
       busy.tick();
@@ -175,15 +189,17 @@ void main() {
       CronCapability.onFailed((_) async => throw StateError('callback'));
       CronCapability.onFailed((event) async => heard.add(event.cron));
       var runs = 0;
-      final scheduler = await Scheduler.initialize([
-        everyMinute(
-          name: 'resilient',
-          work: () async {
-            runs++;
-            throw StateError('work');
-          },
-        )..onFailure((_) async => throw StateError('reaction')),
-      ]);
+      final scheduler = await Scheduler.initialize(
+        crons: [
+          everyMinute(
+            name: 'resilient',
+            work: () async {
+              runs++;
+              throw StateError('work');
+            },
+          )..onFailure((_) async => throw StateError('reaction')),
+        ],
+      );
       await runOnce(scheduler);
       harness.clock.advance(const Duration(seconds: 30));
       await runOnce(scheduler);
@@ -200,7 +216,11 @@ void main() {
     test('forgets every callback on reset', () async {
       final started = record(CronCapability.onStarted);
       CronCapability.reset();
-      await runOnce(await Scheduler.initialize([everyMinute(name: 'forgotten', work: () async {})]));
+      await runOnce(
+        await Scheduler.initialize(
+          crons: [everyMinute(name: 'forgotten', work: () async {})],
+        ),
+      );
       expect(started, isEmpty);
     });
   });

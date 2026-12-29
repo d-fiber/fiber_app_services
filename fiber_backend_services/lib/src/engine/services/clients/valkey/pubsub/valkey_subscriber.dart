@@ -99,10 +99,10 @@ final class ValkeySubscriber {
   /// which nobody has to await: it is never reported as an unhandled
   /// error. [onResubscribed] runs after each subscription that follows a
   /// break, and [onBroken] with the error of each break or failed attempt.
-  ValkeySubscriber(
-    this.url,
-    this.pattern,
-    this.onMessage, {
+  ValkeySubscriber({
+    required this.url,
+    required this.pattern,
+    required this.onMessage,
     this.onResubscribed,
     this.onBroken,
   }) {

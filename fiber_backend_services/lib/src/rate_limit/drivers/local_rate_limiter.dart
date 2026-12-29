@@ -52,14 +52,14 @@ final class LocalRateLimiter implements RateLimitDriver {
 
   @override
   Future<RateDecision> hit(RateLimit limit, String bucket) async =>
-      decisionOf(await counter.hit(limit.counted, bucket));
+      decisionOf(await counter.hit(rule: limit.counted, bucket: bucket));
 
   @override
   Future<RateDecision> peek(RateLimit limit, String bucket) async =>
-      decisionOf(await counter.peek(limit.counted, bucket));
+      decisionOf(await counter.peek(rule: limit.counted, bucket: bucket));
 
   @override
-  Future<void> refund(RateLimit limit, String bucket) => counter.refund(limit.counted, bucket);
+  Future<void> refund(RateLimit limit, String bucket) => counter.refund(rule: limit.counted, bucket: bucket);
 
   /// Forgets every bucket.
   void clear() => counter.clear();

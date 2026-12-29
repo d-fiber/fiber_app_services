@@ -85,7 +85,7 @@ final class FramedPresence {
   final String state;
 
   /// The presence of [key] with [state], held by the socket [ref].
-  const FramedPresence(this.ref, {required this.key, required this.state});
+  const FramedPresence({required this.ref, required this.key, required this.state});
 }
 
 /// The `open` frame, the first of every socket, sent once its topics are
@@ -103,39 +103,42 @@ final class FramedPresence {
 /// replyFrame('42'); // {"type":"reply","data":42}
 /// readTrackFrame('{"type":"track","state":1}'); // 1
 /// ```
-String openFrame() => kitCall(_Op.open, (_) {}).text();
+String openFrame() => kitCall(op: _Op.open, write: (_) {}).text();
 
 /// The `event` frame of [data], the JSON of an event published on
 /// [topic], with [id], its place, for an event its family keeps.
 String eventFrame(String topic, String data, {String? id}) => kitCall(
-  _Op.event,
-  (arguments) => arguments
+  op: _Op.event,
+  write: (arguments) => arguments
     ..text(topic)
     ..text(data)
     ..optionalText(id),
 ).text();
 
 /// The `reply` frame of [data], the JSON of what the route returned.
-String replyFrame(String data) => kitCall(_Op.reply, (arguments) => arguments.text(data)).text();
+String replyFrame(String data) => kitCall(op: _Op.reply, write: (arguments) => arguments.text(data)).text();
 
 /// The `presence` frame that lists [members] on [topic] by key, each key
 /// in the order of its first member.
-String presenceStateFrame(String topic, List<FramedPresence> members) => kitCall(_Op.presenceState, (arguments) {
-  arguments
-    ..text(topic)
-    ..u32(members.length);
-  for (final member in members) {
+String presenceStateFrame(String topic, List<FramedPresence> members) => kitCall(
+  op: _Op.presenceState,
+  write: (arguments) {
     arguments
-      ..text(member.ref)
-      ..text(member.key)
-      ..text(member.state);
-  }
-}).text();
+      ..text(topic)
+      ..u32(members.length);
+    for (final member in members) {
+      arguments
+        ..text(member.ref)
+        ..text(member.key)
+        ..text(member.state);
+    }
+  },
+).text();
 
 /// The `presence` frame that tells the arrival of [member] on [topic].
 String presenceJoinFrame(String topic, FramedPresence member) => kitCall(
-  _Op.presenceJoin,
-  (arguments) => arguments
+  op: _Op.presenceJoin,
+  write: (arguments) => arguments
     ..text(topic)
     ..text(member.ref)
     ..text(member.key)
@@ -145,8 +148,8 @@ String presenceJoinFrame(String topic, FramedPresence member) => kitCall(
 /// The `presence` frame that tells the socket [ref] left the presence of
 /// [key] on [topic], without its state.
 String presenceLeaveFrame(String topic, String ref, String key) => kitCall(
-  _Op.presenceLeave,
-  (arguments) => arguments
+  op: _Op.presenceLeave,
+  write: (arguments) => arguments
     ..text(topic)
     ..text(ref)
     ..text(key),
@@ -154,13 +157,13 @@ String presenceLeaveFrame(String topic, String ref, String key) => kitCall(
 
 /// The `gap` frame of [family], whose events since the last one the
 /// client received could not all be replayed.
-String gapFrame(String family) => kitCall(_Op.gap, (arguments) => arguments.text(family)).text();
+String gapFrame(String family) => kitCall(op: _Op.gap, write: (arguments) => arguments.text(family)).text();
 
 /// The `error` frame of a refusal of [kind] saying [message], about
 /// [field] when given.
 String errorFrame(String kind, String message, {String? field}) => kitCall(
-  _Op.error,
-  (arguments) => arguments
+  op: _Op.error,
+  write: (arguments) => arguments
     ..text(kind)
     ..text(message)
     ..optionalText(field),
@@ -172,8 +175,8 @@ String errorFrame(String kind, String message, {String? field}) => kitCall(
 /// `state`.
 String? readTrackFrame(String message) {
   final answer = kitCall(
-    _Op.readTrack,
-    (arguments) => arguments.text(message),
+    op: _Op.readTrack,
+    write: (arguments) => arguments.text(message),
   );
   return answer.optionalText();
 }
@@ -183,8 +186,8 @@ String? readTrackFrame(String message) {
 /// a pair whose family or place is not of its form is left out.
 Map<String, String> readSince(String text, {required int limit}) {
   final answer = kitCall(
-    _Op.readSince,
-    (arguments) => arguments
+    op: _Op.readSince,
+    write: (arguments) => arguments
       ..text(text)
       ..u32(limit),
   );
@@ -200,7 +203,7 @@ Map<String, String> readSince(String text, {required int limit}) {
 /// isRealtimePlace('1729150000000-0'); // true
 /// isRealtimePlace('1729150000000'); // false
 /// ```
-bool isRealtimePlace(String text) => kitCall(_Op.placeCheck, (arguments) => arguments.text(text)).boolean();
+bool isRealtimePlace(String text) => kitCall(op: _Op.placeCheck, write: (arguments) => arguments.text(text)).boolean();
 
 /// The order of the places [a] and [b] of two kept events, by their
 /// millisecond then their rank: negative, zero or positive, as
@@ -213,8 +216,8 @@ bool isRealtimePlace(String text) => kitCall(_Op.placeCheck, (arguments) => argu
 /// ```
 int compareRealtimePlaces(String a, String b) {
   final order = kitCall(
-    _Op.placeCompare,
-    (arguments) => arguments
+    op: _Op.placeCompare,
+    write: (arguments) => arguments
       ..text(a)
       ..text(b),
   ).u8();

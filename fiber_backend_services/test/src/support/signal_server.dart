@@ -36,7 +36,7 @@ final class _Slow extends Get<void> {
   @override
   Future<Result<String>> call(RequestContext<void> context) async {
     await Future<void>.delayed(const Duration(seconds: 1));
-    return const Ok('done');
+    return const Ok(value: 'done');
   }
 }
 
@@ -50,8 +50,8 @@ final _raw = webSocketHandler((socket) => socket.messages.listen(socket.send));
 Future<void> main() async {
   RealtimeBus.current = await RealtimeBus.initializeMemory();
   final table = RouteTable([
-    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-    ScribeRoute('/live', endpoints: Endpoints([_Live()])),
+    ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute(pattern: '/live', endpoints: Endpoints([_Live()])),
   ]);
   Future<Response> handler(RequestContext context) async =>
       context.request.uri.path == '/raw' ? _raw(context) : table.call(context);

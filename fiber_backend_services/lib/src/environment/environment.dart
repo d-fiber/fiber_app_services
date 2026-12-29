@@ -83,8 +83,8 @@ final class Environment {
   /// Environment.withFile({'PORT': '8080'}, sealed: {'PORT': '9090'})
   ///     .get<int>('PORT'); // 8080
   /// ```
-  factory Environment.withFile(
-    Map<String, String> file, {
+  factory Environment.withFile({
+    required Map<String, String> file,
     Map<String, String> sealed = const {},
   }) => Environment({...sealed, ...file, ...Platform.environment});
 
@@ -209,24 +209,24 @@ String _readString(String name, String raw) => raw;
 
 /// [raw] as a whole number.
 int _readInt(String name, String raw) =>
-    int.tryParse(raw) ?? (throw ConfigurationError.invalid(name, 'a whole number'));
+    int.tryParse(raw) ?? (throw ConfigurationError.invalid(variable: name, expected: 'a whole number'));
 
 /// [raw] as a number.
 double _readDouble(String name, String raw) =>
-    double.tryParse(raw) ?? (throw ConfigurationError.invalid(name, 'a number'));
+    double.tryParse(raw) ?? (throw ConfigurationError.invalid(variable: name, expected: 'a number'));
 
 /// [raw] as `true`, `false`, `1` or `0`, in any case.
 bool _readBool(String name, String raw) => switch (raw.toLowerCase()) {
   'true' || '1' => true,
   'false' || '0' => false,
-  _ => throw ConfigurationError.invalid(name, 'true, false, 1 or 0'),
+  _ => throw ConfigurationError.invalid(variable: name, expected: 'true, false, 1 or 0'),
 };
 
 /// [raw] as an absolute address.
 Uri _readUri(String name, String raw) {
   final uri = Uri.tryParse(raw);
   if (uri == null || !uri.hasScheme) {
-    throw ConfigurationError.invalid(name, 'an absolute address');
+    throw ConfigurationError.invalid(variable: name, expected: 'an absolute address');
   }
   return uri;
 }

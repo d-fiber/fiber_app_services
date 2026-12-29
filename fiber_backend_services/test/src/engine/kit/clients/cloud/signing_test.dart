@@ -32,11 +32,11 @@ import 'dart:convert';
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-const temporary = AwsKeys('AKID', 'sekret/+=', 'tok en');
+const temporary = AwsKeys(accessKeyId: 'AKID', secretAccessKey: 'sekret/+=', sessionToken: 'tok en');
 
 const example = AwsKeys(
-  'AKIDEXAMPLE',
-  'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
+  accessKeyId: 'AKIDEXAMPLE',
+  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
 );
 
 final referenceTime = DateTime.utc(2026, 10, 3, 14, 25, 7, 999);

@@ -55,7 +55,7 @@ final class BrevoSender implements SmsSender {
   /// The driver in Rust that writes, sends and reads each call.
   final SmsDriverHandle _driver;
 
-  BrevoSender._(this._client, this._driver, {required this.sender});
+  BrevoSender._({required this._client, required this._driver, required this.sender});
 
   /// A sender signing in with [key], naming itself [sender], at [base].
   static Future<BrevoSender> initialize({
@@ -66,12 +66,12 @@ final class BrevoSender implements SmsSender {
   }) async {
     final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
     final driver = await SmsDriverHandle.initializeBrevo(
-      cloud.engine,
+      client: cloud.engine,
       base: base ?? Uri.https('api.brevo.com'),
       key: key,
       sender: sender,
     );
-    return BrevoSender._(cloud, driver, sender: sender);
+    return BrevoSender._(client: cloud, driver: driver, sender: sender);
   }
 
   @override

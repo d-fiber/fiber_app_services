@@ -158,7 +158,7 @@ void main() => group('QueueClient', () {
     Models.register<Note>(Note.fromJson);
     await expectLater(
       QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [QueueClientBuilder<Note>('idle-jobs')],
       ),
       throwsA(

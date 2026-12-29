@@ -43,7 +43,7 @@ void main() {
     final open = CronClientBuilder('opened')
       ..schedule(Schedule.every(const Duration(minutes: 1)))
       ..run((_) async {});
-    await Scheduler.initialize([open]);
+    await Scheduler.initialize(crons: [open]);
     expect(() => open.timeout(const Duration(minutes: 1)), throwsStateError);
   });
 
@@ -72,7 +72,7 @@ void main() {
     'refuses a window that is not positive',
     () => expect(
       () => CronClientBuilder('nightly')
-        ..schedule(Schedule.daily(const [TimeOfDay(3)]))
+        ..schedule(Schedule.daily(const [TimeOfDay(hour: 3)]))
         ..run((_) async {})
         ..catchUp(Duration.zero),
       throwsArgumentError,

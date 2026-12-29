@@ -64,7 +64,7 @@ final class PrebuiltError implements Exception {
 /// ```dart
 /// prebuiltTarget(OS.linux, Architecture.x64); // linux-x64
 /// ```
-String prebuiltTarget(OS os, Architecture architecture) {
+String prebuiltTarget({required OS os, required Architecture architecture}) {
   final cpu = switch (architecture) {
     Architecture.arm64 => 'arm64',
     Architecture.x64 => 'x64',
@@ -85,7 +85,7 @@ String prebuiltTarget(OS os, Architecture architecture) {
 /// ```dart
 /// rustTarget(OS.macOS, Architecture.arm64); // aarch64-apple-darwin
 /// ```
-String rustTarget(OS os, Architecture architecture) {
+String rustTarget({required OS os, required Architecture architecture}) {
   final cpu = switch (architecture) {
     Architecture.arm64 => 'aarch64',
     Architecture.x64 => 'x86_64',
@@ -110,7 +110,7 @@ String rustTarget(OS os, Architecture architecture) {
 /// ```dart
 /// final library = prebuiltLibrary(Directory('native/prebuilt'), target: 'linux-x64');
 /// ```
-File prebuiltLibrary(Directory prebuilt, {required String target}) {
+File prebuiltLibrary({required Directory prebuilt, required String target}) {
   final folder = Directory('${prebuilt.path}/$target');
   final manifestFile = File('${folder.path}/manifest.json');
   if (!manifestFile.existsSync()) {

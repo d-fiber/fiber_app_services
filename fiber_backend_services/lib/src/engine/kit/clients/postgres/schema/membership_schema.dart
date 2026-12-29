@@ -138,7 +138,7 @@ final class MembershipSchema {
   /// [reachSql], to read then to write, in the type of [member] then as
   /// text, then [writersSql].
   KitReader _sql() => schemaCall(
-    SchemaOp.membership,
-    (arguments) => writeMembership(arguments, this),
+    op: SchemaOp.membership,
+    write: (arguments) => writeMembership(arguments, this),
   );
 }

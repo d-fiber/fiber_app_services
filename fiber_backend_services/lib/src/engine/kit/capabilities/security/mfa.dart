@@ -109,7 +109,7 @@ final class MfaRecoveryCode {
   final String digest;
 
   /// The [code] its owner reads, whose row keeps [digest].
-  const MfaRecoveryCode(this.code, {required this.digest});
+  const MfaRecoveryCode({required this.code, required this.digest});
 }
 
 /// The second factors of a server, keyed with its token secret: a key
@@ -120,7 +120,8 @@ final class MfaFactors {
   final int _handle;
 
   /// The factors of the token secret [tokenSecret].
-  MfaFactors(String tokenSecret) : _handle = kitCall(_Op.factors, (arguments) => arguments.text(tokenSecret)).u64() {
+  MfaFactors(String tokenSecret)
+    : _handle = kitCall(op: _Op.factors, write: (arguments) => arguments.text(tokenSecret)).u64() {
     kitHandles.attach(this, _handle);
   }
 
@@ -129,8 +130,8 @@ final class MfaFactors {
   /// system sealed for [account].
   NewMfaApp newApp(String account, {required String? email, required String? phone, required String issuer}) {
     final reader = kitCall(
-      _Op.newApp,
-      (arguments) => arguments
+      op: _Op.newApp,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(account)
         ..optionalText(email)
@@ -148,47 +149,52 @@ final class MfaFactors {
   /// after, and that step later than the last one accepted. The host
   /// writes the step only where the last one is still below it, in the
   /// same statement, so a code presented twice at once opens once.
-  int? accept(
-    String account,
-    MfaApp? app, {
+  int? accept({
+    required String account,
+    required MfaApp? app,
     required bool isConfirming,
     required String code,
     required DateTime now,
   }) {
-    final reader = kitCall(_Op.accept, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..text(account);
-      if (app == null) {
-        arguments.u8(0);
-      } else {
+    final reader = kitCall(
+      op: _Op.accept,
+      write: (arguments) {
         arguments
-          ..u8(1)
-          ..optionalText(app.sealed)
-          ..u8(app.isConfirmed ? 1 : 0)
-          ..i64(app.lastStep);
-      }
-      arguments
-        ..u8(isConfirming ? 1 : 0)
-        ..text(code)
-        ..i64(now.millisecondsSinceEpoch);
-    });
+          ..u64(_handle)
+          ..text(account);
+        if (app == null) {
+          arguments.u8(0);
+        } else {
+          arguments
+            ..u8(1)
+            ..optionalText(app.sealed)
+            ..u8(app.isConfirmed ? 1 : 0)
+            ..i64(app.lastStep);
+        }
+        arguments
+          ..u8(isConfirming ? 1 : 0)
+          ..text(code)
+          ..i64(now.millisecondsSinceEpoch);
+      },
+    );
     return reader.boolean() ? reader.i64() : null;
   }
 
   /// A new set of recovery codes, each with the digest its row keeps.
   List<MfaRecoveryCode> newRecoveryCodes() {
-    final reader = kitCall(_Op.newRecoveryCodes, (arguments) => arguments.u64(_handle));
+    final reader = kitCall(op: _Op.newRecoveryCodes, write: (arguments) => arguments.u64(_handle));
     final codes = reader.texts();
     final digests = reader.texts();
-    return [for (var index = 0; index < codes.length; index++) MfaRecoveryCode(codes[index], digest: digests[index])];
+    return [
+      for (var index = 0; index < codes.length; index++) MfaRecoveryCode(code: codes[index], digest: digests[index]),
+    ];
   }
 
   /// The digest of the recovery code [code] as typed, in upper or lower
   /// case, with spaces or dashes, or null when it is not one.
   String? recoveryCodeDigest(String code) => kitCall(
-    _Op.recoveryCodeDigest,
-    (arguments) => arguments
+    op: _Op.recoveryCodeDigest,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(code),
   ).optionalText();

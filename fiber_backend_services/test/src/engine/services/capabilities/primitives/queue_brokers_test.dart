@@ -51,13 +51,16 @@ void main() => test('publishes, receives and acknowledges through SQS', () async
   });
   final http = await CloudHttpClient.initialize();
   addTearDown(http.dispose);
-  final chain = AwsCredentialChainHandle({
-    'AWS_ACCESS_KEY_ID': 'AKID',
-    'AWS_SECRET_ACCESS_KEY': 'secret',
-  }, http);
-  final sqs = AwsSignedApi(chain, http, region: 'eu-west-3', service: 'sqs');
+  final chain = AwsCredentialChainHandle(
+    variables: {
+      'AWS_ACCESS_KEY_ID': 'AKID',
+      'AWS_SECRET_ACCESS_KEY': 'secret',
+    },
+    client: http,
+  );
+  final sqs = AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 'sqs');
   final broker = QueueBrokerHandle.sqs(
-    sqs,
+    api: sqs,
     endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
     region: 'eu-west-3',
     prefix: 'app-',
@@ -65,15 +68,15 @@ void main() => test('publishes, receives and acknowledges through SQS', () async
   );
   final now = DateTime.utc(2026, 10, 22);
 
-  await broker.publish('mail', 'hello', now: now);
+  await broker.publish(queue: 'mail', body: 'hello', now: now);
   final received = await broker.receive(
-    'mail',
+    queue: 'mail',
     now: now,
     max: 10,
     visibility: const Duration(seconds: 30),
     wait: Duration.zero,
   );
-  await broker.acknowledge('mail', received.single.receipt, now: now);
+  await broker.acknowledge(queue: 'mail', receipt: received.single.receipt, now: now);
 
   expect(received.single.body, 'b');
   expect(received.single.redeliveries, 1);

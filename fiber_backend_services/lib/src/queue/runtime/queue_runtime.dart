@@ -148,19 +148,19 @@ final class QueueRuntime {
     final keys = QueueKeys(prefix);
     final delayed = durable
         ? await PostgresDelayedJobs.initialize(broker)
-        : await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: keys);
+        : await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: keys);
     _log.info(
       message: 'initialized',
       fields: {'queues': queues.length, 'durable': durable},
     );
-    final departure = Departure(broker, delayed, keys);
+    final departure = Departure(broker: broker, delayed: delayed, keys: keys);
     return QueueRuntime._(
       broker: broker,
       delayed: delayed,
       queues: byName,
       departure: departure,
-      outbox: await QueueOutbox.initialize(departure),
-      workers: [for (final queue in byName.values) await queue.worker(broker, delayed)],
+      outbox: await QueueOutbox.initialize(departure: departure),
+      workers: [for (final queue in byName.values) await queue.worker(broker: broker, delayed: delayed)],
     );
   }
 
@@ -208,7 +208,7 @@ final class QueueRuntime {
   ) async {
     _requireInitialized(queue);
     if (Postgres.inTransaction) return _outbox.write(queue.name, jobs, delay);
-    await _departure.send(queue.name, jobs, delay);
+    await _departure.send(queue: queue.name, jobs: jobs, delay: delay);
   }
 
   /// Cancels the job [id] of [queue] while it waits in the outbox or
@@ -218,7 +218,7 @@ final class QueueRuntime {
   /// under its name.
   Future<bool> cancel(QueueClient<JsonModel> queue, String id) async {
     _requireInitialized(queue);
-    final fromOutbox = await _outbox.cancel(queue.name, id);
+    final fromOutbox = await _outbox.cancel(queue: queue.name, id: id);
     final fromDelayed = await _delayed.cancel(id);
     return fromOutbox || fromDelayed;
   }

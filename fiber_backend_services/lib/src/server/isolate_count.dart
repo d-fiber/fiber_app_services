@@ -64,8 +64,8 @@ int serverIsolates(Environment environment) {
   if (set == null) return math.min(availableProcessors(), maxIsolates);
   if (set < 1 || set > maxIsolates) {
     throw ConfigurationError.invalid(
-      'ISOLATES',
-      'a whole number from 1 to $maxIsolates',
+      variable: 'ISOLATES',
+      expected: 'a whole number from 1 to $maxIsolates',
     );
   }
   return set;

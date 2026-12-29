@@ -185,34 +185,36 @@ final class AccountWhere extends Where<AccountWhere> {
   AccountWhere fresh() => AccountWhere();
 
   /// The column `id`.
-  Field<AccountWhere, AccountId> get id => equality<AccountId>('id', (json) => json! as AccountId);
+  Field<AccountWhere, AccountId> get id => equality<AccountId>(name: 'id', decode: (json) => json! as AccountId);
 
   /// The column `role`.
-  TextField<AccountWhere, String> get role => text<String>('role', (json) => json! as String);
+  TextField<AccountWhere, String> get role => text<String>(name: 'role', decode: (json) => json! as String);
 
   /// The column `email`.
-  NullableTextField<AccountWhere, String> get email => nullableText<String>('email', (json) => json as String?);
+  NullableTextField<AccountWhere, String> get email =>
+      nullableText<String>(name: 'email', decode: (json) => json as String?);
 
   /// The column `email_verified_at`.
   NullableOrderedField<AccountWhere, DateTime> get emailVerifiedAt => nullableOrdered<DateTime>(
-    'email_verified_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'email_verified_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 
   /// The column `phone`.
-  NullableTextField<AccountWhere, String> get phone => nullableText<String>('phone', (json) => json as String?);
+  NullableTextField<AccountWhere, String> get phone =>
+      nullableText<String>(name: 'phone', decode: (json) => json as String?);
 
   /// The column `phone_verified_at`.
   NullableOrderedField<AccountWhere, DateTime> get phoneVerifiedAt => nullableOrdered<DateTime>(
-    'phone_verified_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'phone_verified_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 
   /// The column `created_at`.
   OrderedField<AccountWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Account] sets, one setter per column that may
@@ -220,32 +222,32 @@ final class AccountWhere extends Where<AccountWhere> {
 /// none.
 final class AccountUpdate extends Updates<AccountUpdate> {
   /// Sets the column `role`.
-  AccountUpdate role(String value) => assign('role', value);
+  AccountUpdate role(String value) => assign(name: 'role', value: value);
 
   /// Sets the column `email`.
-  AccountUpdate email(String? value) => assign('email', value);
+  AccountUpdate email(String? value) => assign(name: 'email', value: value);
 
   /// Sets the column `email_verified_at`.
   AccountUpdate emailVerifiedAt(DateTime? value) =>
-      assign('email_verified_at', value == null ? null : pgEncodeTimestamptz(value));
+      assign(name: 'email_verified_at', value: value == null ? null : pgEncodeTimestamptz(value));
 
   /// Sets the column `phone`.
-  AccountUpdate phone(String? value) => assign('phone', value);
+  AccountUpdate phone(String? value) => assign(name: 'phone', value: value);
 
   /// Sets the column `phone_verified_at`.
   AccountUpdate phoneVerifiedAt(DateTime? value) =>
-      assign('phone_verified_at', value == null ? null : pgEncodeTimestamptz(value));
+      assign(name: 'phone_verified_at', value: value == null ? null : pgEncodeTimestamptz(value));
 
   /// Sets the column `created_at`.
-  AccountUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  AccountUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__accounts__`, whose rows are [Account], keyed by [AccountId]
 /// and written from [AccountDraft].
 final accountTable = TableClient<Account, AccountId, AccountWhere, AccountUpdate, AccountDraft>(
-  const TableSchema(
-    '__accounts__',
-    [
+  schema: const TableSchema(
+    name: '__accounts__',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(name: 'role', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'email', sqlType: 'text', catalogType: 'text', notNull: false, collation: 'C'),
@@ -272,8 +274,20 @@ final accountTable = TableClient<Account, AccountId, AccountWhere, AccountUpdate
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('role'), IndexColumn('email')], unique: true),
-      IndexSchema([IndexColumn('role'), IndexColumn('phone')], unique: true),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'role'),
+          IndexColumn(name: 'email'),
+        ],
+        unique: true,
+      ),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'role'),
+          IndexColumn(name: 'phone'),
+        ],
+        unique: true,
+      ),
     ],
   ),
   read: _$AccountFromJson,
@@ -442,26 +456,29 @@ final class CredentialWhere extends Where<CredentialWhere> {
   CredentialWhere fresh() => CredentialWhere();
 
   /// The column `id`.
-  Field<CredentialWhere, CredentialId> get id => equality<CredentialId>('id', (json) => json! as CredentialId);
+  Field<CredentialWhere, CredentialId> get id =>
+      equality<CredentialId>(name: 'id', decode: (json) => json! as CredentialId);
 
   /// The column `account_id`.
-  Field<CredentialWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<CredentialWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `role`.
-  TextField<CredentialWhere, String> get role => text<String>('role', (json) => json! as String);
+  TextField<CredentialWhere, String> get role => text<String>(name: 'role', decode: (json) => json! as String);
 
   /// The column `provider`.
-  TextField<CredentialWhere, String> get provider => text<String>('provider', (json) => json! as String);
+  TextField<CredentialWhere, String> get provider => text<String>(name: 'provider', decode: (json) => json! as String);
 
   /// The column `subject`.
-  TextField<CredentialWhere, String> get subject => text<String>('subject', (json) => json! as String);
+  TextField<CredentialWhere, String> get subject => text<String>(name: 'subject', decode: (json) => json! as String);
 
   /// The column `secret`.
-  NullableTextField<CredentialWhere, String> get secret => nullableText<String>('secret', (json) => json as String?);
+  NullableTextField<CredentialWhere, String> get secret =>
+      nullableText<String>(name: 'secret', decode: (json) => json as String?);
 
   /// The column `updated_at`.
   OrderedField<CredentialWhere, DateTime> get updatedAt =>
-      ordered<DateTime>('updated_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'updated_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Credential] sets, one setter per column that may
@@ -469,38 +486,40 @@ final class CredentialWhere extends Where<CredentialWhere> {
 /// none.
 final class CredentialUpdate extends Updates<CredentialUpdate> {
   /// Sets the column `account_id`.
-  CredentialUpdate accountId(AccountId value) => assign('account_id', value);
+  CredentialUpdate accountId(AccountId value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `role`.
-  CredentialUpdate role(String value) => assign('role', value);
+  CredentialUpdate role(String value) => assign(name: 'role', value: value);
 
   /// Sets the column `provider`.
-  CredentialUpdate provider(String value) =>
-      assign('provider', pgCheckMatches(value, r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$', 'provider'));
+  CredentialUpdate provider(String value) => assign(
+    name: 'provider',
+    value: pgCheckMatches(value, r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$', 'provider'),
+  );
 
   /// Sets the column `subject`.
-  CredentialUpdate subject(String value) => assign('subject', value);
+  CredentialUpdate subject(String value) => assign(name: 'subject', value: value);
 
   /// Sets the column `secret`.
-  CredentialUpdate secret(String? value) => assign('secret', value);
+  CredentialUpdate secret(String? value) => assign(name: 'secret', value: value);
 
   /// Sets the column `updated_at`.
-  CredentialUpdate updatedAt(DateTime value) => assign('updated_at', pgEncodeTimestamptz(value));
+  CredentialUpdate updatedAt(DateTime value) => assign(name: 'updated_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__credentials__`, whose rows are [Credential], keyed by [CredentialId]
 /// and written from [CredentialDraft].
 final credentialTable = TableClient<Credential, CredentialId, CredentialWhere, CredentialUpdate, CredentialDraft>(
-  const TableSchema(
-    '__credentials__',
-    [
+  schema: const TableSchema(
+    name: '__credentials__',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'role', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(
@@ -522,8 +541,21 @@ final credentialTable = TableClient<Credential, CredentialId, CredentialWhere, C
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('role'), IndexColumn('provider'), IndexColumn('subject')], unique: true),
-      IndexSchema([IndexColumn('account_id'), IndexColumn('provider')], unique: true),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'role'),
+          IndexColumn(name: 'provider'),
+          IndexColumn(name: 'subject'),
+        ],
+        unique: true,
+      ),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'account_id'),
+          IndexColumn(name: 'provider'),
+        ],
+        unique: true,
+      ),
     ],
   ),
   read: _$CredentialFromJson,
@@ -696,24 +728,26 @@ final class DeviceWhere extends Where<DeviceWhere> {
   DeviceWhere fresh() => DeviceWhere();
 
   /// The column `id`.
-  Field<DeviceWhere, DeviceId> get id => equality<DeviceId>('id', (json) => json! as DeviceId);
+  Field<DeviceWhere, DeviceId> get id => equality<DeviceId>(name: 'id', decode: (json) => json! as DeviceId);
 
   /// The column `account_id`.
-  Field<DeviceWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<DeviceWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `device_key`.
-  TextField<DeviceWhere, String> get key => text<String>('device_key', (json) => json! as String);
+  TextField<DeviceWhere, String> get key => text<String>(name: 'device_key', decode: (json) => json! as String);
 
   /// The column `token_hash`.
-  NullableTextField<DeviceWhere, String> get tokenHash => nullableText<String>('token_hash', (json) => json as String?);
+  NullableTextField<DeviceWhere, String> get tokenHash =>
+      nullableText<String>(name: 'token_hash', decode: (json) => json as String?);
 
   /// The column `trusted_until`.
   OrderedField<DeviceWhere, DateTime> get trustedUntil =>
-      ordered<DateTime>('trusted_until', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'trusted_until', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `last_seen_at`.
   OrderedField<DeviceWhere, DateTime> get lastSeenAt =>
-      ordered<DateTime>('last_seen_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'last_seen_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Device] sets, one setter per column that may
@@ -721,34 +755,34 @@ final class DeviceWhere extends Where<DeviceWhere> {
 /// none.
 final class DeviceUpdate extends Updates<DeviceUpdate> {
   /// Sets the column `account_id`.
-  DeviceUpdate accountId(AccountId value) => assign('account_id', value);
+  DeviceUpdate accountId(AccountId value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `device_key`.
-  DeviceUpdate key(String value) => assign('device_key', value);
+  DeviceUpdate key(String value) => assign(name: 'device_key', value: value);
 
   /// Sets the column `token_hash`.
-  DeviceUpdate tokenHash(String value) => assign('token_hash', value);
+  DeviceUpdate tokenHash(String value) => assign(name: 'token_hash', value: value);
 
   /// Sets the column `trusted_until`.
-  DeviceUpdate trustedUntil(DateTime value) => assign('trusted_until', pgEncodeTimestamptz(value));
+  DeviceUpdate trustedUntil(DateTime value) => assign(name: 'trusted_until', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `last_seen_at`.
-  DeviceUpdate lastSeenAt(DateTime value) => assign('last_seen_at', pgEncodeTimestamptz(value));
+  DeviceUpdate lastSeenAt(DateTime value) => assign(name: 'last_seen_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__account_devices__`, whose rows are [Device], keyed by [DeviceId]
 /// and written from [DeviceDraft].
 final deviceTable = TableClient<Device, DeviceId, DeviceWhere, DeviceUpdate, DeviceDraft>(
-  const TableSchema(
-    '__account_devices__',
-    [
+  schema: const TableSchema(
+    name: '__account_devices__',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'device_key', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'token_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
@@ -767,7 +801,13 @@ final deviceTable = TableClient<Device, DeviceId, DeviceWhere, DeviceUpdate, Dev
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('account_id'), IndexColumn('device_key')], unique: true),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'account_id'),
+          IndexColumn(name: 'device_key'),
+        ],
+        unique: true,
+      ),
     ],
   ),
   read: _$DeviceFromJson,
@@ -995,41 +1035,42 @@ final class SessionWhere extends Where<SessionWhere> {
   SessionWhere fresh() => SessionWhere();
 
   /// The column `id`.
-  Field<SessionWhere, SessionId> get id => equality<SessionId>('id', (json) => json! as SessionId);
+  Field<SessionWhere, SessionId> get id => equality<SessionId>(name: 'id', decode: (json) => json! as SessionId);
 
   /// The column `account_id`.
-  Field<SessionWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<SessionWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `device_id`.
   NullableField<SessionWhere, DeviceId> get deviceId =>
-      nullableEquality<DeviceId>('device_id', (json) => json as DeviceId?);
+      nullableEquality<DeviceId>(name: 'device_id', decode: (json) => json as DeviceId?);
 
   /// The column `refresh_hash`.
   NullableTextField<SessionWhere, String> get refreshHash =>
-      nullableText<String>('refresh_hash', (json) => json as String?);
+      nullableText<String>(name: 'refresh_hash', decode: (json) => json as String?);
 
   /// The column `created_at`.
   OrderedField<SessionWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `authenticated_at`.
   OrderedField<SessionWhere, DateTime> get authenticatedAt =>
-      ordered<DateTime>('authenticated_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'authenticated_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `refreshed_at`.
   OrderedField<SessionWhere, DateTime> get refreshedAt =>
-      ordered<DateTime>('refreshed_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'refreshed_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `expires_at`.
   OrderedField<SessionWhere, DateTime> get expiresAt =>
-      ordered<DateTime>('expires_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'expires_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `ip`.
-  NullableTextField<SessionWhere, String> get ip => nullableText<String>('ip', (json) => json as String?);
+  NullableTextField<SessionWhere, String> get ip => nullableText<String>(name: 'ip', decode: (json) => json as String?);
 
   /// The column `user_agent`.
   NullableTextField<SessionWhere, String> get userAgent =>
-      nullableText<String>('user_agent', (json) => json as String?);
+      nullableText<String>(name: 'user_agent', decode: (json) => json as String?);
 }
 
 /// The values an update of [Session] sets, one setter per column that may
@@ -1037,53 +1078,53 @@ final class SessionWhere extends Where<SessionWhere> {
 /// none.
 final class SessionUpdate extends Updates<SessionUpdate> {
   /// Sets the column `account_id`.
-  SessionUpdate accountId(AccountId value) => assign('account_id', value);
+  SessionUpdate accountId(AccountId value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `device_id`.
-  SessionUpdate deviceId(DeviceId? value) => assign('device_id', value);
+  SessionUpdate deviceId(DeviceId? value) => assign(name: 'device_id', value: value);
 
   /// Sets the column `refresh_hash`.
-  SessionUpdate refreshHash(String value) => assign('refresh_hash', value);
+  SessionUpdate refreshHash(String value) => assign(name: 'refresh_hash', value: value);
 
   /// Sets the column `created_at`.
-  SessionUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  SessionUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `authenticated_at`.
-  SessionUpdate authenticatedAt(DateTime value) => assign('authenticated_at', pgEncodeTimestamptz(value));
+  SessionUpdate authenticatedAt(DateTime value) => assign(name: 'authenticated_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `refreshed_at`.
-  SessionUpdate refreshedAt(DateTime value) => assign('refreshed_at', pgEncodeTimestamptz(value));
+  SessionUpdate refreshedAt(DateTime value) => assign(name: 'refreshed_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `expires_at`.
-  SessionUpdate expiresAt(DateTime value) => assign('expires_at', pgEncodeTimestamptz(value));
+  SessionUpdate expiresAt(DateTime value) => assign(name: 'expires_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `ip`.
-  SessionUpdate ip(String? value) => assign('ip', value);
+  SessionUpdate ip(String? value) => assign(name: 'ip', value: value);
 
   /// Sets the column `user_agent`.
-  SessionUpdate userAgent(String? value) => assign('user_agent', value);
+  SessionUpdate userAgent(String? value) => assign(name: 'user_agent', value: value);
 }
 
 /// The table `__sessions__`, whose rows are [Session], keyed by [SessionId]
 /// and written from [SessionDraft].
 final sessionTable = TableClient<Session, SessionId, SessionWhere, SessionUpdate, SessionDraft>(
-  const TableSchema(
-    '__sessions__',
-    [
+  schema: const TableSchema(
+    name: '__sessions__',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(
         name: 'device_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: false,
-        references: ForeignKey('__account_devices__', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: '__account_devices__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'refresh_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
       ColumnSchema(
@@ -1111,9 +1152,9 @@ final sessionTable = TableClient<Session, SessionId, SessionWhere, SessionUpdate
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('account_id')]),
-      IndexSchema([IndexColumn('device_id')]),
-      IndexSchema([IndexColumn('expires_at')]),
+      IndexSchema(columns: [IndexColumn(name: 'account_id')]),
+      IndexSchema(columns: [IndexColumn(name: 'device_id')]),
+      IndexSchema(columns: [IndexColumn(name: 'expires_at')]),
     ],
   ),
   read: _$SessionFromJson,
@@ -1249,21 +1290,22 @@ final class BanWhere extends Where<BanWhere> {
   BanWhere fresh() => BanWhere();
 
   /// The column `account_id`.
-  Field<BanWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<BanWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `reason`.
-  TextField<BanWhere, String> get reason => text<String>('reason', (json) => json! as String);
+  TextField<BanWhere, String> get reason => text<String>(name: 'reason', decode: (json) => json! as String);
 
   /// The column `until`.
   NullableOrderedField<BanWhere, DateTime> get until => nullableOrdered<DateTime>(
-    'until',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'until',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 
   /// The column `created_at`.
   OrderedField<BanWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Ban] sets, one setter per column that may
@@ -1271,37 +1313,40 @@ final class BanWhere extends Where<BanWhere> {
 /// none.
 final class BanUpdate extends Updates<BanUpdate> {
   /// Sets the column `reason`.
-  BanUpdate reason(String value) => assign('reason', value);
+  BanUpdate reason(String value) => assign(name: 'reason', value: value);
 
   /// Sets the column `until`.
-  BanUpdate until(DateTime? value) => assign('until', value == null ? null : pgEncodeTimestamptz(value));
+  BanUpdate until(DateTime? value) => assign(name: 'until', value: value == null ? null : pgEncodeTimestamptz(value));
 
   /// Sets the column `created_at`.
-  BanUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  BanUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__account_bans__`, whose rows are [Ban], keyed by [AccountId]
 /// and written from [BanDraft].
 final banTable = TableClient<Ban, AccountId, BanWhere, BanUpdate, BanDraft>(
-  const TableSchema('__account_bans__', [
-    ColumnSchema(
-      name: 'account_id',
-      sqlType: 'uuid',
-      catalogType: 'uuid',
-      notNull: true,
-      primary: true,
-      references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
-    ),
-    ColumnSchema(name: 'reason', sqlType: 'text', catalogType: 'text', notNull: true),
-    ColumnSchema(name: 'until', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
-    ColumnSchema(
-      name: 'created_at',
-      sqlType: 'timestamptz',
-      catalogType: 'timestamp with time zone',
-      notNull: true,
-      defaultSql: 'now()',
-    ),
-  ]),
+  schema: const TableSchema(
+    name: '__account_bans__',
+    columns: [
+      ColumnSchema(
+        name: 'account_id',
+        sqlType: 'uuid',
+        catalogType: 'uuid',
+        notNull: true,
+        primary: true,
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
+      ),
+      ColumnSchema(name: 'reason', sqlType: 'text', catalogType: 'text', notNull: true),
+      ColumnSchema(name: 'until', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
+      ColumnSchema(
+        name: 'created_at',
+        sqlType: 'timestamptz',
+        catalogType: 'timestamp with time zone',
+        notNull: true,
+        defaultSql: 'now()',
+      ),
+    ],
+  ),
   read: _$BanFromJson,
   write: _$BanDraftToRow,
   columns: BanWhere.new,
@@ -1525,40 +1570,45 @@ final class PendingTokenWhere extends Where<PendingTokenWhere> {
   PendingTokenWhere fresh() => PendingTokenWhere();
 
   /// The column `id`.
-  TextField<PendingTokenWhere, PendingTokenId> get id => text<PendingTokenId>('id', (json) => json! as PendingTokenId);
+  TextField<PendingTokenWhere, PendingTokenId> get id =>
+      text<PendingTokenId>(name: 'id', decode: (json) => json! as PendingTokenId);
 
   /// The column `account_id`.
   NullableField<PendingTokenWhere, AccountId> get accountId =>
-      nullableEquality<AccountId>('account_id', (json) => json as AccountId?);
+      nullableEquality<AccountId>(name: 'account_id', decode: (json) => json as AccountId?);
 
   /// The column `role`.
-  TextField<PendingTokenWhere, String> get role => text<String>('role', (json) => json! as String);
+  TextField<PendingTokenWhere, String> get role => text<String>(name: 'role', decode: (json) => json! as String);
 
   /// The column `purpose`.
-  Field<PendingTokenWhere, TokenPurpose> get purpose =>
-      equality<TokenPurpose>('purpose', (json) => TokenPurpose.values.byName(json! as String), (value) => value.name);
+  Field<PendingTokenWhere, TokenPurpose> get purpose => equality<TokenPurpose>(
+    name: 'purpose',
+    decode: (json) => TokenPurpose.values.byName(json! as String),
+    encode: (value) => value.name,
+  );
 
   /// The column `secret_hash`.
   NullableTextField<PendingTokenWhere, String> get secretHash =>
-      nullableText<String>('secret_hash', (json) => json as String?);
+      nullableText<String>(name: 'secret_hash', decode: (json) => json as String?);
 
   /// The column `target`.
-  TextField<PendingTokenWhere, String> get target => text<String>('target', (json) => json! as String);
+  TextField<PendingTokenWhere, String> get target => text<String>(name: 'target', decode: (json) => json! as String);
 
   /// The column `device_key`.
   NullableTextField<PendingTokenWhere, String> get deviceKey =>
-      nullableText<String>('device_key', (json) => json as String?);
+      nullableText<String>(name: 'device_key', decode: (json) => json as String?);
 
   /// The column `payload`.
   NullableTextField<PendingTokenWhere, String> get payload =>
-      nullableText<String>('payload', (json) => json as String?);
+      nullableText<String>(name: 'payload', decode: (json) => json as String?);
 
   /// The column `attempts`.
-  OrderedField<PendingTokenWhere, int> get attempts => ordered<int>('attempts', (json) => (json! as num).toInt());
+  OrderedField<PendingTokenWhere, int> get attempts =>
+      ordered<int>(name: 'attempts', decode: (json) => (json! as num).toInt());
 
   /// The column `expires_at`.
   OrderedField<PendingTokenWhere, DateTime> get expiresAt =>
-      ordered<DateTime>('expires_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'expires_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [PendingToken] sets, one setter per column that may
@@ -1566,51 +1616,51 @@ final class PendingTokenWhere extends Where<PendingTokenWhere> {
 /// none.
 final class PendingTokenUpdate extends Updates<PendingTokenUpdate> {
   /// Sets the column `account_id`.
-  PendingTokenUpdate accountId(AccountId? value) => assign('account_id', value);
+  PendingTokenUpdate accountId(AccountId? value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `role`.
-  PendingTokenUpdate role(String value) => assign('role', value);
+  PendingTokenUpdate role(String value) => assign(name: 'role', value: value);
 
   /// Sets the column `purpose`.
-  PendingTokenUpdate purpose(TokenPurpose value) => assign('purpose', value.name);
+  PendingTokenUpdate purpose(TokenPurpose value) => assign(name: 'purpose', value: value.name);
 
   /// Sets the column `secret_hash`.
-  PendingTokenUpdate secretHash(String value) => assign('secret_hash', value);
+  PendingTokenUpdate secretHash(String value) => assign(name: 'secret_hash', value: value);
 
   /// Sets the column `target`.
-  PendingTokenUpdate target(String value) => assign('target', value);
+  PendingTokenUpdate target(String value) => assign(name: 'target', value: value);
 
   /// Sets the column `device_key`.
-  PendingTokenUpdate deviceKey(String? value) => assign('device_key', value);
+  PendingTokenUpdate deviceKey(String? value) => assign(name: 'device_key', value: value);
 
   /// Sets the column `payload`.
-  PendingTokenUpdate payload(String? value) => assign('payload', value);
+  PendingTokenUpdate payload(String? value) => assign(name: 'payload', value: value);
 
   /// Sets the column `attempts`.
-  PendingTokenUpdate attempts(int value) => assign('attempts', pgLimitInt(value, 32, 'attempts'));
+  PendingTokenUpdate attempts(int value) => assign(name: 'attempts', value: pgLimitInt(value, 32, 'attempts'));
 
   /// Adds [by] to the column `attempts` in the database, `attempts + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  PendingTokenUpdate incrementAttempts(int by) => increase('attempts', by);
+  PendingTokenUpdate incrementAttempts(int by) => increase(name: 'attempts', delta: by);
 
   /// Sets the column `expires_at`.
-  PendingTokenUpdate expiresAt(DateTime value) => assign('expires_at', pgEncodeTimestamptz(value));
+  PendingTokenUpdate expiresAt(DateTime value) => assign(name: 'expires_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__pending_tokens__`, whose rows are [PendingToken], keyed by [PendingTokenId]
 /// and written from [PendingTokenDraft].
 final pendingTokenTable =
     TableClient<PendingToken, PendingTokenId, PendingTokenWhere, PendingTokenUpdate, PendingTokenDraft>(
-      const TableSchema(
-        '__pending_tokens__',
-        [
+      schema: const TableSchema(
+        name: '__pending_tokens__',
+        columns: [
           ColumnSchema(name: 'id', sqlType: 'text', catalogType: 'text', notNull: true, primary: true),
           ColumnSchema(
             name: 'account_id',
             sqlType: 'uuid',
             catalogType: 'uuid',
             notNull: false,
-            references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+            references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
           ),
           ColumnSchema(name: 'role', sqlType: 'text', catalogType: 'text', notNull: true),
           ColumnSchema(
@@ -1634,9 +1684,9 @@ final pendingTokenTable =
         ],
 
         indexes: [
-          IndexSchema([IndexColumn('account_id')]),
-          IndexSchema([IndexColumn('target')]),
-          IndexSchema([IndexColumn('expires_at')]),
+          IndexSchema(columns: [IndexColumn(name: 'account_id')]),
+          IndexSchema(columns: [IndexColumn(name: 'target')]),
+          IndexSchema(columns: [IndexColumn(name: 'expires_at')]),
         ],
       ),
       read: _$PendingTokenFromJson,
@@ -1793,24 +1843,27 @@ final class AccountTotpWhere extends Where<AccountTotpWhere> {
   AccountTotpWhere fresh() => AccountTotpWhere();
 
   /// The column `account_id`.
-  Field<AccountTotpWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<AccountTotpWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `secret`.
-  NullableTextField<AccountTotpWhere, String> get secret => nullableText<String>('secret', (json) => json as String?);
+  NullableTextField<AccountTotpWhere, String> get secret =>
+      nullableText<String>(name: 'secret', decode: (json) => json as String?);
 
   /// The column `confirmed_at`.
   NullableOrderedField<AccountTotpWhere, DateTime> get confirmedAt => nullableOrdered<DateTime>(
-    'confirmed_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'confirmed_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 
   /// The column `last_step`.
-  OrderedField<AccountTotpWhere, int> get lastStep => ordered<int>('last_step', (json) => (json! as num).toInt());
+  OrderedField<AccountTotpWhere, int> get lastStep =>
+      ordered<int>(name: 'last_step', decode: (json) => (json! as num).toInt());
 
   /// The column `created_at`.
   OrderedField<AccountTotpWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [AccountTotp] sets, one setter per column that may
@@ -1818,46 +1871,54 @@ final class AccountTotpWhere extends Where<AccountTotpWhere> {
 /// none.
 final class AccountTotpUpdate extends Updates<AccountTotpUpdate> {
   /// Sets the column `secret`.
-  AccountTotpUpdate secret(String value) => assign('secret', value);
+  AccountTotpUpdate secret(String value) => assign(name: 'secret', value: value);
 
   /// Sets the column `confirmed_at`.
   AccountTotpUpdate confirmedAt(DateTime? value) =>
-      assign('confirmed_at', value == null ? null : pgEncodeTimestamptz(value));
+      assign(name: 'confirmed_at', value: value == null ? null : pgEncodeTimestamptz(value));
 
   /// Sets the column `last_step`.
-  AccountTotpUpdate lastStep(int value) => assign('last_step', value);
+  AccountTotpUpdate lastStep(int value) => assign(name: 'last_step', value: value);
 
   /// Adds [by] to the column `last_step` in the database, `last_step + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  AccountTotpUpdate incrementLastStep(int by) => increase('last_step', by);
+  AccountTotpUpdate incrementLastStep(int by) => increase(name: 'last_step', delta: by);
 
   /// Sets the column `created_at`.
-  AccountTotpUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  AccountTotpUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__account_totp__`, whose rows are [AccountTotp], keyed by [AccountId]
 /// and written from [AccountTotpDraft].
 final accountTotpTable = TableClient<AccountTotp, AccountId, AccountTotpWhere, AccountTotpUpdate, AccountTotpDraft>(
-  const TableSchema('__account_totp__', [
-    ColumnSchema(
-      name: 'account_id',
-      sqlType: 'uuid',
-      catalogType: 'uuid',
-      notNull: true,
-      primary: true,
-      references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
-    ),
-    ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
-    ColumnSchema(name: 'confirmed_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
-    ColumnSchema(name: 'last_step', sqlType: 'bigint', catalogType: 'bigint', notNull: true, defaultSql: '0'),
-    ColumnSchema(
-      name: 'created_at',
-      sqlType: 'timestamptz',
-      catalogType: 'timestamp with time zone',
-      notNull: true,
-      defaultSql: 'now()',
-    ),
-  ]),
+  schema: const TableSchema(
+    name: '__account_totp__',
+    columns: [
+      ColumnSchema(
+        name: 'account_id',
+        sqlType: 'uuid',
+        catalogType: 'uuid',
+        notNull: true,
+        primary: true,
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
+      ),
+      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+      ColumnSchema(
+        name: 'confirmed_at',
+        sqlType: 'timestamptz',
+        catalogType: 'timestamp with time zone',
+        notNull: false,
+      ),
+      ColumnSchema(name: 'last_step', sqlType: 'bigint', catalogType: 'bigint', notNull: true, defaultSql: '0'),
+      ColumnSchema(
+        name: 'created_at',
+        sqlType: 'timestamptz',
+        catalogType: 'timestamp with time zone',
+        notNull: true,
+        defaultSql: 'now()',
+      ),
+    ],
+  ),
   read: _$AccountTotpFromJson,
   write: _$AccountTotpDraftToRow,
   columns: AccountTotpWhere.new,
@@ -1987,18 +2048,20 @@ final class RecoveryCodeWhere extends Where<RecoveryCodeWhere> {
   RecoveryCodeWhere fresh() => RecoveryCodeWhere();
 
   /// The column `id`.
-  Field<RecoveryCodeWhere, RecoveryCodeId> get id => equality<RecoveryCodeId>('id', (json) => json! as RecoveryCodeId);
+  Field<RecoveryCodeWhere, RecoveryCodeId> get id =>
+      equality<RecoveryCodeId>(name: 'id', decode: (json) => json! as RecoveryCodeId);
 
   /// The column `account_id`.
-  Field<RecoveryCodeWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<RecoveryCodeWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `code_hash`.
   NullableTextField<RecoveryCodeWhere, String> get codeHash =>
-      nullableText<String>('code_hash', (json) => json as String?);
+      nullableText<String>(name: 'code_hash', decode: (json) => json as String?);
 
   /// The column `created_at`.
   OrderedField<RecoveryCodeWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [RecoveryCode] sets, one setter per column that may
@@ -2006,29 +2069,29 @@ final class RecoveryCodeWhere extends Where<RecoveryCodeWhere> {
 /// none.
 final class RecoveryCodeUpdate extends Updates<RecoveryCodeUpdate> {
   /// Sets the column `account_id`.
-  RecoveryCodeUpdate accountId(AccountId value) => assign('account_id', value);
+  RecoveryCodeUpdate accountId(AccountId value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `code_hash`.
-  RecoveryCodeUpdate codeHash(String value) => assign('code_hash', value);
+  RecoveryCodeUpdate codeHash(String value) => assign(name: 'code_hash', value: value);
 
   /// Sets the column `created_at`.
-  RecoveryCodeUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  RecoveryCodeUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `__recovery_codes__`, whose rows are [RecoveryCode], keyed by [RecoveryCodeId]
 /// and written from [RecoveryCodeDraft].
 final recoveryCodeTable =
     TableClient<RecoveryCode, RecoveryCodeId, RecoveryCodeWhere, RecoveryCodeUpdate, RecoveryCodeDraft>(
-      const TableSchema(
-        '__recovery_codes__',
-        [
+      schema: const TableSchema(
+        name: '__recovery_codes__',
+        columns: [
           ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
           ColumnSchema(
             name: 'account_id',
             sqlType: 'uuid',
             catalogType: 'uuid',
             notNull: true,
-            references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+            references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
           ),
           ColumnSchema(name: 'code_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
           ColumnSchema(
@@ -2041,7 +2104,7 @@ final recoveryCodeTable =
         ],
 
         indexes: [
-          IndexSchema([IndexColumn('account_id')]),
+          IndexSchema(columns: [IndexColumn(name: 'account_id')]),
         ],
       ),
       read: _$RecoveryCodeFromJson,
@@ -2272,38 +2335,43 @@ final class PasskeyWhere extends Where<PasskeyWhere> {
   PasskeyWhere fresh() => PasskeyWhere();
 
   /// The column `id`.
-  Field<PasskeyWhere, PasskeyId> get id => equality<PasskeyId>('id', (json) => json! as PasskeyId);
+  Field<PasskeyWhere, PasskeyId> get id => equality<PasskeyId>(name: 'id', decode: (json) => json! as PasskeyId);
 
   /// The column `account_id`.
-  Field<PasskeyWhere, AccountId> get accountId => equality<AccountId>('account_id', (json) => json! as AccountId);
+  Field<PasskeyWhere, AccountId> get accountId =>
+      equality<AccountId>(name: 'account_id', decode: (json) => json! as AccountId);
 
   /// The column `credential_id`.
-  TextField<PasskeyWhere, String> get credentialId => text<String>('credential_id', (json) => json! as String);
+  TextField<PasskeyWhere, String> get credentialId =>
+      text<String>(name: 'credential_id', decode: (json) => json! as String);
 
   /// The column `public_key`.
-  TextField<PasskeyWhere, String> get publicKey => text<String>('public_key', (json) => json! as String);
+  TextField<PasskeyWhere, String> get publicKey => text<String>(name: 'public_key', decode: (json) => json! as String);
 
   /// The column `algorithm`.
-  OrderedField<PasskeyWhere, int> get algorithm => ordered<int>('algorithm', (json) => (json! as num).toInt());
+  OrderedField<PasskeyWhere, int> get algorithm =>
+      ordered<int>(name: 'algorithm', decode: (json) => (json! as num).toInt());
 
   /// The column `sign_count`.
-  OrderedField<PasskeyWhere, int> get signCount => ordered<int>('sign_count', (json) => (json! as num).toInt());
+  OrderedField<PasskeyWhere, int> get signCount =>
+      ordered<int>(name: 'sign_count', decode: (json) => (json! as num).toInt());
 
   /// The column `name`.
-  NullableTextField<PasskeyWhere, String> get name => nullableText<String>('name', (json) => json as String?);
+  NullableTextField<PasskeyWhere, String> get name =>
+      nullableText<String>(name: 'name', decode: (json) => json as String?);
 
   /// The column `backed_up`.
-  Field<PasskeyWhere, bool> get backedUp => equality<bool>('backed_up', (json) => json! as bool);
+  Field<PasskeyWhere, bool> get backedUp => equality<bool>(name: 'backed_up', decode: (json) => json! as bool);
 
   /// The column `created_at`.
   OrderedField<PasskeyWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `last_used_at`.
   NullableOrderedField<PasskeyWhere, DateTime> get lastUsedAt => nullableOrdered<DateTime>(
-    'last_used_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'last_used_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 }
 
@@ -2312,55 +2380,55 @@ final class PasskeyWhere extends Where<PasskeyWhere> {
 /// none.
 final class PasskeyUpdate extends Updates<PasskeyUpdate> {
   /// Sets the column `account_id`.
-  PasskeyUpdate accountId(AccountId value) => assign('account_id', value);
+  PasskeyUpdate accountId(AccountId value) => assign(name: 'account_id', value: value);
 
   /// Sets the column `credential_id`.
-  PasskeyUpdate credentialId(String value) => assign('credential_id', value);
+  PasskeyUpdate credentialId(String value) => assign(name: 'credential_id', value: value);
 
   /// Sets the column `public_key`.
-  PasskeyUpdate publicKey(String value) => assign('public_key', value);
+  PasskeyUpdate publicKey(String value) => assign(name: 'public_key', value: value);
 
   /// Sets the column `algorithm`.
-  PasskeyUpdate algorithm(int value) => assign('algorithm', pgLimitInt(value, 32, 'algorithm'));
+  PasskeyUpdate algorithm(int value) => assign(name: 'algorithm', value: pgLimitInt(value, 32, 'algorithm'));
 
   /// Adds [by] to the column `algorithm` in the database, `algorithm + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  PasskeyUpdate incrementAlgorithm(int by) => increase('algorithm', by);
+  PasskeyUpdate incrementAlgorithm(int by) => increase(name: 'algorithm', delta: by);
 
   /// Sets the column `sign_count`.
-  PasskeyUpdate signCount(int value) => assign('sign_count', value);
+  PasskeyUpdate signCount(int value) => assign(name: 'sign_count', value: value);
 
   /// Adds [by] to the column `sign_count` in the database, `sign_count + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  PasskeyUpdate incrementSignCount(int by) => increase('sign_count', by);
+  PasskeyUpdate incrementSignCount(int by) => increase(name: 'sign_count', delta: by);
 
   /// Sets the column `name`.
-  PasskeyUpdate name(String? value) => assign('name', value);
+  PasskeyUpdate name(String? value) => assign(name: 'name', value: value);
 
   /// Sets the column `backed_up`.
-  PasskeyUpdate backedUp(bool value) => assign('backed_up', value);
+  PasskeyUpdate backedUp(bool value) => assign(name: 'backed_up', value: value);
 
   /// Sets the column `created_at`.
-  PasskeyUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  PasskeyUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `last_used_at`.
   PasskeyUpdate lastUsedAt(DateTime? value) =>
-      assign('last_used_at', value == null ? null : pgEncodeTimestamptz(value));
+      assign(name: 'last_used_at', value: value == null ? null : pgEncodeTimestamptz(value));
 }
 
 /// The table `__passkeys__`, whose rows are [Passkey], keyed by [PasskeyId]
 /// and written from [PasskeyDraft].
 final passkeyTable = TableClient<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate, PasskeyDraft>(
-  const TableSchema(
-    '__passkeys__',
-    [
+  schema: const TableSchema(
+    name: '__passkeys__',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(
         name: 'credential_id',
@@ -2391,7 +2459,7 @@ final passkeyTable = TableClient<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('account_id')]),
+      IndexSchema(columns: [IndexColumn(name: 'account_id')]),
     ],
   ),
   read: _$PasskeyFromJson,
@@ -2488,22 +2556,23 @@ abstract final class Database {
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>
-      DatabaseCapability.unscopedSql(system, sql, parameters);
+      DatabaseCapability.unscopedSql(system: system, sql: sql, parameters: parameters);
 
   /// The last [limit] changes of the row [key] of the audited [table]; see `DatabaseCapability.history`.
   static Future<List<AuditEntry>> history(System system, String table, Object key, {int limit = 1000}) =>
-      DatabaseCapability.history(system, table, key, limit: limit);
+      DatabaseCapability.history(system: system, table: table, key: key, limit: limit);
 
   /// Removes the rows past their lifetime, and answers how many of each table; see `DatabaseCapability.purgeExpired`.
   static Future<Map<String, int>> purgeExpired(System system, {int batchSize = 1000}) =>
-      DatabaseCapability.purgeExpired(system, batchSize: batchSize);
+      DatabaseCapability.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted them; see `DatabaseCapability.estimatedRows`.
   static Future<int> estimatedRows(System system, TableSchema schema) =>
-      DatabaseCapability.estimatedRows(system, schema);
+      DatabaseCapability.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view]; see `DatabaseCapability.refresh`.
-  static Future<void> refresh(System system, TableSchema view) => DatabaseCapability.refresh(system, view);
+  static Future<void> refresh(System system, TableSchema view) =>
+      DatabaseCapability.refresh(system: system, view: view);
 
   /// How many changes of the tables wait for their reactions; see `DatabaseCapability.changeBacklog`.
   static Future<ChangeBacklog> changeBacklog() => DatabaseCapability.changeBacklog();
@@ -2513,5 +2582,5 @@ abstract final class Database {
 
   /// Every row the account [ownerId] owns, table by table; see `DatabaseCapability.exportOwner`.
   static Stream<ExportedRow> exportOwner(System system, String ownerId) =>
-      DatabaseCapability.exportOwner(system, ownerId);
+      DatabaseCapability.exportOwner(system: system, ownerId: ownerId);
 }

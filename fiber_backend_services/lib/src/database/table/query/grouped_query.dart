@@ -63,23 +63,31 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
   final List<QueryHaving> _having;
 
   /// The groups of [_query] made by [_keys], kept by [_having].
-  GroupedQuery._(this._query, this._keys, [this._having = const []]);
+  GroupedQuery._({required this._query, required this._keys, this._having = const []});
 
   /// These groups, made by the column [column] names as well.
-  GroupedQuery<T, W, U> groupBy(Field<W, Object?> Function(W o) column) => GroupedQuery._(_query, [
-    ..._keys,
-    _GroupKey.of(column(_query._session.table.columns())),
-  ], _having);
+  GroupedQuery<T, W, U> groupBy(Field<W, Object?> Function(W o) column) => GroupedQuery._(
+    query: _query,
+    keys: [
+      ..._keys,
+      _GroupKey.of(column(_query._session.table.columns())),
+    ],
+    having: _having,
+  );
 
   /// These groups, made by the time the column [column] names cut to its
   /// [unit] as well.
   GroupedQuery<T, W, U> groupByTime({
     required OrderedField<W, DateTime?> Function(W o) column,
     required TimeUnit unit,
-  }) => GroupedQuery._(_query, [
-    ..._keys,
-    _GroupKey.time(column(_query._session.table.columns()), unit),
-  ], _having);
+  }) => GroupedQuery._(
+    query: _query,
+    keys: [
+      ..._keys,
+      _GroupKey.time(field: column(_query._session.table.columns()), unit: unit),
+    ],
+    having: _having,
+  );
 
   /// These groups, keeping only those whose aggregates meet every
   /// condition [filter] writes.
@@ -97,7 +105,7 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
     if (having._conditions.isEmpty) {
       throw ArgumentError('A having holds at least one condition.');
     }
-    return GroupedQuery._(_query, _keys, [..._having, ...having._conditions]);
+    return GroupedQuery._(query: _query, keys: _keys, having: [..._having, ...having._conditions]);
   }
 
   /// The values [read] takes from each group.
@@ -125,21 +133,21 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
     final first = await _groups(aggregates: const [], limit: 1);
     if (first.isEmpty) return const [];
     final recorder = Selection<W>._(
-      session.table.columns,
-      _Recording(_keysOf(first.single)),
+      columns: session.table.columns,
+      source: _Recording(_keysOf(first.single)),
     );
     read(recorder);
     final asked = recorder._asked;
     final rows = await _groups(aggregates: asked, limit: QueryBase.maxRows + 1);
     if (rows.length > QueryBase.maxRows) {
-      throw UnsafeQueryError.tooManyRows(session.table.schema.name, QueryBase.maxRows);
+      throw UnsafeQueryError.tooManyRows(table: session.table.schema.name, limit: QueryBase.maxRows);
     }
     return rows
         .map(
           (row) => read(
             Selection<W>._(
-              session.table.columns,
-              _FromAggregates(
+              columns: session.table.columns,
+              source: _FromAggregates(
                 values: [for (var i = 0; i < asked.length; i++) row[_keys.length + i]],
                 recorded: asked,
                 groupKeys: _keysOf(row),
@@ -178,7 +186,7 @@ Future<List<R>> _selectRows<T extends JsonModel, W extends Where<W>, U extends U
   required R Function(Selection<W> r) read,
 }) async {
   final session = query._session;
-  final recorder = Selection<W>._(session.table.columns, const _Recording());
+  final recorder = Selection<W>._(columns: session.table.columns, source: const _Recording());
   try {
     read(recorder);
   } on _ReadsRows {
@@ -186,8 +194,8 @@ Future<List<R>> _selectRows<T extends JsonModel, W extends Where<W>, U extends U
         .map(
           (row) => read(
             Selection<W>._(
-              session.table.columns,
-              _FromRow(row.toColumnMap()['row']! as Map<String, Object?>),
+              columns: session.table.columns,
+              source: _FromRow(row.toColumnMap()['row']! as Map<String, Object?>),
             ),
           ),
         )
@@ -202,8 +210,8 @@ Future<List<R>> _selectRows<T extends JsonModel, W extends Where<W>, U extends U
   return [
     read(
       Selection<W>._(
-        session.table.columns,
-        _FromAggregates(values: [for (var i = 0; i < asked.length; i++) row[i]], recorded: asked),
+        columns: session.table.columns,
+        source: _FromAggregates(values: [for (var i = 0; i < asked.length; i++) row[i]], recorded: asked),
       ),
     ),
   ];
@@ -241,29 +249,29 @@ final class Having<W extends Where<W>> {
   Having._(this._columns);
 
   /// How many rows the group holds.
-  HavingValue<W, int> count() => HavingValue._(this, const _Aggregate.count(), (v) => v);
+  HavingValue<W, int> count() => HavingValue._(having: this, aggregate: const _Aggregate.count(), encode: (v) => v);
 
   /// How many distinct values that are not null the column [column] names
   /// holds in the group.
   HavingValue<W, int> countDistinct(Field<W, Object?> Function(W o) column) => HavingValue._(
-    this,
-    _Aggregate.countDistinct(column(_columns()).name),
-    (v) => v,
+    having: this,
+    aggregate: _Aggregate.countDistinct(column(_columns()).name),
+    encode: (v) => v,
   );
 
   /// The sum of the column [column] names over the group, zero over no
   /// value.
   HavingValue<W, V> sum<V extends num>(
     OrderedField<W, V?> Function(W o) column,
-  ) => HavingValue._(this, _Aggregate.sum(column(_columns()).name), (v) => v);
+  ) => HavingValue._(having: this, aggregate: _Aggregate.sum(column(_columns()).name), encode: (v) => v);
 
   /// The exact sum of the `numeric` column [column] names over the group.
   HavingValue<W, Decimal> sumDecimal(
     OrderedField<W, Decimal?> Function(W o) column,
   ) => HavingValue._(
-    this,
-    _Aggregate.sum(column(_columns()).name),
-    (v) => v.toString(),
+    having: this,
+    aggregate: _Aggregate.sum(column(_columns()).name),
+    encode: (v) => v.toString(),
   );
 }
 
@@ -298,7 +306,7 @@ final class HavingValue<W extends Where<W>, V> {
 
   /// The aggregate [_aggregate], whose comparisons go to [_having], each
   /// value turned into a parameter by [_encode].
-  HavingValue._(this._having, this._aggregate, this._encode);
+  HavingValue._({required this._having, required this._aggregate, required this._encode});
 
   /// The groups whose aggregate equals [value].
   Having<W> eq(V value) => _add(comparator: ComparisonOperator.equal, value: value);
@@ -318,7 +326,7 @@ final class HavingValue<W extends Where<W>, V> {
   /// Adds the comparison of the aggregate with [value] by [comparator].
   Having<W> _add({required ComparisonOperator comparator, required V value}) {
     _having._conditions.add(
-      QueryHaving(_aggregate.asked, comparator.index, _encode(value)),
+      QueryHaving(aggregate: _aggregate.asked, operator: comparator.index, value: _encode(value)),
     );
     return _having;
   }
@@ -374,10 +382,10 @@ final class _GroupKey {
 
   /// The key of the time [field] cut to [unit], cast back to the type of
   /// its column so that it reads as the column does.
-  _GroupKey.time(Field<Object?, Object?> field, TimeUnit unit)
+  _GroupKey.time({required Field<Object?, Object?> field, required TimeUnit unit})
     : this(
         label: timeLabel(name: field.name, unit: unit),
-        key: QueryGroupKey.time(field.name, unit.index),
+        key: QueryGroupKey.time(column: field.name, unit: unit.index),
       );
 
   /// The label of the key of the column [name] cut to [unit].

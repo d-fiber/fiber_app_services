@@ -63,11 +63,11 @@ abstract final class _Op {
 /// ```
 final class ScheduleDays {
   /// Every day.
-  static const ScheduleDays everyDay = ScheduleDays._(0);
+  static const ScheduleDays everyDay = ScheduleDays._(kind: 0);
 
   /// The last weekday of each month: the last day, or the Friday before it
   /// when it falls on a weekend.
-  static const ScheduleDays lastBusinessDay = ScheduleDays._(7);
+  static const ScheduleDays lastBusinessDay = ScheduleDays._(kind: 7);
 
   /// The kind of days, 0 to 7, as `SCHEDULE_CALENDAR` numbers them.
   final int _kind;
@@ -81,32 +81,33 @@ final class ScheduleDays {
 
   /// The days of [_kind], numbered as `SCHEDULE_CALENDAR` reads them, with
   /// its numbers [_first] and [_second].
-  const ScheduleDays._(this._kind, [this._first = 0, this._second = 0]);
+  const ScheduleDays._({required this._kind, this._first = 0, this._second = 0});
 
   /// The days that fall on one of [weekdays], 0 for Sunday to 6 for
   /// Saturday; a weekday given twice counts once.
   factory ScheduleDays.weekdays(Iterable<int> weekdays) => ScheduleDays._(
-    1,
-    weekdays.fold(0, (set, weekday) => set | 1 << weekday),
+    kind: 1,
+    first: weekdays.fold(0, (set, weekday) => set | 1 << weekday),
   );
 
   /// The [day] of each month, 1 to 31.
-  const ScheduleDays.dayOfMonth(int day) : this._(2, day);
+  const ScheduleDays.dayOfMonth(int day) : this._(kind: 2, first: day);
 
   /// The day [days] days before the last of each month, 0 to 30; 0 is the
   /// last day.
-  const ScheduleDays.beforeLastDay(int days) : this._(3, days);
+  const ScheduleDays.beforeLastDay(int days) : this._(kind: 3, first: days);
 
   /// The [rank]th [weekday] of each month, [rank] 1 to 5.
-  const ScheduleDays.nthWeekday(int rank, int weekday) : this._(4, rank, weekday);
+  const ScheduleDays.nthWeekday({required int rank, required int weekday})
+    : this._(kind: 4, first: rank, second: weekday);
 
   /// The last [weekday] of each month.
-  const ScheduleDays.lastWeekday(int weekday) : this._(5, weekday);
+  const ScheduleDays.lastWeekday(int weekday) : this._(kind: 5, first: weekday);
 
   /// The weekday nearest the [day] of each month, 1 to 31, without leaving
   /// the month: a Saturday moves back to Friday and a Sunday on to Monday,
   /// unless that leaves the month.
-  const ScheduleDays.nearestBusinessDay(int day) : this._(6, day);
+  const ScheduleDays.nearestBusinessDay(int day) : this._(kind: 6, first: day);
 
   /// Writes these days as `SCHEDULE_CALENDAR` reads them.
   void _write(KitWriter arguments) {
@@ -158,8 +159,8 @@ final class CronSchedule {
   /// ```
   factory CronSchedule.every(Duration period) => CronSchedule._(
     kitCall(
-      _Op.every,
-      (arguments) => arguments.i64(period.inMilliseconds),
+      op: _Op.every,
+      write: (arguments) => arguments.i64(period.inMilliseconds),
     ).u64(),
   );
 
@@ -184,16 +185,19 @@ final class CronSchedule {
     required ScheduleDays days,
     required List<CalendarTime> times,
   }) => CronSchedule._(
-    kitCall(_Op.calendar, (arguments) {
-      arguments.text(zone);
-      days._write(arguments);
-      arguments.u32(times.length);
-      for (final time in times) {
-        arguments
-          ..u8(time.hour)
-          ..u8(time.minute);
-      }
-    }).u64(),
+    kitCall(
+      op: _Op.calendar,
+      write: (arguments) {
+        arguments.text(zone);
+        days._write(arguments);
+        arguments.u32(times.length);
+        for (final time in times) {
+          arguments
+            ..u8(time.hour)
+            ..u8(time.minute);
+        }
+      },
+    ).u64(),
   );
 
   /// The schedule of [_handle].
@@ -216,8 +220,8 @@ final class CronSchedule {
   /// ```
   DateTime? next(DateTime after) {
     final reader = kitCall(
-      _Op.next,
-      (arguments) => arguments
+      op: _Op.next,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..i64(after.microsecondsSinceEpoch),
     );
@@ -252,8 +256,8 @@ DateTime jitteredStart(
   required DateTime following,
 }) => DateTime.fromMicrosecondsSinceEpoch(
   kitCall(
-    _Op.jitter,
-    (arguments) => arguments
+    op: _Op.jitter,
+    write: (arguments) => arguments
       ..text(name)
       ..i64(max.inMicroseconds)
       ..i64(occurrence.microsecondsSinceEpoch)
@@ -270,8 +274,8 @@ DateTime jitteredStart(
 /// timeZones().names.contains('Europe/Paris'); // true
 /// ```
 TimeZones timeZones() {
-  final reader = kitCall(_Op.zones, (_) {});
-  return TimeZones(reader.text(), names: reader.texts());
+  final reader = kitCall(op: _Op.zones, write: (_) {});
+  return TimeZones(release: reader.text(), names: reader.texts());
 }
 
 /// The time zones the kit knows, as [timeZones] lists them.
@@ -288,7 +292,7 @@ final class TimeZones {
   final List<String> names;
 
   /// The zones of the IANA database [release], by their [names].
-  const TimeZones(this.release, {required this.names});
+  const TimeZones({required this.release, required this.names});
 }
 
 /// A time of the day on the clock of a zone, from 00:00 to 23:59, at

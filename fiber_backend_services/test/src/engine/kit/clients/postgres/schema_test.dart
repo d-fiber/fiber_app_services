@@ -59,8 +59,8 @@ const secretNote = ColumnSchema(
 );
 
 const notes = TableSchema(
-  'notes',
-  [
+  name: 'notes',
+  columns: [
     id,
     owner,
     ColumnSchema(
@@ -86,8 +86,8 @@ const members = MembershipSchema(
 );
 
 const comments = TableSchema(
-  'comments',
-  [
+  name: 'comments',
+  columns: [
     id,
     ColumnSchema(
       name: 'note_id',
@@ -95,8 +95,8 @@ const comments = TableSchema(
       catalogType: 'uuid',
       notNull: true,
       references: ForeignKey(
-        'notes',
-        'id',
+        table: 'notes',
+        column: 'id',
         onDelete: OnChange.cascade,
         parentDeletedAt: 'deleted_at',
       ),
@@ -182,10 +182,13 @@ void main() {
       '"note_id" uuid NOT NULL REFERENCES "notes" ("id") ON DELETE CASCADE',
     );
     expect(comments.columns[1].localDefinition, '"note_id" uuid NOT NULL');
-    const index = IndexSchema([
-      IndexColumn('owner_id'),
-      IndexColumn('id', isDescending: true),
-    ], unique: true);
+    const index = IndexSchema(
+      columns: [
+        IndexColumn(name: 'owner_id'),
+        IndexColumn(name: 'id', isDescending: true),
+      ],
+      unique: true,
+    );
     expect(index.nameOn('notes'), 'notes_owner_id_id');
     expect(
       index.createSql('notes', name: 'x'),
@@ -216,11 +219,14 @@ void main() {
       contains('"account_id"::text ='),
     );
     expect(
-      const EnumSchema('mood', ["it's"]).createSql,
+      const EnumSchema(name: 'mood', values: ["it's"]).createSql,
       "CREATE TYPE \"mood\" AS ENUM ('it''s');",
     );
     expect(
-      const CompositeSchema('pair', [CompositeField('x', type: 'int')]).createSql,
+      const CompositeSchema(
+        name: 'pair',
+        fields: [CompositeField(name: 'x', type: 'int')],
+      ).createSql,
       'CREATE TYPE "pair" AS ("x" int);',
     );
     const key = CompositeForeignKey(
@@ -242,7 +248,7 @@ void main() {
   });
 
   test('throws an ArgumentError that names a name the kit refuses', () {
-    const bad = TableSchema('Bad', [id]);
+    const bad = TableSchema(name: 'Bad', columns: [id]);
     expect(
       () => bad.createSql,
       throwsA(

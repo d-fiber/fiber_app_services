@@ -63,7 +63,7 @@ final class SnsSender implements SmsSender {
   /// The driver in Rust that writes, sends and reads each call.
   final SmsDriverHandle _driver;
 
-  SnsSender._(this._api, this._driver, {required this.senderId, required this.origination});
+  SnsSender._({required this._api, required this._driver, required this.senderId, required this.origination});
 
   /// A sender through the signed API it is given, SNS in [region], naming
   /// itself [senderId] and sending from [origination] when given, at
@@ -75,9 +75,9 @@ final class SnsSender implements SmsSender {
     String? origination,
     Uri? base,
   }) async => SnsSender._(
-    api,
-    await SmsDriverHandle.initializeSns(
-      api.engine,
+    api: api,
+    driver: await SmsDriverHandle.initializeSns(
+      api: api.engine,
       base: base ?? Uri.https('sns.$region.amazonaws.com', '/'),
       timeout: providerTimeout,
       senderId: senderId,

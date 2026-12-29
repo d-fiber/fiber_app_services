@@ -69,26 +69,26 @@ final class IndexSchema {
 
   /// The index of [columns], each ascending or descending, over the
   /// rows that meet [where] when given, unique when [unique].
-  const IndexSchema(this.columns, {this.unique = false, this.where});
+  const IndexSchema({required this.columns, this.unique = false, this.where});
 
   /// The name of the index on [table]: the table and its columns, cut to
   /// the 63 bytes of a Postgres name with a hash of the whole kept.
   ///
   /// Throws an [ArgumentError] when [table] or a column is not a lower-case
   /// identifier.
-  String nameOn(String table) => _sql(table, null).text();
+  String nameOn(String table) => _sql(table: table, name: null).text();
 
   /// The statement that creates this index on [table], named [name], or
   /// [nameOn] of [table] when [name] is null.
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
-  String createSql(String table, {String? name}) => (_sql(table, name)..text()).text();
+  String createSql(String table, {String? name}) => (_sql(table: table, name: name)..text()).text();
 
   /// The answer of the kit for this index on [table], named [name]: its
   /// [nameOn], then its [createSql].
-  KitReader _sql(String table, String? name) => schemaCall(
-    SchemaOp.index,
-    (arguments) {
+  KitReader _sql({required String table, required String? name}) => schemaCall(
+    op: SchemaOp.index,
+    write: (arguments) {
       writeIndex(arguments, this);
       arguments
         ..text(table)
@@ -112,5 +112,5 @@ final class IndexColumn {
   final bool isDescending;
 
   /// The column [name], descending when [isDescending].
-  const IndexColumn(this.name, {this.isDescending = false});
+  const IndexColumn({required this.name, this.isDescending = false});
 }

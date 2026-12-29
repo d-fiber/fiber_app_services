@@ -66,13 +66,19 @@ final class AwsApi {
 
   /// The API of [service] in [region], with [_credentials], through
   /// [_client].
-  AwsApi._(
-    String region,
-    String service,
-    this._credentials,
-    this._client, {
+  AwsApi._({
+    required String region,
+    required String service,
+    required this._credentials,
+    required this._client,
     required bool s3,
-  }) : _api = AwsSignedApi(_credentials.engine, _client.engine, region: region, service: service, s3: s3);
+  }) : _api = AwsSignedApi(
+         chain: _credentials.engine,
+         client: _client.engine,
+         region: region,
+         service: service,
+         s3: s3,
+       );
 
   /// The API of [service] in [region], signing with [credentials], the
   /// chain of the container by default.
@@ -100,10 +106,10 @@ final class AwsApi {
     required CloudClient? client,
     required bool s3,
   }) async => AwsApi._(
-    region,
-    service,
-    credentials ?? await AwsCredentialChain.initialize(),
-    client ?? await CloudClient.initialize(),
+    region: region,
+    service: service,
+    credentials: credentials ?? await AwsCredentialChain.initialize(),
+    client: client ?? await CloudClient.initialize(),
     s3: s3,
   );
 
@@ -142,8 +148,8 @@ final class AwsApi {
   }) async {
     final answer = await cloudCall(
       () => _api.send(
-        method,
-        uri,
+        method: method,
+        uri: uri,
         now: Clock.now(),
         headers: headers,
         body: body,

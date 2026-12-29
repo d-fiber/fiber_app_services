@@ -85,7 +85,7 @@ final class ZoneTransaction {
 
   /// The [_frame] of [_transaction], whose committed callbacks are
   /// [_committed].
-  ZoneTransaction._(this._transaction, this._frame, this._committed);
+  ZoneTransaction._({required this._transaction, required this._frame, required this._committed});
 
   /// Whether the transaction runs `SERIALIZABLE`.
   bool get serializable => _transaction.isSerializable;
@@ -110,11 +110,11 @@ final class ZoneTransaction {
     bool serializable = false,
   }) async {
     final transaction = await PostgresTransaction.begin(
-      pool.engine,
+      pool: pool.engine,
       settings: settings,
       isSerializable: serializable,
     );
-    final zone = ZoneTransaction._(transaction, PostgresTransaction.root, {});
+    final zone = ZoneTransaction._(transaction: transaction, frame: PostgresTransaction.root, committed: {});
     late T value;
     Object? failure;
     StackTrace? trace;
@@ -265,7 +265,7 @@ final class ZoneTransaction {
   /// would take it along.
   Future<T> nested<T>(Future<T> Function() body) async {
     final frame = await _transaction.savepoint(_frame);
-    final child = ZoneTransaction._(_transaction, frame, _committed);
+    final child = ZoneTransaction._(transaction: _transaction, frame: frame, committed: _committed);
     late T value;
     Object? failure;
     StackTrace? trace;
@@ -275,7 +275,7 @@ final class ZoneTransaction {
       failure = error;
       trace = stackTrace;
     }
-    final aborted = await _transaction.release(frame, isFailed: failure != null);
+    final aborted = await _transaction.release(frame: frame, isFailed: failure != null);
     if (failure != null) Error.throwWithStackTrace(failure, trace!);
     if (aborted != null) Error.throwWithStackTrace(aborted, StackTrace.current);
     return value;

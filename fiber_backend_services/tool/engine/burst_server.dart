@@ -60,7 +60,7 @@ Future<void> main(List<String> arguments) async {
       accessLog: false,
     ),
     routes: const [
-      EngineRoute(['GET'], '/todos/<id>'),
+      EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
     ],
     onRequest: answer,
   );
@@ -82,7 +82,7 @@ Future<void> main(List<String> arguments) async {
 /// garbage collector.
 void answer(EngineRequest request) => request.respond(
   200,
-  headers: const [HeaderField('content-type', 'application/json')],
+  headers: const [HeaderField(name: 'content-type', value: 'application/json')],
   body: utf8.encode(
     jsonEncode({
       'id': request.head.params['id'],

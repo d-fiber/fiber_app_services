@@ -75,15 +75,15 @@ final class FakeValkey {
   int accepted = 0;
 
   /// A fake listening on [_server], answering with [_answer].
-  FakeValkey._(this._server, this._answer) {
+  FakeValkey._({required this._server, required this._answer}) {
     _server.listen(_accept);
   }
 
   /// Starts a fake on a free loopback port that answers each command with
   /// what [answer] returns for it.
   static Future<FakeValkey> start(FakeAnswer answer) async => FakeValkey._(
-    await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-    answer,
+    server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+    answer: answer,
   );
 
   /// The port this fake listens on.

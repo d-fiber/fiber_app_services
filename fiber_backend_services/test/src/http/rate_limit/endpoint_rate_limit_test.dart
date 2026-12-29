@@ -40,7 +40,7 @@ import 'same_name/second.dart' as second;
 
 final class _Default extends Get<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
 final class _Tight extends Get<void> {
@@ -52,7 +52,7 @@ final class _Tight extends Get<void> {
   RateLimit get rateLimit => RateLimit(key: key, limit: 2, window: const Duration(minutes: 1));
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
 final class _Public extends Get<void> {
@@ -60,12 +60,12 @@ final class _Public extends Get<void> {
   RateLimit? get rateLimit => null;
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
 Handler _serving({required Endpoint<Object?> endpoint, String? account}) {
   final router = RouteTable([
-    ScribeRoute('/r', endpoints: Endpoints([endpoint])),
+    ScribeRoute(pattern: '/r', endpoints: Endpoints([endpoint])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -104,8 +104,8 @@ void main() {
   test('counts two routes of the same class name apart', () async {
     final limiter = RateLimiter.useMemory();
     final router = RouteTable([
-      ScribeRoute('/first', endpoints: Endpoints([first.Live()])),
-      ScribeRoute('/second', endpoints: Endpoints([second.Live()])),
+      ScribeRoute(pattern: '/first', endpoints: Endpoints([first.Live()])),
+      ScribeRoute(pattern: '/second', endpoints: Endpoints([second.Live()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 

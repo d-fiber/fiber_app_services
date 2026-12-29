@@ -60,7 +60,7 @@ mixin ServiceResumable implements ResumableObjectStore {
   @override
   Future<String> openResumable(String key) => cloudCall(
     () => serviceStore.openResumable(
-      key,
+      key: key,
       now: Clock.now(),
       private: true,
       contentType: 'application/octet-stream',
@@ -80,9 +80,9 @@ mixin ServiceResumable implements ResumableObjectStore {
     final sha256 = signsParts ? await sha256Hex(part) : '';
     await cloudCall(
       () => serviceStore.sendResumable(
-        key,
-        handle,
-        part,
+        key: key,
+        handle: handle,
+        part: part,
         now: Clock.now(),
         private: true,
         number: number,
@@ -96,8 +96,8 @@ mixin ServiceResumable implements ResumableObjectStore {
   @override
   Future<void> abortResumable({required String key, required String handle}) => cloudCall(
     () => serviceStore.abortResumable(
-      key,
-      handle,
+      key: key,
+      handle: handle,
       now: Clock.now(),
       private: true,
     ),
@@ -114,7 +114,7 @@ mixin ServiceResumable implements ResumableObjectStore {
     required int end,
   }) => cloudCall(
     () => serviceStore.getRange(
-      key,
+      key: key,
       now: Clock.now(),
       private: visibility == Visibility.private,
       start: start,

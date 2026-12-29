@@ -54,7 +54,7 @@ import 'dart:isolate';
 ///
 /// It is what a `NativeCallable.listener` holds inside, without the native
 /// function around it that dies with the isolate.
-RawReceivePort engineReceivePort(void Function(Object? kind) onPost, String name) =>
+RawReceivePort engineReceivePort({required void Function(Object? kind) onPost, required String name}) =>
     RawReceivePort(Zone.current.bindUnaryCallbackGuarded(onPost), name);
 
 /// The native port the engine posts the wakes of [port] to, once it knows

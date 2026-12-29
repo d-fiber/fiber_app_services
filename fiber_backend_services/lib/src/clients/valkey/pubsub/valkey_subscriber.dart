@@ -87,9 +87,9 @@ final class ValkeySubscriber {
   /// break.
   ValkeySubscriber({required this.url, required this.pattern, required this.onMessage, this.onResubscribed})
     : _subscription = engine.ValkeySubscriber(
-        url,
-        pattern,
-        (channel, payload) => _deliver(onMessage: onMessage, channel: channel, payload: payload),
+        url: url,
+        pattern: pattern,
+        onMessage: (channel, payload) => _deliver(onMessage: onMessage, channel: channel, payload: payload),
         onResubscribed: onResubscribed,
         onBroken: (error) => _log.log(
           level: LogLevel.warning,

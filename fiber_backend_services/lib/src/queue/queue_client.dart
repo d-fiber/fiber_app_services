@@ -240,13 +240,13 @@ final class QueueClient<T extends JsonModel> {
   /// Throws an [ArgumentError] when the encoded job is larger than
   /// [maxMessageBytes], and a `NotInitializedError` when this queue was not given
   /// to `QueueCapability.initialize`.
-  Future<JobId<T>> push(T job, {Duration? delay}) async => (await _push([job], delay: delay)).single;
+  Future<JobId<T>> push(T job, {Duration? delay}) async => (await _push(jobs: [job], delay: delay)).single;
 
   /// Every job of this queue, which [QueueJobs.push] adds several at once.
   QueueJobs<T> get all => QueueJobs<T>._(this);
 
   /// Adds every job of [jobs], as [QueueJobs.push] says.
-  Future<List<JobId<T>>> _push(Iterable<T> jobs, {Duration? delay}) async {
+  Future<List<JobId<T>>> _push({required Iterable<T> jobs, Duration? delay}) async {
     if (delay != null && !(_gate?.acceptsDelay ?? true)) {
       throw ArgumentError.value(
         delay,
@@ -258,7 +258,7 @@ final class QueueClient<T extends JsonModel> {
       final ids = <JobId<T>>[];
       for (final job in jobs) {
         final id = JobId<T>.trusted(Identifier.next());
-        pushed.record(this, id, job, delay);
+        pushed.record(queue: this, id: id, data: job, delay: delay);
         ids.add(id);
       }
       return ids;
@@ -303,7 +303,7 @@ final class QueueClient<T extends JsonModel> {
         'encoded. Store it in the database and push its identifier.',
       );
     }
-    return OutgoingJob(id, body, gateOf(job));
+    return OutgoingJob(id: id, body: body, gate: gateOf(job));
   }
 
   /// A worker consuming this queue from [broker].
@@ -312,7 +312,7 @@ final class QueueClient<T extends JsonModel> {
   /// so that its handler is called with messages of that type even when the
   /// queue is held as a `QueueClient<JsonModel>`.
   @internal
-  Future<Worker<T>> worker(Broker broker, DelayedJobs delayed) =>
+  Future<Worker<T>> worker({required Broker broker, required DelayedJobs delayed}) =>
       Worker.initialize(this, broker: broker, delayed: delayed);
 
   /// The doubling wait before [attempt] is tried again, without what
@@ -394,7 +394,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
     Future<void> Function(List<QueueMessage<T>> messages) handleBatch,
   ) {
     _seal.check(setting: 'handler', current: _handler);
-    _handler = BatchHandler(handleBatch);
+    _handler = BatchHandler(handle: handleBatch);
   }
 
   /// Tries a failed job again up to [times] times, 5 without this call,
@@ -567,7 +567,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
       throw ArgumentError('jobs must be 1 or more, and per positive');
     }
     _rateLimit = JobRateLimit(
-      RateLimit(
+      limit: RateLimit(
         key: 'queue:$name',
         limit: jobs,
         window: per,
@@ -575,7 +575,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
         maxPenalty: per,
         strikeMemory: per,
       ),
-      by,
+      by: by,
     );
   }
 }
@@ -616,5 +616,5 @@ final class QueueJobs<T extends JsonModel> {
   /// Answers the identifiers of the jobs, in their order. Throws as `push`
   /// does, before any job is sent. While `QueueCapability.fake` is on, the jobs
   /// are kept by it instead, without the queue being open.
-  Future<List<JobId<T>>> push(Iterable<T> jobs, {Duration? delay}) => _queue._push(jobs, delay: delay);
+  Future<List<JobId<T>>> push(Iterable<T> jobs, {Duration? delay}) => _queue._push(jobs: jobs, delay: delay);
 }

@@ -71,7 +71,9 @@ void main() {
     await CronCapability.initialize(crons: [paused], durable: true);
     await CronCapability.pause(paused);
     forgetTheCache();
-    final scheduler = await Scheduler.initialize([everyMinute(name: 'held', work: () async => runs++)]);
+    final scheduler = await Scheduler.initialize(
+      crons: [everyMinute(name: 'held', work: () async => runs++)],
+    );
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();
@@ -88,7 +90,7 @@ void main() {
       },
     );
     await CronCapability.initialize(crons: [cron], durable: true);
-    final scheduler = await Scheduler.initialize([cron]);
+    final scheduler = await Scheduler.initialize(crons: [cron]);
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();

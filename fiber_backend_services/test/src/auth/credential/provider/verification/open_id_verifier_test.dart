@@ -51,7 +51,7 @@ void main() {
     Clock.use(clock.now);
     provider = await FakeOpenId.start();
     verifier = await IdTokenVerifier.initialize(
-      provider: IdentityProvider.openId('keycloak', provider.realIssuer),
+      provider: IdentityProvider.openId(openIdName: 'keycloak', issuer: provider.realIssuer),
       audiences: const {'back-office'},
     );
   });
@@ -245,7 +245,7 @@ void main() {
 
   test('answers out of reach for an issuer with no discovery', () async {
     final lost = await IdTokenVerifier.initialize(
-      provider: IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
+      provider: IdentityProvider.openId(openIdName: 'lost', issuer: '${provider.realIssuer}-gone'),
       audiences: const {'back-office'},
     );
     addTearDown(lost.dispose);
@@ -262,7 +262,7 @@ void main() {
     'answers out of reach again within the minute after the keys failed to come',
     () async {
       final lost = await IdTokenVerifier.initialize(
-        provider: IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
+        provider: IdentityProvider.openId(openIdName: 'lost', issuer: '${provider.realIssuer}-gone'),
         audiences: const {'back-office'},
       );
       addTearDown(lost.dispose);

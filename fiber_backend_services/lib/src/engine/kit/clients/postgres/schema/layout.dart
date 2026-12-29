@@ -101,9 +101,9 @@ abstract final class SchemaOp {
 /// ```dart
 /// final sql = schemaCall(SchemaOp.enumType, (arguments) => writeEnum(arguments, mood)).text();
 /// ```
-KitReader schemaCall(int op, void Function(KitWriter arguments) write) {
+KitReader schemaCall({required int op, required void Function(KitWriter arguments) write}) {
   try {
-    return kitCall(op, write);
+    return kitCall(op: op, write: write);
   } on KitFailure catch (failure) {
     if (failure.kind == KitFailureKind.invalid) {
       throw ArgumentError(failure.message);
@@ -123,34 +123,34 @@ KitReader schemaCall(int op, void Function(KitWriter arguments) write) {
 /// ```dart
 /// boundedName('x' * 64); // 'xxxx...xxxx_36fde000', 63 characters
 /// ```
-String boundedName(String name) => kitCall(SchemaOp.bounded, (arguments) => arguments.text(name)).text();
+String boundedName(String name) => kitCall(op: SchemaOp.bounded, write: (arguments) => arguments.text(name)).text();
 
 /// Writes [table] as the kit reads a table.
 ///
 /// The layout, and that of each value it holds, is the one the module
 /// `engine_kit::clients::postgres::schema::read` describes.
-void writeTable(KitWriter arguments, TableSchema table) {
+void writeTable({required KitWriter arguments, required TableSchema table}) {
   arguments.text(table.name);
-  _list(arguments, table.columns, writeColumn);
-  _list(arguments, table.enums, writeEnum);
-  _list(arguments, table.composites, writeComposite);
+  _list(arguments: arguments, values: table.columns, write: writeColumn);
+  _list(arguments: arguments, values: table.enums, write: writeEnum);
+  _list(arguments: arguments, values: table.composites, write: writeComposite);
   arguments.optionalText(table.owner);
-  _optional(arguments, table.members, writeMembership);
-  _list(arguments, table.indexes, writeIndex);
-  _list(arguments, table.policies, writePolicy);
-  _list(arguments, table.foreignKeys, writeCompositeKey);
+  _optional(arguments: arguments, value: table.members, write: writeMembership);
+  _list(arguments: arguments, values: table.indexes, write: writeIndex);
+  _list(arguments: arguments, values: table.policies, write: writePolicy);
+  _list(arguments: arguments, values: table.foreignKeys, write: writeCompositeKey);
   arguments.texts(table.checks);
   _list(
-    arguments,
-    table.exclusions,
-    (arguments, exclusion) => arguments
+    arguments: arguments,
+    values: table.exclusions,
+    write: (arguments, exclusion) => arguments
       ..texts(exclusion.columns)
       ..text(exclusion.range),
   );
   _optional(
-    arguments,
-    table.view,
-    (arguments, view) => arguments
+    arguments: arguments,
+    value: table.view,
+    write: (arguments, view) => arguments
       ..text(view.sql)
       ..u8(view.materialized ? 1 : 0),
   );
@@ -182,29 +182,33 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
     arguments.u8(flag ? 1 : 0);
   }
   arguments.optionalText(column.defaultSql);
-  _optional(arguments, column.references, (arguments, reference) {
-    arguments
-      ..text(reference.table)
-      ..text(reference.column);
-    _change(arguments, reference.onDelete);
-    _change(arguments, reference.onUpdate);
-    arguments.optionalText(reference.parentDeletedAt);
-  });
+  _optional(
+    arguments: arguments,
+    value: column.references,
+    write: (arguments, reference) {
+      arguments
+        ..text(reference.table)
+        ..text(reference.column);
+      _change(arguments: arguments, change: reference.onDelete);
+      _change(arguments: arguments, change: reference.onUpdate);
+      arguments.optionalText(reference.parentDeletedAt);
+    },
+  );
   arguments.optionalText(column.check);
   _optional(
-    arguments,
-    column.generated,
-    (arguments, generated) => arguments
+    arguments: arguments,
+    value: column.generated,
+    write: (arguments, generated) => arguments
       ..text(generated.expression!)
       ..u8(generated.stored ? 1 : 0),
   );
   _optional(
-    arguments,
-    column.identity,
-    (arguments, identity) => arguments.u8(identity.always ? 1 : 0),
+    arguments: arguments,
+    value: column.identity,
+    write: (arguments, identity) => arguments.u8(identity.always ? 1 : 0),
   );
   arguments.optionalText(column.collation);
-  _optional(arguments, column.readers, writePolicy);
+  _optional(arguments: arguments, value: column.readers, write: writePolicy);
   arguments.optionalText(column.searchIndex);
 }
 
@@ -216,9 +220,9 @@ void writePolicy(KitWriter arguments, PolicySchema policy) {
     ..optionalText(policy.role)
     ..optionalText(policy.column);
   _optional(
-    arguments,
-    policy.test,
-    (arguments, test) => arguments.u8(test.index),
+    arguments: arguments,
+    value: policy.test,
+    write: (arguments, test) => arguments.u8(test.index),
   );
 }
 
@@ -236,9 +240,9 @@ void writeMembership(KitWriter arguments, MembershipSchema membership) => argume
 /// Writes [index] as the kit reads an index.
 void writeIndex(KitWriter arguments, IndexSchema index) {
   _list(
-    arguments,
-    index.columns,
-    (arguments, column) => arguments
+    arguments: arguments,
+    values: index.columns,
+    write: (arguments, column) => arguments
       ..text(column.name)
       ..u8(column.isDescending ? 1 : 0),
   );
@@ -253,8 +257,8 @@ void writeCompositeKey(KitWriter arguments, CompositeForeignKey key) {
     ..texts(key.columns)
     ..text(key.table)
     ..texts(key.targets);
-  _change(arguments, key.onDelete);
-  _change(arguments, key.onUpdate);
+  _change(arguments: arguments, change: key.onDelete);
+  _change(arguments: arguments, change: key.onUpdate);
 }
 
 /// Writes [type] as the kit reads an enum.
@@ -266,9 +270,9 @@ void writeEnum(KitWriter arguments, EnumSchema type) => arguments
 void writeComposite(KitWriter arguments, CompositeSchema type) {
   arguments.text(type.name);
   _list(
-    arguments,
-    type.fields,
-    (arguments, field) => arguments
+    arguments: arguments,
+    values: type.fields,
+    write: (arguments, field) => arguments
       ..text(field.name)
       ..text(field.type),
   );
@@ -300,14 +304,14 @@ SoftCascade readSoftCascade(KitReader answer) => SoftCascade(
 
 /// Writes [change] as the kit reads a change of a reference, the index of
 /// its case.
-void _change(KitWriter arguments, OnChange change) => arguments.u8(change.index);
+void _change({required KitWriter arguments, required OnChange change}) => arguments.u8(change.index);
 
 /// Writes [values] as a list: their count, then each by [write].
-void _list<T>(
-  KitWriter arguments,
-  List<T> values,
-  void Function(KitWriter arguments, T value) write,
-) {
+void _list<T>({
+  required KitWriter arguments,
+  required List<T> values,
+  required void Function(KitWriter arguments, T value) write,
+}) {
   arguments.u32(values.length);
   for (final value in values) {
     write(arguments, value);
@@ -315,11 +319,11 @@ void _list<T>(
 }
 
 /// Writes [value] behind its presence marker, by [write] when present.
-void _optional<T extends Object>(
-  KitWriter arguments,
-  T? value,
-  void Function(KitWriter arguments, T value) write,
-) {
+void _optional<T extends Object>({
+  required KitWriter arguments,
+  required T? value,
+  required void Function(KitWriter arguments, T value) write,
+}) {
   arguments.u8(value == null ? 0 : 1);
   if (value != null) write(arguments, value);
 }

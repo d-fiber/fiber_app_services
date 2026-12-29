@@ -108,7 +108,7 @@ Future<SignInResult?> runSignIn({
     fields: fields,
     way: way,
   );
-  final steps = kit.SignInSteps(signInRole(role), entry);
+  final steps = kit.SignInSteps(role: signInRole(role), entry: entry);
   try {
     var answer = const kit.SignInAnswer.nothing();
     while (true) {
@@ -123,7 +123,7 @@ Future<SignInResult?> runSignIn({
 
 /// [role] as the steps of a sign-in depend on it.
 kit.SignInRole signInRole(AuthClient role) => kit.SignInRole(
-  role.name,
+  name: role.name,
   isMfaRequired: role.requiresMfa,
   isChallengingNewDevices: role.challengesNewDevices,
   isCodeSendable: AuthCapability.runtime.messages.canSend(TokenPurpose.signIn),
@@ -133,7 +133,7 @@ kit.SignInRole signInRole(AuthClient role) => kit.SignInRole(
 kit.SignInAccount? signInAccount(Account? account) => account == null
     ? null
     : kit.SignInAccount(
-        account.id,
+        id: account.id,
         role: account.role,
         email: account.email,
         emailVerifiedAt: account.emailVerifiedAt,
@@ -378,7 +378,7 @@ final class _SignInRun {
           passkey == null
               ? null
               : kit.SignInPasskey(
-                  passkey.id,
+                  id: passkey.id,
                   account: passkey.accountId,
                   publicKey: passkey.publicKey,
                   signCount: passkey.signCount,
@@ -597,5 +597,10 @@ final class _SignInRun {
   /// [token] as the kit reads it, or null.
   static kit.SignInToken? _token(PendingToken? token) => token == null
       ? null
-      : kit.SignInToken(token.purpose.name, account: token.accountId, target: token.target, payload: token.payload);
+      : kit.SignInToken(
+          purpose: token.purpose.name,
+          account: token.accountId,
+          target: token.target,
+          payload: token.payload,
+        );
 }

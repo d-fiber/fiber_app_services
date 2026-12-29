@@ -56,14 +56,14 @@ final class EnumSchema {
   final List<String> values;
 
   /// The enum [name] of [values], in order.
-  const EnumSchema(this.name, this.values);
+  const EnumSchema({required this.name, required this.values});
 
   /// The statement that creates the type, each value quoted as a string.
   ///
   /// Throws an [ArgumentError] when [name] is not a lower-case identifier.
   String get createSql => schemaCall(
-    SchemaOp.enumType,
-    (arguments) => writeEnum(arguments, this),
+    op: SchemaOp.enumType,
+    write: (arguments) => writeEnum(arguments, this),
   ).text();
 }
 
@@ -94,15 +94,15 @@ final class CompositeSchema {
   final List<CompositeField> fields;
 
   /// The composite type [name] of [fields], by name and SQL type.
-  const CompositeSchema(this.name, this.fields);
+  const CompositeSchema({required this.name, required this.fields});
 
   /// The statement that creates the type, the type of each field copied as
   /// it is.
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
   String get createSql => schemaCall(
-    SchemaOp.composite,
-    (arguments) => writeComposite(arguments, this),
+    op: SchemaOp.composite,
+    write: (arguments) => writeComposite(arguments, this),
   ).text();
 }
 
@@ -120,5 +120,5 @@ final class CompositeField {
   final String type;
 
   /// The field [name] of SQL [type].
-  const CompositeField(this.name, {required this.type});
+  const CompositeField({required this.name, required this.type});
 }

@@ -37,8 +37,8 @@ void main() {
     const keys = ValkeyQueueKeys('staging-');
     expect(keys.delayed, 'staging-q:delayed');
     expect(keys.delayedIds, '{staging-q:delayed}:ids');
-    expect(keys.debounce('mail', 'k'), '{staging-q:delayed}:debounce:mail:k');
-    expect(keys.unique('mail', 'u'), 'staging-q:unique:mail:u');
+    expect(keys.debounce(queue: 'mail', key: 'k'), '{staging-q:delayed}:debounce:mail:k');
+    expect(keys.unique(queue: 'mail', key: 'u'), 'staging-q:unique:mail:u');
     expect(keys.stream('mail'), 'staging-q:mail');
   });
 
@@ -47,11 +47,11 @@ void main() {
     final keys = ValkeyQueueKeys(
       'engine-test-${DateTime.now().microsecondsSinceEpoch}:',
     );
-    final delayed = ValkeyDelayedSet(client, keys);
-    await delayed.park('mail', '{"id":"j1"}', id: 'j1', delay: Duration.zero);
+    final delayed = ValkeyDelayedSet(client: client, keys: keys);
+    await delayed.park(queue: 'mail', body: '{"id":"j1"}', id: 'j1', delay: Duration.zero);
     await delayed.park(
-      'mail',
-      '{"id":"j2"}',
+      queue: 'mail',
+      body: '{"id":"j2"}',
       id: 'j2',
       delay: const Duration(hours: 1),
     );
@@ -62,7 +62,7 @@ void main() {
     expect(due, [r'{"queue":"mail","body":"{\"id\":\"j1\"}"}']);
     expect(await delayed.cancel('j2'), isTrue);
     expect(await delayed.cancel('j2'), isFalse);
-    await delayed.remove([DelayedDone(due.single, id: 'j1')]);
+    await delayed.remove([DelayedDone(member: due.single, id: 'j1')]);
     expect(await client.command(['ZCARD', keys.delayed]), 0);
     expect(await client.command(['HLEN', keys.delayedIds]), 0);
   });
@@ -73,22 +73,22 @@ void main() {
       final client = await live();
       final prefix = 'engine-test-${DateTime.now().microsecondsSinceEpoch}:';
       final broker = await ValkeyBrokerHandle.initialize(
-        ValkeyUrl.parse(valkeyTestUrl),
+        url: ValkeyUrl.parse(valkeyTestUrl),
         prefix: prefix,
         consumer: 'host-1',
       );
       addTearDown(broker.dispose);
       await broker.declare('mail');
-      await broker.publish('mail', '{"id":"j1"}');
+      await broker.publish(queue: 'mail', body: '{"id":"j1"}');
 
       final receipt = await broker.receive(
-        'mail',
+        queue: 'mail',
         max: 10,
         visibility: const Duration(seconds: 30),
         wait: Duration.zero,
       );
       final message = receipt.messages.single;
-      await broker.acknowledge('mail', message.receipt);
+      await broker.acknowledge(queue: 'mail', receipt: message.receipt);
 
       expect(message.body, '{"id":"j1"}');
       expect(message.redeliveries, 0);

@@ -38,7 +38,7 @@ import '../../support/serving.dart';
 
 final class _Job extends Internal<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok('done');
+  Result call(RequestContext<void> context) => const Ok(value: 'done');
 }
 
 final class _Public extends Get<void> {
@@ -46,7 +46,7 @@ final class _Public extends Get<void> {
   AllowedCaller get caller => AllowedCaller.anonymous;
 
   @override
-  Result call(RequestContext<void> context) => const Ok('open');
+  Result call(RequestContext<void> context) => const Ok(value: 'open');
 }
 
 final class _Me extends Get<void> {
@@ -54,20 +54,20 @@ final class _Me extends Get<void> {
   AllowedCaller get caller => AllowedCaller.authenticated;
 
   @override
-  Result call(RequestContext<void> context) => const Ok('me');
+  Result call(RequestContext<void> context) => const Ok(value: 'me');
 }
 
 Handler _serving() {
   final router = RouteTable([
-    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
-    ScribeRoute('/open', endpoints: Endpoints([_Public()])),
+    ScribeRoute(pattern: '/job', endpoints: Endpoints([_Job()])),
+    ScribeRoute(pattern: '/open', endpoints: Endpoints([_Public()])),
   ]);
   return const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 }
 
 Handler _guarded() {
   final router = RouteTable([
-    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+    ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -82,7 +82,7 @@ Handler _guarded() {
 
 Handler _basicGuarded({required Future<void> held, required void Function() checked}) {
   final router = RouteTable([
-    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+    ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -231,7 +231,7 @@ void main() {
   test('never charges an authenticated route reached without an account '
       'or any credentials', () async {
     final router = RouteTable([
-      ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+      ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 

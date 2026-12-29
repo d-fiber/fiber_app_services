@@ -74,10 +74,10 @@ final class RelyingParty {
   /// The checks for the domain [rpId], such as `example.com`, whose pages
   /// are served from [origins], such as `https://example.com` or
   /// `android:apk-key-hash:...` for an app.
-  RelyingParty(String rpId, {required Iterable<String> origins})
+  RelyingParty({required String rpId, required Iterable<String> origins})
     : _handle = kitCall(
-        _Op.relyingParty,
-        (arguments) => arguments
+        op: _Op.relyingParty,
+        write: (arguments) => arguments
           ..text(rpId)
           ..texts(origins),
       ).u64() {
@@ -88,9 +88,9 @@ final class RelyingParty {
   /// `type` is [type], its origin one of this party's, and it is not sent
   /// from another origin; null otherwise, as for client data over 4096
   /// bytes or not a JSON object.
-  String? challengeOf(List<int> clientData, String type) => kitCall(
-    _Op.challenge,
-    (arguments) => arguments
+  String? challengeOf({required List<int> clientData, required String type}) => kitCall(
+    op: _Op.challenge,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..bytes(clientData)
       ..text(type),
@@ -105,8 +105,8 @@ final class RelyingParty {
   /// the data is refused.
   WebAuthnData? authenticatorData(List<int> bytes) {
     final reader = kitCall(
-      _Op.authenticatorData,
-      (arguments) => arguments
+      op: _Op.authenticatorData,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..bytes(bytes),
     );
@@ -169,8 +169,8 @@ final class WebAuthnData {
 /// ```
 Uint8List? webAuthnAttestedData(List<int> attestationObject) {
   final reader = kitCall(
-    _Op.attestedData,
-    (arguments) => arguments.bytes(attestationObject),
+    op: _Op.attestedData,
+    write: (arguments) => arguments.bytes(attestationObject),
   );
   return reader.boolean() ? reader.bytes() : null;
 }
@@ -184,8 +184,8 @@ Uint8List? webAuthnAttestedData(List<int> attestationObject) {
 /// ```
 int? coseKeyAlgorithm(List<int> cose) {
   final reader = kitCall(
-    _Op.coseKeyAlgorithm,
-    (arguments) => arguments.bytes(cose),
+    op: _Op.coseKeyAlgorithm,
+    write: (arguments) => arguments.bytes(cose),
   );
   return reader.boolean() ? reader.i64() : null;
 }
@@ -202,8 +202,8 @@ bool verifyCoseSignature(
   List<int> message,
   List<int> signature,
 ) => kitCall(
-  _Op.coseVerify,
-  (arguments) => arguments
+  op: _Op.coseVerify,
+  write: (arguments) => arguments
     ..bytes(cose)
     ..bytes(message)
     ..bytes(signature),

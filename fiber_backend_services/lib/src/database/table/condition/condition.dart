@@ -106,7 +106,7 @@ sealed class Condition {
 @internal
 AccessCaller currentAccessCaller() => switch (RequestScope.current?.caller) {
   null => const AccessCaller.outside(),
-  AuthenticatedCaller(:final id, :final role) => AccessCaller.account(id, role),
+  AuthenticatedCaller(:final id, :final role) => AccessCaller.account(id: id, role: role),
   _ => const AccessCaller.anonymous(),
 };
 
@@ -139,9 +139,9 @@ QueryCompiled compiledOf(QueryAnswer answer) => switch (answer) {
 @internal
 QueryCompiled compileCondition(Condition condition) {
   final writer = QueryWriter(
-    null,
-    currentAccessCaller(),
-    const QueryConditionAlone(),
+    access: null,
+    caller: currentAccessCaller(),
+    end: const QueryConditionAlone(),
     unscoped: false,
     transaction: false,
   );

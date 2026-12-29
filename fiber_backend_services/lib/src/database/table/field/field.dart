@@ -106,57 +106,57 @@ abstract base class Where<W extends Where<W>> {
   /// A column compared for equality only, such as a `uuid` or an enum,
   /// whose JSON [decode] reads and whose values [encode] writes.
   @protected
-  Field<W, V> equality<V>(
-    String name,
-    V Function(Object? json) decode, [
+  Field<W, V> equality<V>({
+    required String name,
+    required V Function(Object? json) decode,
     Object? Function(V value)? encode,
-  ]) => Field._(where: _self, name: columnName(name), decode, encode);
+  }) => Field._(where: _self, name: columnName(name), decode: decode, encode: encode);
 
   /// A column compared for equality only, that accepts null.
   @protected
-  NullableField<W, V> nullableEquality<V>(
-    String name,
-    V? Function(Object? json) decode, [
+  NullableField<W, V> nullableEquality<V>({
+    required String name,
+    required V? Function(Object? json) decode,
     Object? Function(V value)? encode,
-  ]) => NullableField._(_self, columnName(name), decode, encode);
+  }) => NullableField._(where: _self, name: columnName(name), decode: decode, encode: encode);
 
   /// A column that also has an order, such as a number or a date.
   @protected
-  OrderedField<W, V> ordered<V>(
-    String name,
-    V Function(Object? json) decode, [
+  OrderedField<W, V> ordered<V>({
+    required String name,
+    required V Function(Object? json) decode,
     Object? Function(V value)? encode,
-  ]) => OrderedField._(where: _self, name: columnName(name), decode, encode);
+  }) => OrderedField._(where: _self, name: columnName(name), decode: decode, encode: encode);
 
   /// A column that has an order and accepts null.
   @protected
-  NullableOrderedField<W, V> nullableOrdered<V>(
-    String name,
-    V? Function(Object? json) decode, [
+  NullableOrderedField<W, V> nullableOrdered<V>({
+    required String name,
+    required V? Function(Object? json) decode,
     Object? Function(V value)? encode,
-  ]) => NullableOrderedField._(_self, columnName(name), decode, encode);
+  }) => NullableOrderedField._(where: _self, name: columnName(name), decode: decode, encode: encode);
 
   /// A text column of [V], a `String` or an extension type over one.
   @protected
-  TextField<W, V> text<V extends String>(
-    String name,
-    V Function(Object? json) decode,
-  ) => TextField._(where: _self, name: columnName(name), decode, null);
+  TextField<W, V> text<V extends String>({
+    required String name,
+    required V Function(Object? json) decode,
+  }) => TextField._(where: _self, name: columnName(name), decode: decode, encode: null);
 
   /// A text column of [V] that accepts null.
   @protected
-  NullableTextField<W, V> nullableText<V extends String>(
-    String name,
-    V? Function(Object? json) decode,
-  ) => NullableTextField._(_self, columnName(name), decode, null);
+  NullableTextField<W, V> nullableText<V extends String>({
+    required String name,
+    required V? Function(Object? json) decode,
+  }) => NullableTextField._(where: _self, name: columnName(name), decode: decode, encode: null);
 
   /// A column of a list of [E], each value of which [encodeItem] writes.
   @protected
-  ArrayField<W, E> array<E>(
-    String name,
-    List<E> Function(Object? json) decode, [
+  ArrayField<W, E> array<E>({
+    required String name,
+    required List<E> Function(Object? json) decode,
     Object? Function(E value)? encodeItem,
-  ]) => ArrayField._(_self, columnName(name), decode, encodeItem);
+  }) => ArrayField._(where: _self, name: columnName(name), decode: decode, encodeItem: encodeItem);
 
   /// A column of a list of [E] that accepts null.
   @protected
@@ -164,18 +164,19 @@ abstract base class Where<W extends Where<W>> {
     required String name,
     required List<E>? Function(Object? json) decode,
     Object? Function(E value)? encodeItem,
-  }) => NullableArrayField._(_self, columnName(name), decode, encodeItem);
+  }) => NullableArrayField._(where: _self, name: columnName(name), decode: decode, encodeItem: encodeItem);
 
   /// A `jsonb` column of [V], a map, a list or a model.
   @protected
-  JsonField<W, V> json<V>(String name, V Function(Object? json) decode) => JsonField._(_self, columnName(name), decode);
+  JsonField<W, V> json<V>({required String name, required V Function(Object? json) decode}) =>
+      JsonField._(where: _self, name: columnName(name), decode: decode);
 
   /// A `jsonb` column of [V] that accepts null.
   @protected
-  NullableJsonField<W, V> nullableJson<V>(
-    String name,
-    V? Function(Object? json) decode,
-  ) => NullableJsonField._(_self, columnName(name), decode);
+  NullableJsonField<W, V> nullableJson<V>({
+    required String name,
+    required V? Function(Object? json) decode,
+  }) => NullableJsonField._(where: _self, name: columnName(name), decode: decode);
 
   /// A column that has no comparison, such as JSON or a point.
   @protected
@@ -185,15 +186,15 @@ abstract base class Where<W extends Where<W>> {
   /// held in the column [index], whose values [blind] writes.
   @protected
   BlindField<W, V> blind<V extends String>({required String index, required String Function(V value) blind}) =>
-      BlindField._(where: _self, name: columnName(index), blind);
+      BlindField._(where: _self, name: columnName(index), blind: blind);
 
   /// An encrypted column compared through its blind index, that accepts
   /// null.
   @protected
-  NullableBlindField<W, V> nullableBlind<V extends String>(
-    String index,
-    String Function(V value) blind,
-  ) => NullableBlindField._(where: _self, name: columnName(index), blind);
+  NullableBlindField<W, V> nullableBlind<V extends String>({
+    required String index,
+    required String Function(V value) blind,
+  }) => NullableBlindField._(where: _self, name: columnName(index), blind: blind);
 
   /// A column that has no comparison and accepts null.
   @protected

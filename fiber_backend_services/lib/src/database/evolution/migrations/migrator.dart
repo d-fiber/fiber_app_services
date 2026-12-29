@@ -137,13 +137,13 @@ final class Migrator {
       );
     } on PostgresMigrationChanged catch (change) {
       throw MigrationError.changed(
-        change.owner,
-        change.version,
-        change.applied,
-        change.current,
+        owner: change.owner,
+        version: change.version,
+        applied: change.applied,
+        current: change.current,
       );
     } on PostgresMigrationMissing catch (loss) {
-      throw MigrationError.missing(loss.owner, loss.version, loss.name);
+      throw MigrationError.missing(owner: loss.owner, version: loss.version, name: loss.name);
     }
   }
 

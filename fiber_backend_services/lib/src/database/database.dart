@@ -275,7 +275,7 @@ abstract final class Postgres {
     ColumnKeys.use(encryptionKeys);
     SearchKey.use(searchKey);
     final addresses = DatabaseAddresses.parse(
-      url,
+      url: url,
       certificateAuthority: certificateAuthority,
       readUrl: readUrl,
       directUrl: directUrl,

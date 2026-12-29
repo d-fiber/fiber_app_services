@@ -65,7 +65,7 @@ final class JobRateLimit<T> {
   final String Function(T job)? by;
 
   /// A limit of [limit], counted per bucket [by] names, or in one bucket.
-  JobRateLimit(this.limit, this.by);
+  JobRateLimit({required this.limit, required this.by});
 
   /// Whether every job of the queue counts in one bucket, so that a job
   /// held back means that every other one would be as well.

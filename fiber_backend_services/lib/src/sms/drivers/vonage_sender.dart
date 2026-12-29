@@ -69,7 +69,7 @@ final class VonageSender implements SmsSender {
   }) async {
     final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
     final driver = await SmsDriverHandle.initializeVonage(
-      cloud.engine,
+      client: cloud.engine,
       base: base ?? Uri.https('rest.nexmo.com'),
       key: key,
       secret: secret,

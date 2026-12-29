@@ -183,19 +183,22 @@ final class AuthGate {
   /// Throws a `KitFailure` when the answer is not one the last step asks
   /// for, or when the checks are over.
   AuthGateStep next(AuthGateAnswer answer) {
-    final step = kitCall(_Op.next, (arguments) {
-      arguments
-        ..u8(counting.index)
-        ..u8(_state);
-      switch (answer._isYes) {
-        case null:
-          arguments.u8(0);
-        case final isYes:
-          arguments
-            ..u8(1)
-            ..u8(isYes ? 1 : 0);
-      }
-    });
+    final step = kitCall(
+      op: _Op.next,
+      write: (arguments) {
+        arguments
+          ..u8(counting.index)
+          ..u8(_state);
+        switch (answer._isYes) {
+          case null:
+            arguments.u8(0);
+          case final isYes:
+            arguments
+              ..u8(1)
+              ..u8(isYes ? 1 : 0);
+        }
+      },
+    );
     _state = step.u8();
     return switch (step.u8()) {
       0 => const AuthGateApplies(),

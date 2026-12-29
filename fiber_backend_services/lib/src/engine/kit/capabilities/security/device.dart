@@ -81,7 +81,7 @@ final class StoredDevice {
 
   /// The device whose token has the SHA-256 [tokenHash], trusted until
   /// [trustedUntil].
-  const StoredDevice(this.tokenHash, {required this.trustedUntil});
+  const StoredDevice({required this.tokenHash, required this.trustedUntil});
 }
 
 /// A new trust: the token for the client, the digest for the row, and the
@@ -99,31 +99,34 @@ final class DeviceTrust {
 
   /// The trust whose token is [token], of SHA-256 [tokenHash], until
   /// [trustedUntil].
-  const DeviceTrust(this.token, {required this.tokenHash, required this.trustedUntil});
+  const DeviceTrust({required this.token, required this.tokenHash, required this.trustedUntil});
 }
 
 /// How the device [stored], or null when the account does not know it,
 /// stands at [now] with the [token] presented.
 DeviceStanding deviceStanding(DateTime now, {required StoredDevice? stored, required String? token}) =>
-    DeviceStanding.values[kitCall(_Op.standing, (arguments) {
-      arguments.i64(now.microsecondsSinceEpoch);
-      if (stored == null) {
-        arguments.u8(0);
-      } else {
-        arguments
-          ..u8(1)
-          ..text(stored.tokenHash)
-          ..i64(stored.trustedUntil.microsecondsSinceEpoch);
-      }
-      arguments.optionalText(token);
-    }).u8()];
+    DeviceStanding.values[kitCall(
+      op: _Op.standing,
+      write: (arguments) {
+        arguments.i64(now.microsecondsSinceEpoch);
+        if (stored == null) {
+          arguments.u8(0);
+        } else {
+          arguments
+            ..u8(1)
+            ..text(stored.tokenHash)
+            ..i64(stored.trustedUntil.microsecondsSinceEpoch);
+        }
+        arguments.optionalText(token);
+      },
+    ).u8()];
 
 /// A new trust given at [now]: a token of 32 bytes of the system, its
 /// digest, and the end of the trust, `devices.trust_window_ms` later.
 DeviceTrust newDeviceTrust(DateTime now) {
-  final answer = kitCall(_Op.trust, (arguments) => arguments.i64(now.microsecondsSinceEpoch));
+  final answer = kitCall(op: _Op.trust, write: (arguments) => arguments.i64(now.microsecondsSinceEpoch));
   return DeviceTrust(
-    answer.text(),
+    token: answer.text(),
     tokenHash: answer.text(),
     trustedUntil: DateTime.fromMicrosecondsSinceEpoch(answer.i64(), isUtc: true),
   );

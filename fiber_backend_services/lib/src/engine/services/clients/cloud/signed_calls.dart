@@ -86,7 +86,7 @@ final class CloudConfigurationInvalid implements Exception {
   final String expected;
 
   /// The refusal of [variable], which should hold [expected].
-  const CloudConfigurationInvalid(this.variable, this.expected);
+  const CloudConfigurationInvalid({required this.variable, required this.expected});
 
   @override
   String toString() => 'CloudConfigurationInvalid: $variable should be $expected';
@@ -113,8 +113,8 @@ final class AwsCredentialSet {
 
   /// The credentials of [accessKeyId] and [secretAccessKey], with the
   /// [sessionToken] of temporary ones, valid until [expiration].
-  const AwsCredentialSet(
-    this.accessKeyId, {
+  const AwsCredentialSet({
+    required this.accessKeyId,
     required this.secretAccessKey,
     required this.sessionToken,
     required this.expiration,
@@ -149,23 +149,26 @@ final class AwsCredentialChainHandle {
   final int _handle;
 
   /// The chain over [variables], calling the endpoint through [client].
-  AwsCredentialChainHandle(
-    Map<String, String> variables,
-    CloudHttpClient client,
-  ) : _handle = kitCall(_Op.awsChain, (arguments) {
-        final read = {
-          for (final name in _variables)
-            if (variables[name] case final value?) name: value,
-        };
-        arguments
-          ..u64(client.handle)
-          ..u32(read.length);
-        for (final MapEntry(:key, :value) in read.entries) {
-          arguments
-            ..text(key)
-            ..text(value);
-        }
-      }).u64() {
+  AwsCredentialChainHandle({
+    required Map<String, String> variables,
+    required CloudHttpClient client,
+  }) : _handle = kitCall(
+         op: _Op.awsChain,
+         write: (arguments) {
+           final read = {
+             for (final name in _variables)
+               if (variables[name] case final value?) name: value,
+           };
+           arguments
+             ..u64(client.handle)
+             ..u32(read.length);
+           for (final MapEntry(:key, :value) in read.entries) {
+             arguments
+               ..text(key)
+               ..text(value);
+           }
+         },
+       ).u64() {
     kitHandles.attach(this, _handle);
   }
 
@@ -182,18 +185,21 @@ final class AwsCredentialChainHandle {
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch),
     );
-    return _read(answer, (answer) {
-      final accessKeyId = answer.text();
-      final secretAccessKey = answer.text();
-      final sessionToken = answer.optionalText();
-      final expiration = answer.boolean() ? DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true) : null;
-      return AwsCredentialSet(
-        accessKeyId,
-        secretAccessKey: secretAccessKey,
-        sessionToken: sessionToken,
-        expiration: expiration,
-      );
-    });
+    return _read(
+      answer: answer,
+      read: (answer) {
+        final accessKeyId = answer.text();
+        final secretAccessKey = answer.text();
+        final sessionToken = answer.optionalText();
+        final expiration = answer.boolean() ? DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true) : null;
+        return AwsCredentialSet(
+          accessKeyId: accessKeyId,
+          secretAccessKey: secretAccessKey,
+          sessionToken: sessionToken,
+          expiration: expiration,
+        );
+      },
+    );
   }
 }
 
@@ -213,15 +219,15 @@ final class AwsSignedApi {
 
   /// The service [service] of [region], its credentials from [chain], its
   /// calls through [client].
-  AwsSignedApi(
-    AwsCredentialChainHandle chain,
-    CloudHttpClient client, {
+  AwsSignedApi({
+    required AwsCredentialChainHandle chain,
+    required CloudHttpClient client,
     required String region,
     required String service,
     bool s3 = false,
   }) : _handle = kitCall(
-         _Op.awsApi,
-         (arguments) => arguments
+         op: _Op.awsApi,
+         write: (arguments) => arguments
            ..u64(chain._handle)
            ..u64(client.handle)
            ..text(region)
@@ -244,9 +250,9 @@ final class AwsSignedApi {
   ///
   /// Throws as [AwsCredentialChainHandle.current] and
   /// [CloudHttpClient.send] do.
-  Future<CloudHttpAnswer> send(
-    String method,
-    Uri uri, {
+  Future<CloudHttpAnswer> send({
+    required String method,
+    required Uri uri,
     required DateTime now,
     Map<String, String> headers = const {},
     List<int>? body,
@@ -268,9 +274,9 @@ final class AwsSignedApi {
           ..text(value);
       }
       writeCloudCall(
-        arguments,
-        method,
-        uri,
+        arguments: arguments,
+        method: method,
+        uri: uri,
         headers: headers,
         body: body,
         timeout: timeout,
@@ -278,7 +284,7 @@ final class AwsSignedApi {
         poll: poll,
       );
     });
-    return readCloudAnswer(answer, otherFailure: _configuration);
+    return readCloudAnswer(answer: answer, otherFailure: _configuration);
   }
 }
 
@@ -296,10 +302,10 @@ final class GoogleMetadataAccount {
 
   /// The account of the metadata server at [host], called through
   /// [client].
-  GoogleMetadataAccount(CloudHttpClient client, {required String host})
+  GoogleMetadataAccount({required CloudHttpClient client, required String host})
     : _handle = kitCall(
-        _Op.googleAccount,
-        (arguments) => arguments
+        op: _Op.googleAccount,
+        write: (arguments) => arguments
           ..u64(client.handle)
           ..text(host),
       ).u64() {
@@ -317,7 +323,7 @@ final class GoogleMetadataAccount {
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch),
     );
-    return _read(answer, (answer) => answer.text());
+    return _read(answer: answer, read: (answer) => answer.text());
   }
 
   /// The address of the account.
@@ -329,7 +335,7 @@ final class GoogleMetadataAccount {
       _Op.googleEmail,
       (arguments) => arguments.u64(_handle),
     );
-    return _read(answer, (answer) => answer.text());
+    return _read(answer: answer, read: (answer) => answer.text());
   }
 }
 
@@ -345,13 +351,16 @@ final class GoogleSignedApi {
   final int _handle;
 
   /// The API whose calls carry the token of [account], through [client].
-  GoogleSignedApi(CloudHttpClient client, GoogleMetadataAccount? account)
-    : _handle = kitCall(_Op.googleApi, (arguments) {
-        arguments
-          ..u64(client.handle)
-          ..u8(account == null ? 0 : 1);
-        if (account != null) arguments.u64(account._handle);
-      }).u64() {
+  GoogleSignedApi({required CloudHttpClient client, required GoogleMetadataAccount? account})
+    : _handle = kitCall(
+        op: _Op.googleApi,
+        write: (arguments) {
+          arguments
+            ..u64(client.handle)
+            ..u8(account == null ? 0 : 1);
+          if (account != null) arguments.u64(account._handle);
+        },
+      ).u64() {
     kitHandles.attach(this, _handle);
   }
 
@@ -364,9 +373,9 @@ final class GoogleSignedApi {
   /// token of the account at [now].
   ///
   /// Throws as [GoogleMetadataAccount.token] and [CloudHttpClient.send] do.
-  Future<CloudHttpAnswer> send(
-    String method,
-    Uri uri, {
+  Future<CloudHttpAnswer> send({
+    required String method,
+    required Uri uri,
     required DateTime now,
     Map<String, String> headers = const {},
     String? contentType,
@@ -381,9 +390,9 @@ final class GoogleSignedApi {
         ..i64(now.millisecondsSinceEpoch)
         ..optionalText(contentType);
       writeCloudCall(
-        arguments,
-        method,
-        uri,
+        arguments: arguments,
+        method: method,
+        uri: uri,
         headers: headers,
         body: body,
         timeout: null,
@@ -391,13 +400,13 @@ final class GoogleSignedApi {
         poll: false,
       );
     });
-    return readCloudAnswer(answer, otherFailure: _configuration);
+    return readCloudAnswer(answer: answer, otherFailure: _configuration);
   }
 }
 
 /// The value [read] reads from [answer] behind a 0, or the failure it
 /// names.
-T _read<T>(KitReader answer, T Function(KitReader answer) read) {
+T _read<T>({required KitReader answer, required T Function(KitReader answer) read}) {
   final code = answer.u8();
   if (code == 0) {
     final value = read(answer);
@@ -419,5 +428,6 @@ T _read<T>(KitReader answer, T Function(KitReader answer) read) {
 }
 
 /// The failure of configuration of [code] that [answer] names.
-Exception _configuration(int code, KitReader answer) =>
-    code == 5 ? CloudConfigurationMissing(answer.text()) : CloudConfigurationInvalid(answer.text(), answer.text());
+Exception _configuration(int code, KitReader answer) => code == 5
+    ? CloudConfigurationMissing(answer.text())
+    : CloudConfigurationInvalid(variable: answer.text(), expected: answer.text());

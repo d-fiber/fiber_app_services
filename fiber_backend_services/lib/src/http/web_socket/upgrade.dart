@@ -93,7 +93,7 @@ Handler webSocketHandler(
   Duration pingInterval = const Duration(seconds: 15),
   int maxMessageBytes = 64 * 1024,
 }) => _upgrader(
-  (socket) => onConnection(_track(socket)),
+  onConnection: (socket) => onConnection(_track(socket)),
   allowedOrigins: allowedOrigins?.toList(),
   protocols: protocols ?? const {subscriptionProtocol},
   pingInterval: pingInterval,
@@ -125,7 +125,7 @@ Handler subscriptionUpgrade(
   required int maxMessageBytes,
   required int maxBufferedBytes,
 }) => _upgrader(
-  onConnection,
+  onConnection: onConnection,
   allowedOrigins: allowedOrigins,
   protocols: const {subscriptionProtocol},
   pingInterval: pingInterval,
@@ -151,8 +151,8 @@ const subscriptionProtocol = 'scribe';
 /// and `X-Forwarded-Host` counting only behind `TRUSTED_PROXY_HOPS`, so a
 /// server behind a proxy that ends TLS compares the origin the browser
 /// saw.
-bool _admits(
-  Request request, {
+bool _admits({
+  required Request request,
   required String origin,
   required List<String>? allowedOrigins,
 }) {
@@ -175,8 +175,8 @@ bool _admits(
 /// [subscriptionUpgrade] answer with, which [webSocketHandler] describes.
 /// Once the socket is open, it throws a [WebSocketAccepted], so that
 /// the middleware above knows the request answered itself.
-Handler _upgrader(
-  void Function(RouteSocket socket) onConnection, {
+Handler _upgrader({
+  required void Function(RouteSocket socket) onConnection,
   required List<String>? allowedOrigins,
   required Iterable<String> protocols,
   required Duration pingInterval,
@@ -202,9 +202,9 @@ Handler _upgrader(
     }
     if (exchange == null) return _badRequest('no connection to upgrade.');
     final origin = headers['origin'];
-    if (origin != null && !_admits(request, origin: origin, allowedOrigins: allowedOrigins)) {
+    if (origin != null && !_admits(request: request, origin: origin, allowedOrigins: allowedOrigins)) {
       return _response(
-        403,
+        status: 403,
         title: '403 Forbidden',
         message: 'WebSocket upgrade refused: invalid origin "$origin".',
       );
@@ -222,12 +222,12 @@ Handler _upgrader(
     );
     if (socket == null) {
       return _response(
-        503,
+        status: 503,
         title: '503 Service Unavailable',
         message: 'The server is stopping.',
       );
     }
-    onConnection(engineRouteSocket(socket, protocol: protocol));
+    onConnection(engineRouteSocket(socket: socket, protocol: protocol));
     throw const WebSocketAccepted();
   };
 }
@@ -264,27 +264,29 @@ RouteSocket _track(RouteSocket socket) {
 /// ```
 @internal
 Future<void> closeWebSockets({required int code, required String reason}) => Future.wait(
-  [..._liveSockets].map((socket) => socket.close(code, reason).then<void>((_) {}, onError: (Object _) {})).toList(),
+  [..._liveSockets]
+      .map((socket) => socket.close(code: code, reason: reason).then<void>((_) {}, onError: (Object _) {}))
+      .toList(),
 );
 
 /// The 404 of a request that is not a WebSocket upgrade.
 Response _notFound() => _response(
-  404,
+  status: 404,
   title: '404 Not Found',
   message: 'Only WebSocket connections are supported.',
 );
 
 /// The 400 of an upgrade that misses something, saying [message].
 Response _badRequest(String message) => _response(
-  400,
+  status: 400,
   title: '400 Bad Request',
   message: 'Invalid WebSocket upgrade request: $message',
 );
 
 /// A response of [status] whose HTML page shows [title] and [message],
 /// both escaped.
-Response _response(
-  int status, {
+Response _response({
+  required int status,
   required String title,
   required String message,
 }) {

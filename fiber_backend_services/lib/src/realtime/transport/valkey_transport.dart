@@ -78,7 +78,7 @@ final class ValkeyTransport implements RealtimeTransport {
 
   /// The transport through [client] that tells [_listener], which starts
   /// subscribing at once.
-  ValkeyTransport(ValkeyClient client, this._listener) : _realtime = ValkeyRealtime(client) {
+  ValkeyTransport({required ValkeyClient client, required this._listener}) : _realtime = ValkeyRealtime(client) {
     _subscriber = ValkeySubscriber(
       url: client.url,
       pattern: _realtime.pattern,
@@ -93,8 +93,10 @@ final class ValkeyTransport implements RealtimeTransport {
   /// Throws a [Refusal.unavailable] when Valkey does not take the event,
   /// which a route answers with a 503.
   @override
-  Future<void> publish({required String topicId, required String payload}) =>
-      _taking(what: 'the event', step: _realtime.publish(topicId, payload));
+  Future<void> publish({required String topicId, required String payload}) => _taking(
+    what: 'the event',
+    step: _realtime.publish(topic: topicId, payload: payload),
+  );
 
   /// Throws a [Refusal.unavailable] when Valkey does not take the event.
   ///
@@ -109,12 +111,12 @@ final class ValkeyTransport implements RealtimeTransport {
     required int keep,
   }) => _taking(
     what: 'the event',
-    step: _realtime.publishKept(topicId, payload, family: family, keep: keep),
+    step: _realtime.publishKept(topic: topicId, payload: payload, family: family, keep: keep),
   );
 
   @override
   Future<KeptEvents> keptAfter({required String family, required String after, required int limit}) async {
-    final replay = await _realtime.keptAfter(family, after, limit: limit);
+    final replay = await _realtime.keptAfter(family: family, after: after, limit: limit);
     return KeptEvents(
       events: replay.events
           .map((event) => RealtimeEvent(topicId: event.topic, data: event.data, id: event.id))
@@ -127,23 +129,26 @@ final class ValkeyTransport implements RealtimeTransport {
   @override
   Future<void> markGap(String family, {required int keep}) => _taking(
     what: 'the gap',
-    step: _realtime.markGap(family, keep: keep),
+    step: _realtime.markGap(family: family, keep: keep),
   );
 
   /// Throws a [Refusal.unavailable] when Valkey does not take the change.
   @override
-  Future<void> publishPresence({required String topicId, required String payload}) =>
-      _taking(what: 'the presence', step: _realtime.publishPresence(topicId, payload));
+  Future<void> publishPresence({required String topicId, required String payload}) => _taking(
+    what: 'the presence',
+    step: _realtime.publishPresence(topic: topicId, payload: payload),
+  );
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) => _realtime.presenceOn(topicId);
 
   @override
   Future<void> holdPresence({required String topicId, required Map<String, String> entries, required Duration keep}) =>
-      _realtime.holdPresence(topicId, entries, keep: keep);
+      _realtime.holdPresence(topic: topicId, entries: entries, keep: keep);
 
   @override
-  Future<bool> dropPresence({required String topicId, required String ref}) => _realtime.dropPresence(topicId, ref);
+  Future<bool> dropPresence({required String topicId, required String ref}) =>
+      _realtime.dropPresence(topic: topicId, ref: ref);
 
   @override
   Future<void> dispose() => _subscriber.close();

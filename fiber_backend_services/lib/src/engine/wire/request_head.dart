@@ -166,7 +166,7 @@ final class DecodedRequest {
   final Uint8List? body;
 
   /// The [head] of a request and its [body].
-  const DecodedRequest(this.head, {required this.body});
+  const DecodedRequest({required this.head, required this.body});
 }
 
 /// The request in [bytes], in the layout of `wire::request`.

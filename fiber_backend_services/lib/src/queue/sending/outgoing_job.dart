@@ -48,8 +48,8 @@ final class OutgoingJob {
   final JobGate? gate;
 
   /// The job [id], carried as [body], passing [gate] when it leaves.
-  const OutgoingJob(this.id, this.body, this.gate);
+  const OutgoingJob({required this.id, required this.body, required this.gate});
 
   /// This job as the engine sends it.
-  DepartingJob get departing => DepartingJob(body, gate: gate?.engineGate);
+  DepartingJob get departing => DepartingJob(body: body, gate: gate?.engineGate);
 }

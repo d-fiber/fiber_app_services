@@ -64,9 +64,9 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   final ObjectStoreHandle _store;
 
   /// The store of [url] over [_api], whose client in Rust is [engine].
-  GcsObjectStore._(GcsBucketUrl url, this._api, GoogleSignedApi engine)
+  GcsObjectStore._({required GcsBucketUrl url, required this._api, required GoogleSignedApi engine})
     : _store = ObjectStoreHandle.gcs(
-        engine,
+        api: engine,
         emulator: url.emulator,
         public: url.publicBucket,
         private: url.privateBucket,
@@ -88,7 +88,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
       account: account,
       client: client ?? await CloudClient.initialize(timeout: const Duration(minutes: 2)),
     );
-    return GcsObjectStore._(url, api, api.engine);
+    return GcsObjectStore._(url: url, api: api, engine: api.engine);
   }
 
   @override
@@ -107,8 +107,8 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     required bool inline,
   }) => cloudCall(
     () => _store.put(
-      key,
-      bytes,
+      key: key,
+      bytes: bytes,
       now: Clock.now(),
       private: visibility == Visibility.private,
       contentType: contentType,
@@ -130,7 +130,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
 
   Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
-      key,
+      key: key,
       now: Clock.now(),
       private: visibility == Visibility.private,
     ),
@@ -139,7 +139,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) =>
       cloudCall(
         () => _store.get(
-          key,
+          key: key,
           now: Clock.now(),
           private: visibility == Visibility.private,
           maxBytes: maxBytes,
@@ -150,7 +150,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   /// no failure.
   Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) => cloudCall(
     () => _store.remove(
-      keys.toList(),
+      keys: keys.toList(),
       now: Clock.now(),
       private: visibility == Visibility.private,
     ),
@@ -183,7 +183,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     RangeError.checkValueInInterval(limit, 1, 1000, 'limit');
     final page = await cloudCall(
       () => _store.listAfter(
-        after,
+        after: after,
         now: Clock.now(),
         private: visibility == Visibility.private,
         limit: limit,
@@ -203,7 +203,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   /// address against an emulator.
   @override
   Future<Uri> signedUrl({required String key, required Duration validity}) => cloudCall(
-    () => _store.signedUrl(key, now: Clock.now(), validity: validity),
+    () => _store.signedUrl(key: key, now: Clock.now(), validity: validity),
   );
 
   @override

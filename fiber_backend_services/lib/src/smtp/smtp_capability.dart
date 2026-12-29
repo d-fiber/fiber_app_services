@@ -232,7 +232,7 @@ abstract final class SmtpCapability {
     _state.seal = seal ?? JobSeal.ephemeral();
     _state.suppressions = suppressions;
     _state.delivery = Delivery(
-      mailer,
+      mailer: mailer,
       from: from,
       callbacks: _state.callbacks,
       allow: allow,
@@ -316,8 +316,8 @@ abstract final class SmtpCapability {
   static MailAddress _sender(String raw) =>
       MailAddress.tryParse(raw) ??
       (throw ConfigurationError.invalid(
-        'MAIL_FROM',
-        'an address, such as Fiber <no-reply@example.com>',
+        variable: 'MAIL_FROM',
+        expected: 'an address, such as Fiber <no-reply@example.com>',
       ));
 }
 

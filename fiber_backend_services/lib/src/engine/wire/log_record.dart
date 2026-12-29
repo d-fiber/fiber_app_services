@@ -67,7 +67,7 @@ final class LogRecord {
   final Map<String, Object> fields;
 
   /// A line of [level] in [logger] saying [message], with [fields].
-  const LogRecord(this.level, this.logger, this.message, this.fields);
+  const LogRecord({required this.level, required this.logger, required this.message, required this.fields});
 }
 
 /// The line in [bytes], in the layout of `wire::log`.

@@ -90,7 +90,7 @@ final class JobRetry {
   /// A negative wait counts as none. What [wait] throws comes out of here
   /// as it is: [wait] is code of the project, and the consumer that asks
   /// logs its failure and keeps [delayFor].
-  Duration? chosenAfter(Object error, int attempt) {
+  Duration? chosenAfter({required Object error, required int attempt}) {
     final chosen = wait?.call(error, attempt);
     if (chosen == null) return null;
     return chosen < Duration.zero ? Duration.zero : chosen;

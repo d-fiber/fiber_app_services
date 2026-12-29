@@ -48,18 +48,18 @@ final class _TodoGet extends Get<void> {
   Future<Result> call(RequestContext<void> context) async {
     final id = context.param('id');
     if (id != '1') return Failure(Refusal.missing('No todo numbered $id.'));
-    return const Ok(_Todo(id: 1, title: 'Buy milk'));
+    return const Ok(value: _Todo(id: 1, title: 'Buy milk'));
   }
 }
 
 final class _TodoPost extends Post<String> {
   @override
-  Future<Result> call(RequestContext<String> context) async => Ok(context.body, status: 201);
+  Future<Result> call(RequestContext<String> context) async => Ok(value: context.body, status: 201);
 }
 
 final class _TodoDelete extends Delete<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null, status: 204);
+  Result call(RequestContext<void> context) => const Ok(value: null, status: 204);
 }
 
 final class _Thrower extends Put<void> {
@@ -79,12 +79,12 @@ final class _Crash extends Options<void> {
 
 final class _Rest extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok(context.param('user'));
+  Result call(RequestContext<void> context) => Ok(value: context.param('user'));
 }
 
 final class _OwnHead extends Head<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null, headers: {'x-head': 'own'});
+  Result call(RequestContext<void> context) => const Ok(value: null, headers: {'x-head': 'own'});
 }
 
 final class _User extends JsonModel {
@@ -107,26 +107,26 @@ final class _Stranger extends JsonModel {
 
 final class _Body<T> extends Post<T> {
   @override
-  Result call(RequestContext<T> context) => Ok({'got': context.body});
+  Result call(RequestContext<T> context) => Ok(value: {'got': context.body});
 }
 
 final class _ReadsJson extends Post<void> {
   @override
-  Future<Result> call(RequestContext<void> context) async => Ok({'got': await context.request.json()});
+  Future<Result> call(RequestContext<void> context) async => Ok(value: {'got': await context.request.json()});
 }
 
 String _members(int count) => '{${[for (var index = 0; index < count; index++) '"k$index":0'].join(',')}}';
 
 final class _Sort extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok(context.query('sort'));
+  Result call(RequestContext<void> context) => Ok(value: context.query('sort'));
 }
 
 final class _ProvidedBody extends Post<String> {
   @override
   Result call(RequestContext<String> context) {
     final copy = context.provide<int>(() => 7);
-    return Ok('${copy.body} ${copy.read<int>()}');
+    return Ok(value: '${copy.body} ${copy.read<int>()}');
   }
 }
 
@@ -147,14 +147,14 @@ final class _Letters extends Pagination<String> {
 
 Handler _letters() {
   final router = RouteTable([
-    ScribeRoute('/letters', endpoints: Endpoints([_Letters()])),
+    ScribeRoute(pattern: '/letters', endpoints: Endpoints([_Letters()])),
   ]);
   return router.call;
 }
 
 Future<Reply> _post<T>(String body) {
   final router = RouteTable([
-    ScribeRoute('/body', endpoints: Endpoints([_Body<T>()])),
+    ScribeRoute(pattern: '/body', endpoints: Endpoints([_Body<T>()])),
   ]);
   return send(router.call, method: 'POST', path: '/body', body: body);
 }
@@ -162,7 +162,7 @@ Future<Reply> _post<T>(String body) {
 Object? _got(Reply reply) => (jsonDecode(reply.body) as Map)['got'];
 
 Handler _todos(List<Endpoint<Object?>> endpoints) {
-  final router = RouteTable([ScribeRoute('/todos/<id>', endpoints: Endpoints(endpoints))]);
+  final router = RouteTable([ScribeRoute(pattern: '/todos/<id>', endpoints: Endpoints(endpoints))]);
   return router.call;
 }
 
@@ -261,7 +261,7 @@ void main() {
 
     test('gives a mounted file the parameters of its folder', () {
       final router = RouteTable([
-        ScribeRoute('/users/<user>', endpoints: Endpoints([_Rest()]), folder: '/users/<user>'),
+        ScribeRoute(pattern: '/users/<user>', endpoints: Endpoints([_Rest()]), folder: '/users/<user>'),
       ]);
 
       expect(
@@ -374,7 +374,7 @@ void main() {
 
     test('read by request.json() is held to the same bounds', () async {
       final router = RouteTable([
-        ScribeRoute('/json', endpoints: Endpoints([_ReadsJson()])),
+        ScribeRoute(pattern: '/json', endpoints: Endpoints([_ReadsJson()])),
       ]);
 
       final deep = await send(
@@ -453,7 +453,7 @@ void main() {
   group('RequestContext.body', () {
     test('stays on a copy that provides a value', () async {
       final router = RouteTable([
-        ScribeRoute('/body', endpoints: Endpoints([_ProvidedBody()])),
+        ScribeRoute(pattern: '/body', endpoints: Endpoints([_ProvidedBody()])),
       ]);
 
       final reply = await send(router.call, method: 'POST', path: '/body', body: 'hi');

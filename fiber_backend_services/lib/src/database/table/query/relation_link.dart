@@ -189,14 +189,14 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
     extends _TableLink<PW, P, C, CW, E, List<E>> {
   /// The rows of [table] whose [column] holds the key [parentKey] of a row
   /// of [P], turned into entries by [shape] and kept by [condition].
-  const HasMany._(
-    TableClient<C, dynamic, CW, dynamic, dynamic> table,
-    String column,
-    String parentKey,
-    _Shape<C, E> shape,
-    Condition? condition, [
+  const HasMany._({
+    required TableClient<C, dynamic, CW, dynamic, dynamic> table,
+    required String column,
+    required String parentKey,
+    required _Shape<C, E> shape,
+    required Condition? condition,
     PW? parent,
-  ]) : super(table, parentKey, column, shape, condition, parent);
+  }) : super(table, parentKey, column, shape, condition, parent);
 
   /// The rows of [table] whose [column] holds the key [parentKey] of a row
   /// of [P], for the code the generator of `scribe_cli` writes.
@@ -206,7 +206,8 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
     String column,
     String parentKey, [
     PW? parent,
-  ]) => HasMany._(table, column, parentKey, _Rows<C>(), null, parent);
+  ]) =>
+      HasMany._(table: table, column: column, parentKey: parentKey, shape: _Rows<C>(), condition: null, parent: parent);
 
   /// The rows of the query that have at least one related row meeting
   /// every condition [filter] writes, or any related row without it.
@@ -254,12 +255,24 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// [filter] writes on their typed columns.
   ///
   /// Throws an [ArgumentError] when [filter] writes no condition.
-  HasMany<PW, P, C, CW, E> where(Filter<CW> filter) =>
-      HasMany._(_table, _remote, _local, _shape, _narrowed(filter), _parent);
+  HasMany<PW, P, C, CW, E> where(Filter<CW> filter) => HasMany._(
+    table: _table,
+    column: _remote,
+    parentKey: _local,
+    shape: _shape,
+    condition: _narrowed(filter),
+    parent: _parent,
+  );
 
   /// This relation, its rows turned into entries by [shape].
-  HasMany<PW, P, C, CW, E2> _shaped<E2>(_Shape<C, E2> shape) =>
-      HasMany._(_table, _remote, _local, shape, _condition, _parent);
+  HasMany<PW, P, C, CW, E2> _shaped<E2>(_Shape<C, E2> shape) => HasMany._(
+    table: _table,
+    column: _remote,
+    parentKey: _local,
+    shape: shape,
+    condition: _condition,
+    parent: _parent,
+  );
 
   /// Each row receives the entries of the rows that reference it, in the
   /// order they were read, or an empty list.

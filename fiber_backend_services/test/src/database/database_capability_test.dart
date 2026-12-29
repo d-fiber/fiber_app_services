@@ -38,31 +38,31 @@ void main() {
 
   test('runs a body in a transaction, rolled back when it throws', () async {
     await DatabaseCapability.unscopedSql(
-      _system,
-      'CREATE TABLE notes (body text NOT NULL)',
+      system: _system,
+      sql: 'CREATE TABLE notes (body text NOT NULL)',
     );
     await DatabaseCapability.transaction(() async {
       expect(DatabaseCapability.inTransaction, isTrue);
       await DatabaseCapability.unscopedSql(
-        _system,
-        r'INSERT INTO notes VALUES ($1)',
-        ['kept'],
+        system: _system,
+        sql: r'INSERT INTO notes VALUES ($1)',
+        parameters: ['kept'],
       );
     });
     await expectLater(
       DatabaseCapability.transaction(() async {
         await DatabaseCapability.unscopedSql(
-          _system,
-          r'INSERT INTO notes VALUES ($1)',
-          ['dropped'],
+          system: _system,
+          sql: r'INSERT INTO notes VALUES ($1)',
+          parameters: ['dropped'],
         );
         throw StateError('rolled back');
       }),
       throwsStateError,
     );
     final rows = await DatabaseCapability.unscopedSql(
-      _system,
-      'SELECT body FROM notes',
+      system: _system,
+      sql: 'SELECT body FROM notes',
     );
     expect(
       rows.map((row) => row.get(const Column<String>('body'))).toList(),

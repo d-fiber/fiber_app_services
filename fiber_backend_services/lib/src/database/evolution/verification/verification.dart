@@ -79,7 +79,7 @@ const Logger _log = Logger('database:verify');
 /// a copy fails the verification.
 Future<List<SchemaDifference>> differencesOf({required DatabasePool pool, required List<TableSchema> schemas}) async {
   final verification = SchemaVerification(
-    schemas,
+    tables: schemas,
     columnKeys: ColumnKeys.configured,
     searchKey: SearchKey.configured,
   );
@@ -113,13 +113,13 @@ Future<VerificationAnswer> _answer({required DatabasePool pool, required Verific
   final session = _Lent(lease);
   var discard = false;
   try {
-    await lease.execute('BEGIN', simple: true);
+    await lease.execute(sql: 'BEGIN', simple: true);
     try {
       return await _rows(session: session, statements: group.statements);
     } on PostgresServerError {
       return null;
     } finally {
-      await lease.execute('ROLLBACK', simple: true);
+      await lease.execute(sql: 'ROLLBACK', simple: true);
     }
   } on Object {
     discard = true;
@@ -146,7 +146,7 @@ final class _Lent implements DatabaseSession {
     bool describe = false,
     Duration? timeout,
   }) => _lease.execute(
-    sql,
+    sql: sql,
     parameters: parameters,
     types: types,
     simple: simple,

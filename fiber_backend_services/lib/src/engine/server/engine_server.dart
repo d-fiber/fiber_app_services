@@ -73,7 +73,7 @@ final class EngineServer {
   /// server may be freed.
   var _freed = false;
 
-  EngineServer._(this._server, this._logger, this.port, this._worker);
+  EngineServer._({required this._server, required this._logger, required this.port, required this._worker});
 
   /// Starts a server with [settings], the configuration the engine reads,
   /// serving [routes] to [onRequest], and writing its lines through
@@ -120,12 +120,20 @@ final class EngineServer {
     var started = nullptr.cast<Void>();
     final logger = onLog == null
         ? null
-        : engineReceivePort((kind) {
-            if (kind != _Event.wake || started == nullptr) return;
-            _drain(started, 0, (kind, _, bytes) {
-              if (kind == _Event.log) onLog(readLog(bytes));
-            }, onError);
-          }, 'engine logger');
+        : engineReceivePort(
+            onPost: (kind) {
+              if (kind != _Event.wake || started == nullptr) return;
+              _drain(
+                server: started,
+                worker: 0,
+                handle: (kind, _, bytes) {
+                  if (kind == _Event.log) onLog(readLog(bytes));
+                },
+                onError: onError,
+              );
+            },
+            name: 'engine logger',
+          );
     final error = calloc<Pointer<Uint8>>();
     final errorLength = calloc<IntPtr>();
     final native = calloc<Uint8>(config.length);
@@ -146,10 +154,10 @@ final class EngineServer {
         throw EngineStartError(reason);
       }
       return EngineServer._(
-        server,
-        logger,
-        engineServerPort(server),
-        EngineWorker._attached(server.address, onRequest, onError),
+        server: server,
+        logger: logger,
+        port: engineServerPort(server),
+        worker: EngineWorker._attached(address: server.address, onRequest: onRequest, onError: onError),
       );
     } finally {
       calloc
@@ -202,9 +210,12 @@ final class EngineServer {
   /// isolate, once.
   Future<void> _stop(Duration grace) async {
     final stopped = Completer<void>();
-    final done = engineReceivePort((_) {
-      if (!stopped.isCompleted) stopped.complete();
-    }, 'engine shutdown');
+    final done = engineReceivePort(
+      onPost: (_) {
+        if (!stopped.isCompleted) stopped.complete();
+      },
+      name: 'engine shutdown',
+    );
     engineServerShutdown(_server, grace.inMilliseconds, enginePort(done));
     await stopped.future;
     done.close();

@@ -63,8 +63,8 @@ abstract final class _Op {
 /// The key of the limiter [name] of [role], [name] being the name of its
 /// entries in the policy table, or null for a name `auth` does not use.
 String? authLimitKey(String name, {required String role}) => kitCall(
-  _Op.limitKey,
-  (arguments) => arguments
+  op: _Op.limitKey,
+  write: (arguments) => arguments
     ..text(name)
     ..text(role),
 ).optionalText();
@@ -72,23 +72,24 @@ String? authLimitKey(String name, {required String role}) => kitCall(
 /// The bucket of the account [address] names, by its SHA-256, so that the
 /// address never reaches the limiter.
 String authTargetBucket(String address) => kitCall(
-  _Op.bucket,
-  (arguments) => arguments
+  op: _Op.bucket,
+  write: (arguments) => arguments
     ..u8(0)
     ..text(address),
 ).text();
 
 /// The bucket of the account [account].
 String authAccountBucket(String account) => kitCall(
-  _Op.bucket,
-  (arguments) => arguments
+  op: _Op.bucket,
+  write: (arguments) => arguments
     ..u8(1)
     ..text(account),
 ).text();
 
 /// The page of the application that spends a token of [purpose], or null
 /// for a token sent as a code.
-String? authLinkPage(String purpose) => kitCall(_Op.linkPage, (arguments) => arguments.text(purpose)).optionalText();
+String? authLinkPage(String purpose) =>
+    kitCall(op: _Op.linkPage, write: (arguments) => arguments.text(purpose)).optionalText();
 
 /// The path and the fragment of a link, which the host puts in the address
 /// of the application.
@@ -101,23 +102,23 @@ final class AuthLink {
   final String fragment;
 
   /// The link to [path], carrying its token in [fragment].
-  const AuthLink(this.path, {required this.fragment});
+  const AuthLink({required this.path, required this.fragment});
 }
 
 /// The link of [purpose] that carries [secret], under [basePath], the path
 /// of the address of the application, or null for a token sent as a code.
 AuthLink? authLink(String purpose, {required String basePath, required String secret}) {
   final answer = kitCall(
-    _Op.link,
-    (arguments) => arguments
+    op: _Op.link,
+    write: (arguments) => arguments
       ..text(purpose)
       ..text(basePath)
       ..text(secret),
   );
-  return answer.boolean() ? AuthLink(answer.text(), fragment: answer.text()) : null;
+  return answer.boolean() ? AuthLink(path: answer.text(), fragment: answer.text()) : null;
 }
 
 /// Whether [secret] is long enough to key the tokens of `auth`: 32 UTF-16
 /// code units at least.
 bool isAcceptableSecret(String secret) =>
-    kitCall(_Op.secretAcceptable, (arguments) => arguments.text(secret)).boolean();
+    kitCall(op: _Op.secretAcceptable, write: (arguments) => arguments.text(secret)).boolean();

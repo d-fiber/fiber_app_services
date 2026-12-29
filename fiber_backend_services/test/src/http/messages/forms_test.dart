@@ -37,7 +37,7 @@ final _uri = Uri.parse('http://localhost/upload');
 const _boundary = 'scribeboundary';
 
 Request _multipart({required String body, String? contentType}) => Request.post(
-  _uri,
+  uri: _uri,
   headers: {
     'content-type': contentType ?? 'multipart/form-data; boundary=$_boundary',
   },
@@ -161,7 +161,7 @@ ${'x' * (1024 * 1024 + 1)}
       {'content-type': 'application/json'},
     ]) {
       await expectLater(
-        Request.post(_uri, headers: headers, body: '{}').formData(),
+        Request.post(uri: _uri, headers: headers, body: '{}').formData(),
         throwsA(
           isA<StateError>().having(
             (error) => error.message,
@@ -176,7 +176,7 @@ ${'x' * (1024 * 1024 + 1)}
   test('refuses a URL-encoded form of more than 1000 names with a 413, and '
       'reads one of 1000', () async {
     Request form(int names) => Request.post(
-      _uri,
+      uri: _uri,
       headers: {'content-type': 'application/x-www-form-urlencoded'},
       body: [for (var index = 0; index < names; index++) 'k$index=0'].join(
         '&',
@@ -200,7 +200,7 @@ ${'x' * (1024 * 1024 + 1)}
 
   test('an empty URL-encoded body is an empty form', () async {
     final form = await Request.post(
-      _uri,
+      uri: _uri,
       headers: {'content-type': 'application/x-www-form-urlencoded'},
     ).formData();
 

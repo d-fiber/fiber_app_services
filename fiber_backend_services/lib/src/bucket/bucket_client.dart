@@ -261,8 +261,8 @@ final class BucketClient {
       };
     }
     return StreamedUpload(
-      store,
-      path,
+      store: store,
+      path: path,
       type: type,
       visibility: visibility,
       maxSize: maxSize,
@@ -273,11 +273,11 @@ final class BucketClient {
 
   /// The object at the key [arguments] give, which [BucketKey.get] reads
   /// from the index.
-  BucketKey key(List<String> arguments) => BucketKey._(this, arguments: arguments);
+  BucketKey key(List<String> arguments) => BucketKey._(bucket: this, arguments: arguments);
 
   /// The files stored below the first [arguments] of the template, which
   /// [BucketKeys.delete] removes.
-  BucketKeys keys(List<String> arguments) => BucketKeys._(this, arguments: arguments);
+  BucketKeys keys(List<String> arguments) => BucketKeys._(bucket: this, arguments: arguments);
 
   /// The object at the key [arguments] give, as [BucketKey.get] says.
   Future<StoredObject?> _find(List<String> arguments) async {
@@ -506,7 +506,7 @@ final class BucketClientBuilder extends BucketClient {
   /// first segment claimed among the declarations.
   void _place({required String template, required Visibility visibility}) {
     _seal.check(setting: 'template', current: _template);
-    final parsed = KeyTemplate.parse(template);
+    final parsed = KeyTemplate.parse(source: template);
     BucketCapability.claim(head: parsed.segments.first, template: template);
     _template = parsed;
     _visibility = visibility;
@@ -523,7 +523,7 @@ final class BucketKey {
   final List<String> _arguments;
 
   /// The file at the key `arguments` give in [_bucket].
-  const BucketKey._(this._bucket, {required this._arguments});
+  const BucketKey._({required this._bucket, required this._arguments});
 
   /// The object, as the index knows it, or null when nothing was uploaded
   /// there.
@@ -544,7 +544,7 @@ final class BucketKeys {
   final List<String> _arguments;
 
   /// The files below `arguments` in [_bucket].
-  const BucketKeys._(this._bucket, {required this._arguments});
+  const BucketKeys._({required this._bucket, required this._arguments});
 
   /// Removes every file stored below the arguments, as `list` reads them, and answers how many were removed.
   ///

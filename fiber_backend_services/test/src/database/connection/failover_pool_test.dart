@@ -144,12 +144,12 @@ void main() {
     final pool = await initializePool(hosts: [_server(), _server()]);
     final lease = await pool.lease();
     addTearDown(lease.release);
-    await lease.execute('CREATE TEMPORARY SEQUENCE failover_runs');
+    await lease.execute(sql: 'CREATE TEMPORARY SEQUENCE failover_runs');
     await expectLater(
-      lease.execute("SELECT nextval('failover_runs') / 0"),
+      lease.execute(sql: "SELECT nextval('failover_runs') / 0"),
       throwsA(isA<PostgresServerError>()),
     );
-    final runs = await lease.execute("SELECT currval('failover_runs')");
+    final runs = await lease.execute(sql: "SELECT currval('failover_runs')");
     expect(
       runs.single[0],
       1,

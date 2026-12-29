@@ -40,7 +40,7 @@ Future<PostgresPoolHandle> _pool({String? schema}) {
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -95,15 +95,19 @@ void main() {
     admin.dispose();
   });
 
-  Future<PostgresInstalled> install() => reactions.install(session, [
-    const PostgresReactionTable(
-      table: 'orders',
-      operations: {PostgresRowOperation.insert},
-      reacted: {PostgresRowOperation.insert},
-      textColumns: ['total'],
-    ),
-    const PostgresReactionTable(table: 'notes', operations: _all, reacted: {}),
-  ], onEvent: events.add);
+  Future<PostgresInstalled> install() => reactions.install(
+    session: session,
+    declared: [
+      const PostgresReactionTable(
+        table: 'orders',
+        operations: {PostgresRowOperation.insert},
+        reacted: {PostgresRowOperation.insert},
+        textColumns: ['total'],
+      ),
+      const PostgresReactionTable(table: 'notes', operations: _all, reacted: {}),
+    ],
+    onEvent: events.add,
+  );
 
   test('installs the captures and hands each change to its reaction', () async {
     // Arrange
@@ -111,7 +115,7 @@ void main() {
     await pool.execute('INSERT INTO orders VALUES (1, 12.50)');
 
     // Act
-    final claimed = await reactions.deliver(session, onEvent: events.add);
+    final claimed = await reactions.deliver(session: session, onEvent: events.add);
 
     // Assert
     expect(installed.wakers, {'orders', 'notes'});
@@ -122,7 +126,7 @@ void main() {
     expect(changes.single.before, isNull);
     expect(changes.single.after, {'id': 1, 'total': '12.50'});
     expect(changes.single.at.isUtc, isTrue);
-    expect((await PostgresReactions.backlog(session)).waiting, 0);
+    expect((await PostgresReactions.backlog(session: session)).waiting, 0);
     expect(
       events.whereType<PostgresReactionLine>().map((line) => line.message),
       contains('installed'),
@@ -136,7 +140,7 @@ void main() {
     failure = StateError('the receipt broke');
 
     // Act
-    final claimed = await reactions.deliver(session, onEvent: events.add);
+    final claimed = await reactions.deliver(session: session, onEvent: events.add);
 
     // Assert
     expect(claimed, 1);
@@ -150,17 +154,20 @@ void main() {
       'attempt': 1,
       'reason': 'Bad state: the receipt broke',
     });
-    final backlog = await PostgresReactions.backlog(session);
+    final backlog = await PostgresReactions.backlog(session: session);
     expect(backlog.waiting, 1);
     expect(backlog.failed, 0);
-    expect(await reactions.deliver(session), 0);
+    expect(await reactions.deliver(session: session), 0);
   });
 
   test('throws a StateError naming a table that does not exist', () async {
     // Act
-    final installing = reactions.install(session, [
-      const PostgresReactionTable(table: 'missing', operations: _all, reacted: _all),
-    ]);
+    final installing = reactions.install(
+      session: session,
+      declared: [
+        const PostgresReactionTable(table: 'missing', operations: _all, reacted: _all),
+      ],
+    );
 
     // Assert
     await expectLater(
@@ -174,9 +181,9 @@ void main() {
     await install();
 
     // Act
-    final first = await reactions.follow(session, 'notes');
-    final second = await reactions.follow(session, 'notes');
-    final reacted = await reactions.follow(session, 'orders');
+    final first = await reactions.follow(session: session, table: 'notes');
+    final second = await reactions.follow(session: session, table: 'notes');
+    final reacted = await reactions.follow(session: session, table: 'orders');
 
     // Assert
     expect(first.isFollowed, isFalse);
@@ -190,7 +197,7 @@ void main() {
   test('runs the delivery until it stops, a wake taking a turn at once', () async {
     // Arrange
     await install();
-    final running = reactions.run(session);
+    final running = reactions.run(session: session);
     await pool.execute('INSERT INTO orders VALUES (3, 1)');
 
     // Act
@@ -212,11 +219,11 @@ void main() {
     await pool.execute('UPDATE __trigger_outbox__ SET failed_at = now()');
 
     // Act
-    final retried = await PostgresReactions.retryFailed(session, onEvent: events.add);
+    final retried = await PostgresReactions.retryFailed(session: session, onEvent: events.add);
 
     // Assert
     expect(retried, 1);
     expect(events.whereType<PostgresReactionLine>().last.message, 'failed changes tried again');
-    expect((await PostgresReactions.backlog(session)).failed, 0);
+    expect((await PostgresReactions.backlog(session: session)).failed, 0);
   });
 }

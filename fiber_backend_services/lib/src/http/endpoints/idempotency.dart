@@ -78,7 +78,7 @@ final class _IdempotencyLedger {
   final String fingerprint;
 
   /// The entry [key] of a write whose body hashes to [fingerprint].
-  _IdempotencyLedger._(this.key, {required this.fingerprint});
+  _IdempotencyLedger._({required this.key, required this.fingerprint});
 
   /// The answers kept in Valkey, through the services.
   static IdempotencyKeys get _keys => IdempotencyKeys(Valkey.client);
@@ -89,8 +89,8 @@ final class _IdempotencyLedger {
   ///
   /// Throws a [Refusal.invalid] for a key that is empty or over 255
   /// characters.
-  static Future<_IdempotencyLedger?> of(
-    RequestContext context, {
+  static Future<_IdempotencyLedger?> of({
+    required RequestContext context,
     required String method,
   }) async {
     final scope = RequestScope.current;
@@ -114,7 +114,7 @@ final class _IdempotencyLedger {
       case IdempotencyInvalid(:final message, :final field):
         throw Refusal.invalid(message, field: field);
       case IdempotencyKeyed(:final key):
-        return _IdempotencyLedger._(key, fingerprint: await _fingerprintOf(context.request));
+        return _IdempotencyLedger._(key: key, fingerprint: await _fingerprintOf(context.request));
     }
   }
 
@@ -188,10 +188,10 @@ final class _IdempotencyLedger {
     await response.bytes().forEach(builder.add);
     final bytes = builder.takeBytes();
     await _keys.settle(
-      key,
-      fingerprint,
+      key: key,
+      fingerprint: fingerprint,
       status: response.statusCode,
-      headers: [for (final MapEntry(:key, :value) in kept) HeaderField(key, value)],
+      headers: [for (final MapEntry(:key, :value) in kept) HeaderField(name: key, value: value)],
       answer: bytes,
     );
     return Response.bytes(

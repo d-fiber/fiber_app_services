@@ -79,7 +79,7 @@ void main() {
         metricsPrefix: 'scribe',
       ),
       routes: const [
-        EngineRoute(['GET'], '/'),
+        EngineRoute(methods: ['GET'], pattern: '/'),
       ],
       onRequest: (request) => request.respond(204),
     );

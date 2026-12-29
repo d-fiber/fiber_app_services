@@ -71,7 +71,7 @@ abstract final class SearchKey {
     try {
       _key = SearchIndexKey.parse(spec);
     } on KitFailure catch (failure) {
-      throw ConfigurationError.invalid(_variable, failure.message);
+      throw ConfigurationError.invalid(variable: _variable, expected: failure.message);
     }
   }
 
@@ -96,5 +96,5 @@ String pgBlindIndex(String value, String context) {
       'The column $context is searchable, and DATABASE_SEARCH_KEY is not set.',
     );
   }
-  return key.index(value, context);
+  return key.index(value: value, context: context);
 }

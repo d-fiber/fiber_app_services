@@ -56,7 +56,7 @@ final class KeyTemplateParts {
   final List<String> parameters;
 
   /// The [segments] and [parameters] of a template.
-  const KeyTemplateParts(this.segments, this.parameters);
+  const KeyTemplateParts({required this.segments, required this.parameters});
 }
 
 /// The template of keys [source], under the segments [parent] of the
@@ -77,8 +77,8 @@ KeyTemplateParts parseKeyTemplate(
   List<String> parent = const [],
 }) {
   final answer = kitCall(
-    _Op.parse,
-    (arguments) => arguments
+    op: _Op.parse,
+    write: (arguments) => arguments
       ..text(source)
       ..texts(parent),
   );
@@ -86,8 +86,8 @@ KeyTemplateParts parseKeyTemplate(
     throw ArgumentError.value(source, 'template', answer.text());
   }
   return KeyTemplateParts(
-    List.unmodifiable(answer.texts()),
-    List.unmodifiable(answer.texts()),
+    segments: List.unmodifiable(answer.texts()),
+    parameters: List.unmodifiable(answer.texts()),
   );
 }
 
@@ -110,8 +110,8 @@ String fillKeyTemplate(
   bool isPrefix = false,
 }) {
   final answer = kitCall(
-    _Op.fill,
-    (writer) => writer
+    op: _Op.fill,
+    write: (writer) => writer
       ..texts(segments)
       ..texts(arguments)
       ..u8(isPrefix ? 1 : 0),

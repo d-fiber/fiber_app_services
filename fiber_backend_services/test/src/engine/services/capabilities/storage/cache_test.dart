@@ -146,8 +146,8 @@ Future<Object> _fill({required _Call call, String id = '1', String? seen}) => Ca
 
 void main() {
   test('names the generation and the entries to read, and each lock before its entry to remove', () {
-    final read = CacheHandle.keys('todos', ['7', '8']);
-    final removed = CacheHandle.keys('todos', ['7'], isRemoval: true);
+    final read = CacheHandle.keys(namespace: 'todos', ids: ['7', '8']);
+    final removed = CacheHandle.keys(namespace: 'todos', ids: ['7'], isRemoval: true);
 
     expect(read, ['g:todos', 'c:{todos/7}', 'c:{todos/8}']);
     expect(removed, ['l:{todos/7}', 'c:{todos/7}']);

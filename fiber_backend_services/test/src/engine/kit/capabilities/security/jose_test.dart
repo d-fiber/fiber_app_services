@@ -108,7 +108,7 @@ void main() {
   );
 
   test('AccessTokenKeys signs the token scribe signed in pure Dart', () {
-    final keys = AccessTokenKeys('secret');
+    final keys = AccessTokenKeys(current: 'secret');
     final claims = AccessTokenClaims(
       subject: 'acc1',
       role: 'user',
@@ -125,13 +125,13 @@ void main() {
       'eyJzdWIiOiJhY2MxIiwicm9sZSI6InVzZXIiLCJzaWQiOiJzZXMxIiwiZXhwIjoyMDAwMDAwMDAwfQ.'
       'yCvJfxnf88l1KZOeLOtvcNAjCvU3SWi_2_Vo9zc_ihU',
     );
-    expect(keys.verify(text, now: DateTime.utc(2030))?.session, 'ses1');
-    expect(keys.verify(text, now: DateTime.utc(2040)), isNull);
+    expect(keys.verify(token: text, now: DateTime.utc(2030))?.session, 'ses1');
+    expect(keys.verify(token: text, now: DateTime.utc(2040)), isNull);
     expect(
       AccessTokenKeys(
-        'next',
+        current: 'next',
         previous: 'secret',
-      ).verify(text, now: DateTime.utc(2030)),
+      ).verify(token: text, now: DateTime.utc(2030)),
       isNotNull,
     );
   });

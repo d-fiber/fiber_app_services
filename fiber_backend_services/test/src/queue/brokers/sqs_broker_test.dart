@@ -35,7 +35,7 @@ import '../../support/clients.dart';
 import '../support/environment.dart';
 
 Future<SqsBroker> _broker(String url) async => SqsBroker.initialize(
-  QueueUrl.parse(url) as SqsQueueUrl,
+  url: QueueUrl.parse(url) as SqsQueueUrl,
   credentials: await AwsCredentialChain.initialize(
     environment: const {
       'AWS_ACCESS_KEY_ID': 'test',

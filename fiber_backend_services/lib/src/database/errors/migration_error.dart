@@ -52,21 +52,21 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 final class MigrationError extends ProgrammingError {
   /// An error for the migration [version] of [owner], applied as
   /// [applied], whose SQL is not the one applied, now named [current].
-  MigrationError.changed(
-    String owner,
-    int version,
-    String applied,
-    String current,
-  ) : super(
-        'The migration $version of $owner was applied as "$applied", and '
-        '${applied == current ? 'its SQL changed since' : 'is now "$current"'}.\n'
-        'A published migration is never edited, inserted, removed or moved: '
-        'add a new one at the end of the list instead.',
-      );
+  MigrationError.changed({
+    required String owner,
+    required int version,
+    required String applied,
+    required String current,
+  }) : super(
+         'The migration $version of $owner was applied as "$applied", and '
+         '${applied == current ? 'its SQL changed since' : 'is now "$current"'}.\n'
+         'A published migration is never edited, inserted, removed or moved: '
+         'add a new one at the end of the list instead.',
+       );
 
   /// An error for the migration [version] of [owner], applied as [name],
   /// that its list no longer holds.
-  MigrationError.missing(String owner, int version, String name)
+  MigrationError.missing({required String owner, required int version, required String name})
     : super(
         'The migration $version of $owner was applied as "$name", and its '
         'list stops before it.\n'

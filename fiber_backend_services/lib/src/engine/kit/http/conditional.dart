@@ -68,7 +68,7 @@ final class ConditionalRead {
 /// ```dart
 /// final kept = {for (final name in notModifiedHeaders) if (headers[name] case final value?) name: value};
 /// ```
-final List<String> notModifiedHeaders = List.unmodifiable(kitCall(_Op.kept, (_) {}).texts());
+final List<String> notModifiedHeaders = List.unmodifiable(kitCall(op: _Op.kept, write: (_) {}).texts());
 
 /// The tag of [body] and whether [presented], the `If-None-Match` of the
 /// request with its repeated values joined by `,`, holds it, in one call
@@ -85,8 +85,8 @@ final List<String> notModifiedHeaders = List.unmodifiable(kitCall(_Op.kept, (_) 
 /// ```
 ConditionalRead conditionalRead(Uint8List body, {String? presented, String? own}) {
   final answer = kitCall(
-    _Op.read,
-    (arguments) => arguments
+    op: _Op.read,
+    write: (arguments) => arguments
       ..bytes(body)
       ..optionalText(presented)
       ..optionalText(own),

@@ -141,7 +141,7 @@ final class _OnDay extends MonthDay {
   const _OnDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
 
   @override
-  void check() => _bound(day, 1, 31, 'day');
+  void check() => _bound(value: day, low: 1, high: 31, name: 'day');
 
   @override
   ScheduleDays get days => ScheduleDays.dayOfMonth(day);
@@ -160,7 +160,7 @@ final class _BeforeLast extends MonthDay {
       );
 
   @override
-  void check() => _bound(count, 0, 30, 'days');
+  void check() => _bound(value: count, low: 0, high: 30, name: 'days');
 
   @override
   ScheduleDays get days => ScheduleDays.beforeLastDay(count);
@@ -179,10 +179,10 @@ final class _NthOfWeekday extends MonthDay {
     : assert(rank >= 1 && rank <= 5, 'a month holds at most five of a weekday');
 
   @override
-  void check() => _bound(rank, 1, 5, 'rank');
+  void check() => _bound(value: rank, low: 1, high: 5, name: 'rank');
 
   @override
-  ScheduleDays get days => ScheduleDays.nthWeekday(rank, weekday.number);
+  ScheduleDays get days => ScheduleDays.nthWeekday(rank: rank, weekday: weekday.number);
 }
 
 /// The last of a weekday in the month.
@@ -209,7 +209,7 @@ final class _NearestBusinessDay extends MonthDay {
   const _NearestBusinessDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
 
   @override
-  void check() => _bound(day, 1, 31, 'day');
+  void check() => _bound(value: day, low: 1, high: 31, name: 'day');
 
   @override
   ScheduleDays get days => ScheduleDays.nearestBusinessDay(day);
@@ -229,7 +229,7 @@ final class _LastBusinessDay extends MonthDay {
 
 /// Throws an [ArgumentError] naming [name] unless [value] lies between
 /// [low] and [high].
-void _bound(int value, int low, int high, String name) {
+void _bound({required int value, required int low, required int high, required String name}) {
   if (value < low || value > high) {
     throw ArgumentError.value(value, name, 'must be $low to $high');
   }

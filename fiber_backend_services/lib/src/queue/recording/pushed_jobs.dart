@@ -67,12 +67,12 @@ final class PushedJobs {
 
   /// Keeps [data], pushed to [queue] as the job [id] after [delay].
   @internal
-  void record<T extends JsonModel>(
-    QueueClient<T> queue,
-    JobId<T> id,
-    T data,
-    Duration? delay,
-  ) => _jobs.add(PushedJob<T>._(queue, id, data, delay));
+  void record<T extends JsonModel>({
+    required QueueClient<T> queue,
+    required JobId<T> id,
+    required T data,
+    required Duration? delay,
+  }) => _jobs.add(PushedJob<T>._(queue: queue, id: id, data: data, delay: delay));
 
   /// Removes the job [id], as `QueueClient.cancel` would, and answers whether it
   /// was there.
@@ -109,7 +109,7 @@ final class PushedJob<T extends JsonModel> {
   final Duration? delay;
 
   /// The job [id] holding [data], pushed to [queue] after [delay].
-  const PushedJob._(this.queue, this.id, this.data, this.delay);
+  const PushedJob._({required this.queue, required this.id, required this.data, required this.delay});
 
   /// Runs the handler of [queue] on this job, at its first attempt, as the
   /// consumer would.

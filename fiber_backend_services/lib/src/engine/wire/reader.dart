@@ -71,7 +71,7 @@ final class _Reader {
     }
     final headers = <HeaderField>[];
     for (var count = _u16(); count > 0; count--) {
-      headers.add(HeaderField(_text(), _latin1()));
+      headers.add(HeaderField(name: _text(), value: _latin1()));
     }
     final protocols = <String>[
       for (var count = _u16(); count > 0; count--) _text(),
@@ -81,7 +81,7 @@ final class _Reader {
       throw const FormatException('bytes left after a request');
     }
     return DecodedRequest(
-      RequestHead(
+      head: RequestHead(
         route: route,
         method: method,
         https: https,
@@ -197,7 +197,7 @@ final class _Reader {
         final kind => throw FormatException('a field of an unknown kind $kind'),
       };
     }
-    return LogRecord(level, logger, message, fields);
+    return LogRecord(level: level, logger: logger, message: message, fields: fields);
   }
 
   /// The next bytes, copied out of the buffer the engine will free.

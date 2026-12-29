@@ -45,8 +45,8 @@ abstract final class _Op {
 /// totpCode(utf8.encode('12345678901234567890'), 1); // 287082
 /// ```
 String totpCode(List<int> secret, int step) => kitCall(
-  _Op.code,
-  (arguments) => arguments
+  op: _Op.code,
+  write: (arguments) => arguments
     ..bytes(secret)
     ..i64(step),
 ).text();
@@ -63,8 +63,8 @@ String totpCode(List<int> secret, int step) => kitCall(
 /// ```
 int? totpMatchingStep(List<int> secret, String code, DateTime now) {
   final reader = kitCall(
-    _Op.match,
-    (arguments) => arguments
+    op: _Op.match,
+    write: (arguments) => arguments
       ..bytes(secret)
       ..text(code)
       ..i64(now.millisecondsSinceEpoch ~/ 1000),

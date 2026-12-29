@@ -80,8 +80,8 @@ final class Delivery {
   /// Delivers through [mailer], from `from` when an email names no sender,
   /// to the domains of `allow` only unless null, through `suppressions`
   /// unless null, telling `callbacks` each outcome.
-  Delivery(
-    this._mailer, {
+  Delivery({
+    required this._mailer,
     required this._from,
     required this._callbacks,
     this._allow,
@@ -217,4 +217,5 @@ void _write(kit.MailDeliveryLog line) => switch (line.level) {
 };
 
 /// [address] as the engine names a recipient.
-kit.MailDeliveryAddress _address(MailAddress address) => kit.MailDeliveryAddress(address.email, name: address.name);
+kit.MailDeliveryAddress _address(MailAddress address) =>
+    kit.MailDeliveryAddress(email: address.email, name: address.name);

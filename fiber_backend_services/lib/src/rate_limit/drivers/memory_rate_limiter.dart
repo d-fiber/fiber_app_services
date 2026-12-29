@@ -58,14 +58,14 @@ final class MemoryRateLimiter implements RateLimitDriver {
   /// Counts one call of [bucket] against [limit]; use as a [RateLimiterPort].
   @override
   Future<RateDecision> hit(RateLimit limit, String bucket) async =>
-      decisionOf(await counter.hit(limit.counted, bucket));
+      decisionOf(await counter.hit(rule: limit.counted, bucket: bucket));
 
   /// Whether the next call of [bucket] would pass, without counting it.
   @override
   Future<RateDecision> peek(RateLimit limit, String bucket) async =>
-      decisionOf(await counter.peek(limit.counted, bucket));
+      decisionOf(await counter.peek(rule: limit.counted, bucket: bucket));
 
   /// Gives back one call of [bucket], never past a refusal.
   @override
-  Future<void> refund(RateLimit limit, String bucket) => counter.refund(limit.counted, bucket);
+  Future<void> refund(RateLimit limit, String bucket) => counter.refund(rule: limit.counted, bucket: bucket);
 }

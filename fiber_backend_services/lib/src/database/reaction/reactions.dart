@@ -210,7 +210,7 @@ abstract final class Reactions {
             parents: _state.parents[reactions.table] ?? const [],
           ),
     ];
-    final installed = await _engine.install(_session(), declared, onEvent: _log);
+    final installed = await _engine.install(session: _session(), declared: declared, onEvent: _log);
     for (final reactions in _state.declared.values) {
       reactions.seal();
     }
@@ -291,8 +291,8 @@ abstract final class Reactions {
     final state = _state;
     if (!state.followable.contains(table)) return true;
     final follow = await _engine.follow(
-      _session(),
-      table,
+      session: _session(),
+      table: table,
       onEvent: (event) => _followed(state: state, event: event),
     );
     if (follow.isStarted) state.followers[table] = _Followers(stillFollowed: stillFollowed, onLapse: onLapse);
@@ -311,16 +311,17 @@ abstract final class Reactions {
   /// first records again that this instance reacts to them, so that no other
   /// instance removes their capture while this one runs.
   @internal
-  static Future<int> deliver() => _engine.deliver(_session(), onEvent: _log);
+  static Future<int> deliver() => _engine.deliver(session: _session(), onEvent: _log);
 
   /// How many changes wait, since when, and how many failed.
   static Future<ChangeBacklog> backlog() async {
-    final backlog = await _measured(() => PostgresReactions.backlog(_session(), onEvent: _log));
+    final backlog = await _measured(() => PostgresReactions.backlog(session: _session(), onEvent: _log));
     return ChangeBacklog(waiting: backlog.waiting, oldest: backlog.oldest, failed: backlog.failed);
   }
 
   /// Gives every failed change its attempts again, and answers how many.
-  static Future<int> retryFailed() => _measured(() => PostgresReactions.retryFailed(_session(), onEvent: _log));
+  static Future<int> retryFailed() =>
+      _measured(() => PostgresReactions.retryFailed(session: _session(), onEvent: _log));
 
   /// The wait after the [attempt]th failed attempt: [firstRetry], doubled
   /// at each attempt, up to [maxRetry].
@@ -337,7 +338,7 @@ abstract final class Reactions {
   static void start() {
     final state = _state;
     if (state.running != null) return;
-    state.running = _engine.run(_session(), onEvent: _log).whenComplete(() => state.running = null);
+    state.running = _engine.run(session: _session(), onEvent: _log).whenComplete(() => state.running = null);
   }
 
   /// Stops the delivery loop, letting the reactions in flight finish, and
@@ -355,7 +356,7 @@ abstract final class Reactions {
   @visibleForTesting
   static void followFor({required Duration lease, required Duration renewal}) {
     _state.followers.clear();
-    _engine.followFor(lease, renewal: renewal);
+    _engine.followFor(lease: lease, renewal: renewal);
   }
 
   /// Forgets every reaction and stops the delivery, for tests.

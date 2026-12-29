@@ -54,7 +54,7 @@ List<String> _ownersBeforeProject = const [];
 
 final class _Isolate extends Get<void> {
   @override
-  Future<Result<int>> call(RequestContext<void> context) async => Ok(_isolate);
+  Future<Result<int>> call(RequestContext<void> context) async => Ok(value: _isolate);
 }
 
 final class _Slow extends Get<void> {
@@ -62,7 +62,7 @@ final class _Slow extends Get<void> {
   Future<Result<int>> call(RequestContext<void> context) async {
     final first = Isolate.current.debugName == 'main';
     await Future<void>.delayed(Duration(seconds: first ? 1 : 2));
-    return Ok(_isolate);
+    return Ok(value: _isolate);
   }
 }
 
@@ -72,10 +72,12 @@ final class _State extends Get<void> {
     RequestContext<void> context,
   ) async {
     final queues = (await QueueCapability.status()).keys.toList()..sort();
-    return Ok({
-      'bucket': BucketCapability.isInitialized.value,
-      'queues': queues,
-    });
+    return Ok(
+      value: {
+        'bucket': BucketCapability.isInitialized.value,
+        'queues': queues,
+      },
+    );
   }
 }
 
@@ -83,18 +85,20 @@ final class _Migrations extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({'ownersBeforeProject': _ownersBeforeProject});
+  ) async => Ok(value: {'ownersBeforeProject': _ownersBeforeProject});
 }
 
 final class _Wiring extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({
-    'reconciles': _hasCron('bucket-reconcile'),
-    'durableCrons': StateStore.current is PostgresStateStore,
-    'cachePrefix': (CacheStore.current as ValkeyCacheStore).prefix,
-  });
+  ) async => Ok(
+    value: {
+      'reconciles': _hasCron('bucket-reconcile'),
+      'durableCrons': StateStore.current is PostgresStateStore,
+      'cachePrefix': (CacheStore.current as ValkeyCacheStore).prefix,
+    },
+  );
 
   bool _hasCron(String name) => CronCapability.isInitialized.value && CronCapability.key(name).get() != null;
 }
@@ -107,11 +111,13 @@ final class _Database extends Get<void> {
     final replica = await Postgres.readSession(
       true,
     ).execute(sql: "SELECT current_setting('application_name') AS name");
-    return Ok({
-      'replica': replica.single.toColumnMap()['name'],
-      'encryption': ColumnKeys.configured,
-      'search': SearchKey.configured,
-    });
+    return Ok(
+      value: {
+        'replica': replica.single.toColumnMap()['name'],
+        'encryption': ColumnKeys.configured,
+        'search': SearchKey.configured,
+      },
+    );
   }
 }
 
@@ -121,7 +127,7 @@ final class _Auth extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({'sweep': _sweeps(), 'caller': context.caller.account?.role});
+  ) async => Ok(value: {'sweep': _sweeps(), 'caller': context.caller.account?.role});
 
   bool _sweeps() => CronCapability.isInitialized.value && CronCapability.key('auth-sweep').get() != null;
 }
@@ -164,14 +170,14 @@ final class _App extends ScribeServer {
 
   @override
   List<ScribeRoute> scribeRoutes() => [
-    ScribeRoute('/state', endpoints: Endpoints([_State()])),
-    ScribeRoute('/migrations', endpoints: Endpoints([_Migrations()])),
-    ScribeRoute('/auth', endpoints: Endpoints([_Auth()])),
-    ScribeRoute('/database', endpoints: Endpoints([_Database()])),
-    ScribeRoute('/wiring', endpoints: Endpoints([_Wiring()])),
-    ScribeRoute('/isolate', endpoints: Endpoints([_Isolate()])),
-    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-    ScribeRoute('/<name>', endpoints: Endpoints([_Isolate()])),
+    ScribeRoute(pattern: '/state', endpoints: Endpoints([_State()])),
+    ScribeRoute(pattern: '/migrations', endpoints: Endpoints([_Migrations()])),
+    ScribeRoute(pattern: '/auth', endpoints: Endpoints([_Auth()])),
+    ScribeRoute(pattern: '/database', endpoints: Endpoints([_Database()])),
+    ScribeRoute(pattern: '/wiring', endpoints: Endpoints([_Wiring()])),
+    ScribeRoute(pattern: '/isolate', endpoints: Endpoints([_Isolate()])),
+    ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute(pattern: '/<name>', endpoints: Endpoints([_Isolate()])),
   ];
 
   @override

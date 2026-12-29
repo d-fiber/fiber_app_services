@@ -61,7 +61,7 @@ abstract final class _Op {
 
 /// The bounds of an upload sent in parts, read once from the kit.
 final _UploadLimits _limits = () {
-  final answer = kitCall(_Op.limits, (_) {});
+  final answer = kitCall(op: _Op.limits, write: (_) {});
   return _UploadLimits(answer.u64(), maxFileBytes: answer.u64());
 }();
 
@@ -97,13 +97,13 @@ final class UploadRefusal {
   final String? field;
 
   /// A refusal of [kind] saying [message], about [field] when given.
-  const UploadRefusal(this.kind, this.message, {this.field});
+  const UploadRefusal({required this.kind, required this.message, this.field});
 
   /// The refusal [answer] holds, after its tag.
   factory UploadRefusal._read(KitReader answer) {
     final kind = answer.text();
     final message = answer.text();
-    return UploadRefusal(kind, message, field: answer.optionalText());
+    return UploadRefusal(kind: kind, message: message, field: answer.optionalText());
   }
 }
 
@@ -124,8 +124,8 @@ UploadRefusal? uploadStartRefusal(
   required int maxFileBytes,
 }) {
   final answer = kitCall(
-    _Op.start,
-    (arguments) => arguments
+    op: _Op.start,
+    write: (arguments) => arguments
       ..text(name)
       ..u64(size)
       ..u64(maxFileBytes),
@@ -148,7 +148,7 @@ final class UploadAppend extends UploadChunk {
   final bool last;
 
   /// The part numbered [part], ending the file when [last].
-  const UploadAppend(this.part, {required this.last});
+  const UploadAppend({required this.part, required this.last});
 }
 
 /// The server holds the part already, sent again after its answer was
@@ -188,15 +188,15 @@ UploadChunk planUploadChunk({
   required int length,
 }) {
   final answer = kitCall(
-    _Op.chunk,
-    (arguments) => arguments
+    op: _Op.chunk,
+    write: (arguments) => arguments
       ..u64(size)
       ..u64(received)
       ..u64(offset)
       ..u64(length),
   );
   return switch (answer.u8()) {
-    0 => UploadAppend(answer.u32(), last: answer.boolean()),
+    0 => UploadAppend(part: answer.u32(), last: answer.boolean()),
     1 => UploadHeld(last: answer.boolean()),
     _ => UploadRefused(UploadRefusal._read(answer)),
   };
@@ -217,7 +217,7 @@ final class UploadSession {
   final String stagingKey;
 
   /// The session of [id] whose parts go to [stagingKey].
-  const UploadSession(this.id, {required this.stagingKey});
+  const UploadSession({required this.id, required this.stagingKey});
 }
 
 /// The session [token] names, or null for a text that is not a token, 43
@@ -231,9 +231,9 @@ final class UploadSession {
 /// uploadSessionOf('short'); // null
 /// ```
 UploadSession? uploadSessionOf(String token) {
-  final answer = kitCall(_Op.session, (arguments) => arguments.text(token));
+  final answer = kitCall(op: _Op.session, write: (arguments) => arguments.text(token));
   if (!answer.boolean()) return null;
-  return UploadSession(answer.text(), stagingKey: answer.text());
+  return UploadSession(id: answer.text(), stagingKey: answer.text());
 }
 
 /// A new upload in parts: the token its client sends with every part, and
@@ -257,7 +257,7 @@ final class NewUploadSession {
 
   /// The upload of [token], whose row is keyed by [id] and whose parts wait
   /// at [stagingKey].
-  const NewUploadSession(this.token, {required this.id, required this.stagingKey});
+  const NewUploadSession({required this.token, required this.id, required this.stagingKey});
 }
 
 /// Opens a new upload in parts, its token drawn from the random bytes of
@@ -267,9 +267,9 @@ final class NewUploadSession {
 /// final upload = newUploadSession();
 /// ```
 NewUploadSession newUploadSession() {
-  final answer = kitCall(_Op.token, (_) {});
+  final answer = kitCall(op: _Op.token, write: (_) {});
   final token = answer.text();
-  return NewUploadSession(token, id: answer.text(), stagingKey: answer.text());
+  return NewUploadSession(token: token, id: answer.text(), stagingKey: answer.text());
 }
 
 /// Why the kit turns a streamed file down.
@@ -331,7 +331,7 @@ sealed class UploadStreamWritten extends UploadStreamEnding {
   final int stored;
 
   /// A file whose [sent] parts go first, of [checksum] and [stored] bytes.
-  const UploadStreamWritten(this.sent, {required this.checksum, required this.stored});
+  const UploadStreamWritten({required this.sent, required this.checksum, required this.stored});
 }
 
 /// A file no larger than one part, written in one call once [isOfType].
@@ -346,8 +346,8 @@ final class UploadStreamWhole extends UploadStreamWritten {
   /// The file [bytes], which carries the signature of its type when
   /// [isOfType].
   const UploadStreamWhole(
-    super.sent,
     this.bytes, {
+    required super.sent,
     required this.isOfType,
     required super.checksum,
     required super.stored,
@@ -365,8 +365,8 @@ final class UploadStreamInParts extends UploadStreamWritten {
 
   /// The parts [then] and [complete], after [sent].
   const UploadStreamInParts(
-    super.sent,
     this.complete, {
+    required super.sent,
     required this.then,
     required super.checksum,
     required super.stored,
@@ -415,14 +415,17 @@ final class UploadStream {
     required int? length,
     required bool clean,
   }) => UploadStream._(
-    kitCall(_Op.streamOpen, (arguments) {
-      arguments
-        ..text(kind)
-        ..u64(largest)
-        ..u8(length == null ? 0 : 1);
-      if (length != null) arguments.i64(length);
-      arguments.u8(clean ? 1 : 0);
-    }).u64(),
+    kitCall(
+      op: _Op.streamOpen,
+      write: (arguments) {
+        arguments
+          ..text(kind)
+          ..u64(largest)
+          ..u8(length == null ? 0 : 1);
+        if (length != null) arguments.i64(length);
+        arguments.u8(clean ? 1 : 0);
+      },
+    ).u64(),
   );
 
   /// A stream on the handle [_handle] of the kit.
@@ -436,8 +439,8 @@ final class UploadStream {
   /// Throws a [StateError] once the stream is closed.
   UploadStreamStep feed(List<int> chunk) {
     final answer = kitCall(
-      _Op.streamFeed,
-      (arguments) => arguments
+      op: _Op.streamFeed,
+      write: (arguments) => arguments
         ..u64(_open)
         ..bytes(chunk),
     );
@@ -452,7 +455,7 @@ final class UploadStream {
   ///
   /// Throws a [StateError] once the stream is closed.
   UploadStreamEnding finish() {
-    final answer = kitCall(_Op.streamFinish, (arguments) => arguments.u64(_open));
+    final answer = kitCall(op: _Op.streamFinish, write: (arguments) => arguments.u64(_open));
     final end = answer.u8();
     if (end == 2) return UploadStreamRejected(UploadRejection.values[answer.u8()]);
     final sent = _parts(answer);
@@ -460,7 +463,7 @@ final class UploadStream {
     final stored = answer.u64();
     if (end == 0) {
       return UploadStreamWhole(
-        sent,
+        sent: sent,
         answer.bytesInPlace(),
         isOfType: answer.boolean(),
         checksum: checksum,
@@ -469,7 +472,7 @@ final class UploadStream {
     }
     final then = _parts(answer);
     return UploadStreamInParts(
-      sent,
+      sent: sent,
       answer.bytesInPlace(),
       then: then.isEmpty ? null : then.first,
       checksum: checksum,

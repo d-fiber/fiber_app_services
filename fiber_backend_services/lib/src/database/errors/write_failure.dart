@@ -118,7 +118,7 @@ abstract final class WriteFailure {
           },
         );
       }
-      return Rejected(Refusal.ofKind(verdict.kind!, verdict.message!));
+      return Rejected(Refusal.ofKind(kind: verdict.kind!, message: verdict.message!));
     } on Refusal catch (refusal) {
       return Rejected(refusal);
     } on PostgresUnavailable catch (error) {

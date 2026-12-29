@@ -198,15 +198,15 @@ final class PresenceBoardHandle {
   /// The token of the next error.
   int _token = 0;
 
-  PresenceBoardHandle._(this._handle, this._lane, this._host);
+  PresenceBoardHandle._({required this._handle, required this._lane, required this._host});
 
   /// A board served by [host], ready.
   static Future<PresenceBoardHandle> initialize(PresenceHost host) async {
-    final initialized = kitCall(_Op.initialize, (_) {});
+    final initialized = kitCall(op: _Op.initialize, write: (_) {});
     final handle = initialized.u64();
     final lane = initialized.u32();
     initialized.end();
-    final board = PresenceBoardHandle._(handle, lane, host);
+    final board = PresenceBoardHandle._(handle: handle, lane: lane, host: host);
     _released.attach(board, handle, detach: board);
     return board;
   }
@@ -223,8 +223,8 @@ final class PresenceBoardHandle {
     required String state,
   }) async {
     final answer = await _run(
-      _Op.join,
-      (number, arguments) => arguments
+      op: _Op.join,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference)
@@ -246,8 +246,8 @@ final class PresenceBoardHandle {
   /// Throws what the host threw.
   Future<void> track({required String reference, required String state}) async {
     final answer = await _run(
-      _Op.track,
-      (number, arguments) => arguments
+      op: _Op.track,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference)
@@ -262,8 +262,8 @@ final class PresenceBoardHandle {
   /// Throws what the host threw.
   Future<void> leave({required String reference}) async {
     final answer = await _run(
-      _Op.leave,
-      (number, arguments) => arguments
+      op: _Op.leave,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference),
@@ -294,7 +294,7 @@ final class PresenceBoardHandle {
   /// Whether a socket holds a presence now, and how often they are
   /// renewed.
   PresenceHolding holding() {
-    final answer = kitCall(_Op.holding, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: _Op.holding, write: (arguments) => arguments.u64(_handle));
     final holding = PresenceHolding(
       isHolding: answer.boolean(),
       renewal: Duration(milliseconds: answer.u64()),
@@ -305,7 +305,7 @@ final class PresenceBoardHandle {
 
   /// Lets go of every presence; they lapse within the lease, and a renewal
   /// under way goes on. [release] then drops the board.
-  void dispose() => kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+  void dispose() => kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
 
   /// Drops the board in the engine; the handle is of no use after.
   void release() {
@@ -313,12 +313,12 @@ final class PresenceBoardHandle {
     _release(_handle);
   }
 
-  static void _release(int handle) => kitCall(_Op.release, (arguments) => arguments.u64(handle)).end();
+  static void _release(int handle) => kitCall(op: _Op.release, write: (arguments) => arguments.u64(handle)).end();
 
   /// Runs the operation [op] that answers an outcome, its arguments written
   /// by [write] with the number of the call, and throws the error of the
   /// host it answers.
-  Future<KitReader> _run(int op, void Function(int number, KitWriter arguments) write) async {
+  Future<KitReader> _run({required int op, required void Function(int number, KitWriter arguments) write}) async {
     final number = ++_next;
     _begin(number);
     try {
@@ -354,11 +354,14 @@ final class PresenceBoardHandle {
     final kind = reader.u8();
     final number = reader.u32();
     final zone = _calls[number];
-    if (zone == null) return Future.value(_failed(number, StateError('The call $number of the board ended.'), null));
-    return zone.run(() => _serveTask(kind, number, reader));
+    if (zone == null)
+      return Future.value(
+        _failed(number: number, error: StateError('The call $number of the board ended.'), stackTrace: null),
+      );
+    return zone.run(() => _serveTask(kind: kind, number: number, reader: reader));
   }
 
-  Future<List<int>> _serveTask(int kind, int number, KitReader reader) async {
+  Future<List<int>> _serveTask({required int kind, required int number, required KitReader reader}) async {
     final answer = KitWriter()..u8(0);
     try {
       switch (kind) {
@@ -386,13 +389,13 @@ final class PresenceBoardHandle {
       }
       return answer.finish();
     } on Object catch (error, stackTrace) {
-      return _failed(number, error, stackTrace);
+      return _failed(number: number, error: error, stackTrace: stackTrace);
     }
   }
 
   /// The answer of a task of the call [number] that threw [error] at
   /// [stackTrace], kept for the call until it ends.
-  List<int> _failed(int number, Object error, StackTrace? stackTrace) {
+  List<int> _failed({required int number, required Object error, required StackTrace? stackTrace}) {
     final token = ++_token;
     _thrown.putIfAbsent(number, () => {})[token] = _Thrown(error, stackTrace ?? StackTrace.current);
     return (KitWriter()
@@ -455,8 +458,8 @@ final class RealtimeRoute {
 /// ```
 RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
   final answer = kitCall(
-    _Op.route,
-    (arguments) => arguments
+    op: _Op.route,
+    write: (arguments) => arguments
       ..text(payload)
       ..u8(isKept ? 1 : 0),
   );
@@ -479,8 +482,8 @@ RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
 /// ```
 int? realtimeReplayLimit(String after, {required Duration? keep, required DateTime now}) {
   final answer = kitCall(
-    _Op.replay,
-    (arguments) => arguments
+    op: _Op.replay,
+    write: (arguments) => arguments
       ..u8(keep == null ? 0 : 1)
       ..i64(keep?.inMilliseconds ?? 0)
       ..text(after)
@@ -497,7 +500,7 @@ int? realtimeReplayLimit(String after, {required Duration? keep, required DateTi
 /// isRealtimeEvent('1,"type":"error"'); // false
 /// ```
 bool isRealtimeEvent(String payload) {
-  final answer = kitCall(_Op.eventCheck, (arguments) => arguments.text(payload));
+  final answer = kitCall(op: _Op.eventCheck, write: (arguments) => arguments.text(payload));
   final isJson = answer.boolean();
   answer.end();
   return isJson;
@@ -522,7 +525,7 @@ final class PresenceHeard {
 /// What the change [payload] that came in reads as, or null when it is not
 /// one or is too large.
 PresenceHeard? readPresenceHeard(String payload) {
-  final answer = kitCall(_Op.change, (arguments) => arguments.text(payload));
+  final answer = kitCall(op: _Op.change, write: (arguments) => arguments.text(payload));
   final heard = switch (answer.u8()) {
     1 => PresenceHeard(reference: answer.text(), key: answer.text(), state: answer.text()),
     2 => PresenceHeard(reference: answer.text(), key: answer.text()),

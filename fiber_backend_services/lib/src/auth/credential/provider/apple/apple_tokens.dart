@@ -95,7 +95,7 @@ final class AppleTokens {
   /// The client that calls Apple.
   final CloudClient _client;
 
-  AppleTokens._(this.signing, this._box, this._base, this._client);
+  AppleTokens._({required this.signing, required this._box, required this._base, required this._client});
 
   /// The calls signed with [signing], sent under [base], Apple's own by
   /// default, through [client], with tokens sealed under [tokenSecret].
@@ -105,10 +105,10 @@ final class AppleTokens {
     Uri? base,
     CloudClient? client,
   }) async => AppleTokens._(
-    signing,
-    SealedBox(secret: tokenSecret, purpose: 'apple refresh v1'),
-    base ?? Uri.https('appleid.apple.com', '/auth/'),
-    client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
+    signing: signing,
+    box: SealedBox(secret: tokenSecret, purpose: 'apple refresh v1'),
+    base: base ?? Uri.https('appleid.apple.com', '/auth/'),
+    client: client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
   );
 
   /// The grant Apple gives for the authorization [code] it issued to

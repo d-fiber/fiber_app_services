@@ -124,7 +124,7 @@ void main() {
         from: MailAddress(email: 'accounts@example.com'),
       );
       await QueueCapability.initializeWith(
-        MemoryBroker(),
+        broker: MemoryBroker(),
         queues: [SmtpCapability.queue],
         prefix: 'auth-${Identifier.next()}:',
       );

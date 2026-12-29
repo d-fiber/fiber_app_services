@@ -79,7 +79,7 @@ final class EngineRequest {
   /// Whether this request was answered, or its socket accepted.
   var _answered = false;
 
-  EngineRequest._(this._worker, this._id, this.head, this._inline);
+  EngineRequest._({required this._worker, required this._id, required this.head, required this._inline});
 
   /// Whether this request was answered, by one of the `respond` calls, or
   /// by [acceptWebSocket], after which every other answer is refused.
@@ -181,7 +181,7 @@ final class EngineRequest {
 
   /// Handles the event of [kind] with [bytes], which the engine frees
   /// once this returns.
-  void _receive(int kind, Uint8List bytes) {
+  void _receive({required int kind, required Uint8List bytes}) {
     switch (kind) {
       case _Event.bodyChunk:
         _reading = false;
@@ -203,9 +203,9 @@ final class EngineRequest {
         _writable?.complete();
         _writable = null;
       case _Event.socketText:
-        _socket?._add(utf8.decode(bytes), bytes.length);
+        _socket?._add(message: utf8.decode(bytes), size: bytes.length);
       case _Event.socketBinary:
-        _socket?._add(Uint8List.fromList(bytes), bytes.length);
+        _socket?._add(message: Uint8List.fromList(bytes), size: bytes.length);
       case _Event.socketClosed:
         _socket?._closed(readClosed(bytes));
         _forget();
@@ -228,7 +228,7 @@ final class EngineRequest {
     _body = null;
     _writable?.completeError(const EngineClosedError._());
     _writable = null;
-    _socket?._closed(const Close(1001, 'the server stopped'));
+    _socket?._closed(const Close(code: 1001, reason: 'the server stopped'));
   }
 
   /// Answers 500 when the route failed before it answered, or breaks its
@@ -262,7 +262,7 @@ final class EngineRequest {
         : body is Uint8List
         ? body
         : Uint8List.fromList(body);
-    return _answer(status, headers, bytes, 0);
+    return _answer(status: status, headers: headers, body: bytes, kind: 0);
   }
 
   /// Answers with [status] and [headers], and a body written through the
@@ -271,7 +271,7 @@ final class EngineRequest {
     int status, {
     List<HeaderField> headers = const [],
   }) {
-    final answered = _answer(status, headers, Uint8List(0), 1, keep: true);
+    final answered = _answer(status: status, headers: headers, body: Uint8List(0), kind: 1, keep: true);
     if (answered != EngineStatus.ok) return null;
     return _sink = EngineBodySink._(this);
   }
@@ -293,7 +293,7 @@ final class EngineRequest {
     int status,
     String path, {
     List<HeaderField> headers = const [],
-  }) => _answer(status, headers, utf8.encode(path), 2);
+  }) => _answer(status: status, headers: headers, body: utf8.encode(path), kind: 2);
 
   /// Sends the answer of [kind] to the engine, forgetting the request
   /// unless [keep] says its body is still to be written.
@@ -307,11 +307,11 @@ final class EngineRequest {
   /// refuse a second answer too, but this request would be forgotten
   /// along the way, and the events of the answer it already gave, room in
   /// a streamed body or messages of a socket, would reach nobody.
-  EngineStatus _answer(
-    int status,
-    List<HeaderField> headers,
-    Uint8List body,
-    int kind, {
+  EngineStatus _answer({
+    required int status,
+    required List<HeaderField> headers,
+    required Uint8List body,
+    required int kind,
     bool keep = false,
   }) {
     if (_answered || _worker._closed) return EngineStatus.unknown;
@@ -368,9 +368,9 @@ final class EngineRequest {
     int? maxMessageBytes,
     int? maxQueuedBytes,
   }) {
-    final pingMs = _positive(pingInterval?.inMilliseconds, 'pingInterval');
-    final maxMessage = _positive(maxMessageBytes, 'maxMessageBytes');
-    final maxQueued = _positive(maxQueuedBytes, 'maxQueuedBytes');
+    final pingMs = _positive(value: pingInterval?.inMilliseconds, name: 'pingInterval');
+    final maxMessage = _positive(value: maxMessageBytes, name: 'maxMessageBytes');
+    final maxQueued = _positive(value: maxQueuedBytes, name: 'maxQueuedBytes');
     if (!head.opensWebSocket || _answered || _worker._closed) return null;
     final encoded = writeHeaders(headers);
     final name = protocol == null ? Uint8List(0) : utf8.encode(protocol);
@@ -401,7 +401,7 @@ final class EngineRequest {
   ///
   /// Throws an [ArgumentError] naming [name] for a value of zero or less,
   /// which the engine would take for no bound.
-  static int _positive(int? value, String name) {
+  static int _positive({required int? value, required String name}) {
     if (value == null) return 0;
     if (value < 1) throw ArgumentError.value(value, name, 'must be positive');
     return value;

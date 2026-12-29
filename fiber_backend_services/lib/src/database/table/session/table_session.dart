@@ -147,7 +147,7 @@ final class TableSession<
   /// ```dart
   /// final order = await orderTable.key(OrderId(id)).get();
   /// ```
-  KeyQuery<T, W, U> key(K key) => KeyQuery(all.whereKey(table.keyValues(key)), key: key);
+  KeyQuery<T, W, U> key(K key) => KeyQuery(row: all.whereKey(table.keyValues(key)), key: key);
 
   /// The rows kept under [keys], in one statement: `keys(ids).delete()`
   /// deletes them, a key that names no row the caller may reach passed
@@ -168,7 +168,7 @@ final class TableSession<
   /// values are selected: `column((o) => o.status).among(['paid']).get()`,
   /// or the one row of a unique column, `column((o) => o.email).unique(email)`.
   ColumnRows<T, W, U, D, V> column<V>(Field<W, V> Function(W o) pick) =>
-      ColumnRows(all, pick(table.columns()), save: _saveOnColumn);
+      ColumnRows(all: all, field: pick(table.columns()), save: _saveOnColumn);
 
   /// The `invalid` refusal of [error], a value its column cannot hold,
   /// naming the field.

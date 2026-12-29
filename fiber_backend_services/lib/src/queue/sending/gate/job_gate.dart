@@ -66,7 +66,7 @@ sealed class JobGate {
   final Duration span;
 
   /// A gate on [key], holding it for [span], built by a subclass.
-  const JobGate(this.key, this.span);
+  const JobGate({required this.key, required this.span});
 
   /// This gate as the engine applies it.
   QueueJobGate get engineGate;
@@ -108,10 +108,10 @@ sealed class JobGate {
 /// as a duplicate of a job that never left.
 final class UniqueGate extends JobGate {
   /// A gate holding [key] for [span] once a job went through.
-  const UniqueGate(super.key, super.span);
+  const UniqueGate({required super.key, required super.span});
 
   @override
-  QueueJobGate get engineGate => QueueJobGate.unique(key, span: span);
+  QueueJobGate get engineGate => QueueJobGate.unique(key: key, span: span);
 }
 
 /// A gate that holds a job for [span] of quiet, and replaces it with the
@@ -119,8 +119,8 @@ final class UniqueGate extends JobGate {
 /// ignored, since [span] is the delay.
 final class DebounceGate extends JobGate {
   /// A gate waiting [span] after the last job of [key].
-  const DebounceGate(super.key, super.span);
+  const DebounceGate({required super.key, required super.span});
 
   @override
-  QueueJobGate get engineGate => QueueJobGate.debounce(key, span: span);
+  QueueJobGate get engineGate => QueueJobGate.debounce(key: key, span: span);
 }

@@ -82,15 +82,15 @@ final class PageRequest {
       );
     }
     checkPageSize(size: size, maxSize: maxSize);
-    return PageRequest._(offset, size);
+    return PageRequest._(offset: offset, size: size);
   }
 
   /// A request read from the `offset` and `size` query parameters.
   ///
   /// A missing parameter takes its default; a parameter that is not a
   /// number, or is out of the bounds of [PageRequest.new], is refused.
-  factory PageRequest.fromQuery(
-    Map<String, String> query, {
+  factory PageRequest.fromQuery({
+    required Map<String, String> query,
     int defaultSize = 20,
     int maxSize = defaultMaxSize,
     int maxOffset = defaultMaxOffset,
@@ -104,7 +104,7 @@ final class PageRequest {
   }
 
   /// A request already checked against its bounds.
-  const PageRequest._(this.offset, this.size);
+  const PageRequest._({required this.offset, required this.size});
 
   /// How many rows to read: one more than [size].
   int get limit => size + 1;

@@ -245,7 +245,7 @@ void main() {
   });
 
   Future<void> open(List<QueueClient<JsonModel>> queues) async {
-    await QueueCapability.initializeWith(broker, queues: queues);
+    await QueueCapability.initializeWith(broker: broker, queues: queues);
     await Postgres.migrate();
   }
 
@@ -601,12 +601,12 @@ void main() {
         name: 'unacknowledged-jobs',
         handle: (message) async => runs.add(message),
       );
-      await QueueCapability.initializeWith(losing, queues: [queue]);
+      await QueueCapability.initializeWith(broker: losing, queues: [queue]);
       await Postgres.migrate();
       final worker = await Worker.initialize<Note>(
         queue,
         broker: losing,
-        delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: losing, keys: _keys),
+        delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: losing, keys: _keys),
         lease: lease,
       );
       addTearDown(worker.dispose);
@@ -639,13 +639,13 @@ void main() {
         },
         processingTimeout: const Duration(minutes: 1),
       );
-      await QueueCapability.initializeWith(impatient, queues: [queue]);
+      await QueueCapability.initializeWith(broker: impatient, queues: [queue]);
       await Postgres.migrate();
       final worker =
           await Worker.initialize<Note>(
               queue,
               broker: impatient,
-              delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: impatient, keys: _keys),
+              delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: impatient, keys: _keys),
               lease: lease,
             )
             ..start();
@@ -662,7 +662,7 @@ void main() {
       final next = await Worker.initialize<Note>(
         queue,
         broker: impatient,
-        delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: impatient, keys: _keys),
+        delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: impatient, keys: _keys),
         lease: lease,
       );
       addTearDown(next.dispose);
@@ -681,7 +681,7 @@ void main() {
     final worker = await Worker.initialize<Note>(
       queue,
       broker: broker,
-      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
+      delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: _keys),
       lease: lease,
     );
     addTearDown(worker.dispose);
@@ -836,7 +836,7 @@ void main() {
     final worker = await Worker.initialize<Note>(
       queue,
       broker: broker,
-      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
+      delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: _keys),
     );
     addTearDown(worker.dispose);
     await queue.push(const Note('first'));
@@ -882,12 +882,12 @@ void main() {
     addTearDown(Logger.reset);
     final closed = _ClosedBroker(broker);
     final queue = textQueue(name: 'closed-jobs', handle: (_) async {});
-    await QueueCapability.initializeWith(closed, queues: [queue]);
+    await QueueCapability.initializeWith(broker: closed, queues: [queue]);
     await Postgres.migrate();
     final worker = await Worker.initialize<Note>(
       queue,
       broker: closed,
-      delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: closed, keys: _keys),
+      delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: closed, keys: _keys),
     );
     addTearDown(worker.dispose);
     await queue.push(const Note('done'));
@@ -905,7 +905,7 @@ void main() {
     final gated = _GatedBroker(broker);
     var runs = 0;
     final queue = textQueue(name: 'handed-jobs', handle: (_) async => runs++);
-    await QueueCapability.initializeWith(gated, queues: [queue]);
+    await QueueCapability.initializeWith(broker: gated, queues: [queue]);
     await Postgres.migrate();
     await broker.publish('handed-jobs', const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode());
     await broker.receive('handed-jobs', max: 1, visibility: Duration.zero, wait: Duration.zero);
@@ -913,7 +913,7 @@ void main() {
         await Worker.initialize<Note>(
             queue,
             broker: gated,
-            delayed: await ValkeyDelayedJobs.initialize(Valkey.client, broker: gated, keys: _keys),
+            delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: gated, keys: _keys),
           )
           ..start();
     addTearDown(worker.dispose);

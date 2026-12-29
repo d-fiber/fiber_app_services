@@ -185,7 +185,7 @@ Future<AdmissionOutcome> admit(
       ..u8(rule == null ? 0 : 1);
     if (rule != null) writeCountedRule(rule)(arguments);
   });
-  return _outcome(answer, counter);
+  return _outcome(answer: answer, counter: counter);
 }
 
 /// Applies [step] to the quota of failed proofs of [address] on [counter]:
@@ -203,12 +203,12 @@ Future<AdmissionOutcome> unprovenQuota(RateCounter counter, UnprovenQuotaStep st
       ..u8(step.index)
       ..optionalText(address),
   );
-  return _outcome(answer, counter);
+  return _outcome(answer: answer, counter: counter);
 }
 
 /// Reads an outcome, in the layout of the shape `admission`.
-AdmissionOutcome _outcome(KitReader answer, RateCounter counter) {
-  reportRateEvents(answer, counter.onEvent);
+AdmissionOutcome _outcome({required KitReader answer, required RateCounter counter}) {
+  reportRateEvents(answer: answer, onEvent: counter.onEvent);
   final outcome = switch (answer.u8()) {
     0 => AdmissionPass(switch (answer.u8()) {
       1 => AdmittedCaller.service,

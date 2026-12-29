@@ -62,7 +62,7 @@ void main() {
     CacheCapability.initialize();
     await Valkey.client.command(['DEL', 'q:delayed']);
     broker = MemoryBroker();
-    await QueueCapability.initializeWith(broker, queues: [SmtpCapability.queue]);
+    await QueueCapability.initializeWith(broker: broker, queues: [SmtpCapability.queue]);
   });
   tearDown(() async {
     Environment.current = Environment(const {});
@@ -153,7 +153,7 @@ void main() {
     final altered = _altered(broker.bodies('mail').single);
     await QueueCapability.reset();
     broker = MemoryBroker();
-    await QueueCapability.initializeWith(broker, queues: [SmtpCapability.queue]);
+    await QueueCapability.initializeWith(broker: broker, queues: [SmtpCapability.queue]);
 
     await broker.publish('mail', altered);
     await QueueCapability.drain();

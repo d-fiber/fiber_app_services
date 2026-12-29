@@ -66,7 +66,7 @@ const List<String> ownTableOwners = [
 String ownTablesOf(String owner) {
   final KitReader answer;
   try {
-    answer = kitCall(_Op.own, (arguments) => arguments.text(owner));
+    answer = kitCall(op: _Op.own, write: (arguments) => arguments.text(owner));
   } on KitFailure catch (failure) {
     if (failure.kind == KitFailureKind.invalid) {
       throw ArgumentError(failure.message);

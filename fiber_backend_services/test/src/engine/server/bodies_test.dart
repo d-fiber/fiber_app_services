@@ -48,7 +48,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/count'),
+          EngineRoute(methods: ['POST'], pattern: '/count'),
         ],
         onRequest: (request) async {
           final body = await request.readBody();
@@ -67,7 +67,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/small', maxBodyBytes: 10),
+          EngineRoute(methods: ['POST'], pattern: '/small', maxBodyBytes: 10),
         ],
         onRequest: (_) => fail('the declared length is refused first'),
       );
@@ -118,7 +118,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/small', maxBodyBytes: 10),
+          EngineRoute(methods: ['POST'], pattern: '/small', maxBodyBytes: 10),
         ],
         onRequest: (request) async {
           try {
@@ -149,7 +149,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/count'),
+        EngineRoute(methods: ['POST'], pattern: '/count'),
       ],
       onRequest: (request) async {
         request.respond(202);
@@ -176,7 +176,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/count'),
+        EngineRoute(methods: ['POST'], pattern: '/count'),
       ],
       onRequest: (request) async {
         final first = await request.readBody();
@@ -202,7 +202,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/up'),
+        EngineRoute(methods: ['POST'], pattern: '/up'),
       ],
       onRequest: (request) async {
         final max = int.parse(request.head.query!);
@@ -241,7 +241,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/up'),
+        EngineRoute(methods: ['POST'], pattern: '/up'),
       ],
       onRequest: (request) async {
         bound.complete(request.bound(maxBytes: 10, timeout: const Duration(seconds: 30)));

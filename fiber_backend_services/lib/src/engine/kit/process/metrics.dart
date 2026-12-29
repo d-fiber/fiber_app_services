@@ -113,7 +113,7 @@ final class PrometheusSeries {
   final List<double> numbers;
 
   /// The series whose labels take [values] and which holds [numbers].
-  const PrometheusSeries(this.values, this.numbers);
+  const PrometheusSeries({required this.values, required this.numbers});
 }
 
 /// The page of [families] in the text format of Prometheus, version 0.0.4,
@@ -146,8 +146,8 @@ final class PrometheusSeries {
 /// // app_sent_total{template="welcome"} 3
 /// ```
 String renderPrometheus(List<PrometheusFamily> families) => kitCall(
-  _Op.render,
-  (arguments) {
+  op: _Op.render,
+  write: (arguments) {
     arguments.u32(families.length);
     for (final family in families) {
       arguments
@@ -251,17 +251,20 @@ int declareProcessMetric({
   List<String> labels = const [],
   List<double> bounds = const [],
 }) {
-  final answer = kitCall(_Op.declare, (arguments) {
-    arguments
-      ..text(name)
-      ..text(help)
-      ..u8(kind.index)
-      ..texts(labels)
-      ..u32(bounds.length);
-    for (final bound in bounds) {
-      arguments.f64(bound);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.declare,
+    write: (arguments) {
+      arguments
+        ..text(name)
+        ..text(help)
+        ..u8(kind.index)
+        ..texts(labels)
+        ..u32(bounds.length);
+      for (final bound in bounds) {
+        arguments.f64(bound);
+      }
+    },
+  );
   if (answer.u8() == 0) return answer.u64();
   throw MetricRefusal(
     argument: answer.text(),
@@ -275,40 +278,40 @@ MetricRecorded addToProcessMetric(
   int handle, {
   required List<String> values,
   required double amount,
-}) => _record(_Op.add, handle, values, amount);
+}) => _record(op: _Op.add, handle: handle, values: values, number: amount);
 
 /// Sets the series [values] of the gauge [handle] to [value].
 MetricRecorded setProcessMetric(
   int handle, {
   required List<String> values,
   required double value,
-}) => _record(_Op.set, handle, values, value);
+}) => _record(op: _Op.set, handle: handle, values: values, number: value);
 
 /// Counts [value] in the series [values] of the histogram [handle].
 MetricRecorded observeProcessMetric(
   int handle, {
   required List<String> values,
   required double value,
-}) => _record(_Op.observe, handle, values, value);
+}) => _record(op: _Op.observe, handle: handle, values: values, number: value);
 
 /// The page of the metrics of the process in the text format of
 /// Prometheus, in the order declared.
-String processMetricsPage() => kitCall(_Op.page, (_) {}).text();
+String processMetricsPage() => kitCall(op: _Op.page, write: (_) {}).text();
 
 /// Forgets every metric of the process, for tests; the handles given
 /// before count nothing.
-void resetProcessMetrics() => kitCall(_Op.reset, (_) {});
+void resetProcessMetrics() => kitCall(op: _Op.reset, write: (_) {});
 
 /// Runs the recording [op] on the series [values] of [handle].
-MetricRecorded _record(
-  int op,
-  int handle,
-  List<String> values,
-  double number,
-) =>
+MetricRecorded _record({
+  required int op,
+  required int handle,
+  required List<String> values,
+  required double number,
+}) =>
     MetricRecorded.values[kitCall(
-      op,
-      (arguments) => arguments
+      op: op,
+      write: (arguments) => arguments
         ..u64(handle)
         ..texts(values)
         ..f64(number),

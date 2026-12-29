@@ -90,8 +90,8 @@ final class EngineTable {
 
   /// The table of the server of [boot], in development with alchemy served from
   /// [alchemySite] and its API on [alchemyApi], or in production.
-  factory EngineTable.of(
-    ServerBoot boot, {
+  factory EngineTable.of({
+    required ServerBoot boot,
     required bool development,
     int? alchemyApi,
     String? alchemySite,
@@ -100,31 +100,31 @@ final class EngineTable {
     final alchemy = development ? withAlchemy(notFound, api: alchemyApi, site: alchemySite) : notFound;
     final reserved = [
       EngineEntry(
-        _answered(methods: const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
+        route: _answered(methods: const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
         handler: notFound,
       ),
       EngineEntry(
-        _answered(methods: const ['GET'], pattern: _readyPath, answer: engine.EngineAnswer.health),
+        route: _answered(methods: const ['GET'], pattern: _readyPath, answer: engine.EngineAnswer.health),
         handler: notFound,
       ),
       EngineEntry(
-        _answered(methods: _everyMethod, pattern: _healthPath, answer: engine.EngineAnswer.health),
+        route: _answered(methods: _everyMethod, pattern: _healthPath, answer: engine.EngineAnswer.health),
         handler: notFound,
       ),
       EngineEntry(
-        _answered(methods: _everyMethod, pattern: '$_healthPath/<rest|.*>', answer: engine.EngineAnswer.health),
+        route: _answered(methods: _everyMethod, pattern: '$_healthPath/<rest|.*>', answer: engine.EngineAnswer.health),
         handler: notFound,
       ),
       EngineEntry(
-        _answered(methods: _everyMethod, pattern: _metricsPath, answer: engine.EngineAnswer.metrics),
+        route: _answered(methods: _everyMethod, pattern: _metricsPath, answer: engine.EngineAnswer.metrics),
         handler: notFound,
       ),
       EngineEntry(
-        _reserved(methods: _everyMethod, pattern: alchemyPath),
+        route: _reserved(methods: _everyMethod, pattern: alchemyPath),
         handler: alchemy,
       ),
       EngineEntry(
-        _reserved(methods: _everyMethod, pattern: '$alchemyPath/<rest|.*>'),
+        route: _reserved(methods: _everyMethod, pattern: '$alchemyPath/<rest|.*>'),
         handler: alchemy,
       ),
     ];
@@ -134,23 +134,26 @@ final class EngineTable {
       return EngineTable(
         routes: reserved.map((entry) => entry.route).toList(),
         dispatch: EngineDispatch(
-          reserved.map((entry) => entry.handler).toList(),
+          handlers: reserved.map((entry) => entry.handler).toList(),
           fallback: protection.addHandler(boot.server.routes()),
         ),
       );
     }
     final table = engineTableOf(
-      flat,
+      routes: flat,
       wrap: protection.addHandler,
       reserved: reserved,
     );
-    return EngineTable(routes: table.routes, dispatch: EngineDispatch(table.handlers));
+    return EngineTable(
+      routes: table.routes,
+      dispatch: EngineDispatch(handlers: table.handlers),
+    );
   }
 
   /// A reserved route on [pattern] for [methods], out of CORS and without
   /// the security headers.
   static engine.EngineRoute _reserved({required List<String> methods, required String pattern}) =>
-      engine.EngineRoute(methods, pattern, cors: false, securityHeaders: false);
+      engine.EngineRoute(methods: methods, pattern: pattern, cors: false, securityHeaders: false);
 
   /// A reserved route on [pattern] for [methods] that the engine answers
   /// itself with [answer], out of CORS and without the security headers,
@@ -166,8 +169,8 @@ final class EngineTable {
     required String pattern,
     required engine.EngineAnswer answer,
   }) => engine.EngineRoute(
-    methods,
-    pattern,
+    methods: methods,
+    pattern: pattern,
     cors: false,
     securityHeaders: false,
     maxBodyBytes: 0,

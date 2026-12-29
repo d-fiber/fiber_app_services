@@ -97,7 +97,7 @@ final class EngineSocket {
 
   /// Receives [message] from the engine, [size] bytes on the wire, and
   /// closes the socket with 1008 when it is one too many unread.
-  void _add(Object message, int size) {
+  void _add({required Object message, required int size}) {
     if (_ended) return;
     _unread.add(_Unread(message, size: size));
     _unreadBytes += size;
@@ -105,7 +105,7 @@ final class EngineSocket {
       _ended = true;
       _unread.clear();
       _unreadBytes = 0;
-      close(1008, 'too many unread messages');
+      close(code: 1008, reason: 'too many unread messages');
     }
     _deliver();
   }
@@ -184,7 +184,7 @@ final class EngineSocket {
   /// Throws an [ArgumentError] for a [code] a close frame may not carry:
   /// outside 1000 to 4999, or 1004, 1005, 1006 and 1015, which RFC 6455
   /// reserves for what an endpoint reports, never sends.
-  void close([int code = 1000, String reason = '']) {
+  void close({int code = 1000, String reason = ''}) {
     if (!_isSendableCloseCode(code)) {
       throw ArgumentError.value(code, 'code', 'a close frame may not carry it');
     }

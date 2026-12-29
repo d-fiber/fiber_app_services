@@ -72,13 +72,17 @@ final class CacheStateStore implements StateStore {
   static Duration get pauseFor => kit.cronStateTexts.pauseFor;
 
   @override
-  Future<void> started(CronTry attempt, DateTime at) =>
-      CacheStore.current.key(CronKeys(attempt.cron.name).lastTry).save(StateStore.startedJson(attempt, at), ttl: keep);
+  Future<void> started(CronTry attempt, DateTime at) => CacheStore.current
+      .key(CronKeys(attempt.cron.name).lastTry)
+      .save(
+        StateStore.startedJson(attempt: attempt, at: at),
+        ttl: keep,
+      );
 
   @override
   Future<void> ended(CronTry attempt, Outcome outcome) {
     final keys = CronKeys(attempt.cron.name);
-    final kept = StateStore.endedTexts(attempt, outcome);
+    final kept = StateStore.endedTexts(attempt: attempt, outcome: outcome);
     return CacheStore.current.all.save([
       CacheWrite(key: keys.lastTry, value: kept.json, ttl: keep),
       if (kept.success case final success?) CacheWrite(key: keys.lastSuccess, value: success, ttl: keep),
@@ -109,7 +113,7 @@ final class CacheStateStore implements StateStore {
     return StateStore.decodedAll([
       for (var index = 0; index < names.length; index++)
         KeptState(
-          names[index],
+          name: names[index],
           lastTry: values[index * 3],
           lastSuccess: values[index * 3 + 1],
           isPaused: values[index * 3 + 2] != null,

@@ -109,8 +109,8 @@ final class CloudClient {
   /// by the readers the code declares, not by the traffic.
   final CloudHttpClient _http;
 
-  CloudClient._(
-    this._http, {
+  CloudClient._({
+    required this._http,
     required this.timeout,
     required this.maxConnectionsPerHost,
     required this.maxResponseBytes,
@@ -138,7 +138,7 @@ final class CloudClient {
       maxBytes: maxResponseBytes,
     );
     return CloudClient._(
-      http,
+      http: http,
       timeout: timeout,
       maxConnectionsPerHost: maxConnectionsPerHost,
       maxResponseBytes: maxResponseBytes,
@@ -269,7 +269,7 @@ Future<T> cloudCall<T>(Future<T> Function() call) async {
   } on CloudConfigurationMissing catch (failure) {
     throw ConfigurationError.missing(failure.variables);
   } on CloudConfigurationInvalid catch (failure) {
-    throw ConfigurationError.invalid(failure.variable, failure.expected);
+    throw ConfigurationError.invalid(variable: failure.variable, expected: failure.expected);
   }
 }
 

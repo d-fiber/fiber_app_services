@@ -176,9 +176,9 @@ final class TableSchema {
   /// Every other argument is optional and describes nothing when left out:
   /// no owner, no group, no index, policy, key, check or exclusion beyond
   /// those of the columns, a table rather than a view, no history, no expiry.
-  const TableSchema(
-    this.name,
-    this.columns, {
+  const TableSchema({
+    required this.name,
+    required this.columns,
     this.enums = const [],
     this.composites = const [],
     this.owner,
@@ -278,12 +278,16 @@ final class TableSchema {
   /// // CREATE INDEX "notes_owner_id" ON "notes" ("owner_id");
   /// // CREATE INDEX "teams_deleted_at" ON "teams" ("deleted_at") WHERE "deleted_at" IS NOT NULL;
   /// ```
-  String ownerIndexSql(String column) => schemaCall(SchemaOp.ownerIndex, (
-    arguments,
-  ) {
-    writeTable(arguments, this);
-    arguments.text(column);
-  }).text();
+  String ownerIndexSql(String column) => schemaCall(
+    op: SchemaOp.ownerIndex,
+    write:
+        (
+          arguments,
+        ) {
+          writeTable(arguments: arguments, table: this);
+          arguments.text(column);
+        },
+  ).text();
 
   /// The statements that put the row-level security of an owned or shared
   /// table on [table], the table of this schema or a copy of it; empty for
@@ -303,7 +307,8 @@ final class TableSchema {
   /// // CREATE POLICY owner_scope ON "notes" USING (current_setting('fiber.scope', true) = 'system'
   /// //   OR "owner_id" = nullif(current_setting('fiber.owner', true), '')::uuid) WITH CHECK (...);
   /// ```
-  String rowSecuritySql([String? table]) => table == null ? _sheet.rowSecurity : _rowSecuritySql(table, asText: false);
+  String rowSecuritySql([String? table]) =>
+      table == null ? _sheet.rowSecurity : _rowSecuritySql(table: table, asText: false);
 
   /// The statements of [rowSecuritySql] on [table] with the owner or the
   /// member compared as text, the policies of a database migrated before
@@ -313,7 +318,7 @@ final class TableSchema {
   /// database, which it accepts with a warning rather than stopping its
   /// server: the policies keep the same rows, only through a scan of the
   /// table.
-  String textRowSecuritySql(String table) => _rowSecuritySql(table, asText: true);
+  String textRowSecuritySql(String table) => _rowSecuritySql(table: table, asText: true);
 
   /// The statements that create the types this table uses, then the table,
   /// to copy into a migration; for a view, the view and, materialized with
@@ -329,12 +334,15 @@ final class TableSchema {
 
   /// The statements of [rowSecuritySql] on [table], a quoted name, with the
   /// owner or the member compared as text when [asText].
-  String _rowSecuritySql(String table, {required bool asText}) => schemaCall(SchemaOp.rowSecurity, (arguments) {
-    writeTable(arguments, this);
-    arguments
-      ..optionalText(table)
-      ..u8(asText ? 1 : 0);
-  }).text();
+  String _rowSecuritySql({required String table, required bool asText}) => schemaCall(
+    op: SchemaOp.rowSecurity,
+    write: (arguments) {
+      writeTable(arguments: arguments, table: this);
+      arguments
+        ..optionalText(table)
+        ..u8(asText ? 1 : 0);
+    },
+  ).text();
 
   /// What the kit gives for this schema, asked for at its first read.
   _Sheet get _sheet => _sheets[this] ??= _Sheet.of(this);
@@ -395,8 +403,8 @@ final class _Sheet {
   /// The sheet the kit writes for [schema].
   factory _Sheet.of(TableSchema schema) {
     final answer = schemaCall(
-      SchemaOp.table,
-      (arguments) => writeTable(arguments, schema),
+      op: SchemaOp.table,
+      write: (arguments) => writeTable(arguments: arguments, table: schema),
     );
     return _Sheet._(
       create: answer.text(),
@@ -458,7 +466,7 @@ final class ExclusionSchema {
   final List<String> columns;
 
   /// The rows whose [range] overlaps, among those equal on [columns].
-  const ExclusionSchema(this.range, {this.columns = const []});
+  const ExclusionSchema({required this.range, this.columns = const []});
 }
 
 /// When the rows of a table expire: the [column] a row expires from and
@@ -480,5 +488,5 @@ final class ExpirySchema {
   final Duration after;
 
   /// The rows that expire [after] the time of [column].
-  const ExpirySchema(this.column, {required this.after});
+  const ExpirySchema({required this.column, required this.after});
 }

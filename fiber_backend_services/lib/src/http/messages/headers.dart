@@ -152,9 +152,10 @@ List<String> _headerValues(Object value) => switch (value) {
 /// ```
 _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
   final length = body.contentLength;
-  final sameEncoding = _namesEncodingOf(headers, body: body);
+  final sameEncoding = _namesEncodingOf(headers: headers, body: body);
   if (sameEncoding) {
-    if (length == null || _findHeader(headers, name: 'content-length') == '$length') return _Headers.of(headers);
+    if (length == null || _findHeader(headers: headers, name: 'content-length') == '$length')
+      return _Headers.of(headers);
     if (length == 0 && (headers == null || headers.isEmpty)) return _Headers._zeroLength;
   }
   final framed = headers == null ? CaseInsensitiveMap<List<String>>() : CaseInsensitiveMap<List<String>>.from(headers);
@@ -170,7 +171,7 @@ _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
         ).change(parameters: {'charset': charset}).toString(),
     ];
   }
-  final explicitZero = length == 0 && _findHeader(headers, name: 'content-length') != null;
+  final explicitZero = length == 0 && _findHeader(headers: headers, name: 'content-length') != null;
   if (length != null && !explicitZero) {
     final coding = framed['transfer-encoding'];
     if (coding == null || _joinedValues(coding).toLowerCase() == 'identity') {
@@ -182,10 +183,10 @@ _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
 
 /// Whether the `Content-Type` of [headers] already names the charset
 /// [body] was encoded with, or [body] was encoded with none.
-bool _namesEncodingOf(Map<String, List<String>>? headers, {required _Body body}) {
+bool _namesEncodingOf({required Map<String, List<String>>? headers, required _Body body}) {
   final encoding = body.encoding;
   if (encoding == null) return true;
-  final type = _findHeader(headers, name: 'content-type');
+  final type = _findHeader(headers: headers, name: 'content-type');
   if (type == null) return false;
   final charset = MediaType.parse(type).parameters['charset'];
   return Encoding.getByName(charset) == encoding;
@@ -193,7 +194,7 @@ bool _namesEncodingOf(Map<String, List<String>>? headers, {required _Body body})
 
 /// The value of the header [name] in [headers], whatever the case of its
 /// name, its values joined by commas, or null when there is none.
-String? _findHeader(Map<String, List<String>>? headers, {required String name}) {
+String? _findHeader({required Map<String, List<String>>? headers, required String name}) {
   if (headers == null) return null;
   if (headers is _Headers || headers is CaseInsensitiveMap) {
     final values = headers[name];

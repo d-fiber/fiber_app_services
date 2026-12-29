@@ -82,14 +82,16 @@ abstract final class ServiceMailbox {
   /// as the zone of a request whose handling ends long before the isolate:
   /// each call runs its events in the zone it was started in, never in the
   /// zone of another, and the tasks of a lane run in the root zone.
-  static _Mailbox get _mailbox =>
-      _current ??= Zone.root.run<_Mailbox>(() => _Mailbox(engineReceivePort(_Mailbox._wake, 'engine services')));
+  static _Mailbox get _mailbox => _current ??= Zone.root.run<_Mailbox>(
+    () => _Mailbox(engineReceivePort(onPost: _Mailbox._wake, name: 'engine services')),
+  );
 
   /// Runs the operation [op] of the services, its arguments written by
   /// [write], and answers a reader on its answer once Rust gives it.
   ///
   /// Fails with a [KitFailure] when the services refuse the call.
-  static Future<KitReader> call(int op, void Function(KitWriter arguments) write) => _mailbox.call(op, write);
+  static Future<KitReader> call(int op, void Function(KitWriter arguments) write) =>
+      _mailbox.call(op: op, write: write);
 
   /// Runs the operation [op] that streams, its arguments written by
   /// [write], handing each of its events to [onEvent].
@@ -100,7 +102,7 @@ abstract final class ServiceMailbox {
     int op,
     void Function(KitWriter arguments) write,
     void Function(KitReader event) onEvent,
-  ) => _mailbox.stream(op, write, onEvent);
+  ) => _mailbox.stream(op: op, write: write, onEvent: onEvent);
 
   /// Runs the tasks of [lane] the engine hands this isolate with
   /// [handler], until [ServiceLane.leave] or [dispose].
@@ -119,7 +121,7 @@ abstract final class ServiceMailbox {
   /// lane.leave();
   /// ```
   static ServiceLane serve(int lane, FutureOr<List<int>> Function(ServiceTask task) handler) =>
-      _mailbox.serve(lane, handler);
+      _mailbox.serve(lane: lane, handler: handler);
 
   /// Disposes of the mailbox of this isolate: its calls stop, and those
   /// still waiting fail with a [StateError]; it leaves every lane, and its
@@ -170,18 +172,19 @@ final class _Mailbox {
 
   /// Runs the operation [op], as [ServiceMailbox.call] says; fails with a
   /// [StateError] once disposed of.
-  Future<KitReader> call(int op, void Function(KitWriter arguments) write) => _start(op, write, null).done;
+  Future<KitReader> call({required int op, required void Function(KitWriter arguments) write}) =>
+      _start(op: op, write: write, onEvent: null).done;
 
   /// Runs the operation [op] that streams, as [ServiceMailbox.stream] says.
-  ServiceStream stream(
-    int op,
-    void Function(KitWriter arguments) write,
-    void Function(KitReader event) onEvent,
-  ) => _start(op, write, onEvent);
+  ServiceStream stream({
+    required int op,
+    required void Function(KitWriter arguments) write,
+    required void Function(KitReader event) onEvent,
+  }) => _start(op: op, write: write, onEvent: onEvent);
 
   /// Runs the tasks of [lane] with [handler], as [ServiceMailbox.serve]
   /// says; fails with a [StateError] once disposed of.
-  ServiceLane serve(int lane, FutureOr<List<int>> Function(ServiceTask task) handler) {
+  ServiceLane serve({required int lane, required FutureOr<List<int>> Function(ServiceTask task) handler}) {
     if (_isDisposed) throw StateError('The mailbox of the services is disposed of.');
     if (_lanes.containsKey(lane) || _tasksJoin(_number, lane) == 0) {
       throw StateError('This isolate already serves the lane $lane.');
@@ -225,13 +228,13 @@ final class _Mailbox {
 
   /// Submits the call of [op] with the arguments of [write], and keeps it
   /// until its answer, handing its events to [onEvent].
-  ServiceStream _start(
-    int op,
-    void Function(KitWriter arguments) write,
-    void Function(KitReader event)? onEvent,
-  ) {
+  ServiceStream _start({
+    required int op,
+    required void Function(KitWriter arguments) write,
+    required void Function(KitReader event)? onEvent,
+  }) {
     final number = _next++;
-    final call = _Call(this, number, onEvent);
+    final call = _Call(mailbox: this, number: number, onEvent: onEvent);
     if (_isDisposed) {
       call.fail(StateError('The mailbox of the services is disposed of.'));
       return call;
@@ -284,7 +287,7 @@ final class _Mailbox {
   /// zone, where an uncaught error would end it.
   void _handle(int kind, int id, Uint8List bytes) {
     if (kind == _task) {
-      _receiveTask(id, bytes);
+      _receiveTask(id: id, bytes: bytes);
       return;
     }
     if (kind == _taskCancel) {
@@ -312,21 +315,21 @@ final class _Mailbox {
   ///
   /// A task of a lane this isolate just left is dropped: the engine took
   /// it back as the isolate left.
-  void _receiveTask(int id, Uint8List bytes) {
+  void _receiveTask({required int id, required Uint8List bytes}) {
     final data = ByteData.sublistView(bytes);
     final lane = _lanes[data.getUint32(0, Endian.little)];
     if (lane == null) return;
     final task = _Task(data.getUint32(4, Endian.little), Uint8List.fromList(Uint8List.sublistView(bytes, 8)));
     _tasks[id] = task;
     Future<List<int>>.sync(() => lane.handler(task)).then(
-      (answer) => _settle(id, task, 0, answer),
-      onError: (Object error, StackTrace _) => _settle(id, task, 1, utf8.encode('$error')),
+      (answer) => _settle(id: id, task: task, status: 0, bytes: answer),
+      onError: (Object error, StackTrace _) => _settle(id: id, task: task, status: 1, bytes: utf8.encode('$error')),
     );
   }
 
   /// Settles the task [id] with [status], 0 for an answer, then [bytes],
   /// unless it was taken back.
-  void _settle(int id, _Task task, int status, List<int> bytes) {
+  void _settle({required int id, required _Task task, required int status, required List<int> bytes}) {
     if (!identical(_tasks[id], task)) return;
     _tasks.remove(id);
     final framed = Uint8List(bytes.length + 1)
@@ -436,7 +439,7 @@ final class _Call implements ServiceStream {
   final Completer<KitReader> _answer = Completer();
 
   /// The call [_number] of [_mailbox], whose events go to [_onEvent].
-  _Call(this._mailbox, this._number, void Function(KitReader event)? onEvent)
+  _Call({required this._mailbox, required this._number, required void Function(KitReader event)? onEvent})
     : _onEvent = onEvent == null ? null : Zone.current.bindUnaryCallbackGuarded(onEvent);
 
   @override
@@ -458,8 +461,8 @@ final class _Call implements ServiceStream {
     } else {
       _answer.completeError(
         KitFailure(
-          KitFailureKind.values[(status - 1).clamp(0, 2)],
-          utf8.decode(rest, allowMalformed: true),
+          kind: KitFailureKind.values[(status - 1).clamp(0, 2)],
+          message: utf8.decode(rest, allowMalformed: true),
         ),
       );
     }

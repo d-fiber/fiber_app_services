@@ -65,9 +65,9 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
 
   /// The column [name] of [where], whose JSON [decode] reads and whose
   /// values [encode] writes, or travel as they are when it is null.
-  Field._(
-    V Function(Object? json) decode,
-    Object? Function(V value)? encode, {
+  Field._({
+    required V Function(Object? json) decode,
+    required Object? Function(V value)? encode,
     required super.where,
     required super.name,
   }) : _decode = decode,
@@ -118,17 +118,17 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
 final class NullableField<W extends Where<W>, V> extends Field<W, V?> with _NullChecks<W> {
   /// The column [name] of [where] that accepts null, whose JSON [decode]
   /// reads and whose values that are not null [encode] writes.
-  NullableField._(
-    W where,
-    String name,
-    V? Function(Object? json) decode,
-    Object? Function(V value)? encode,
-  ) : super._(
-        where: where,
-        name: name,
-        decode,
-        encode == null ? null : (value) => encode(value as V),
-      );
+  NullableField._({
+    required W where,
+    required String name,
+    required V? Function(Object? json) decode,
+    required Object? Function(V value)? encode,
+  }) : super._(
+         where: where,
+         name: name,
+         decode: decode,
+         encode: encode == null ? null : (value) => encode(value as V),
+       );
 }
 
 /// A typed column that also has an order: a number, a date, a time, a
@@ -154,7 +154,7 @@ final class NullableField<W extends Where<W>, V> extends Field<W, V?> with _Null
 base class OrderedField<W extends Where<W>, V> extends Field<W, V> {
   /// The column [name] of [where], whose JSON [decode] reads and whose
   /// values [encode] writes.
-  OrderedField._(super.decode, super.encode, {required super.where, required super.name}) : super._();
+  OrderedField._({required super.decode, required super.encode, required super.where, required super.name}) : super._();
 
   /// The rows whose value is above [value].
   W gt(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.greater, value: _sql(value)));
@@ -201,15 +201,15 @@ base class OrderedField<W extends Where<W>, V> extends Field<W, V> {
 base class NullableOrderedField<W extends Where<W>, V> extends OrderedField<W, V?> with _NullChecks<W> {
   /// The column [name] of [where] that accepts null, whose JSON [decode]
   /// reads and whose values that are not null [encode] writes.
-  NullableOrderedField._(
-    W where,
-    String name,
-    V? Function(Object? json) decode,
-    Object? Function(V value)? encode,
-  ) : super._(
-        where: where,
-        name: name,
-        decode,
-        encode == null ? null : (value) => encode(value as V),
-      );
+  NullableOrderedField._({
+    required W where,
+    required String name,
+    required V? Function(Object? json) decode,
+    required Object? Function(V value)? encode,
+  }) : super._(
+         where: where,
+         name: name,
+         decode: decode,
+         encode: encode == null ? null : (value) => encode(value as V),
+       );
 }

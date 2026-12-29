@@ -537,7 +537,7 @@ void main() {
         ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=500'),
       );
       addTearDown(client.dispose);
-      CacheStore.use(ValkeyCacheStore(client));
+      CacheStore.use(ValkeyCacheStore(client: client));
       final cache = _counter();
       expect(await cache.key('a').get(), isNull);
       await expectLater(cache.key('a').delete(), throwsA(isA<ValkeyException>()));

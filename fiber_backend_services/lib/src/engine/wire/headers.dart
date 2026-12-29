@@ -48,7 +48,7 @@ final class HeaderField {
   final String value;
 
   /// The field [name] with its [value].
-  const HeaderField(this.name, this.value);
+  const HeaderField({required this.name, required this.value});
 
   @override
   bool operator ==(Object other) => other is HeaderField && other.name == name && other.value == value;

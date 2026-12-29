@@ -110,7 +110,7 @@ abstract final class _Refused {
 /// ```dart
 /// isPostgresAuthority('not a certificate'); // false
 /// ```
-bool isPostgresAuthority(String pem) => kitCall(_Op.trusts, (arguments) => arguments.text(pem)).boolean();
+bool isPostgresAuthority(String pem) => kitCall(op: _Op.trusts, write: (arguments) => arguments.text(pem)).boolean();
 
 /// The types a statement may give its parameters, by their number in
 /// Postgres.
@@ -146,7 +146,7 @@ final class PostgresEndpoint {
   final bool isSocket;
 
   /// The host [host] on [port], a socket directory when [isSocket].
-  const PostgresEndpoint(this.host, {required this.port, this.isSocket = false});
+  const PostgresEndpoint({required this.host, required this.port, this.isSocket = false});
 }
 
 /// How the connections of a pool are protected.
@@ -263,7 +263,7 @@ final class PostgresUndecoded {
   final Uint8List bytes;
 
   /// The value of type [typeOid] in its binary form [bytes].
-  const PostgresUndecoded(this.typeOid, this.bytes);
+  const PostgresUndecoded({required this.typeOid, required this.bytes});
 }
 
 /// A row a statement answered: a value per column, in their order.
@@ -292,7 +292,7 @@ final class PostgresAnswer extends UnmodifiableListView<PostgresRow> {
 
   /// An answer of [affectedRows] holding [rows], whose values follow
   /// [columns].
-  PostgresAnswer(this.affectedRows, this.columns, List<PostgresRow> rows) : super(rows);
+  PostgresAnswer({required this.affectedRows, required this.columns, required List<PostgresRow> rows}) : super(rows);
 }
 
 /// A pool of connections to Postgres, run in Rust by `fiber_scribe_core/services`:
@@ -342,27 +342,30 @@ final class PostgresPoolHandle {
     String application = 'backend',
     PostgresTarget target = PostgresTarget.any,
     String? onOpen,
-  }) : _handle = kitCall(_Op.pool, (arguments) {
-         arguments.u32(endpoints.length);
-         for (final endpoint in endpoints) {
+  }) : _handle = kitCall(
+         op: _Op.pool,
+         write: (arguments) {
+           arguments.u32(endpoints.length);
+           for (final endpoint in endpoints) {
+             arguments
+               ..text(endpoint.host)
+               ..u32(endpoint.port)
+               ..u8(endpoint.isSocket ? 1 : 0);
+           }
            arguments
-             ..text(endpoint.host)
-             ..u32(endpoint.port)
-             ..u8(endpoint.isSocket ? 1 : 0);
-         }
-         arguments
-           ..text(database)
-           ..text(user)
-           ..optionalText(password)
-           ..u8(encryption.index)
-           ..optionalText(certificateAuthority)
-           ..u32(maxConnections)
-           ..i64(connectTimeout.inMilliseconds)
-           ..i64(queryTimeout.inMilliseconds)
-           ..text(application)
-           ..u8(target.index)
-           ..optionalText(onOpen);
-       }).u64() {
+             ..text(database)
+             ..text(user)
+             ..optionalText(password)
+             ..u8(encryption.index)
+             ..optionalText(certificateAuthority)
+             ..u32(maxConnections)
+             ..i64(connectTimeout.inMilliseconds)
+             ..i64(queryTimeout.inMilliseconds)
+             ..text(application)
+             ..u8(target.index)
+             ..optionalText(onOpen);
+         },
+       ).u64() {
     kitHandles.attach(this, _handle);
   }
 
@@ -436,11 +439,11 @@ final class PostgresPoolHandle {
     bool describe = false,
     Duration? timeout,
   }) => _statement(
-    _Op.execute,
-    _handle,
-    sql,
-    parameters,
-    types,
+    op: _Op.execute,
+    handle: _handle,
+    sql: sql,
+    parameters: parameters,
+    types: types,
     simple: simple,
     describe: describe,
     timeout: timeout,
@@ -453,7 +456,7 @@ final class PostgresPoolHandle {
       _Op.lease,
       (arguments) => arguments.u64(_handle),
     );
-    if (answer.u8() case final code when code != 0) _fail(code, answer);
+    if (answer.u8() case final code when code != 0) _fail(code: code, answer: answer);
     return PostgresLease._(answer.u64());
   }
 
@@ -486,12 +489,20 @@ final class PostgresPoolHandle {
   }) async {
     final answer = await ServiceMailbox.call(_Op.txOnce, (arguments) {
       arguments.u64(_handle);
-      _writeSettings(arguments, settings);
-      _writeStatement(arguments, sql, parameters, types, simple: simple, describe: describe, timeout: timeout);
+      _writeSettings(arguments: arguments, settings: settings);
+      _writeStatement(
+        arguments: arguments,
+        sql: sql,
+        parameters: parameters,
+        types: types,
+        simple: simple,
+        describe: describe,
+        timeout: timeout,
+      );
     });
     final code = answer.u8();
     if (code == _Refused.notOnce) return null;
-    if (code != 0) _fail(code, answer);
+    if (code != 0) _fail(code: code, answer: answer);
     return _readRows(answer);
   }
 
@@ -501,7 +512,7 @@ final class PostgresPoolHandle {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
   }
 
   /// Migrates the database of this pool once, whichever instance takes the
@@ -577,7 +588,7 @@ final class PostgresPoolHandle {
       case 8:
         throw ArgumentError.value(answer.text(), 'own', 'owns no tables');
       case final code:
-        _fail(code, answer);
+        _fail(code: code, answer: answer);
     }
   }
 }
@@ -720,8 +731,8 @@ final class PostgresLease {
   /// A failure Postgres did not answer, a timeout or a lost socket, leaves
   /// the connection in a state that is not known, and it is closed when it
   /// is released.
-  Future<PostgresAnswer> execute(
-    String sql, {
+  Future<PostgresAnswer> execute({
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool simple = false,
@@ -730,11 +741,11 @@ final class PostgresLease {
     String? after,
     Duration? timeout,
   }) => _statement(
-    before == null && after == null ? _Op.leaseExecute : _Op.leaseExecuteBetween,
-    _handle,
-    sql,
-    parameters,
-    types,
+    op: before == null && after == null ? _Op.leaseExecute : _Op.leaseExecuteBetween,
+    handle: _handle,
+    sql: sql,
+    parameters: parameters,
+    types: types,
     simple: simple,
     describe: describe,
     timeout: timeout,
@@ -768,7 +779,7 @@ final class PostgresSetting {
   final String value;
 
   /// The setting [name], of [value].
-  const PostgresSetting(this.name, this.value);
+  const PostgresSetting({required this.name, required this.value});
 
   @override
   bool operator ==(Object other) => other is PostgresSetting && other.name == name && other.value == value;
@@ -820,7 +831,7 @@ final class PostgresTransaction {
   late StackTrace _hostTrace;
 
   /// The transaction numbered [_handle] in Rust.
-  PostgresTransaction._(this._handle, {required this.isSerializable}) {
+  PostgresTransaction._({required this._handle, required this.isSerializable}) {
     kitHandles.attach(this, _handle);
   }
 
@@ -829,18 +840,18 @@ final class PostgresTransaction {
   /// statement.
   ///
   /// Throws as [PostgresPoolHandle.lease] does.
-  static Future<PostgresTransaction> begin(
-    PostgresPoolHandle pool, {
+  static Future<PostgresTransaction> begin({
+    required PostgresPoolHandle pool,
     List<PostgresSetting> settings = const [],
     bool isSerializable = false,
   }) async {
     final answer = await ServiceMailbox.call(_Op.txBegin, (arguments) {
       arguments.u64(pool._handle);
-      _writeSettings(arguments, settings);
+      _writeSettings(arguments: arguments, settings: settings);
       arguments.u8(isSerializable ? 1 : 0);
     });
-    if (answer.u8() case final code when code != 0) _fail(code, answer);
-    return PostgresTransaction._(answer.u64(), isSerializable: isSerializable);
+    if (answer.u8() case final code when code != 0) _fail(code: code, answer: answer);
+    return PostgresTransaction._(handle: answer.u64(), isSerializable: isSerializable);
   }
 
   /// What [sql] answers in [frame], as [PostgresPoolHandle.execute] says,
@@ -873,7 +884,7 @@ final class PostgresTransaction {
         ..u64(_handle)
         ..u64(frame)
         ..u8(settings == null ? 0 : 1);
-      if (settings != null) _writeSettings(arguments, settings);
+      if (settings != null) _writeSettings(arguments: arguments, settings: settings);
       arguments
         ..u8(isGuarded ? 1 : 0)
         ..u8(isTrusted ? 1 : 0);
@@ -886,7 +897,15 @@ final class PostgresTransaction {
       call = ServiceMailbox.call(_Op.txExecute, (arguments) {
         head(arguments);
         arguments.u8(1);
-        _writeStatement(arguments, sql, parameters, types, simple: simple, describe: describe, timeout: timeout);
+        _writeStatement(
+          arguments: arguments,
+          sql: sql,
+          parameters: parameters,
+          types: types,
+          simple: simple,
+          describe: describe,
+          timeout: timeout,
+        );
       });
     } on Object catch (error, stackTrace) {
       failure = error;
@@ -903,7 +922,7 @@ final class PostgresTransaction {
     final answer = await call;
     final code = answer.u8();
     if (code == _Refused.host && failure != null) Error.throwWithStackTrace(failure, trace!);
-    if (code != 0) _refuse(code, answer);
+    if (code != 0) _refuse(code: code, answer: answer);
     return _readRows(answer);
   }
 
@@ -918,7 +937,7 @@ final class PostgresTransaction {
         ..u64(_handle)
         ..u64(frame),
     );
-    if (answer.u8() case final code when code != 0) _refuse(code, answer);
+    if (answer.u8() case final code when code != 0) _refuse(code: code, answer: answer);
     return answer.u64();
   }
 
@@ -929,7 +948,7 @@ final class PostgresTransaction {
   /// Answers the error that aborted the transaction, which a body that
   /// returned throws, or null. The statements of [frame] still waiting
   /// are refused from now on.
-  Future<Object?> release(int frame, {required bool isFailed}) async {
+  Future<Object?> release({required int frame, required bool isFailed}) async {
     final answer = await ServiceMailbox.call(
       _Op.txRelease,
       (arguments) => arguments
@@ -940,7 +959,7 @@ final class PostgresTransaction {
     final code = answer.u8();
     if (code == 0) return null;
     try {
-      _refuse(code, answer);
+      _refuse(code: code, answer: answer);
     } on Object catch (error) {
       return error;
     }
@@ -960,11 +979,11 @@ final class PostgresTransaction {
         ..u64(_handle)
         ..u8(isCommitted ? 1 : 0),
     );
-    if (answer.u8() case final code when code != 0) _refuse(code, answer);
+    if (answer.u8() case final code when code != 0) _refuse(code: code, answer: answer);
   }
 
   /// Throws the failure of code [code] that [answer] holds.
-  Never _refuse(int code, KitReader answer) {
+  Never _refuse({required int code, required KitReader answer}) {
     switch (code) {
       case _Refused.ended:
         throw StateError(
@@ -979,18 +998,18 @@ final class PostgresTransaction {
       case _Refused.host:
         Error.throwWithStackTrace(_hostFailure!, _hostTrace);
       default:
-        _fail(code, answer);
+        _fail(code: code, answer: answer);
     }
   }
 }
 
 /// The answer of [op] on [handle] for [sql].
-Future<PostgresAnswer> _statement(
-  int op,
-  int handle,
-  String sql,
-  List<Object?> parameters,
-  List<int> types, {
+Future<PostgresAnswer> _statement({
+  required int op,
+  required int handle,
+  required String sql,
+  required List<Object?> parameters,
+  required List<int> types,
   required bool simple,
   required bool describe,
   required Duration? timeout,
@@ -1005,19 +1024,27 @@ Future<PostgresAnswer> _statement(
         ..optionalText(before)
         ..optionalText(after);
     }
-    _writeStatement(arguments, sql, parameters, types, simple: simple, describe: describe, timeout: timeout);
+    _writeStatement(
+      arguments: arguments,
+      sql: sql,
+      parameters: parameters,
+      types: types,
+      simple: simple,
+      describe: describe,
+      timeout: timeout,
+    );
   });
-  if (answer.u8() case final code when code != 0) _fail(code, answer);
+  if (answer.u8() case final code when code != 0) _fail(code: code, answer: answer);
   return _readRows(answer);
 }
 
 /// Writes the statement [sql] as Rust reads it: its text, its protocol,
 /// its timeout, the types of its parameters and the parameters.
-void _writeStatement(
-  KitWriter arguments,
-  String sql,
-  List<Object?> parameters,
-  List<int> types, {
+void _writeStatement({
+  required KitWriter arguments,
+  required String sql,
+  required List<Object?> parameters,
+  required List<int> types,
   required bool simple,
   required bool describe,
   required Duration? timeout,
@@ -1034,11 +1061,11 @@ void _writeStatement(
     ..i64(timeout?.inMilliseconds ?? -1)
     ..u32(types.length);
   types.forEach(arguments.u32);
-  _writeParameters(arguments, parameters);
+  _writeParameters(arguments: arguments, parameters: parameters);
 }
 
 /// Writes [settings]: their count, then each name and value.
-void _writeSettings(KitWriter arguments, List<PostgresSetting> settings) {
+void _writeSettings({required KitWriter arguments, required List<PostgresSetting> settings}) {
   arguments.u32(settings.length);
   for (final setting in settings) {
     arguments
@@ -1062,11 +1089,11 @@ PostgresAnswer _readRows(KitReader answer) {
       ], columns),
   ];
   answer.end();
-  return PostgresAnswer(affected, columns, rows);
+  return PostgresAnswer(affectedRows: affected, columns: columns, rows: rows);
 }
 
 /// Throws the failure of code [code] that [answer] holds.
-Never _fail(int code, KitReader answer) {
+Never _fail({required int code, required KitReader answer}) {
   switch (code) {
     case 1:
       throw PostgresServerError(
@@ -1096,17 +1123,17 @@ Never _fail(int code, KitReader answer) {
 }
 
 /// Writes [parameters] as Rust reads them: their count, then each tagged.
-void _writeParameters(KitWriter arguments, List<Object?> parameters) {
+void _writeParameters({required KitWriter arguments, required List<Object?> parameters}) {
   arguments.u32(parameters.length);
   for (final parameter in parameters) {
-    _writeParameter(arguments, parameter);
+    _writeParameter(arguments: arguments, parameter: parameter);
   }
 }
 
 /// Writes [parameter], its tag then its value.
 ///
 /// Throws an [ArgumentError] for a value of a kind a parameter cannot be.
-void _writeParameter(KitWriter arguments, Object? parameter) {
+void _writeParameter({required KitWriter arguments, required Object? parameter}) {
   switch (parameter) {
     case null:
       arguments.u8(0);
@@ -1142,7 +1169,7 @@ void _writeParameter(KitWriter arguments, Object? parameter) {
       if (!value.isUtc) arguments.i64(value.timeZoneOffset.inMinutes);
     case final List<Object?> value:
       arguments.u8(8);
-      _writeParameters(arguments, value);
+      _writeParameters(arguments: arguments, parameters: value);
     default:
       throw ArgumentError.value(
         parameter,
@@ -1163,5 +1190,5 @@ Object? _value(KitReader answer) => switch (answer.u8()) {
   6 => jsonDecode(answer.text()),
   7 || 8 => DateTime.fromMicrosecondsSinceEpoch(answer.i64(), isUtc: true),
   9 => [for (var count = answer.u32(); count > 0; count--) _value(answer)],
-  _ => PostgresUndecoded(answer.u32(), answer.bytes()),
+  _ => PostgresUndecoded(typeOid: answer.u32(), bytes: answer.bytes()),
 };

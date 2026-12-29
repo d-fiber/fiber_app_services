@@ -184,7 +184,7 @@ final class ServerStartup {
   final int _handle;
 
   /// A server that has not started.
-  factory ServerStartup() => ServerStartup._(kitCall(_Op.create, (_) {}).u64());
+  factory ServerStartup() => ServerStartup._(kitCall(op: _Op.create, write: (_) {}).u64());
 
   ServerStartup._(this._handle) {
     kitHandles.attach(this, _handle);
@@ -194,8 +194,8 @@ final class ServerStartup {
   /// [isWithCapabilities].
   StartupStart decideInitialize({required bool isWithCapabilities}) {
     final answer = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
+      op: _Op.initialize,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u8(isWithCapabilities ? 1 : 0),
     );
@@ -206,8 +206,8 @@ final class ServerStartup {
   /// Records whether the services are ready, as [StartupStep.ready] or
   /// [StartupStep.unready] runs.
   void mark({required bool isReady}) => kitCall(
-    _Op.mark,
-    (arguments) => arguments
+    op: _Op.mark,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u8(isReady ? 1 : 0),
   );
@@ -215,8 +215,8 @@ final class ServerStartup {
   /// Decides what follows the failure of the start [run].
   StartupFailure failed(int run) {
     final answer = kitCall(
-      _Op.failed,
-      (arguments) => arguments
+      op: _Op.failed,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u64(run),
     );
@@ -227,8 +227,8 @@ final class ServerStartup {
   /// server, which uses the release the last start gave.
   StartupDispose decideDispose({required bool isServer}) {
     final answer = kitCall(
-      _Op.dispose,
-      (arguments) => arguments
+      op: _Op.dispose,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u8(isServer ? 1 : 0),
     );
@@ -242,8 +242,8 @@ final class ServerStartup {
   /// Records that the disposal [run] ended, and answers whether it was
   /// still the disposal running.
   bool disposed(int run) => kitCall(
-    _Op.disposed,
-    (arguments) => arguments
+    op: _Op.disposed,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u64(run),
   ).boolean();

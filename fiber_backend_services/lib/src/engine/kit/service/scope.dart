@@ -113,7 +113,7 @@ final class ScopeLifecycle {
   final int _handle;
 
   /// A registry with nothing started.
-  factory ScopeLifecycle() => ScopeLifecycle._(kitCall(_Op.create, (_) {}).u64());
+  factory ScopeLifecycle() => ScopeLifecycle._(kitCall(op: _Op.create, write: (_) {}).u64());
 
   ScopeLifecycle._(this._handle) {
     kitHandles.attach(this, _handle);
@@ -121,14 +121,14 @@ final class ScopeLifecycle {
 
   /// What follows a start that settled, failed when [isFailed].
   static ScopeSettled settle({required bool isFailed}) =>
-      ScopeSettled.values[kitCall(_Op.settle, (arguments) => arguments.u8(isFailed ? 1 : 0)).u8()];
+      ScopeSettled.values[kitCall(op: _Op.settle, write: (arguments) => arguments.u8(isFailed ? 1 : 0)).u8()];
 
   /// Decides a call to start, [isFilled] when a slot holds a service
   /// already.
   ScopeStart decideInitialize({required bool isFilled}) {
     final answer = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
+      op: _Op.initialize,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u8(isFilled ? 1 : 0),
     );
@@ -142,29 +142,29 @@ final class ScopeLifecycle {
   /// Records that the start [run] is over, the release of a failed one
   /// included.
   void done(int run) => kitCall(
-    _Op.done,
-    (arguments) => arguments
+    op: _Op.done,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u64(run),
   );
 
   /// The start a release waits for first, when one is running.
   int? dispose() {
-    final answer = kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
     return answer.boolean() ? answer.u64() : null;
   }
 
   /// Records that the slot [slot] was filled.
   void created(int slot) => kitCall(
-    _Op.created,
-    (arguments) => arguments
+    op: _Op.created,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u32(slot),
   );
 
   /// The slots to release, the last filled first, then forgotten.
   List<int> release() {
-    final answer = kitCall(_Op.release, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: _Op.release, write: (arguments) => arguments.u64(_handle));
     return List.unmodifiable([for (var count = answer.u32(); count > 0; count--) answer.u32()]);
   }
 }

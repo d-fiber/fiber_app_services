@@ -127,9 +127,9 @@ void main() {
     () async {
       final order = await aliceOrder();
       await DatabaseCapability.unscopedSql(
-        testSystem,
-        r'UPDATE orders SET owner_id = $1 WHERE id = $2',
-        [bob, order.id],
+        system: testSystem,
+        sql: r'UPDATE orders SET owner_id = $1 WHERE id = $2',
+        parameters: [bob, order.id],
       );
       final realtime = await byOwner();
       final updated = change(number: 8, kind: 'updated', order: order);

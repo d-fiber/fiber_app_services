@@ -64,7 +64,7 @@ abstract final class _Op {
 /// keysetCursor(['ada', 1.0, true]); // WyJhZGEiLDEsdHJ1ZV0=
 /// ```
 String keysetCursor(List<Object?> values) =>
-    kitCall(_Op.cursorEncode, (arguments) => arguments.text(jsonEncode(values))).text();
+    kitCall(op: _Op.cursorEncode, write: (arguments) => arguments.text(jsonEncode(values))).text();
 
 /// The [count] values [cursor] holds, or null for a cursor `engine_kit`
 /// did not write: one that does not read, holds another count, or holds a
@@ -75,8 +75,8 @@ String keysetCursor(List<Object?> values) =>
 /// ```
 List<Object?>? keysetValues(String cursor, int count) {
   final values = kitCall(
-    _Op.cursorDecode,
-    (arguments) => arguments
+    op: _Op.cursorDecode,
+    write: (arguments) => arguments
       ..text(cursor)
       ..u32(count),
   ).optionalText();
@@ -96,7 +96,7 @@ final class RefusalAnswer {
   final String? retryAfter;
 
   /// The answer of [status] with [body], and the `Retry-After` of a wait.
-  const RefusalAnswer(this.status, this.body, this.retryAfter);
+  const RefusalAnswer({required this.status, required this.body, required this.retryAfter});
 }
 
 /// The answer of a refusal of [kind], the name its body carries, with
@@ -108,20 +108,23 @@ final class RefusalAnswer {
 /// refusalAnswer('conflict', 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
 /// ```
 RefusalAnswer refusalAnswer(String kind, String message, {String? field, Duration? retryAfter}) {
-  final answer = kitCall(_Op.refusalBody, (arguments) {
-    arguments
-      ..text(kind)
-      ..text(message)
-      ..optionalText(field);
-    if (retryAfter == null) {
-      arguments.u8(0);
-    } else {
+  final answer = kitCall(
+    op: _Op.refusalBody,
+    write: (arguments) {
       arguments
-        ..u8(1)
-        ..i64(retryAfter.inMilliseconds);
-    }
-  });
-  return RefusalAnswer(answer.u32(), answer.text(), answer.optionalText());
+        ..text(kind)
+        ..text(message)
+        ..optionalText(field);
+      if (retryAfter == null) {
+        arguments.u8(0);
+      } else {
+        arguments
+          ..u8(1)
+          ..i64(retryAfter.inMilliseconds);
+      }
+    },
+  );
+  return RefusalAnswer(status: answer.u32(), body: answer.text(), retryAfter: answer.optionalText());
 }
 
 /// The line `engine_kit` writes for a log entry, as JSON when [json] is
@@ -150,34 +153,37 @@ String logLine({
   Map<String, Object?> fields = const {},
   String? error,
   String? stackTrace,
-}) => kitCall(_Op.logLine, (arguments) {
-  arguments
-    ..u8(json ? 1 : 0)
-    ..text(severity)
-    ..i64(time.microsecondsSinceEpoch)
-    ..text(scope)
-    ..text(message)
-    ..optionalText(requestId);
-  if (traceId == null || spanId == null) {
-    arguments.u8(0);
-  } else {
+}) => kitCall(
+  op: _Op.logLine,
+  write: (arguments) {
     arguments
-      ..u8(1)
-      ..text(traceId)
-      ..text(spanId);
-  }
-  arguments.u32(fields.length);
-  for (final MapEntry(:key, :value) in fields.entries) {
-    arguments.text(key);
-    _writeValue(arguments, value);
-  }
-  arguments
-    ..optionalText(error)
-    ..optionalText(stackTrace);
-}).text();
+      ..u8(json ? 1 : 0)
+      ..text(severity)
+      ..i64(time.microsecondsSinceEpoch)
+      ..text(scope)
+      ..text(message)
+      ..optionalText(requestId);
+    if (traceId == null || spanId == null) {
+      arguments.u8(0);
+    } else {
+      arguments
+        ..u8(1)
+        ..text(traceId)
+        ..text(spanId);
+    }
+    arguments.u32(fields.length);
+    for (final MapEntry(:key, :value) in fields.entries) {
+      arguments.text(key);
+      _writeValue(arguments: arguments, value: value);
+    }
+    arguments
+      ..optionalText(error)
+      ..optionalText(stackTrace);
+  },
+).text();
 
 /// Writes [value] as a value of a log entry.
-void _writeValue(KitWriter arguments, Object? value) {
+void _writeValue({required KitWriter arguments, required Object? value}) {
   switch (value) {
     case null:
       arguments.u8(0);
@@ -210,7 +216,7 @@ void _writeValue(KitWriter arguments, Object? value) {
         ..u8(7)
         ..u32(items.length);
       for (final item in items) {
-        _writeValue(arguments, item);
+        _writeValue(arguments: arguments, value: item);
       }
     case final Map<Object?, Object?> entries:
       arguments
@@ -218,7 +224,7 @@ void _writeValue(KitWriter arguments, Object? value) {
         ..u32(entries.length);
       for (final MapEntry(:key, :value) in entries.entries) {
         arguments.text('$key');
-        _writeValue(arguments, value);
+        _writeValue(arguments: arguments, value: value);
       }
     default:
       arguments
@@ -239,8 +245,8 @@ String _textOf(Object value) {
 /// The body of the envelope of the job [id] on [attempt], with [data], the
 /// JSON of its data, as `engine_kit` writes it.
 String envelopeBody(String id, int attempt, String data) => kitCall(
-  _Op.envelopeWrite,
-  (arguments) => arguments
+  op: _Op.envelopeWrite,
+  write: (arguments) => arguments
     ..text(id)
     ..i64(attempt)
     ..text(data),
@@ -258,15 +264,15 @@ final class EnvelopeRead {
   final String data;
 
   /// The envelope of the job [id] on [attempt] with [data].
-  const EnvelopeRead(this.id, this.attempt, this.data);
+  const EnvelopeRead({required this.id, required this.attempt, required this.data});
 }
 
 /// The envelope [body] holds, or null when it holds none.
 EnvelopeRead? envelopeOf(String body) {
-  final answer = kitCall(_Op.envelopeRead, (arguments) => arguments.text(body));
+  final answer = kitCall(op: _Op.envelopeRead, write: (arguments) => arguments.text(body));
   if (!answer.boolean()) return null;
-  return EnvelopeRead(answer.text(), answer.i64(), answer.text());
+  return EnvelopeRead(id: answer.text(), attempt: answer.i64(), data: answer.text());
 }
 
 /// The start of every body of the job [id].
-String envelopeStart(String id) => kitCall(_Op.envelopeStart, (arguments) => arguments.text(id)).text();
+String envelopeStart(String id) => kitCall(op: _Op.envelopeStart, write: (arguments) => arguments.text(id)).text();

@@ -174,5 +174,5 @@ final class ColumnSchema {
 
   /// The answer of the kit for this column: its [definition], then its
   /// [localDefinition].
-  KitReader _sql() => schemaCall(SchemaOp.column, (arguments) => writeColumn(arguments, this));
+  KitReader _sql() => schemaCall(op: SchemaOp.column, write: (arguments) => writeColumn(arguments, this));
 }

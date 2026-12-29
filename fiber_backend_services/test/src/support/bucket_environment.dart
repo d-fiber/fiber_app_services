@@ -127,7 +127,7 @@ Future<CloudResponse> _sendToS3({required S3BucketUrl url, required String metho
       uri: uri,
       headers: {'x-amz-content-sha256': emptyHash},
       payloadHash: emptyHash,
-      keys: kit.AwsKeys(url.accessKey!, url.secretKey!),
+      keys: kit.AwsKeys(accessKeyId: url.accessKey!, secretAccessKey: url.secretKey!),
       at: Clock.now(),
     );
     return await client.send(method, uri, headers: headers);

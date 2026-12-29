@@ -50,6 +50,6 @@ abstract final class _Op {
 /// trustedOrigin('*'); // null
 /// ```
 String? trustedOrigin(String entry) => kitCall(
-  _Op.trustedOrigin,
-  (arguments) => arguments.text(entry),
+  op: _Op.trustedOrigin,
+  write: (arguments) => arguments.text(entry),
 ).optionalText();

@@ -81,8 +81,8 @@ final class ValkeyClient {
 
   ValkeyClient._(this.url)
     : _handle = kitCall(
-        _Op.client,
-        (arguments) => arguments.u64(url.handle),
+        op: _Op.client,
+        write: (arguments) => arguments.u64(url.handle),
       ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -107,7 +107,7 @@ final class ValkeyClient {
   Future<Object?> command(List<Object> command) async {
     final answer = await ServiceMailbox.call(
       _Op.command,
-      (arguments) => _writeCommand(arguments..u64(_handle), command),
+      (arguments) => _writeCommand(arguments: arguments..u64(_handle), command: command),
     );
     final outcome = _readOutcome(answer);
     answer.end();
@@ -132,7 +132,7 @@ final class ValkeyClient {
         ..u64(_handle)
         ..u32(commands.length);
       for (final command in commands) {
-        _writeCommand(arguments, command);
+        _writeCommand(arguments: arguments, command: command);
       }
     });
     final count = answer.u32();
@@ -156,7 +156,7 @@ final class ValkeyClient {
   Future<void> dispose() async {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
   }
 }
 
@@ -172,8 +172,8 @@ final class ValkeyClient {
 /// valkeyKeySlot('{user:42}:a') == valkeyKeySlot('{user:42}:b'); // true
 /// ```
 int valkeyKeySlot(Object key) => kitCall(
-  _Op.keySlot,
-  (arguments) => arguments.bytes(_bytesOf(key)),
+  op: _Op.keySlot,
+  write: (arguments) => arguments.bytes(_bytesOf(key)),
 ).u32();
 
 /// The slot every key of [command] belongs to, or null for a command that
@@ -189,8 +189,8 @@ int valkeyKeySlot(Object key) => kitCall(
 /// ```
 int? valkeyCommandSlot(List<Object> command) {
   final answer = kitCall(
-    _Op.commandSlot,
-    (arguments) => _writeCommand(arguments, command),
+    op: _Op.commandSlot,
+    write: (arguments) => _writeCommand(arguments: arguments, command: command),
   );
   return switch (answer.u8()) {
     0 => null,
@@ -201,7 +201,7 @@ int? valkeyCommandSlot(List<Object> command) {
 
 /// Writes [command] to [arguments]: its count, then each argument as
 /// bytes.
-void _writeCommand(KitWriter arguments, List<Object> command) {
+void _writeCommand({required KitWriter arguments, required List<Object> command}) {
   arguments.u32(command.length);
   for (final argument in command) {
     arguments.bytes(_bytesOf(argument));

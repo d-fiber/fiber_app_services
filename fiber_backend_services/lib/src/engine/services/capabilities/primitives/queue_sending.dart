@@ -97,10 +97,10 @@ final class QueueJobGate {
   final bool isDebounce;
 
   /// The gate that lets one job of [key] through within [span].
-  const QueueJobGate.unique(this.key, {required this.span}) : isDebounce = false;
+  const QueueJobGate.unique({required this.key, required this.span}) : isDebounce = false;
 
   /// The gate that runs the last job of [key] once [span] of quiet passed.
-  const QueueJobGate.debounce(this.key, {required this.span}) : isDebounce = true;
+  const QueueJobGate.debounce({required this.key, required this.span}) : isDebounce = true;
 }
 
 /// A job of a push, its envelope [body] and its [gate], if any.
@@ -116,11 +116,11 @@ final class DepartingJob {
   final QueueJobGate? gate;
 
   /// The job [body], passing [gate] when it leaves.
-  const DepartingJob(this.body, {this.gate});
+  const DepartingJob({required this.body, this.gate});
 }
 
 /// Writes [jobs]: their count, then each body, gate kind, key and span.
-void _writeJobs(KitWriter arguments, List<DepartingJob> jobs) {
+void _writeJobs({required KitWriter arguments, required List<DepartingJob> jobs}) {
   arguments.u32(jobs.length);
   for (final job in jobs) {
     final gate = job.gate;
@@ -277,7 +277,7 @@ final class QueueDeparture {
 
   /// The departures through [host], parking in Postgres when [isDurable]
   /// and in Valkey otherwise, the locks under [prefix].
-  const QueueDeparture(this.host, {required this.isDurable, required this.prefix});
+  const QueueDeparture({required this.host, required this.isDurable, required this.prefix});
 
   /// Sends [jobs] to [queue] after [delay], each through its gate.
   ///
@@ -285,15 +285,18 @@ final class QueueDeparture {
   /// passes a gate or waits carries no envelope, and otherwise what the
   /// host threw for the first job that failed in the first group in which
   /// one did.
-  Future<void> send(String queue, List<DepartingJob> jobs, {required Duration delay}) async {
-    final answer = kitCall(_Op.departPlan, (arguments) {
-      arguments
-        ..u8(isDurable ? 1 : 0)
-        ..text(prefix)
-        ..text(queue)
-        ..i64(delay.inMicroseconds);
-      _writeJobs(arguments, jobs);
-    });
+  Future<void> send({required String queue, required List<DepartingJob> jobs, required Duration delay}) async {
+    final answer = kitCall(
+      op: _Op.departPlan,
+      write: (arguments) {
+        arguments
+          ..u8(isDurable ? 1 : 0)
+          ..text(prefix)
+          ..text(queue)
+          ..i64(delay.inMicroseconds);
+        _writeJobs(arguments: arguments, jobs: jobs);
+      },
+    );
     if (answer.u8() != 0) {
       final message = answer.text();
       answer.end();
@@ -304,13 +307,20 @@ final class QueueDeparture {
     final unfreed = answer.text();
     final steps = [for (var left = answer.u32(); left > 0; left--) _Step.read(answer)];
     answer.end();
-    if (steps.length == 1) return _one(steps.single, queue, jobs.single.body, duplicate, unfreed);
+    if (steps.length == 1)
+      return _one(step: steps.single, queue: queue, body: jobs.single.body, duplicate: duplicate, unfreed: unfreed);
     for (var start = 0; start < steps.length; start += group) {
       Object? first;
       StackTrace firstTrace = StackTrace.empty;
       await Future.wait([
         for (var index = start; index < steps.length && index < start + group; index++)
-          _one(steps[index], queue, jobs[index].body, duplicate, unfreed).catchError((Object error, StackTrace trace) {
+          _one(
+            step: steps[index],
+            queue: queue,
+            body: jobs[index].body,
+            duplicate: duplicate,
+            unfreed: unfreed,
+          ).catchError((Object error, StackTrace trace) {
             if (first == null) {
               first = error;
               firstTrace = trace;
@@ -323,9 +333,15 @@ final class QueueDeparture {
 
   /// Runs [step] for [body] of [queue], logging [duplicate] for a job
   /// dropped and [unfreed] for a lock left held.
-  Future<void> _one(_Step step, String queue, String body, String duplicate, String unfreed) async {
+  Future<void> _one({
+    required _Step step,
+    required String queue,
+    required String body,
+    required String duplicate,
+    required String unfreed,
+  }) async {
     final lock = step.lock;
-    if (lock == null) return _leave(step, queue, body);
+    if (lock == null) return _leave(step: step, queue: queue, body: body);
     if (!await host.lock(lock, step.token, Duration(microseconds: step.holdUs))) {
       host.log(
         QueueSendingLine(scope: 'queue', level: QueueSendingLevel.info, message: duplicate, fields: {'queue': queue}),
@@ -333,7 +349,7 @@ final class QueueDeparture {
       return;
     }
     try {
-      await _leave(step, queue, body);
+      await _leave(step: step, queue: queue, body: body);
     } on Object {
       try {
         await host.unlock(lock, step.token);
@@ -352,7 +368,7 @@ final class QueueDeparture {
   }
 
   /// Sends [body] of [queue] on as [step] says.
-  Future<void> _leave(_Step step, String queue, String body) => switch (step.kind) {
+  Future<void> _leave({required _Step step, required String queue, required String body}) => switch (step.kind) {
     0 => host.publish(queue, body),
     1 => host.park(queue, body, step.id, Duration(microseconds: step.microseconds)),
     2 => host.debounce(
@@ -385,18 +401,19 @@ final class QueueStatement {
   /// Its parameters, in order.
   final List<Object> parameters;
 
-  const QueueStatement._(this.sql, this.parameters);
+  const QueueStatement._({required this.sql, required this.parameters});
 
   /// The statement that parks [body] for [queue], due after [delay].
   ///
   /// Throws a [FormatException] when [body] is no envelope of a job.
-  factory QueueStatement.park(String queue, String body, {required Duration delay}) => QueueStatement._of(
-    (arguments) => arguments
-      ..u8(0)
-      ..text(queue)
-      ..text(body)
-      ..i64(delay.inMicroseconds),
-  );
+  factory QueueStatement.park({required String queue, required String body, required Duration delay}) =>
+      QueueStatement._of(
+        (arguments) => arguments
+          ..u8(0)
+          ..text(queue)
+          ..text(body)
+          ..i64(delay.inMicroseconds),
+      );
 
   /// The statement that cancels the delayed job [id], answering a row when
   /// it did.
@@ -408,20 +425,23 @@ final class QueueStatement {
 
   /// The statement that writes [jobs] for [queue] in the outbox, due after
   /// [delay], in their order.
-  factory QueueStatement.writeOutbox(String queue, List<DepartingJob> jobs, {required Duration delay}) =>
-      QueueStatement._of(
-        (arguments) {
-          arguments
-            ..u8(2)
-            ..text(queue)
-            ..i64(delay.inMicroseconds);
-          _writeJobs(arguments, jobs);
-        },
-      );
+  factory QueueStatement.writeOutbox({
+    required String queue,
+    required List<DepartingJob> jobs,
+    required Duration delay,
+  }) => QueueStatement._of(
+    (arguments) {
+      arguments
+        ..u8(2)
+        ..text(queue)
+        ..i64(delay.inMicroseconds);
+      _writeJobs(arguments: arguments, jobs: jobs);
+    },
+  );
 
   /// The statement that cancels the job [id] of [queue] in the outbox,
   /// answering a row when it did.
-  factory QueueStatement.cancelOutbox(String queue, String id) => QueueStatement._of(
+  factory QueueStatement.cancelOutbox({required String queue, required String id}) => QueueStatement._of(
     (arguments) => arguments
       ..u8(3)
       ..text(queue)
@@ -429,7 +449,7 @@ final class QueueStatement {
   );
 
   factory QueueStatement._of(void Function(KitWriter arguments) write) {
-    final answer = kitCall(_Op.statement, write);
+    final answer = kitCall(op: _Op.statement, write: write);
     if (answer.u8() != 0) {
       final message = answer.text();
       answer.end();
@@ -438,7 +458,7 @@ final class QueueStatement {
     final sql = answer.text();
     final parameters = _readParameters(answer);
     answer.end();
-    return QueueStatement._(sql, parameters);
+    return QueueStatement._(sql: sql, parameters: parameters);
   }
 }
 
@@ -450,7 +470,7 @@ final class QueueStatement {
 /// queueGateKeyRefusal(''); // 'must be 1 to 200 characters'
 /// ```
 String? queueGateKeyRefusal(String key) {
-  final answer = kitCall(_Op.gateKey, (arguments) => arguments.text(key));
+  final answer = kitCall(op: _Op.gateKey, write: (arguments) => arguments.text(key));
   final refusal = answer.optionalText();
   answer.end();
   return refusal;
@@ -477,8 +497,8 @@ final class QueueDrainStep {
 /// ```
 QueueDrainStep queueDrainNext(int round, {required int handled, required int received}) {
   final answer = kitCall(
-    _Op.drainNext,
-    (arguments) => arguments
+    op: _Op.drainNext,
+    write: (arguments) => arguments
       ..u32(round)
       ..u64(handled)
       ..u64(received),
@@ -508,10 +528,13 @@ final class QueueDeadTake {
 /// queueDeadTake(11).refusal; // 'must be from 1 to 10'
 /// ```
 QueueDeadTake queueDeadTake(int? max) {
-  final answer = kitCall(_Op.deadTake, (arguments) {
-    arguments.u8(max == null ? 0 : 1);
-    if (max != null) arguments.i64(max);
-  });
+  final answer = kitCall(
+    op: _Op.deadTake,
+    write: (arguments) {
+      arguments.u8(max == null ? 0 : 1);
+      if (max != null) arguments.i64(max);
+    },
+  );
   final take = answer.u8() == 0 ? QueueDeadTake._(count: answer.i64()) : QueueDeadTake._(refusal: answer.text());
   answer.end();
   return take;
@@ -526,7 +549,7 @@ final class DeadSweepVerdict {
   /// Whether the host takes another batch.
   final bool isMore;
 
-  const DeadSweepVerdict._(this.acts, {required this.isMore});
+  const DeadSweepVerdict._({required this.acts, required this.isMore});
 }
 
 /// The dead jobs one call took so far: each new job is handed on once,
@@ -545,7 +568,7 @@ final class DeadSweep {
   DeadSweep() : _handle = _open();
 
   static int _open() {
-    final answer = kitCall(_Op.sweepOpen, (_) {});
+    final answer = kitCall(op: _Op.sweepOpen, write: (_) {});
     final handle = answer.u64();
     answer.end();
     return handle;
@@ -554,19 +577,19 @@ final class DeadSweep {
   /// What to do with the batch of jobs known by [keys].
   DeadSweepVerdict next(List<String> keys) {
     final answer = kitCall(
-      _Op.sweepNext,
-      (arguments) => arguments
+      op: _Op.sweepNext,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..texts(keys),
     );
     final acts = [for (var left = answer.u32(); left > 0; left--) answer.boolean()];
-    final verdict = DeadSweepVerdict._(acts, isMore: answer.boolean());
+    final verdict = DeadSweepVerdict._(acts: acts, isMore: answer.boolean());
     answer.end();
     return verdict;
   }
 
   /// Lets go of the sweep.
-  void close() => kitCall(_Op.sweepClose, (arguments) => arguments.u64(_handle)).end();
+  void close() => kitCall(op: _Op.sweepClose, write: (arguments) => arguments.u64(_handle)).end();
 }
 
 /// How a line of the delayed jobs or of the outbox is written.
@@ -686,7 +709,7 @@ final class QueueSendingHandle {
   /// Whether [dispose] ran.
   bool _isDisposed = false;
 
-  QueueSendingHandle._(this._handle, int lane, this._host) {
+  QueueSendingHandle._({required this._handle, required int lane, required this._host}) {
     _lane = ServiceMailbox.serve(lane, _serve);
   }
 
@@ -694,15 +717,15 @@ final class QueueSendingHandle {
   /// `__queue_delayed__` when [isDurable], in the sorted set of the host
   /// otherwise, with the keys of [prefix], a turn of the outbox sending for
   /// at most [turnTimeout].
-  static Future<QueueSendingHandle> initialize(
-    QueueSendingHost host, {
+  static Future<QueueSendingHandle> initialize({
+    required QueueSendingHost host,
     required bool isDurable,
     required String prefix,
     required Duration turnTimeout,
   }) async {
     final initialized = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
+      op: _Op.initialize,
+      write: (arguments) => arguments
         ..u8(isDurable ? 1 : 0)
         ..text(prefix)
         ..i64(turnTimeout.inMilliseconds),
@@ -710,7 +733,7 @@ final class QueueSendingHandle {
     final handle = initialized.u64();
     final lane = initialized.u32();
     initialized.end();
-    return QueueSendingHandle._(handle, lane, host);
+    return QueueSendingHandle._(handle: handle, lane: lane, host: host);
   }
 
   /// Whether [dispose] ran.
@@ -726,11 +749,11 @@ final class QueueSendingHandle {
   Future<int> relay() => _turn(_Op.relay);
 
   /// Starts the loop of the outbox, or of the delayed jobs, unless it runs.
-  void start({required bool isOutbox}) => unawaited(_call(_Op.start, isOutbox: isOutbox));
+  void start({required bool isOutbox}) => unawaited(_call(op: _Op.start, isOutbox: isOutbox));
 
   /// Stops the loop of the outbox, or of the delayed jobs, once its turn is
   /// over.
-  Future<void> stop({required bool isOutbox}) => _call(_Op.stop, isOutbox: isOutbox);
+  Future<void> stop({required bool isOutbox}) => _call(op: _Op.stop, isOutbox: isOutbox);
 
   /// Lets go of the handle and of the lane; the loops must be stopped.
   /// Does nothing the second time.
@@ -738,11 +761,11 @@ final class QueueSendingHandle {
     if (_isDisposed) return;
     _isDisposed = true;
     _lane.leave();
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
     _errors.clear();
   }
 
-  Future<void> _call(int op, {required bool isOutbox}) async {
+  Future<void> _call({required int op, required bool isOutbox}) async {
     final answer = await ServiceMailbox.call(
       op,
       (arguments) => arguments
@@ -761,13 +784,13 @@ final class QueueSendingHandle {
       answer.end();
       return count;
     }
-    final thrown = _cause(answer, isTaken: true);
+    final thrown = _cause(reader: answer, isTaken: true);
     Error.throwWithStackTrace(thrown.error, thrown.stackTrace);
   }
 
   /// The error and trace of the cause [reader] holds, taken out of the
   /// errors kept when [isTaken].
-  _Thrown _cause(KitReader reader, {required bool isTaken}) {
+  _Thrown _cause({required KitReader reader, required bool isTaken}) {
     switch (reader.u8()) {
       case 0:
         final token = reader.u32();
@@ -864,7 +887,7 @@ final class QueueSendingHandle {
   QueueSendingLine _line(KitReader reader) {
     final scope = reader.text();
     final level = reader.u8();
-    final thrown = level == 4 ? _cause(reader, isTaken: false) : null;
+    final thrown = level == 4 ? _cause(reader: reader, isTaken: false) : null;
     final message = reader.text();
     final fields = <String, Object?>{
       for (var left = reader.u32(); left > 0; left--)

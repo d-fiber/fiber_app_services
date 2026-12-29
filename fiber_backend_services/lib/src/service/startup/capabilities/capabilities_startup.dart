@@ -89,7 +89,7 @@ abstract final class CapabilitiesStartup {
   /// Throws a `ConfigurationError` that names the variable when a variable
   /// a capability needs is missing or unusable.
   static Future<void> initialize(ProjectCapabilities project, {required int isolates}) async {
-    if (!Environment.isCurrentSet) Environment.current = Environment.withFile(const {});
+    if (!Environment.isCurrentSet) Environment.current = Environment.withFile(file: const {});
     final environment = Environment.current;
     final setup = CapabilitySetup(
       environment: environment,

@@ -56,35 +56,35 @@ final class AccountCallbacks {
   /// The callbacks told when a sign-up, with a password or through Google
   /// or Apple, created an account; the session that comes with it is not
   /// also told to [signedIn].
-  final Callbacks<AccountEvent> created = Callbacks('created', _log);
+  final Callbacks<AccountEvent> created = Callbacks(name: 'created', log: _log);
 
   /// The callbacks told when a session opened for an existing account.
-  final Callbacks<AccountEvent> signedIn = Callbacks('signedIn', _log);
+  final Callbacks<AccountEvent> signedIn = Callbacks(name: 'signedIn', log: _log);
 
   /// The callbacks told when a password was replaced, by a reset link or by
   /// its owner.
   final Callbacks<AccountEvent> passwordChanged = Callbacks(
-    'passwordChanged',
-    _log,
+    name: 'passwordChanged',
+    log: _log,
   );
 
   /// The callbacks told when an account was banned and its sessions closed.
-  final Callbacks<AccountEvent> banned = Callbacks('banned', _log);
+  final Callbacks<AccountEvent> banned = Callbacks(name: 'banned', log: _log);
 
   /// The callbacks told when the email or the phone of an account was
   /// replaced by its owner.
   final Callbacks<AccountEvent> contactChanged = Callbacks(
-    'contactChanged',
-    _log,
+    name: 'contactChanged',
+    log: _log,
   );
 
   /// The callbacks told when an account was deleted, with everything that
   /// hangs on it.
-  final Callbacks<AccountEvent> deleted = Callbacks('deleted', _log);
+  final Callbacks<AccountEvent> deleted = Callbacks(name: 'deleted', log: _log);
 
   /// The callbacks told when an account was moved to another role, its
   /// sessions closed.
-  final Callbacks<AccountEvent> roleChanged = Callbacks('roleChanged', _log);
+  final Callbacks<AccountEvent> roleChanged = Callbacks(name: 'roleChanged', log: _log);
 
   /// Tells [callbacks] that [accountId] of [role] went through [method],
   /// coming from [previousRole] for a move to another role, building the

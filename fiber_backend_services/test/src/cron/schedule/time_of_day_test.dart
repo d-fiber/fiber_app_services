@@ -32,16 +32,16 @@ import 'package:test/test.dart';
 
 void main() {
   test('writes itself as HH:mm', () {
-    expect('${const TimeOfDay(8)}', '08:00');
-    expect('${const TimeOfDay(18, 5)}', '18:05');
+    expect('${const TimeOfDay(hour: 8)}', '08:00');
+    expect('${const TimeOfDay(hour: 18, minute: 5)}', '18:05');
     expect('${TimeOfDay.midnight}', '00:00');
   });
 
   test('equals another time of the same hour and minute', () {
     final minute = int.parse('30');
-    expect(TimeOfDay(8, minute), TimeOfDay(8, minute));
-    expect(TimeOfDay(8, minute).hashCode, TimeOfDay(8, minute).hashCode);
-    expect(TimeOfDay(8, minute), isNot(const TimeOfDay(8, 31)));
+    expect(TimeOfDay(hour: 8, minute: minute), TimeOfDay(hour: 8, minute: minute));
+    expect(TimeOfDay(hour: 8, minute: minute).hashCode, TimeOfDay(hour: 8, minute: minute).hashCode);
+    expect(TimeOfDay(hour: 8, minute: minute), isNot(const TimeOfDay(hour: 8, minute: 31)));
   });
 
   test(
@@ -49,8 +49,8 @@ void main() {
     () {
       final hour = int.parse('24');
       final minute = int.parse('60');
-      expect(() => TimeOfDay(hour), throwsA(isA<AssertionError>()));
-      expect(() => TimeOfDay(8, minute), throwsA(isA<AssertionError>()));
+      expect(() => TimeOfDay(hour: hour), throwsA(isA<AssertionError>()));
+      expect(() => TimeOfDay(hour: 8, minute: minute), throwsA(isA<AssertionError>()));
     },
   );
 }

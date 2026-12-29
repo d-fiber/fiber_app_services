@@ -69,8 +69,8 @@ final class DatabaseAddresses {
   /// Throws a [ConfigurationError] when [url] is not usable, or says
   /// `pooler=transaction` while [directUrl] is not given or names a pooler
   /// too.
-  factory DatabaseAddresses.parse(
-    String url, {
+  factory DatabaseAddresses.parse({
+    required String url,
     String? certificateAuthority,
     String? readUrl,
     String? directUrl,
@@ -89,18 +89,18 @@ final class DatabaseAddresses {
     DatabaseUrl? built({required DatabaseAddress? address, required String variable}) => address == null
         ? null
         : DatabaseUrl.of(
-            address,
+            address: address,
             certificateAuthority: certificateAuthority,
             variable: variable,
             application: address.application!,
           );
     return DatabaseAddresses._(
-      built(address: read.main, variable: 'DATABASE_URL')!,
+      main: built(address: read.main, variable: 'DATABASE_URL')!,
       direct: built(address: read.direct, variable: 'DATABASE_DIRECT_URL'),
       replica: built(address: read.replica, variable: 'DATABASE_READ_URL'),
     );
   }
 
   /// The addresses [main], [direct] and [replica].
-  const DatabaseAddresses._(this.main, {required this.direct, required this.replica});
+  const DatabaseAddresses._({required this.main, required this.direct, required this.replica});
 }

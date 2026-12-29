@@ -73,11 +73,11 @@ final class QueueKeys {
 
   /// The pointer to the job parked under [key] by the debounce of [queue],
   /// in the slot of [delayed].
-  String debounce(String queue, String key) => _names.debounce(queue, key);
+  String debounce({required String queue, required String key}) => _names.debounce(queue: queue, key: key);
 
   /// The key a unique job of [queue] holds for [key] while its gate is
   /// shut.
-  String unique(String queue, String key) => _names.unique(queue, key);
+  String unique({required String queue, required String key}) => _names.unique(queue: queue, key: key);
 
   /// The stream of [queue] on the Valkey broker.
   String stream(String queue) => _names.stream(queue);

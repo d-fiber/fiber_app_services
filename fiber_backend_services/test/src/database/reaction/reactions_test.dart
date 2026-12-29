@@ -601,7 +601,7 @@ void main() {
   TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft> followedParcels(
     FutureOr<void> Function(RowChange<Parcel> change) follower,
   ) => TableClient(
-    parcelTable.schema,
+    schema: parcelTable.schema,
     read: parcelTable.read,
     write: parcelTable.write,
     columns: parcelTable.columns,

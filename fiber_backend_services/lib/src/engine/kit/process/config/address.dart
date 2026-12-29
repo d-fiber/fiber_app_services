@@ -60,11 +60,11 @@ abstract final class _Op {
 /// arguments [write] writes.
 ///
 /// Throws an [AddressRefusal] when the kit refuses the address.
-Map<String, Object?> _read(int op, void Function(KitWriter) write) {
-  final answer = kitCall(op, write);
+Map<String, Object?> _read({required int op, required void Function(KitWriter) write}) {
+  final answer = kitCall(op: op, write: write);
   return switch (answer.u8()) {
     0 => jsonDecode(answer.text()) as Map<String, Object?>,
-    final kind => throw AddressRefusal.read(answer, kind),
+    final kind => throw AddressRefusal.read(answer: answer, kind: kind),
   };
 }
 
@@ -81,7 +81,7 @@ final class DatabaseHost {
   final bool socket;
 
   /// A host of [name] on [port], a Unix socket when [socket].
-  const DatabaseHost(this.name, this.port, {required this.socket});
+  const DatabaseHost({required this.name, required this.port, required this.socket});
 }
 
 /// The settings of a database address, `DATABASE_URL` or one of its
@@ -157,8 +157,8 @@ final class DatabaseAddress {
     : hosts = List.unmodifiable(
         (json['hosts']! as List).cast<Map<String, Object?>>().map(
           (host) => DatabaseHost(
-            host['host']! as String,
-            host['port']! as int,
+            name: host['host']! as String,
+            port: host['port']! as int,
             socket: host['socket']! as bool,
           ),
         ),
@@ -186,7 +186,9 @@ final class DatabaseAddress {
 
   /// The settings [value] lists, each a name and a value.
   static List<DatabaseSetting> _settings(Object? value) => List.unmodifiable(
-    (value! as List).cast<List<Object?>>().map((pair) => DatabaseSetting(pair[0]! as String, pair[1]! as String)),
+    (value! as List).cast<List<Object?>>().map(
+      (pair) => DatabaseSetting(name: pair[0]! as String, value: pair[1]! as String),
+    ),
   );
 
   /// The duration of [value] milliseconds.
@@ -207,7 +209,7 @@ final class DatabaseSetting {
   final String value;
 
   /// The setting [name] set to [value].
-  const DatabaseSetting(this.name, this.value);
+  const DatabaseSetting({required this.name, required this.value});
 }
 
 /// The settings of the database address [raw], read from [variable].
@@ -233,8 +235,8 @@ DatabaseAddress readDatabaseAddress(
   int sharedBy = 1,
 }) => DatabaseAddress._(
   _read(
-    _Op.database,
-    (arguments) => arguments
+    op: _Op.database,
+    write: (arguments) => arguments
       ..text(raw)
       ..text(variable)
       ..u8(certificateAuthority ? 1 : 0)
@@ -256,7 +258,7 @@ final class DatabaseAddresses {
   final DatabaseAddress? replica;
 
   /// The addresses [main], [direct] and [replica].
-  const DatabaseAddresses._(this.main, {required this.direct, required this.replica});
+  const DatabaseAddresses._({required this.main, required this.direct, required this.replica});
 }
 
 /// The settings of `DATABASE_URL` in [main], `DATABASE_DIRECT_URL` in
@@ -286,8 +288,8 @@ DatabaseAddresses readDatabaseAddresses(
   int sharedBy = 1,
 }) {
   final answer = kitCall(
-    _Op.databases,
-    (arguments) => arguments
+    op: _Op.databases,
+    write: (arguments) => arguments
       ..text(main)
       ..optionalText(direct)
       ..optionalText(read)
@@ -295,11 +297,11 @@ DatabaseAddresses readDatabaseAddresses(
       ..u32(sharedBy),
   );
   final kind = answer.u8();
-  if (kind != 0) throw AddressRefusal.read(answer, kind);
+  if (kind != 0) throw AddressRefusal.read(answer: answer, kind: kind);
   DatabaseAddress? optional(String? json) =>
       json == null ? null : DatabaseAddress._(jsonDecode(json) as Map<String, Object?>);
   return DatabaseAddresses._(
-    DatabaseAddress._(jsonDecode(answer.text()) as Map<String, Object?>),
+    main: DatabaseAddress._(jsonDecode(answer.text()) as Map<String, Object?>),
     direct: optional(answer.optionalText()),
     replica: optional(answer.optionalText()),
   );
@@ -388,7 +390,8 @@ final class MailAddress {
 /// ```dart
 /// readMailAddress('smtp://user:p%40ss@smtp.example.com').port; // 587
 /// ```
-MailAddress readMailAddress(String raw) => MailAddress._(_read(_Op.mail, (arguments) => arguments.text(raw)));
+MailAddress readMailAddress(String raw) =>
+    MailAddress._(_read(op: _Op.mail, write: (arguments) => arguments.text(raw)));
 
 /// The provider of SMS an address of `SMS_URL` names, with its settings.
 sealed class SmsAddress {
@@ -577,7 +580,8 @@ final class OvhAddress extends SmsAddress {
 /// final address = readSmsAddress('sns://eu-west-3?sender_id=Scribe');
 /// (address as SnsAddress).senderId; // Scribe
 /// ```
-SmsAddress readSmsAddress(String raw) => SmsAddress._fromJson(_read(_Op.sms, (arguments) => arguments.text(raw)));
+SmsAddress readSmsAddress(String raw) =>
+    SmsAddress._fromJson(_read(op: _Op.sms, write: (arguments) => arguments.text(raw)));
 
 /// The broker of `QUEUE_URL`: Valkey, Pub/Sub or SQS.
 sealed class QueueAddress {
@@ -596,7 +600,7 @@ final class ValkeyQueueAddress extends QueueAddress {
 
   /// The queues on the Valkey of [valkey], their names starting with
   /// [prefix].
-  const ValkeyQueueAddress(this.valkey, {super.prefix = ''});
+  const ValkeyQueueAddress({required this.valkey, super.prefix = ''});
 }
 
 /// Google Cloud Pub/Sub.
@@ -652,9 +656,9 @@ QueueAddress readQueueAddress(String raw) {
   final separator = raw.indexOf('://');
   if (separator > 0 && ValkeyUrl.speaks(raw.substring(0, separator))) {
     final valkey = ValkeyUrl.parse(raw, variable: 'QUEUE_URL');
-    return ValkeyQueueAddress(valkey, prefix: valkey.prefix);
+    return ValkeyQueueAddress(valkey: valkey, prefix: valkey.prefix);
   }
-  final json = _read(_Op.queue, (arguments) => arguments.text(raw));
+  final json = _read(op: _Op.queue, write: (arguments) => arguments.text(raw));
   final create = json['create']! as bool;
   final prefix = json['prefix']! as String;
   return switch (json['kind']) {
@@ -687,8 +691,8 @@ sealed class BucketAddress {
   final String privateBucket;
 
   /// The settings of the buckets named [name].
-  const BucketAddress(
-    this.name, {
+  const BucketAddress({
+    required this.name,
     required this.publicBucket,
     required this.privateBucket,
   });
@@ -709,8 +713,8 @@ final class S3Address extends BucketAddress {
   final String? secretKey;
 
   /// The settings of S3.
-  const S3Address._(
-    super.name, {
+  const S3Address._({
+    required super.name,
     required super.publicBucket,
     required super.privateBucket,
     required this.region,
@@ -726,8 +730,8 @@ final class GcsAddress extends BucketAddress {
   final String? emulator;
 
   /// The settings of Cloud Storage.
-  const GcsAddress._(
-    super.name, {
+  const GcsAddress._({
+    required super.name,
     required super.publicBucket,
     required super.privateBucket,
     required this.emulator,
@@ -743,13 +747,13 @@ final class GcsAddress extends BucketAddress {
 /// readBucketAddress('gs://files').name; // files
 /// ```
 BucketAddress readBucketAddress(String raw) {
-  final json = _read(_Op.bucket, (arguments) => arguments.text(raw));
+  final json = _read(op: _Op.bucket, write: (arguments) => arguments.text(raw));
   final name = json['name']! as String;
   final publicBucket = json['public_bucket']! as String;
   final privateBucket = json['private_bucket']! as String;
   return switch (json['kind']) {
     's3' => S3Address._(
-      name,
+      name: name,
       publicBucket: publicBucket,
       privateBucket: privateBucket,
       region: json['region']! as String,
@@ -761,7 +765,7 @@ BucketAddress readBucketAddress(String raw) {
       secretKey: json['secret_key'] as String?,
     ),
     _ => GcsAddress._(
-      name,
+      name: name,
       publicBucket: publicBucket,
       privateBucket: privateBucket,
       emulator: json['emulator'] as String?,

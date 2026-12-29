@@ -82,13 +82,13 @@ final class _Host implements QueueWorkerHost {
   @override
   List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) {
     steps.add('failed $ids ${error.runtimeType}');
-    return ids.map<QueueSettlement>((_) => const QueueParked(2, Duration(seconds: 3))).toList();
+    return ids.map<QueueSettlement>((_) => const QueueParked(attempt: 2, delay: Duration(seconds: 3))).toList();
   }
 }
 
 Future<QueueWorkerHandle> _worker({required _Host host, int concurrency = 1, int size = 1, Duration? timeout}) async {
   final worker = await QueueWorkerHandle.initialize(
-    host,
+    host: host,
     queue: 'mail',
     concurrency: concurrency,
     size: size,
@@ -123,7 +123,7 @@ void main() {
     // Arrange
     final host = _Host()
       ..receives.add([0, 1])
-      ..admissions[0] = const QueueAdmission.settled(QueueBuried('unreadable'))
+      ..admissions[0] = const QueueAdmission.settled(settlement: QueueBuried('unreadable'))
       ..failures[1] = StateError('broke');
     final worker = await _worker(host: host, size: 2);
 

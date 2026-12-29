@@ -81,14 +81,14 @@ final class LogObserver implements CronObserver {
           },
         );
       case TryEnded(:final attempt, :final outcome):
-        _ended(attempt, outcome);
+        _ended(attempt: attempt, outcome: outcome);
       case TrySkipped():
         _skipped(news);
     }
   }
 
   /// Writes how [attempt] ended in [outcome], with how long it ran.
-  static void _ended(CronTry attempt, Outcome outcome) {
+  static void _ended({required CronTry attempt, required Outcome outcome}) {
     final fields = {
       ...attempt.fields,
       'duration_ms': outcome.duration.inMilliseconds,

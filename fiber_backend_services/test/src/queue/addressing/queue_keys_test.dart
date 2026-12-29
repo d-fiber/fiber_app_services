@@ -43,8 +43,8 @@ void main() {
       [
         keys.delayed,
         keys.delayedIds,
-        keys.debounce('search', 'doc-1'),
-        keys.unique('reminders', 'account-1'),
+        keys.debounce(queue: 'search', key: 'doc-1'),
+        keys.unique(queue: 'reminders', key: 'account-1'),
         keys.stream('reminders'),
       ],
       [
@@ -62,8 +62,8 @@ void main() {
     for (final key in [
       keys.delayed,
       _tagOf(keys.delayedIds),
-      _tagOf(keys.debounce('search', 'doc-1')),
-      keys.unique('reminders', 'account-1'),
+      _tagOf(keys.debounce(queue: 'search', key: 'doc-1')),
+      keys.unique(queue: 'reminders', key: 'account-1'),
       keys.stream('reminders'),
     ]) {
       expect(key, startsWith('staging-q:'));
@@ -74,6 +74,6 @@ void main() {
     const keys = QueueKeys('staging-');
     expect(_tagOf(keys.delayed), 'staging-q:delayed');
     expect(_tagOf(keys.delayedIds), _tagOf(keys.delayed));
-    expect(_tagOf(keys.debounce('search', 'doc-1')), _tagOf(keys.delayed));
+    expect(_tagOf(keys.debounce(queue: 'search', key: 'doc-1')), _tagOf(keys.delayed));
   });
 }

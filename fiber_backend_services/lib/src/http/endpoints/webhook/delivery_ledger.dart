@@ -58,7 +58,7 @@ final class _DeliveryLedger {
   /// The ledger entry of the delivery [signed] identifies, among those
   /// of the sender that signs with [signature], under the `prefix` of the
   /// initialized Valkey.
-  _DeliveryLedger(WebhookSignature signature, {required String signed})
+  _DeliveryLedger({required WebhookSignature signature, required String signed})
     : key = WebhookDeliveries.keyOf(prefix: Valkey.client.url.prefix, secret: signature.secret, signed: signed);
 
   /// The deliveries kept through the initialized Valkey.
@@ -69,11 +69,11 @@ final class _DeliveryLedger {
   ///
   /// Throws a [ValkeyException] when Valkey cannot be reached: a delivery
   /// that cannot be taken is not handled, and the sender retries it.
-  Future<WebhookDeliveryClaim> claim(Duration handlingFor) => _deliveries.claim(key, handlingFor: handlingFor);
+  Future<WebhookDeliveryClaim> claim(Duration handlingFor) => _deliveries.claim(key: key, handlingFor: handlingFor);
 
   /// Marks this delivery handled for [rememberFor] after an answer of
   /// [status] below 500, and gives it back otherwise, so the retry of the
   /// sender runs the route again.
   Future<void> settle(int status, {required Duration rememberFor}) =>
-      _deliveries.settle(key, status: status, rememberFor: rememberFor);
+      _deliveries.settle(key: key, status: status, rememberFor: rememberFor);
 }

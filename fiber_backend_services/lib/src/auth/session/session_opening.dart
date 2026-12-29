@@ -109,7 +109,7 @@ Future<SignInResult> openSession(
   required String method,
 }) async => (await runSignIn(
   role: role,
-  entry: kit.SignInEntry.open(signInAccount(account)!, check: _check(check), method: method),
+  entry: kit.SignInEntry.open(account: signInAccount(account)!, check: _check(check), method: method),
   device: device,
   account: account,
 ))!;
@@ -123,7 +123,7 @@ Future<SignInResult?> secondFactorGate({
   required String method,
 }) => runSignIn(
   role: role,
-  entry: kit.SignInEntry.gate(signInAccount(account)!, method: method),
+  entry: kit.SignInEntry.gate(account: signInAccount(account)!, method: method),
   device: device,
   account: account,
 );

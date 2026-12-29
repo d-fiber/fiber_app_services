@@ -110,7 +110,7 @@ final class CronStateTexts {
 final CronStateTexts cronStateTexts = _readTexts();
 
 CronStateTexts _readTexts() {
-  final answer = kitCall(_Op.texts, (_) {});
+  final answer = kitCall(op: _Op.texts, write: (_) {});
   final skips = List<String>.unmodifiable(answer.texts());
   final statements = answer.texts();
   return CronStateTexts(
@@ -138,7 +138,7 @@ final class CronTryEndedTexts {
   final String? success;
 
   /// The [json] of the try, and the instant of its [success].
-  const CronTryEndedTexts(this.json, {required this.success});
+  const CronTryEndedTexts({required this.json, required this.success});
 }
 
 /// What a host keeps of the try numbered [attempt] of [occurrence] that
@@ -157,16 +157,19 @@ CronTryEndedTexts cronTryEnded({
   required DateTime endedAt,
   String? error,
 }) {
-  final answer = kitCall(_Op.ended, (arguments) {
-    _instant(arguments, occurrence);
-    arguments
-      ..i64(attempt)
-      ..u8(status);
-    _instant(arguments, startedAt);
-    _instant(arguments, endedAt);
-    arguments.optionalText(error);
-  });
-  return CronTryEndedTexts(answer.text(), success: answer.optionalText());
+  final answer = kitCall(
+    op: _Op.ended,
+    write: (arguments) {
+      _instant(arguments: arguments, instant: occurrence);
+      arguments
+        ..i64(attempt)
+        ..u8(status);
+      _instant(arguments: arguments, instant: startedAt);
+      _instant(arguments: arguments, instant: endedAt);
+      arguments.optionalText(error);
+    },
+  );
+  return CronTryEndedTexts(json: answer.text(), success: answer.optionalText());
 }
 
 /// The texts a store kept for one cron: the JSON of its last try and the
@@ -179,7 +182,7 @@ final class CronStoredTexts {
   final String? lastSuccess;
 
   /// The texts [lastTry] and [lastSuccess].
-  const CronStoredTexts(this.lastTry, {required this.lastSuccess});
+  const CronStoredTexts({required this.lastTry, required this.lastSuccess});
 }
 
 /// The state of one cron read back, as [readCronStates] answers it.
@@ -244,14 +247,17 @@ final class CronStateUnread extends CronStateReading {
 /// final states = readCronStates([CronStoredTexts(lastTry, lastSuccess: lastSuccess)]);
 /// ```
 List<CronStateReading> readCronStates(List<CronStoredTexts> stored) {
-  final answer = kitCall(_Op.read, (arguments) {
-    arguments.u32(stored.length);
-    for (final texts in stored) {
-      arguments
-        ..optionalText(texts.lastTry)
-        ..optionalText(texts.lastSuccess);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.read,
+    write: (arguments) {
+      arguments.u32(stored.length);
+      for (final texts in stored) {
+        arguments
+          ..optionalText(texts.lastTry)
+          ..optionalText(texts.lastSuccess);
+      }
+    },
+  );
   return [for (var left = answer.u32(); left > 0; left--) _reading(answer)];
 }
 
@@ -312,7 +318,7 @@ _Instant? _readInstant(KitReader answer) => switch (answer.u8()) {
 
 /// Writes [instant]: its microseconds since the epoch, then its wall
 /// clock as if it were UTC when it is a local time.
-void _instant(KitWriter arguments, DateTime instant) {
+void _instant({required KitWriter arguments, required DateTime instant}) {
   arguments.i64(instant.microsecondsSinceEpoch);
   if (instant.isUtc) {
     arguments.u8(0);

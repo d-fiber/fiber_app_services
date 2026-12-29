@@ -89,8 +89,8 @@ final class AllowedDomains {
     final normalized = kit.readMailDomains(text.split(','));
     if (normalized == null) {
       throw ConfigurationError.invalid(
-        'MAIL_ALLOW',
-        'domains separated by commas, such as example.com,fiber.dev',
+        variable: 'MAIL_ALLOW',
+        expected: 'domains separated by commas, such as example.com,fiber.dev',
       );
     }
     return AllowedDomains._(Set.unmodifiable(normalized));

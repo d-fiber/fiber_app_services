@@ -72,14 +72,14 @@ sealed class IdentityProvider {
 
   /// The provider [profile] describes, its keys read at [keys] when given
   /// rather than where the profile says.
-  IdentityProvider._(this.profile, {Uri? keys}) : keys = keys ?? _keysOf(profile);
+  IdentityProvider._({required this.profile, Uri? keys}) : keys = keys ?? _keysOf(profile);
 
   /// The OpenID Connect provider the role names [openIdName], whose tokens
   /// name [issuer], exactly as the environment writes it, and are issued
   /// to one of [clientIds].
-  factory IdentityProvider.openId(
-    String openIdName,
-    String issuer, {
+  factory IdentityProvider.openId({
+    required String openIdName,
+    required String issuer,
     Set<String> clientIds,
   }) = OpenIdProvider;
 
@@ -109,7 +109,7 @@ sealed class IdentityProvider {
 /// `GOOGLE_CLIENT_IDS`.
 final class GoogleProvider extends IdentityProvider {
   /// Google, its keys read at [keys] when given.
-  GoogleProvider({super.keys}) : super._(ProviderProfile.google());
+  GoogleProvider({super.keys}) : super._(profile: ProviderProfile.google());
 
   @override
   Set<String> clientIdsIn(AuthSettings settings) => settings.googleClientIds;
@@ -126,7 +126,7 @@ final class GoogleProvider extends IdentityProvider {
 /// so that a deleted account is revoked at Apple.
 final class AppleProvider extends IdentityProvider {
   /// Apple, its keys read at [keys] when given.
-  AppleProvider({super.keys}) : super._(ProviderProfile.apple());
+  AppleProvider({super.keys}) : super._(profile: ProviderProfile.apple());
 
   @override
   Set<String> clientIdsIn(AuthSettings settings) => settings.appleClientIds;
@@ -155,16 +155,19 @@ final class OpenIdProvider extends IdentityProvider {
   /// The provider the role names [openIdName], whose tokens name [issuer]
   /// and are issued to one of [clientIds], its keys read at [keys] when
   /// given rather than from its discovery document.
-  OpenIdProvider(
-    this.openIdName,
-    this.issuer, {
+  OpenIdProvider({
+    required this.openIdName,
+    required this.issuer,
     this.clientIds = const {},
     super.keys,
-  }) : super._(ProviderProfile.openId(openIdName, issuer: issuer));
+  }) : super._(
+         profile: ProviderProfile.openId(name: openIdName, issuer: issuer),
+       );
 
   @override
   Set<String> clientIdsIn(AuthSettings settings) => clientIds;
 
   @override
-  OpenIdProvider withKeys(Uri keys) => OpenIdProvider(openIdName, issuer, clientIds: clientIds, keys: keys);
+  OpenIdProvider withKeys(Uri keys) =>
+      OpenIdProvider(openIdName: openIdName, issuer: issuer, clientIds: clientIds, keys: keys);
 }

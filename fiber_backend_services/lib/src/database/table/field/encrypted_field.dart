@@ -80,7 +80,7 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
   final String Function(V value) _blind;
 
   /// The blind index column [name] of [where], whose values [blind] writes.
-  BlindField._(String Function(V value) blind, {required super.where, required super.name}) : _blind = blind;
+  BlindField._({required String Function(V value) blind, required super.where, required super.name}) : _blind = blind;
 
   /// The rows whose value equals [value].
   W eq(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.equal, value: _blind(value)));
@@ -96,5 +96,5 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
 final class NullableBlindField<W extends Where<W>, V extends String> extends BlindField<W, V> with _NullChecks<W> {
   /// The blind index column [name] of [where] that accepts null, whose
   /// values [blind] writes.
-  NullableBlindField._(super.blind, {required super.where, required super.name}) : super._();
+  NullableBlindField._({required super.blind, required super.where, required super.name}) : super._();
 }

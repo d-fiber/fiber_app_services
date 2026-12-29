@@ -119,7 +119,7 @@ void main() async {
     await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
     broker = MemoryBroker();
     receipts = textQueue(name: 'receipts', handle: (message) async => handled.add(message.data.text));
-    await QueueCapability.initializeWith(broker, queues: [receipts]);
+    await QueueCapability.initializeWith(broker: broker, queues: [receipts]);
     await Postgres.migrate();
   });
   tearDown(() async {
@@ -135,7 +135,11 @@ void main() async {
     Logger.configure(sink: log.call);
     addTearDown(Logger.reset);
     final outbox = await QueueOutbox.initialize(
-      Departure(broker, await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys), _keys),
+      departure: Departure(
+        broker: broker,
+        delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: _keys),
+        keys: _keys,
+      ),
     );
     await outbox.relay();
     await outbox.relay();
@@ -236,10 +240,10 @@ void main() async {
       final relays = [
         for (var index = 0; index < 4; index++)
           await QueueOutbox.initialize(
-            Departure(
-              broker,
-              await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: _keys),
-              _keys,
+            departure: Departure(
+              broker: broker,
+              delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: _keys),
+              keys: _keys,
             ),
           ),
       ];
@@ -251,7 +255,11 @@ void main() async {
   );
 
   Future<QueueOutbox> outboxOn(Broker on) async => QueueOutbox.initialize(
-    Departure(on, await ValkeyDelayedJobs.initialize(Valkey.client, broker: on, keys: _keys), _keys),
+    departure: Departure(
+      broker: on,
+      delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: on, keys: _keys),
+      keys: _keys,
+    ),
   );
 
   test(
@@ -310,7 +318,11 @@ void main() async {
     await Postgres.transaction(() => receipts.push(const Note('slow')));
     final slow = _SlowBroker(inner: broker, pause: const Duration(milliseconds: 600));
     final outbox = await QueueOutbox.initialize(
-      Departure(slow, await ValkeyDelayedJobs.initialize(Valkey.client, broker: slow, keys: _keys), _keys),
+      departure: Departure(
+        broker: slow,
+        delayed: await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: slow, keys: _keys),
+        keys: _keys,
+      ),
       turnTimeout: const Duration(milliseconds: 200),
     );
     await expectLater(outbox.relay(), throwsA(isA<TimeoutException>()));

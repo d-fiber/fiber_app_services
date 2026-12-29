@@ -108,7 +108,7 @@ final class BatchHandler<T> extends QueueHandler<T> {
   final int size;
 
   /// A handler running [handle] on batches of up to [size] messages.
-  const BatchHandler(this.handle, {this.size = maxSize});
+  const BatchHandler({required this.handle, this.size = maxSize});
 
   @override
   int get defaultConcurrency => 1;
@@ -117,5 +117,5 @@ final class BatchHandler<T> extends QueueHandler<T> {
   Future<void> run(List<QueueMessage<T>> messages) => handle(messages);
 
   @override
-  QueueHandler<T> resized(int size) => BatchHandler(handle, size: size);
+  QueueHandler<T> resized(int size) => BatchHandler(handle: handle, size: size);
 }

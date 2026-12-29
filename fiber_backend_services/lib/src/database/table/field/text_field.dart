@@ -49,13 +49,13 @@ base mixin _TextConditions<W extends Where<W>> on _Column<W> {
   /// it reads every row: a search box over many rows belongs to a
   /// `tsvector` column, which no field searches and `Postgres.unscopedSql`
   /// queries.
-  W contains(String text) => _where._add(Prefix.anywhere(name, text, ignoreCase: false));
+  W contains(String text) => _where._add(Prefix.anywhere(column: name, text: text, ignoreCase: false));
 
   /// The rows whose value holds [text] anywhere, whatever the case of its
   /// letters, `ILIKE`.
   ///
   /// Like [contains], it reads every row of a large table.
-  W containsIgnoringCase(String text) => _where._add(Prefix.anywhere(name, text, ignoreCase: true));
+  W containsIgnoringCase(String text) => _where._add(Prefix.anywhere(column: name, text: text, ignoreCase: true));
 }
 
 /// A text column, ordered, and searched by prefix.
@@ -77,7 +77,7 @@ base mixin _TextConditions<W extends Where<W>> on _Column<W> {
 /// ```
 final class TextField<W extends Where<W>, V extends String> extends OrderedField<W, V> with _TextConditions<W> {
   /// The text column [name] of [where], whose JSON [decode] reads.
-  TextField._(super.decode, super.encode, {required super.where, required super.name}) : super._();
+  TextField._({required super.decode, required super.encode, required super.where, required super.name}) : super._();
 }
 
 /// A text column that accepts null, searched as a [TextField] is; a null
@@ -86,10 +86,10 @@ final class NullableTextField<W extends Where<W>, V extends String> extends Null
     with _TextConditions<W> {
   /// The text column [name] of [where] that accepts null, whose JSON
   /// [decode] reads.
-  NullableTextField._(
-    super.where,
-    super.name,
-    super.decode,
-    super.encode,
-  ) : super._();
+  NullableTextField._({
+    required super.where,
+    required super.name,
+    required super.decode,
+    required super.encode,
+  }) : super._();
 }

@@ -78,12 +78,15 @@ final class AwsCredentialChain {
   final AwsCredentialChainHandle _chain;
 
   /// A chain over [environment] that calls through [_client].
-  AwsCredentialChain._(Map<String, String> environment, this._client)
-    : _chain = AwsCredentialChainHandle(environment, _client.engine);
+  AwsCredentialChain._({required Map<String, String> environment, required this._client})
+    : _chain = AwsCredentialChainHandle(variables: environment, client: _client.engine);
 
   /// A chain reading [environment], calling endpoints through [client].
   static Future<AwsCredentialChain> initialize({Map<String, String>? environment, CloudClient? client}) async =>
-      AwsCredentialChain._(environment ?? Platform.environment, client ?? await CloudClient.initialize());
+      AwsCredentialChain._(
+        environment: environment ?? Platform.environment,
+        client: client ?? await CloudClient.initialize(),
+      );
 
   /// The chain in Rust, which the signed calls of an `AwsApi` read their
   /// credentials from.

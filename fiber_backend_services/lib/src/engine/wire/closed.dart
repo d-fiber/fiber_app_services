@@ -45,7 +45,7 @@ final class Close {
   final String reason;
 
   /// The close of [code] for [reason].
-  const Close(this.code, this.reason);
+  const Close({required this.code, required this.reason});
 
   @override
   bool operator ==(Object other) => other is Close && other.code == code && other.reason == reason;
@@ -64,7 +64,7 @@ final class Close {
 Close readClosed(Uint8List bytes) {
   if (bytes.length < 2) throw const FormatException('a close cut short');
   return Close(
-    ByteData.sublistView(bytes).getUint16(0, Endian.little),
-    utf8.decode(Uint8List.sublistView(bytes, 2)),
+    code: ByteData.sublistView(bytes).getUint16(0, Endian.little),
+    reason: utf8.decode(Uint8List.sublistView(bytes, 2)),
   );
 }

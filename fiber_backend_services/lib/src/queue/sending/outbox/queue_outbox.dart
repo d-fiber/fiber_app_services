@@ -75,20 +75,22 @@ final class QueueOutbox {
   /// Whether [write] ran since the last [relay], which [written] reads.
   bool _written = false;
 
-  QueueOutbox._(this._handle, {required this.turnTimeout});
+  QueueOutbox._({required this._handle, required this.turnTimeout});
 
   /// An outbox whose jobs leave by [departure], one turn giving up
   /// after [turnTimeout].
-  static Future<QueueOutbox> initialize(Departure departure, {Duration turnTimeout = defaultTurnTimeout}) async =>
-      QueueOutbox._(
-        await QueueSendingHandle.initialize(
-          departure.host,
-          isDurable: departure.delayed is PostgresDelayedJobs,
-          prefix: departure.keys.prefix,
-          turnTimeout: turnTimeout,
-        ),
-        turnTimeout: turnTimeout,
-      );
+  static Future<QueueOutbox> initialize({
+    required Departure departure,
+    Duration turnTimeout = defaultTurnTimeout,
+  }) async => QueueOutbox._(
+    handle: await QueueSendingHandle.initialize(
+      host: departure.host,
+      isDurable: departure.delayed is PostgresDelayedJobs,
+      prefix: departure.keys.prefix,
+      turnTimeout: turnTimeout,
+    ),
+    turnTimeout: turnTimeout,
+  );
 
   /// How many times a job fails to leave before its next failure buries it
   /// in the dead-letter queue of its queue, ten.
@@ -121,7 +123,11 @@ final class QueueOutbox {
     if (!Postgres.inTransaction) {
       throw StateError('The outbox is written inside a transaction.');
     }
-    final statement = QueueStatement.writeOutbox(queue, jobs.map((job) => job.departing).toList(), delay: delay);
+    final statement = QueueStatement.writeOutbox(
+      queue: queue,
+      jobs: jobs.map((job) => job.departing).toList(),
+      delay: delay,
+    );
     await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
     _written = true;
   }
@@ -135,8 +141,8 @@ final class QueueOutbox {
   /// Postgres: `jsonb` and `json` both refuse the escape `\u0000`, which
   /// any job whose data holds a NUL character carries, and one such row
   /// would make every cancel of its queue fail.
-  Future<bool> cancel(String queue, String id) async {
-    final statement = QueueStatement.cancelOutbox(queue, id);
+  Future<bool> cancel({required String queue, required String id}) async {
+    final statement = QueueStatement.cancelOutbox(queue: queue, id: id);
     final rows = await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
     return rows.isNotEmpty;
   }

@@ -86,7 +86,12 @@ final class PostgresDelayedJobs implements DelayedJobs {
 
   /// Jobs waiting in `__queue_delayed__`, published to [broker].
   static Future<PostgresDelayedJobs> initialize(Broker broker) async => PostgresDelayedJobs._(
-    await QueueSendingHandle.initialize(SendingHost(broker), isDurable: true, prefix: '', turnTimeout: Duration.zero),
+    await QueueSendingHandle.initialize(
+      host: SendingHost(broker: broker),
+      isDurable: true,
+      prefix: '',
+      turnTimeout: Duration.zero,
+    ),
   );
 
   /// How many times a job fails to publish before its next failure buries
@@ -106,7 +111,7 @@ final class PostgresDelayedJobs implements DelayedJobs {
   /// outbox parks inside a turn that may last thirty seconds.
   @override
   Future<void> park(String queue, String body, Duration delay) async {
-    final statement = QueueStatement.park(queue, body, delay: delay);
+    final statement = QueueStatement.park(queue: queue, body: body, delay: delay);
     await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
   }
 

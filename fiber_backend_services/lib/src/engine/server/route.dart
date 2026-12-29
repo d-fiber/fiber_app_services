@@ -120,9 +120,9 @@ final class EngineRoute {
 
   /// A route answering [methods] on [pattern], opening WebSockets when
   /// [socket] is given; every bound left null keeps the engine's default.
-  const EngineRoute(
-    this.methods,
-    this.pattern, {
+  const EngineRoute({
+    required this.methods,
+    required this.pattern,
     this.socket,
     this.maxBodyBytes,
     this.bodyTimeout,

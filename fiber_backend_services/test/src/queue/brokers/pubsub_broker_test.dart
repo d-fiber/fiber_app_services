@@ -36,7 +36,7 @@ import 'package:fiber_backend_services/types.dart';
 
 import '../support/environment.dart';
 
-Future<PubSubBroker> _broker(String url) => PubSubBroker.initialize(QueueUrl.parse(url) as PubSubQueueUrl);
+Future<PubSubBroker> _broker(String url) => PubSubBroker.initialize(url: QueueUrl.parse(url) as PubSubQueueUrl);
 
 Future<void> _publishRaw({required String topic, required String data}) async {
   final url = QueueUrl.parse(pubSubTestUrl()) as PubSubQueueUrl;

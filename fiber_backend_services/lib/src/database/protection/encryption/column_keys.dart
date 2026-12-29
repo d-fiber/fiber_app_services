@@ -84,7 +84,7 @@ abstract final class ColumnKeys {
     try {
       _cipher = ColumnCipher.parse(spec);
     } on KitFailure catch (failure) {
-      throw ConfigurationError.invalid(_variable, failure.message);
+      throw ConfigurationError.invalid(variable: _variable, expected: failure.message);
     }
   }
 
@@ -105,7 +105,7 @@ abstract final class ColumnKeys {
 ///
 /// Throws a [StateError] when no key is configured.
 String pgEncrypt(String value, String context) {
-  final stored = ColumnKeys._cipher?.encrypt(value, context);
+  final stored = ColumnKeys._cipher?.encrypt(value: value, context: context);
   if (stored == null) {
     throw StateError(
       'The column $context is encrypted, and DATABASE_ENCRYPTION_KEYS is not '

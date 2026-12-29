@@ -83,8 +83,8 @@ Future<_FakeSmtp> _server(
 
 MimeEmail _email({List<MimeAttachment> attachments = const []}) => MimeEmail(
   id: '0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e0f',
-  from: const MimeAddress('no-reply@fiber.dev'),
-  to: const [MimeAddress('ada@example.com')],
+  from: const MimeAddress(email: 'no-reply@fiber.dev'),
+  to: const [MimeAddress(email: 'ada@example.com')],
   subject: 'Hello',
   sentAt: DateTime.utc(2026, 10, 22, 9),
   text: 'Hi',
@@ -110,7 +110,7 @@ void main() {
         sender: 'no-reply@fiber.dev',
         recipients: ['ada@example.com', 'secret@example.com'],
         email: _email(
-          attachments: const [MimeAttachment('a.txt', 'text/plain')],
+          attachments: const [MimeAttachment(filename: 'a.txt', contentType: 'text/plain')],
         ),
         files: [Uint8List.fromList(utf8.encode('hello'))],
       );

@@ -139,7 +139,7 @@ Future<Reconciliation> reconcileSlice({
     end: end,
     cutoffUs: Clock.now().subtract(grace).microsecondsSinceEpoch,
     listed: listing.objects
-        .map((object) => kit.ListedKey(object.key, modifiedUs: object.modified.microsecondsSinceEpoch))
+        .map((object) => kit.ListedKey(key: object.key, modifiedUs: object.modified.microsecondsSinceEpoch))
         .toList(),
     rows: rows.map(_indexed).toList(),
   );
@@ -199,4 +199,4 @@ Future<List<String>> removeOrphanKeys({
 
 /// [row] as the kit compares it with a listing.
 kit.IndexedKey _indexed(IndexedObject row) =>
-    kit.IndexedKey(row.key, bucket: row.visibility.index, updatedUs: row.updatedAt.microsecondsSinceEpoch);
+    kit.IndexedKey(key: row.key, bucket: row.visibility.index, updatedUs: row.updatedAt.microsecondsSinceEpoch);

@@ -72,11 +72,11 @@ void main(List<String> arguments) => build(arguments, (input, output) async {
   final source = input.userDefines.path('source');
   final File library;
   if (source != null) {
-    final triple = rustTarget(code.targetOS, code.targetArchitecture);
+    final triple = rustTarget(os: code.targetOS, architecture: code.targetArchitecture);
     final fileName = code.targetOS.dylibFileName('engine_ffi');
     final clone = source.path.endsWith('/') ? source : Uri.directory(source.toFilePath());
     library = await compileFromSource(
-      clone,
+      source: clone,
       cargo: findCargo(Platform.environment),
       triple: triple,
       targetDirectory: input.outputDirectoryShared.resolve('cargo/'),
@@ -85,8 +85,8 @@ void main(List<String> arguments) => build(arguments, (input, output) async {
     output.dependencies.addAll(engineSources(clone));
   } else {
     final prebuilt = Directory.fromUri(input.packageRoot.resolve('native/prebuilt/'));
-    final target = prebuiltTarget(code.targetOS, code.targetArchitecture);
-    library = prebuiltLibrary(prebuilt, target: target);
+    final target = prebuiltTarget(os: code.targetOS, architecture: code.targetArchitecture);
+    library = prebuiltLibrary(prebuilt: prebuilt, target: target);
     output.dependencies.addAll([
       library.uri,
       input.packageRoot.resolve('native/prebuilt/$target/manifest.json'),

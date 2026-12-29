@@ -86,9 +86,9 @@ final class StreamedUpload {
   /// [_store], a file of `type` of at most `maxSize`, announced as `length`
   /// bytes, or of a size not announced when it is null, its metadata
   /// removed when `isCleaned`.
-  StreamedUpload(
-    this._store,
-    this._path, {
+  StreamedUpload({
+    required this._store,
+    required this._path,
     required this._type,
     required this._visibility,
     required this._maxSize,

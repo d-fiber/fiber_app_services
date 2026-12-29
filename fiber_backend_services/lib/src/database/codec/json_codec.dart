@@ -65,7 +65,7 @@ final class PgPoint {
   final double y;
 
   /// The point at [x], [y].
-  const PgPoint(this.x, this.y);
+  const PgPoint({required this.x, required this.y});
 
   /// The point Postgres writes as `(x,y)`.
   ///
@@ -75,7 +75,7 @@ final class PgPoint {
     final x = double.tryParse(match?.group(1) ?? '');
     final y = double.tryParse(match?.group(2) ?? '');
     if (x == null || y == null) throw FormatException('Not a point', text);
-    return PgPoint(x, y);
+    return PgPoint(x: x, y: y);
   }
 
   @override

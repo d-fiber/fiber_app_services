@@ -65,9 +65,9 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   final ObjectStoreHandle _store;
 
   /// The store of [url] over [_api], whose client in Rust is [engine].
-  S3ObjectStore._(S3BucketUrl url, this._api, AwsSignedApi engine)
+  S3ObjectStore._({required S3BucketUrl url, required this._api, required AwsSignedApi engine})
     : _store = ObjectStoreHandle.s3(
-        engine,
+        api: engine,
         region: url.region,
         endpoint: url.endpoint?.toString(),
         public: url.publicBucket,
@@ -98,7 +98,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
           ),
       client: client ?? await CloudClient.initialize(timeout: const Duration(minutes: 2)),
     );
-    return S3ObjectStore._(url, api, api.engine);
+    return S3ObjectStore._(url: url, api: api, engine: api.engine);
   }
 
   @override
@@ -127,7 +127,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
 
   Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
-      key,
+      key: key,
       now: Clock.now(),
       private: visibility == Visibility.private,
     ),
@@ -136,7 +136,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) =>
       cloudCall(
         () => _store.get(
-          key,
+          key: key,
           now: Clock.now(),
           private: visibility == Visibility.private,
           maxBytes: maxBytes,
@@ -147,7 +147,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   /// few round trips; a key already gone is no failure.
   Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) => cloudCall(
     () => _store.remove(
-      keys.toList(),
+      keys: keys.toList(),
       now: Clock.now(),
       private: visibility == Visibility.private,
     ),
@@ -180,7 +180,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     RangeError.checkValueInInterval(limit, 1, 1000, 'limit');
     final page = await cloudCall(
       () => _store.listAfter(
-        after,
+        after: after,
         now: Clock.now(),
         private: visibility == Visibility.private,
         limit: limit,
@@ -197,7 +197,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
 
   @override
   Future<Uri> signedUrl({required String key, required Duration validity}) => cloudCall(
-    () => _store.signedUrl(key, now: Clock.now(), validity: validity),
+    () => _store.signedUrl(key: key, now: Clock.now(), validity: validity),
   );
 
   @override
@@ -213,8 +213,8 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     required bool inline,
   }) => cloudCall(
     () => _store.put(
-      key,
-      bytes,
+      key: key,
+      bytes: bytes,
       now: Clock.now(),
       private: visibility == Visibility.private,
       contentType: contentType,

@@ -149,7 +149,7 @@ final class TableClient<
   /// The owner filter of this table and the statements of its writes, as
   /// the kit decides them, built at the first statement.
   @internal
-  late final TableAccess access = TableAccess(schema, owner: owner, keys: keyColumns);
+  late final TableAccess access = TableAccess(schema: schema, owner: owner, keys: keyColumns);
 
   /// The table of [schema], whose rows [read] reads and [write] writes,
   /// whose typed columns [columns] builds and whose updates [updates]
@@ -169,8 +169,8 @@ final class TableClient<
   /// or when an [announcer] is given to a view or a table whose name is
   /// longer than 51 characters, and a [StateError] for an [announcer] once
   /// `Postgres.migrate` installed the reactions.
-  TableClient(
-    this.schema, {
+  TableClient({
+    required this.schema,
     required this.read,
     required this.write,
     required this.columns,

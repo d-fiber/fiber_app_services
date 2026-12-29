@@ -62,9 +62,9 @@ final class AddressRefusal implements Exception {
   final bool isMissing;
 
   /// The refusal of [variable], which must be [expected].
-  const AddressRefusal(
-    this.variable,
-    this.expected, {
+  const AddressRefusal({
+    required this.variable,
+    required this.expected,
     required this.unsupportedScheme,
     this.isMissing = false,
   });
@@ -79,11 +79,11 @@ final class AddressRefusal implements Exception {
   /// variable that must be set, its variable and its phrase read from
   /// [answer].
   @internal
-  factory AddressRefusal.read(KitReader answer, int kind) => kind == 3
+  factory AddressRefusal.read({required KitReader answer, required int kind}) => kind == 3
       ? AddressRefusal.missing(answer.text())
       : AddressRefusal(
-          answer.text(),
-          answer.text(),
+          variable: answer.text(),
+          expected: answer.text(),
           unsupportedScheme: kind == 2,
         );
 

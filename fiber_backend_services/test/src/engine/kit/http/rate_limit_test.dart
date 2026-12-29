@@ -135,11 +135,11 @@ void main() {
       final String answer;
       switch (operation) {
         case 'hit':
-          answer = written(buckets.hit(key, rule, now));
+          answer = written(buckets.hit(key: key, rule: rule, nowMicros: now));
         case 'peek':
-          answer = written(buckets.peek(key, rule, now));
+          answer = written(buckets.peek(key: key, rule: rule, nowMicros: now));
         default:
-          buckets.refund(key, rule, now);
+          buckets.refund(key: key, rule: rule, nowMicros: now);
           answer = 'R';
       }
       expect(answer, decided.expected, reason: '$operation of $key at $now');
@@ -155,13 +155,13 @@ void main() {
       strikeMemory: Duration(seconds: 1),
     );
     final buckets = RateBuckets(2)
-      ..hit('a', one, 0)
-      ..hit('b', one, 0)
-      ..hit('c', one, 0);
-    expect(written(buckets.peek('a', one, 1)), 'A1');
-    expect(buckets.peek('c', one, 1), isA<RateLimited>());
+      ..hit(key: 'a', rule: one, nowMicros: 0)
+      ..hit(key: 'b', rule: one, nowMicros: 0)
+      ..hit(key: 'c', rule: one, nowMicros: 0);
+    expect(written(buckets.peek(key: 'a', rule: one, nowMicros: 1)), 'A1');
+    expect(buckets.peek(key: 'c', rule: one, nowMicros: 1), isA<RateLimited>());
     buckets.clear();
-    expect(written(buckets.peek('c', one, 1)), 'A1');
+    expect(written(buckets.peek(key: 'c', rule: one, nowMicros: 1)), 'A1');
   });
 
   test('refuses buckets without capacity and a limit without calls', () {
@@ -182,6 +182,6 @@ void main() {
       maxPenalty: Duration(seconds: 1),
       strikeMemory: Duration(seconds: 1),
     );
-    expect(() => RateBuckets(1).hit('x', none, 0), throwsA(isA<KitFailure>()));
+    expect(() => RateBuckets(1).hit(key: 'x', rule: none, nowMicros: 0), throwsA(isA<KitFailure>()));
   });
 }

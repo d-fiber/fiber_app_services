@@ -81,8 +81,8 @@ bool fileMatches(String kind, Uint8List bytes) {
       ? bytes
       : Uint8List.sublistView(bytes, 0, _signatureLength);
   return kitCall(
-    _Op.matches,
-    (arguments) => arguments
+    op: _Op.matches,
+    write: (arguments) => arguments
       ..text(kind)
       ..bytes(checked),
   ).boolean();
@@ -140,8 +140,8 @@ final class RefusedFile extends StrippedFile {}
 /// ```
 StrippedFile stripFileMetadata(String kind, Uint8List bytes) {
   final reader = kitCall(
-    _Op.strip,
-    (arguments) => arguments
+    op: _Op.strip,
+    write: (arguments) => arguments
       ..text(kind)
       ..bytes(bytes),
   );
@@ -162,7 +162,7 @@ StrippedFile stripFileMetadata(String kind, Uint8List bytes) {
 /// ```dart
 /// isValidBlurHash('LEHV6nWB2yk8pyo0adR*.7kCMdnj'); // true
 /// ```
-bool isValidBlurHash(String hash) => kitCall(_Op.blurHash, (arguments) => arguments.text(hash)).boolean();
+bool isValidBlurHash(String hash) => kitCall(op: _Op.blurHash, write: (arguments) => arguments.text(hash)).boolean();
 
 /// Why a [MetadataStream] refused a file.
 enum MetadataRefusal {
@@ -233,7 +233,7 @@ final class MetadataStream {
 
   /// A stream that holds at most [limit] bytes at once.
   factory MetadataStream({required int limit}) => MetadataStream._(
-    kitCall(_Op.streamOpen, (arguments) => arguments.u64(limit)).u64(),
+    kitCall(op: _Op.streamOpen, write: (arguments) => arguments.u64(limit)).u64(),
   );
 
   /// A stream on the stream of [_handle] in the kit.
@@ -249,8 +249,8 @@ final class MetadataStream {
     final bytes = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
     return _part(
       kitCall(
-        _Op.streamFeed,
-        (arguments) => arguments
+        op: _Op.streamFeed,
+        write: (arguments) => arguments
           ..u64(_open)
           ..bytes(bytes),
       ),
@@ -263,7 +263,7 @@ final class MetadataStream {
   /// Throws a [StateError] once the stream is closed.
   MetadataPart finish() {
     final part = _part(
-      kitCall(_Op.streamFinish, (arguments) => arguments.u64(_open)),
+      kitCall(op: _Op.streamFinish, write: (arguments) => arguments.u64(_open)),
     );
     close();
     return part;

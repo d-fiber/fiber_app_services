@@ -43,7 +43,7 @@ final class _Echo extends Post<Map<String, Object?>> {
   @override
   Result<Map<String, Object?>> call(
     RequestContext<Map<String, Object?>> context,
-  ) => Ok(context.body);
+  ) => Ok(value: context.body);
 }
 
 final class _Roomy extends Post<String> {
@@ -51,7 +51,7 @@ final class _Roomy extends Post<String> {
   int get maxBodyBytes => 4096;
 
   @override
-  Result<int> call(RequestContext<String> context) => Ok(context.body.length);
+  Result<int> call(RequestContext<String> context) => Ok(value: context.body.length);
 }
 
 final class _Hook extends Webhook<Map<String, Object?>> {
@@ -65,7 +65,7 @@ final class _Hook extends Webhook<Map<String, Object?>> {
   );
 
   @override
-  Result<String> call(RequestContext<Map<String, Object?>> context) => const Ok('handled');
+  Result<String> call(RequestContext<Map<String, Object?>> context) => const Ok(value: 'handled');
 }
 
 final class _Standard extends Webhook<void> {
@@ -73,7 +73,7 @@ final class _Standard extends Webhook<void> {
   WebhookSignature get signature => const WebhookSignature.standard('BODY_STANDARD_SECRET');
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('handled');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'handled');
 }
 
 final class _OwnHook extends Post<void> {
@@ -90,7 +90,7 @@ final class _OwnHook extends Post<void> {
   }
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('handled');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'handled');
 }
 
 final class _ReadsText extends Post<void> {
@@ -99,7 +99,7 @@ final class _ReadsText extends Post<void> {
 
   @override
   Future<Result<int>> call(RequestContext<void> context) async =>
-      Ok((await context.provide<int>(() => 1).request.body()).length);
+      Ok(value: (await context.provide<int>(() => 1).request.body()).length);
 }
 
 final class _ReadsBytes extends Post<void> {
@@ -112,7 +112,7 @@ final class _ReadsBytes extends Post<void> {
     await for (final chunk in context.request.bytes()) {
       length += chunk.length;
     }
-    return Ok(length);
+    return Ok(value: length);
   }
 }
 
@@ -127,7 +127,7 @@ final class _ReadsForm extends Post<void> {
     for (final file in form.files.values) {
       length += (await file.readAsBytes()).length;
     }
-    return Ok(length);
+    return Ok(value: length);
   }
 }
 
@@ -136,12 +136,12 @@ final class _Slow extends Post<String> {
   Duration get bodyTimeout => const Duration(milliseconds: 300);
 
   @override
-  Result<int> call(RequestContext<String> context) => Ok(context.body.length);
+  Result<int> call(RequestContext<String> context) => Ok(value: context.body.length);
 }
 
 final class _Ignores extends Post<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ignored');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ignored');
 }
 
 late HttpServer _server;
@@ -228,14 +228,14 @@ void main() {
       'BODY_STANDARD_SECRET': 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw',
     });
     final router = RouteTable([
-      ScribeRoute('/echo', endpoints: Endpoints([_Echo()])),
-      ScribeRoute('/roomy', endpoints: Endpoints([_Roomy()])),
-      ScribeRoute('/hook', endpoints: Endpoints([_Hook()])),
-      ScribeRoute('/standard', endpoints: Endpoints([_Standard()])),
-      ScribeRoute('/own-hook', endpoints: Endpoints([_OwnHook()])),
-      ScribeRoute('/reads-text', endpoints: Endpoints([_ReadsText()])),
-      ScribeRoute('/reads-bytes', endpoints: Endpoints([_ReadsBytes()])),
-      ScribeRoute('/reads-form', endpoints: Endpoints([_ReadsForm()])),
+      ScribeRoute(pattern: '/echo', endpoints: Endpoints([_Echo()])),
+      ScribeRoute(pattern: '/roomy', endpoints: Endpoints([_Roomy()])),
+      ScribeRoute(pattern: '/hook', endpoints: Endpoints([_Hook()])),
+      ScribeRoute(pattern: '/standard', endpoints: Endpoints([_Standard()])),
+      ScribeRoute(pattern: '/own-hook', endpoints: Endpoints([_OwnHook()])),
+      ScribeRoute(pattern: '/reads-text', endpoints: Endpoints([_ReadsText()])),
+      ScribeRoute(pattern: '/reads-bytes', endpoints: Endpoints([_ReadsBytes()])),
+      ScribeRoute(pattern: '/reads-form', endpoints: Endpoints([_ReadsForm()])),
     ]);
     _server = await serve(router.call, address: InternetAddress.loopbackIPv4, port: 0);
   });
@@ -403,8 +403,8 @@ void main() {
       defaultTimeout = Request.defaultBodyTimeout;
       Request.defaultBodyTimeout = const Duration(milliseconds: 300);
       final router = RouteTable([
-        ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-        ScribeRoute('/ignores', endpoints: Endpoints([_Ignores()])),
+        ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+        ScribeRoute(pattern: '/ignores', endpoints: Endpoints([_Ignores()])),
       ]);
       server = await serve(
         const Pipeline()

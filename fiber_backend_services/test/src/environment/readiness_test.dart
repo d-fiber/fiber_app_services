@@ -53,7 +53,7 @@ void main() =>
       final server = EngineServer.start(
         settings: const EngineSettings(address: '127.0.0.1', port: 0, accessLog: false),
         routes: const [
-          EngineRoute(['GET'], '/_health/ready', answer: EngineAnswer.health),
+          EngineRoute(methods: ['GET'], pattern: '/_health/ready', answer: EngineAnswer.health),
         ],
         onRequest: (request) => request.respond(500),
       );

@@ -63,7 +63,7 @@ abstract final class _Op {
 /// isValkeyStorePrefix('Staging'); // false
 /// ```
 bool isValkeyStorePrefix(String prefix) {
-  final answer = kitCall(_Op.prefix, (arguments) => arguments.text(prefix));
+  final answer = kitCall(op: _Op.prefix, write: (arguments) => arguments.text(prefix));
   final isAcceptable = answer.boolean();
   answer.end();
   return isAcceptable;
@@ -95,47 +95,53 @@ final class ValkeyStoreLocks {
   final String prefix;
 
   /// The locks under [prefix], through [client].
-  const ValkeyStoreLocks(this.client, {required this.prefix});
+  const ValkeyStoreLocks({required this.client, required this.prefix});
 
   /// Takes the lock [key] for [token] for [hold] when it is free, and
   /// answers whether it did.
-  Future<bool> claim(String key, String token, {required Duration hold}) =>
-      _call(_Op.claim, key, token, (arguments) => arguments.i64(hold.inMicroseconds));
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _call(op: _Op.claim, key: key, token: token, write: (arguments) => arguments.i64(hold.inMicroseconds));
 
   /// Takes the lock [key] for [token] for [hold] when it is free, or keeps
   /// it, its expiry unchanged, when [token] holds it already; answers
   /// whether [token] holds it.
   Future<bool> claimOrKeep(String key, String token, {required Duration hold}) =>
-      _call(_Op.claimOrKeep, key, token, (arguments) => arguments.i64(hold.inMicroseconds));
+      _call(op: _Op.claimOrKeep, key: key, token: token, write: (arguments) => arguments.i64(hold.inMicroseconds));
 
   /// Frees the lock [key] while [token] holds it, and answers whether it
   /// did.
-  Future<bool> release(String key, String token) => _call(_Op.release, key, token, (_) {});
+  Future<bool> release({required String key, required String token}) =>
+      _call(op: _Op.release, key: key, token: token, write: (_) {});
 
   /// Sets the lease of the lock [key] to [hold] while [token] holds it, and
   /// answers whether it did.
-  Future<bool> extend(String key, String token, {required Duration hold}) =>
-      _call(_Op.extend, key, token, (arguments) => arguments.i64(hold.inMicroseconds));
+  Future<bool> extend({required String key, required String token, required Duration hold}) =>
+      _call(op: _Op.extend, key: key, token: token, write: (arguments) => arguments.i64(hold.inMicroseconds));
 
   /// While [token] holds the lock [key], writes [value] at [entry] for
   /// [ttl] and frees the lock, in one script; answers whether it did.
-  Future<bool> releaseAfter(
-    String key,
-    String token, {
+  Future<bool> releaseAfter({
+    required String key,
+    required String token,
     required String entry,
     required String value,
     required Duration ttl,
   }) => _call(
-    _Op.releaseAfter,
-    key,
-    token,
-    (arguments) => arguments
+    op: _Op.releaseAfter,
+    key: key,
+    token: token,
+    write: (arguments) => arguments
       ..text(entry)
       ..text(value)
       ..i64(ttl.inMicroseconds),
   );
 
-  Future<bool> _call(int op, String key, String token, void Function(KitWriter arguments) write) async {
+  Future<bool> _call({
+    required int op,
+    required String key,
+    required String token,
+    required void Function(KitWriter arguments) write,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)

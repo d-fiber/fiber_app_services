@@ -66,9 +66,9 @@ final class TwilioSender implements SmsSender {
   /// The driver in Rust that writes, sends and reads each call.
   final SmsDriverHandle _driver;
 
-  TwilioSender._(
-    this._client,
-    this._driver, {
+  TwilioSender._({
+    required this._client,
+    required this._driver,
     required this.account,
     required this.from,
     required this.messagingService,
@@ -94,7 +94,7 @@ final class TwilioSender implements SmsSender {
     }
     final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
     final driver = await SmsDriverHandle.initializeTwilio(
-      cloud.engine,
+      client: cloud.engine,
       base: base ?? Uri.https('api.twilio.com'),
       account: account,
       user: user,
@@ -102,7 +102,13 @@ final class TwilioSender implements SmsSender {
       from: from,
       messagingService: messagingService,
     );
-    return TwilioSender._(cloud, driver, account: account, from: from, messagingService: messagingService);
+    return TwilioSender._(
+      client: cloud,
+      driver: driver,
+      account: account,
+      from: from,
+      messagingService: messagingService,
+    );
   }
 
   @override

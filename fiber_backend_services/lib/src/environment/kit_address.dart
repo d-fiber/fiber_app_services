@@ -50,9 +50,9 @@ T configuredAddress<T>(T Function() read) {
     if (refusal.isMissing) throw ConfigurationError.missing(refusal.variable);
     throw refusal.unsupportedScheme
         ? ConfigurationError.unsupportedScheme(
-            refusal.variable,
-            refusal.expected,
+            variable: refusal.variable,
+            accepted: refusal.expected,
           )
-        : ConfigurationError.invalid(refusal.variable, refusal.expected);
+        : ConfigurationError.invalid(variable: refusal.variable, expected: refusal.expected);
   }
 }

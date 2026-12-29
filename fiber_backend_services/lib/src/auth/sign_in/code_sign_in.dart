@@ -62,7 +62,7 @@ Future<SignInResult> sendCode({
 }) async {
   final payload = pendingSignUp(hash: null, fields: fields);
   final entry = kit.SignInEntry.sendCode(
-    contact == Contact.phone ? kit.SignInContact.phone : kit.SignInContact.email,
+    contact: contact == Contact.phone ? kit.SignInContact.phone : kit.SignInContact.email,
     address: contact.normalize(role: role, raw: raw),
     isFieldsKept: payload != null,
     isSmsSendable: AuthCapability.runtime.messages.canSendSms,

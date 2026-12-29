@@ -371,7 +371,7 @@ void main() {
     test('statements of two scopes run at once each see their own', () async {
       final seen = await Postgres.transaction(
         () => Future.wait([
-          for (var round = 0; round < 20; round++) ownerSeenBy(RowScope.owner(round.isEven ? alice : bob)),
+          for (var round = 0; round < 20; round++) ownerSeenBy(RowScope.owner(owner: round.isEven ? alice : bob)),
         ]),
       );
       expect(seen, [
@@ -394,8 +394,8 @@ void main() {
 
     test('a statement of the same scope sees it unchanged', () async {
       final seen = await Postgres.transaction(() async {
-        await ownerSeenBy(RowScope.owner(alice));
-        return ownerSeenBy(RowScope.owner(alice));
+        await ownerSeenBy(RowScope.owner(owner: alice));
+        return ownerSeenBy(RowScope.owner(owner: alice));
       });
       expect(seen, alice);
     });

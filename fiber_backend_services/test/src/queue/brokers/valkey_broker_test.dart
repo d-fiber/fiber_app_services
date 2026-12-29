@@ -39,7 +39,7 @@ import '../support/environment.dart';
 void main() async {
   brokerConformity(
     'ValkeyBroker',
-    () => ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl())),
+    () => ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl())),
     visibility: const Duration(milliseconds: 300),
   );
 
@@ -50,7 +50,7 @@ void main() async {
     const visibility = Duration(milliseconds: 20);
 
     setUp(() async {
-      broker = await ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl()));
       client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
       queue = 'bodiless-${Identifier.next()}';
       await broker.declare(queue);
@@ -101,7 +101,7 @@ void main() async {
 
   test('creates its group again when Valkey lost it, and goes on', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final broker = await ValkeyBroker.initialize(url);
+    final broker = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
     final queue = 'flushed-${Identifier.next()}';
     addTearDown(() async {
@@ -124,7 +124,7 @@ void main() async {
   test('hands over an entry whose body is not UTF-8, which the worker '
       'buries as unreadable, and keeps reading the stream', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final broker = await ValkeyBroker.initialize(url);
+    final broker = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
     final queue = 'raw-${Identifier.next()}';
     addTearDown(() async {
@@ -164,8 +164,8 @@ void main() async {
 
   test('keeps the streams of two prefixes apart', () async {
     final url = ValkeyUrl.parse(valkeyTestUrl());
-    final staging = await ValkeyBroker.initialize(url, prefix: 'staging-');
-    final production = await ValkeyBroker.initialize(url);
+    final staging = await ValkeyBroker.initialize(url: url, prefix: 'staging-');
+    final production = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
     final queue = 'prefixed-${Identifier.next()}';
     addTearDown(() async {
@@ -193,7 +193,7 @@ void main() async {
   test(
     'keeps a dead-letter stream to its cap',
     () async {
-      final broker = await ValkeyBroker.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      final broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl()));
       final client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
       addTearDown(() async {
         await client.command(['DEL', 'q:cap-test-dead']);

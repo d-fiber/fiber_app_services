@@ -40,35 +40,40 @@ void main() {
     final family = 'engine-test-${DateTime.now().microsecondsSinceEpoch}';
     final heard = <ValkeyRealtimeHeard>[];
     final both = Completer<void>();
-    final subscriber = ValkeySubscriber(realtime.client.url, realtime.pattern, (
-      channel,
-      payload,
-    ) {
-      final message = realtime.read(channel, payload);
-      if (message != null && message.topic.startsWith(family)) heard.add(message);
-      if (heard.length == 2) both.complete();
-    });
+    final subscriber = ValkeySubscriber(
+      url: realtime.client.url,
+      pattern: realtime.pattern,
+      onMessage:
+          (
+            channel,
+            payload,
+          ) {
+            final message = realtime.read(channel, payload);
+            if (message != null && message.topic.startsWith(family)) heard.add(message);
+            if (heard.length == 2) both.complete();
+          },
+    );
     addTearDown(subscriber.close);
     await subscriber.ready;
 
     final first = await realtime.publishKept(
-      '$family:1',
-      '"a"',
+      topic: '$family:1',
+      payload: '"a"',
       family: family,
       keep: 10,
     );
-    await realtime.publish('$family:2', '"b"');
+    await realtime.publish(topic: '$family:2', payload: '"b"');
     await both.future.timeout(const Duration(seconds: 5));
     final firstTwo = [...heard];
     final second = await realtime.publishKept(
-      '$family:1',
-      '"c"',
+      topic: '$family:1',
+      payload: '"c"',
       family: family,
       keep: 10,
     );
-    final replay = await realtime.keptAfter(family, first, limit: 5);
-    await realtime.markGap(family, keep: 10);
-    final afterGap = await realtime.keptAfter(family, first, limit: 5);
+    final replay = await realtime.keptAfter(family: family, after: first, limit: 5);
+    await realtime.markGap(family: family, keep: 10);
+    final afterGap = await realtime.keptAfter(family: family, after: first, limit: 5);
     await realtime.client.command([
       'DEL',
       realtime.pattern.replaceFirst('*', 'kept:$family'),
@@ -87,7 +92,7 @@ void main() {
     ]);
     expect(afterGap.isComplete, isFalse);
     expect(
-      (await realtime.keptAfter('$family-none', '0-0', limit: 5)).isComplete,
+      (await realtime.keptAfter(family: '$family-none', after: '0-0', limit: 5)).isComplete,
       isFalse,
     );
   });
@@ -95,15 +100,19 @@ void main() {
   test('holds, reads and drops the presences of a topic', () async {
     final realtime = ValkeyRealtime(await live());
     final topic = 'room:${DateTime.now().microsecondsSinceEpoch}';
-    await realtime.holdPresence(topic, {
-      'r1': 'v1',
-      'r2': 'v2',
-    }, keep: const Duration(seconds: 30));
+    await realtime.holdPresence(
+      topic: topic,
+      entries: {
+        'r1': 'v1',
+        'r2': 'v2',
+      },
+      keep: const Duration(seconds: 30),
+    );
 
     expect(await realtime.presenceOn(topic), {'r1': 'v1', 'r2': 'v2'});
-    expect(await realtime.dropPresence(topic, 'r1'), isTrue);
-    expect(await realtime.dropPresence(topic, 'r1'), isFalse);
+    expect(await realtime.dropPresence(topic: topic, ref: 'r1'), isTrue);
+    expect(await realtime.dropPresence(topic: topic, ref: 'r1'), isFalse);
     expect(await realtime.presenceOn(topic), {'r2': 'v2'});
-    await realtime.dropPresence(topic, 'r2');
+    await realtime.dropPresence(topic: topic, ref: 'r2');
   });
 }

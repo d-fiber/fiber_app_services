@@ -108,7 +108,7 @@ final class BrokerMessage {
 
   /// The message of [body], handed out [redeliveries] times before, which
   /// [receipt] extends or acknowledges.
-  const BrokerMessage(this.body, {required this.redeliveries, required this.receipt});
+  const BrokerMessage({required this.body, required this.redeliveries, required this.receipt});
 }
 
 /// The broker of a queue on a cloud, run in Rust by `fiber_scribe_core/services`:
@@ -129,15 +129,15 @@ final class QueueBrokerHandle {
   /// The broker of SQS at [endpoint] of [region], its calls signed by
   /// [api], its queue names after [prefix], creating a missing queue when
   /// [create].
-  QueueBrokerHandle.sqs(
-    AwsSignedApi api, {
+  QueueBrokerHandle.sqs({
+    required AwsSignedApi api,
     required Uri endpoint,
     required String region,
     required String prefix,
     required bool create,
   }) : _handle = kitCall(
-         _Op.sqs,
-         (arguments) => arguments
+         op: _Op.sqs,
+         write: (arguments) => arguments
            ..u64(api.handle)
            ..text('$endpoint')
            ..text(region)
@@ -149,15 +149,15 @@ final class QueueBrokerHandle {
 
   /// The broker of Pub/Sub in [project], at [emulator] when it is not
   /// Google, its calls through [api].
-  QueueBrokerHandle.pubsub(
-    GoogleSignedApi api, {
+  QueueBrokerHandle.pubsub({
+    required GoogleSignedApi api,
     required String project,
     required String prefix,
     required bool create,
     String? emulator,
   }) : _handle = kitCall(
-         _Op.pubsub,
-         (arguments) => arguments
+         op: _Op.pubsub,
+         write: (arguments) => arguments
            ..u64(api.handle)
            ..text(project)
            ..optionalText(emulator)
@@ -172,43 +172,43 @@ final class QueueBrokerHandle {
   ///
   /// Answers whether a subscription of Pub/Sub that existed already lacks
   /// the policy of its dead letters, which the host warns about.
-  Future<bool> declare(String queue, {required DateTime now, String? dead}) => _call(
-    _Op.declare,
-    queue,
-    now,
-    (arguments) => arguments.optionalText(dead),
-    (answer) => answer.boolean(),
+  Future<bool> declare({required String queue, required DateTime now, String? dead}) => _call(
+    op: _Op.declare,
+    queue: queue,
+    now: now,
+    write: (arguments) => arguments.optionalText(dead),
+    read: (answer) => answer.boolean(),
   );
 
   /// Publishes [body] on [queue].
-  Future<void> publish(String queue, String body, {required DateTime now}) => _call(
-    _Op.publish,
-    queue,
-    now,
-    (arguments) => arguments.text(body),
-    (_) {},
+  Future<void> publish({required String queue, required String body, required DateTime now}) => _call(
+    op: _Op.publish,
+    queue: queue,
+    now: now,
+    write: (arguments) => arguments.text(body),
+    read: (_) {},
   );
 
   /// At most [max] messages of [queue], hidden for [visibility], waiting up
   /// to [wait] for one.
-  Future<List<BrokerMessage>> receive(
-    String queue, {
+  Future<List<BrokerMessage>> receive({
+    required String queue,
     required DateTime now,
     required int max,
     required Duration visibility,
     required Duration wait,
   }) => _call(
-    _Op.receive,
-    queue,
-    now,
-    (arguments) => arguments
+    op: _Op.receive,
+    queue: queue,
+    now: now,
+    write: (arguments) => arguments
       ..u32(max)
       ..i64(visibility.inMilliseconds)
       ..i64(wait.inMilliseconds),
-    (answer) => [
+    read: (answer) => [
       for (var index = answer.u32(); index > 0; index--)
         BrokerMessage(
-          answer.text(),
+          body: answer.text(),
           redeliveries: answer.u32(),
           receipt: answer.text(),
         ),
@@ -216,52 +216,52 @@ final class QueueBrokerHandle {
   );
 
   /// Hides the message of [receipt] for [visibility] more.
-  Future<void> extend(
-    String queue,
-    String receipt, {
+  Future<void> extend({
+    required String queue,
+    required String receipt,
     required DateTime now,
     required Duration visibility,
   }) => _call(
-    _Op.extend,
-    queue,
-    now,
-    (arguments) => arguments
+    op: _Op.extend,
+    queue: queue,
+    now: now,
+    write: (arguments) => arguments
       ..text(receipt)
       ..i64(visibility.inMilliseconds),
-    (_) {},
+    read: (_) {},
   );
 
   /// Acknowledges the message of [receipt].
-  Future<void> acknowledge(
-    String queue,
-    String receipt, {
+  Future<void> acknowledge({
+    required String queue,
+    required String receipt,
     required DateTime now,
   }) => _call(
-    _Op.acknowledge,
-    queue,
-    now,
-    (arguments) => arguments.text(receipt),
-    (_) {},
+    op: _Op.acknowledge,
+    queue: queue,
+    now: now,
+    write: (arguments) => arguments.text(receipt),
+    read: (_) {},
   );
 
   /// How many messages wait in [queue], or null for a broker that does not
   /// count them.
-  Future<int?> waiting(String queue, {required DateTime now}) => _call(
-    _Op.waiting,
-    queue,
-    now,
-    (_) {},
-    (answer) => answer.boolean() ? answer.u64() : null,
+  Future<int?> waiting({required String queue, required DateTime now}) => _call(
+    op: _Op.waiting,
+    queue: queue,
+    now: now,
+    write: (_) {},
+    read: (answer) => answer.boolean() ? answer.u64() : null,
   );
 
   /// The value [read] reads from the answer of [op] on [queue] at [now].
-  Future<T> _call<T>(
-    int op,
-    String queue,
-    DateTime now,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required String queue,
+    required DateTime now,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(_handle)
@@ -285,7 +285,7 @@ final class QueueBrokerHandle {
       case 5:
         throw CloudConfigurationMissing(answer.text());
       case 6:
-        throw CloudConfigurationInvalid(answer.text(), answer.text());
+        throw CloudConfigurationInvalid(variable: answer.text(), expected: answer.text());
       default:
         throw StateError(answer.text());
     }
@@ -338,13 +338,13 @@ final class ValkeyBrokerHandle {
   /// Whether [dispose] ran.
   bool _isDisposed = false;
 
-  ValkeyBrokerHandle._(
-    ValkeyUrl url, {
+  ValkeyBrokerHandle._({
+    required ValkeyUrl url,
     required String prefix,
     required String consumer,
   }) : _handle = kitCall(
-         _Op.valkey,
-         (arguments) => arguments
+         op: _Op.valkey,
+         write: (arguments) => arguments
            ..u64(url.handle)
            ..text(prefix)
            ..text(consumer),
@@ -354,42 +354,42 @@ final class ValkeyBrokerHandle {
 
   /// The broker of [url], its keys under [prefix], reading as [consumer],
   /// ready.
-  static Future<ValkeyBrokerHandle> initialize(
-    ValkeyUrl url, {
+  static Future<ValkeyBrokerHandle> initialize({
+    required ValkeyUrl url,
     required String prefix,
     required String consumer,
-  }) async => ValkeyBrokerHandle._(url, prefix: prefix, consumer: consumer);
+  }) async => ValkeyBrokerHandle._(url: url, prefix: prefix, consumer: consumer);
 
   /// Makes the consumer group of [queue], and its stream when missing.
-  Future<void> declare(String queue) => _call(_Op.valkeyDeclare, queue, (_) {}, (_) {});
+  Future<void> declare(String queue) => _call(op: _Op.valkeyDeclare, queue: queue, write: (_) {}, read: (_) {});
 
   /// Adds [body] to the stream of [queue].
-  Future<void> publish(String queue, String body) => _call(
-    _Op.valkeyPublish,
-    queue,
-    (arguments) => arguments.text(body),
-    (_) {},
+  Future<void> publish({required String queue, required String body}) => _call(
+    op: _Op.valkeyPublish,
+    queue: queue,
+    write: (arguments) => arguments.text(body),
+    read: (_) {},
   );
 
   /// At most [max] messages of [queue], hidden for [visibility], waiting up
   /// to [wait] for one.
-  Future<ValkeyReceipt> receive(
-    String queue, {
+  Future<ValkeyReceipt> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
   }) => _call(
-    _Op.valkeyReceive,
-    queue,
-    (arguments) => arguments
+    op: _Op.valkeyReceive,
+    queue: queue,
+    write: (arguments) => arguments
       ..u32(max)
       ..i64(visibility.inMilliseconds)
       ..i64(wait.inMilliseconds),
-    (answer) => ValkeyReceipt(
+    read: (answer) => ValkeyReceipt(
       messages: [
         for (var index = answer.u32(); index > 0; index--)
           BrokerMessage(
-            answer.text(),
+            body: answer.text(),
             redeliveries: answer.u32(),
             receipt: answer.text(),
           ),
@@ -400,27 +400,27 @@ final class ValkeyBrokerHandle {
   );
 
   /// Hides the message of [receipt] for one more visibility.
-  Future<void> extend(String queue, String receipt) => _call(
-    _Op.valkeyExtend,
-    queue,
-    (arguments) => arguments.text(receipt),
-    (_) {},
+  Future<void> extend({required String queue, required String receipt}) => _call(
+    op: _Op.valkeyExtend,
+    queue: queue,
+    write: (arguments) => arguments.text(receipt),
+    read: (_) {},
   );
 
   /// Acknowledges the message of [receipt] and deletes its entry.
-  Future<void> acknowledge(String queue, String receipt) => _call(
-    _Op.valkeyAcknowledge,
-    queue,
-    (arguments) => arguments.text(receipt),
-    (_) {},
+  Future<void> acknowledge({required String queue, required String receipt}) => _call(
+    op: _Op.valkeyAcknowledge,
+    queue: queue,
+    write: (arguments) => arguments.text(receipt),
+    read: (_) {},
   );
 
   /// How many entries the stream of [queue] holds.
   Future<int?> waiting(String queue) => _call(
-    _Op.valkeyWaiting,
-    queue,
-    (_) {},
-    (answer) => answer.boolean() ? answer.u64() : null,
+    op: _Op.valkeyWaiting,
+    queue: queue,
+    write: (_) {},
+    read: (answer) => answer.boolean() ? answer.u64() : null,
   );
 
   /// Whether [dispose] ran, after which every call throws.
@@ -430,16 +430,16 @@ final class ValkeyBrokerHandle {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.valkeyDispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.valkeyDispose, write: (arguments) => arguments.u64(_handle));
   }
 
   /// The value [read] reads from the answer of [op] on [queue].
-  Future<T> _call<T>(
-    int op,
-    String queue,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required String queue,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(_handle)

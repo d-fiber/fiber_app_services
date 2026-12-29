@@ -35,11 +35,29 @@ import '../support/http.dart';
 const _token = 'a-metrics-token-of-thirty-two-chars';
 
 const _routes = [
-  EngineRoute(['GET'], '/_health/live', cors: false, securityHeaders: false, answer: EngineAnswer.health),
-  EngineRoute(['GET'], '/_health/ready', cors: false, securityHeaders: false, answer: EngineAnswer.health),
-  EngineRoute([], '/_health/<rest|.*>', cors: false, securityHeaders: false, answer: EngineAnswer.health),
-  EngineRoute([], '/_metrics', cors: false, securityHeaders: false, answer: EngineAnswer.metrics),
-  EngineRoute(['GET'], '/'),
+  EngineRoute(
+    methods: ['GET'],
+    pattern: '/_health/live',
+    cors: false,
+    securityHeaders: false,
+    answer: EngineAnswer.health,
+  ),
+  EngineRoute(
+    methods: ['GET'],
+    pattern: '/_health/ready',
+    cors: false,
+    securityHeaders: false,
+    answer: EngineAnswer.health,
+  ),
+  EngineRoute(
+    methods: [],
+    pattern: '/_health/<rest|.*>',
+    cors: false,
+    securityHeaders: false,
+    answer: EngineAnswer.health,
+  ),
+  EngineRoute(methods: [], pattern: '/_metrics', cors: false, securityHeaders: false, answer: EngineAnswer.metrics),
+  EngineRoute(methods: ['GET'], pattern: '/'),
 ];
 
 void main() {

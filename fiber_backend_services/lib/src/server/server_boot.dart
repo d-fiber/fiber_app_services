@@ -100,7 +100,7 @@ final class ServerBoot {
       ...Platform.environment,
     });
     return Environment.current = Environment.withFile(
-      server.fileVariables,
+      file: server.fileVariables,
       sealed: sealed,
     );
   }
@@ -118,8 +118,8 @@ final class ServerBoot {
     if (set == null) return defaultMaxConcurrentRequests;
     if (set < 1 || set > _maxRequestCap) {
       throw ConfigurationError.invalid(
-        'MAX_CONCURRENT_REQUESTS',
-        'a whole number from 1 to $_maxRequestCap',
+        variable: 'MAX_CONCURRENT_REQUESTS',
+        expected: 'a whole number from 1 to $_maxRequestCap',
       );
     }
     return set;
@@ -167,7 +167,7 @@ final class ServerBoot {
     String? alchemySite,
   }) async {
     final table = EngineTable.of(
-      this,
+      boot: this,
       development: development,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
@@ -203,7 +203,7 @@ final class ServerBoot {
   }) async {
     if (running is EngineHttpServer) {
       final table = EngineTable.of(
-        this,
+        boot: this,
         development: true,
         alchemyApi: alchemyApi,
         alchemySite: alchemySite,
@@ -258,9 +258,9 @@ final class ServerBoot {
   /// [engineAddress], serving the same table on [address] and [port].
   EngineHttpServer attach({required int engineAddress, required InternetAddress address, required int port}) =>
       attachEngine(
-        engineAddress,
+        engineAddress: engineAddress,
         address: address,
         port: port,
-        dispatch: EngineTable.of(this, development: false).dispatch,
+        dispatch: EngineTable.of(boot: this, development: false).dispatch,
       );
 }

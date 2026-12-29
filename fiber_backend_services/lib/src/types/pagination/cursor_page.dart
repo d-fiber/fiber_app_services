@@ -62,7 +62,7 @@ final class CursorRequest {
         field: 'after',
       );
     }
-    return CursorRequest._(after == null || after.isEmpty ? null : after, size);
+    return CursorRequest._(after: after == null || after.isEmpty ? null : after, size: size);
   }
 
   /// A request read from the `after` and `size` query parameters.
@@ -73,8 +73,8 @@ final class CursorRequest {
   /// ```dart
   /// CursorRequest.fromQuery({'after': next, 'size': '50'});
   /// ```
-  factory CursorRequest.fromQuery(
-    Map<String, String> query, {
+  factory CursorRequest.fromQuery({
+    required Map<String, String> query,
     int defaultSize = 20,
     int maxSize = 100,
   }) {
@@ -86,7 +86,7 @@ final class CursorRequest {
   }
 
   /// A request already checked, with an empty cursor turned into null.
-  const CursorRequest._(this.after, this.size);
+  const CursorRequest._({required this.after, required this.size});
 }
 
 /// A page of a list read by cursor, and the cursor of the next one.

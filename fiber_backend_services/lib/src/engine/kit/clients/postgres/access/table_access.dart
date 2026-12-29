@@ -97,15 +97,15 @@ final class AccessCaller {
   final String? _role;
 
   /// Code outside any request: a cron, a job, a start-up.
-  const AccessCaller.outside() : this._(0, null, null);
+  const AccessCaller.outside() : this._(kind: 0, id: null, role: null);
 
   /// A request whose caller is signed in to no account.
-  const AccessCaller.anonymous() : this._(1, null, null);
+  const AccessCaller.anonymous() : this._(kind: 1, id: null, role: null);
 
   /// A request signed in to the account [id], of the role [role].
-  const AccessCaller.account(String id, String role) : this._(2, id, role);
+  const AccessCaller.account({required String id, required String role}) : this._(kind: 2, id: id, role: role);
 
-  const AccessCaller._(this._kind, this._id, this._role);
+  const AccessCaller._({required this._kind, required this._id, required this._role});
 
   /// Writes this caller in the layout of the shape `caller`.
   void _write(KitWriter arguments) {
@@ -243,7 +243,7 @@ final class FilledRow extends AccessClaim {
   final String owner;
 
   /// [owner] in [column].
-  const FilledRow(this.column, this.owner);
+  const FilledRow({required this.column, required this.owner});
 }
 
 /// The row is refused, as [message] says: it names another owner, or the
@@ -272,7 +272,7 @@ final class AccessSetting {
   final String value;
 
   /// [name] set to [value].
-  const AccessSetting(this.name, this.value);
+  const AccessSetting({required this.name, required this.value});
 }
 
 /// How a statement runs, which [TableAccess.run] decides.
@@ -389,7 +389,7 @@ final class WriteStatement extends AccessWritten {
   final SqlTemplate deleted;
 
   /// The statement [head] and its conditions.
-  const WriteStatement(this.head, {required this.also, required this.reach, required this.deleted});
+  const WriteStatement({required this.head, required this.also, required this.reach, required this.deleted});
 }
 
 /// The owner filter of one table and the statements of its writes,
@@ -427,24 +427,32 @@ final class TableAccess {
   ///
   /// Throws an [ArgumentError] for a name that is not a lower-case
   /// identifier.
-  factory TableAccess(TableSchema schema, {required String? owner, required List<String> keys}) {
-    final answer = schemaCall(_Op.table, (arguments) {
-      writeTable(arguments, schema);
-      arguments
-        ..optionalText(owner)
-        ..texts(keys);
-    });
-    return TableAccess._(answer.u64(), answer.optionalText(), answer.text());
+  factory TableAccess({required TableSchema schema, required String? owner, required List<String> keys}) {
+    final answer = schemaCall(
+      op: _Op.table,
+      write: (arguments) {
+        writeTable(arguments: arguments, table: schema);
+        arguments
+          ..optionalText(owner)
+          ..texts(keys);
+      },
+    );
+    return TableAccess._(handle: answer.u64(), writeRefusal: answer.optionalText(), row: answer.text());
   }
 
-  TableAccess._(this._handle, this.writeRefusal, this.row) {
+  TableAccess._({required this._handle, required this.writeRefusal, required this.row}) {
     kitHandles.attach(this, _handle);
   }
 
   /// The rows [caller] reaches, to read, or to write when [write], past the
   /// owner filter when [unscoped].
   AccessReach reach(AccessCaller caller, {required bool unscoped, required bool write}) {
-    final answer = _decide(_Op.reach, caller, unscoped, (arguments) => arguments.u8(write ? 1 : 0));
+    final answer = _decide(
+      op: _Op.reach,
+      caller: caller,
+      unscoped: unscoped,
+      write: (arguments) => arguments.u8(write ? 1 : 0),
+    );
     return switch (answer.u8()) {
       0 => const EveryRow(),
       1 => const NoRow(),
@@ -456,21 +464,26 @@ final class TableAccess {
   /// What becomes of a row [caller] writes, past the owner filter when
   /// [unscoped], whose owner column holds [owner].
   AccessClaim claim(AccessCaller caller, {required bool unscoped, required Object? owner}) {
-    final answer = _decide(_Op.claim, caller, unscoped, (arguments) {
-      switch (owner) {
-        case null:
-          arguments.u8(0);
-        case final String text:
-          arguments
-            ..u8(1)
-            ..text(text);
-        default:
-          arguments.u8(2);
-      }
-    });
+    final answer = _decide(
+      op: _Op.claim,
+      caller: caller,
+      unscoped: unscoped,
+      write: (arguments) {
+        switch (owner) {
+          case null:
+            arguments.u8(0);
+          case final String text:
+            arguments
+              ..u8(1)
+              ..text(text);
+          default:
+            arguments.u8(2);
+        }
+      },
+    );
     return switch (answer.u8()) {
       0 => const KeptRow(),
-      1 => FilledRow(answer.text(), answer.text()),
+      1 => FilledRow(column: answer.text(), owner: answer.text()),
       2 => RefusedRow(answer.text()),
       _ => const UnscopedClaim(),
     };
@@ -482,10 +495,10 @@ final class TableAccess {
   AccessRun run(AccessCaller caller, {required bool system, required bool scoped, required String sql}) {
     final head = sql.substring(0, math.min(8, sql.length));
     final answer = _decide(
-      _Op.run,
-      caller,
-      system,
-      (arguments) => arguments
+      op: _Op.run,
+      caller: caller,
+      unscoped: system,
+      write: (arguments) => arguments
         ..u8(scoped ? 1 : 0)
         ..text(head),
     );
@@ -498,8 +511,8 @@ final class TableAccess {
   /// Whether a statement that [reads] and that Postgres refused with the
   /// SQLSTATE [code] is answered as a value its column cannot read.
   bool isUnreadable({required bool reads, required String code}) => kitCall(
-    _Op.unreadable,
-    (arguments) => arguments
+    op: _Op.unreadable,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u8(reads ? 1 : 0)
       ..text(code),
@@ -517,16 +530,21 @@ final class TableAccess {
     List<String> columns = const [],
     List<String> increments = const [],
   }) => _written(
-    _decide(_Op.write, caller, unscoped, (arguments) {
-      arguments
-        ..u8(withDeleted ? 1 : 0)
-        ..u8(write.index);
-      if (write == AccessWrite.update) {
+    _decide(
+      op: _Op.write,
+      caller: caller,
+      unscoped: unscoped,
+      write: (arguments) {
         arguments
-          ..texts(columns)
-          ..texts(increments);
-      }
-    }),
+          ..u8(withDeleted ? 1 : 0)
+          ..u8(write.index);
+        if (write == AccessWrite.update) {
+          arguments
+            ..texts(columns)
+            ..texts(increments);
+        }
+      },
+    ),
   );
 
   /// The statement that inserts rows setting [columns], each claimed
@@ -539,10 +557,10 @@ final class TableAccess {
     required List<String> columns,
   }) => _written(
     _decide(
-      _Op.insert,
-      caller,
-      unscoped,
-      (arguments) => arguments
+      op: _Op.insert,
+      caller: caller,
+      unscoped: unscoped,
+      write: (arguments) => arguments
         ..u8(conflict.index)
         ..texts(columns),
     ),
@@ -551,17 +569,17 @@ final class TableAccess {
   /// The statement that inserts a row setting [columns], claimed first, or
   /// replaces the row with the same values in [conflict], for [caller],
   /// past the owner filter when [unscoped].
-  AccessWritten upsert(
-    AccessCaller caller, {
+  AccessWritten upsert({
+    required AccessCaller caller,
     required bool unscoped,
     required List<String> conflict,
     required List<String> columns,
   }) => _written(
     _decide(
-      _Op.upsert,
-      caller,
-      unscoped,
-      (arguments) => arguments
+      op: _Op.upsert,
+      caller: caller,
+      unscoped: unscoped,
+      write: (arguments) => arguments
         ..texts(conflict)
         ..texts(columns),
     ),
@@ -577,13 +595,20 @@ final class TableAccess {
 
   /// The answer of a decision [op] for [caller], past the owner filter
   /// when [unscoped], with the arguments [write] adds.
-  KitReader _decide(int op, AccessCaller caller, bool unscoped, void Function(KitWriter arguments) write) =>
-      schemaCall(op, (arguments) {
-        arguments.u64(_handle);
-        caller._write(arguments);
-        arguments.u8(unscoped ? 1 : 0);
-        write(arguments);
-      });
+  KitReader _decide({
+    required int op,
+    required AccessCaller caller,
+    required bool unscoped,
+    required void Function(KitWriter arguments) write,
+  }) => schemaCall(
+    op: op,
+    write: (arguments) {
+      arguments.u64(_handle);
+      caller._write(arguments);
+      arguments.u8(unscoped ? 1 : 0);
+      write(arguments);
+    },
+  );
 
   /// The write at the head of [answer], in the layout of the shape
   /// `written`.
@@ -594,7 +619,7 @@ final class TableAccess {
     3 => const WriteNothing(),
     4 => const WriteUnscoped(),
     _ => WriteStatement(
-      SqlTemplate._read(answer),
+      head: SqlTemplate._read(answer),
       also: SqlTemplate._read(answer),
       reach: SqlTemplate._read(answer),
       deleted: SqlTemplate._read(answer),
@@ -604,7 +629,7 @@ final class TableAccess {
 
 /// The settings at the head of [answer], each by name and value.
 List<AccessSetting> _readSettings(KitReader answer) => [
-  for (var count = answer.u32(); count > 0; count--) AccessSetting(answer.text(), answer.text()),
+  for (var count = answer.u32(); count > 0; count--) AccessSetting(name: answer.text(), value: answer.text()),
 ];
 
 /// The settings of a statement outside a table, run for [caller], or past
@@ -615,10 +640,13 @@ List<AccessSetting> _readSettings(KitReader answer) => [
 /// // fiber.owner '', fiber.scope 'system', fiber.role ''
 /// ```
 List<AccessSetting> accessSettings(AccessCaller caller, {required bool system}) => _readSettings(
-  kitCall(_Op.settings, (arguments) {
-    caller._write(arguments);
-    arguments.u8(system ? 1 : 0);
-  }),
+  kitCall(
+    op: _Op.settings,
+    write: (arguments) {
+      caller._write(arguments);
+      arguments.u8(system ? 1 : 0);
+    },
+  ),
 );
 
 /// A column of the rows an export gives.
@@ -630,7 +658,7 @@ final class ExportColumn {
   final bool isDecrypted;
 
   /// The column [name], decrypted when [isDecrypted].
-  const ExportColumn(this.name, {required this.isDecrypted});
+  const ExportColumn({required this.name, required this.isDecrypted});
 }
 
 /// How the rows of one table an account owns are exported, page after
@@ -671,7 +699,10 @@ final class TableExport {
 /// The export of [schema], or null when it has no owner column or no key:
 /// a table shared through its members belongs to a group.
 TableExport? tableExport(TableSchema schema) {
-  final answer = schemaCall(_Op.export, (arguments) => writeTable(arguments, schema));
+  final answer = schemaCall(
+    op: _Op.export,
+    write: (arguments) => writeTable(arguments: arguments, table: schema),
+  );
   if (answer.u8() == 0) return null;
   return TableExport(
     first: answer.text(),
@@ -679,7 +710,8 @@ TableExport? tableExport(TableSchema schema) {
     page: answer.u32(),
     keys: answer.u32(),
     columns: [
-      for (var count = answer.u32(); count > 0; count--) ExportColumn(answer.text(), isDecrypted: answer.boolean()),
+      for (var count = answer.u32(); count > 0; count--)
+        ExportColumn(name: answer.text(), isDecrypted: answer.boolean()),
     ],
   );
 }
@@ -691,16 +723,16 @@ TableExport? tableExport(TableSchema schema) {
 /// columnLengthProblem('𝔸𝔹𝔸', 2); // holds at most 2 characters, not 3
 /// ```
 String? columnLengthProblem(String value, int length) => _bound(
-  0,
-  (arguments) => arguments
+  kind: 0,
+  write: (arguments) => arguments
     ..text(value)
     ..u32(length),
 );
 
 /// Why [value] does not fit a `numeric([precision], [scale])`, or null.
 String? columnNumericProblem(String value, int precision, int scale) => _bound(
-  1,
-  (arguments) => arguments
+  kind: 1,
+  write: (arguments) => arguments
     ..text(value)
     ..u32(precision)
     ..u32(scale),
@@ -708,68 +740,77 @@ String? columnNumericProblem(String value, int precision, int scale) => _bound(
 
 /// Why [value] does not fit a `bit` of exactly [length] bits when
 /// [exact], or a `bit varying` of at most [length], or null.
-String? columnBitsProblem(String value, int? length, {required bool exact}) => _bound(2, (arguments) {
-  arguments.text(value);
-  if (length == null) {
-    arguments.u8(0);
-  } else {
-    arguments
-      ..u8(1)
-      ..u32(length);
-  }
-  arguments.u8(exact ? 1 : 0);
-});
+String? columnBitsProblem(String value, int? length, {required bool exact}) => _bound(
+  kind: 2,
+  write: (arguments) {
+    arguments.text(value);
+    if (length == null) {
+      arguments.u8(0);
+    } else {
+      arguments
+        ..u8(1)
+        ..u32(length);
+    }
+    arguments.u8(exact ? 1 : 0);
+  },
+);
 
 /// Why [value] does not fit an integer of [bits] bits, or null.
 String? columnIntProblem(int value, int bits) => _bound(
-  3,
-  (arguments) => arguments
+  kind: 3,
+  write: (arguments) => arguments
     ..i64(value)
     ..u32(bits),
 );
 
 /// Why [value] is not from [min] to [max], or null; each bound is
 /// optional.
-String? columnRangeProblem(num value, num? min, num? max) => _bound(4, (arguments) {
-  _writeNumber(arguments, value);
-  for (final bound in [min, max]) {
-    if (bound == null) {
-      arguments.u8(0);
-    } else {
-      arguments.u8(1);
-      _writeNumber(arguments, bound);
+String? columnRangeProblem(num value, num? min, num? max) => _bound(
+  kind: 4,
+  write: (arguments) {
+    _writeNumber(arguments: arguments, value: value);
+    for (final bound in [min, max]) {
+      if (bound == null) {
+        arguments.u8(0);
+      } else {
+        arguments.u8(1);
+        _writeNumber(arguments: arguments, value: bound);
+      }
     }
-  }
-});
+  },
+);
 
 /// Why [value] is not one of [values], or null.
 String? columnOneOfProblem(String value, List<String> values) => _bound(
-  5,
-  (arguments) => arguments
+  kind: 5,
+  write: (arguments) => arguments
     ..text(value)
     ..texts(values),
 );
 
 /// Why [value] is blank, or null.
-String? columnBlankProblem(String value) => _bound(6, (arguments) => arguments.text(value));
+String? columnBlankProblem(String value) => _bound(kind: 6, write: (arguments) => arguments.text(value));
 
 /// Why [value] does not hold [min] to [max] characters, or null.
 String? columnCharactersProblem(String value, int min, int max) => _bound(
-  7,
-  (arguments) => arguments
+  kind: 7,
+  write: (arguments) => arguments
     ..text(value)
     ..u32(min)
     ..u32(max),
 );
 
 /// The answer of the bound [kind] with the arguments [write] adds.
-String? _bound(int kind, void Function(KitWriter arguments) write) => kitCall(_Op.bound, (arguments) {
-  arguments.u8(kind);
-  write(arguments);
-}).optionalText();
+String? _bound({required int kind, required void Function(KitWriter arguments) write}) => kitCall(
+  op: _Op.bound,
+  write: (arguments) {
+    arguments.u8(kind);
+    write(arguments);
+  },
+).optionalText();
 
 /// Writes [value] in the layout of the shape `number`.
-void _writeNumber(KitWriter arguments, num value) {
+void _writeNumber({required KitWriter arguments, required num value}) {
   if (value is int) {
     arguments
       ..u8(0)
@@ -792,6 +833,13 @@ final class TableAccessKeys {
   /// The statement that updates the rows by their keys, each setting
   /// [columns], for [caller], past the owner filter when [unscoped]; the
   /// columns of the key find the rows and are not set.
-  AccessWritten update(AccessCaller caller, {required bool unscoped, required List<String> columns}) =>
-      TableAccess._written(_access._decide(_Op.updateKeys, caller, unscoped, (arguments) => arguments.texts(columns)));
+  AccessWritten update({required AccessCaller caller, required bool unscoped, required List<String> columns}) =>
+      TableAccess._written(
+        _access._decide(
+          op: _Op.updateKeys,
+          caller: caller,
+          unscoped: unscoped,
+          write: (arguments) => arguments.texts(columns),
+        ),
+      );
 }

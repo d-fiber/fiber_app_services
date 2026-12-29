@@ -57,11 +57,11 @@ void main() {
   group('prebuiltTarget', () {
     test('names the folder of each system the engine ships for', () {
       final targets = [
-        prebuiltTarget(OS.linux, Architecture.x64),
-        prebuiltTarget(OS.linux, Architecture.arm64),
-        prebuiltTarget(OS.macOS, Architecture.arm64),
-        prebuiltTarget(OS.macOS, Architecture.x64),
-        prebuiltTarget(OS.windows, Architecture.x64),
+        prebuiltTarget(os: OS.linux, architecture: Architecture.x64),
+        prebuiltTarget(os: OS.linux, architecture: Architecture.arm64),
+        prebuiltTarget(os: OS.macOS, architecture: Architecture.arm64),
+        prebuiltTarget(os: OS.macOS, architecture: Architecture.x64),
+        prebuiltTarget(os: OS.windows, architecture: Architecture.x64),
       ];
 
       expect(targets, ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64', 'windows-x64']);
@@ -70,7 +70,7 @@ void main() {
     test(
       'refuses a system the engine is not built for, naming it',
       () => expect(
-        () => prebuiltTarget(OS.android, Architecture.arm64),
+        () => prebuiltTarget(os: OS.android, architecture: Architecture.arm64),
         throwsA(isA<PrebuiltError>().having((error) => error.message, 'message', contains('android'))),
       ),
     );
@@ -80,9 +80,9 @@ void main() {
     'rustTarget',
     () => test('names the Rust target the source mode builds for', () {
       final triples = [
-        rustTarget(OS.linux, Architecture.x64),
-        rustTarget(OS.macOS, Architecture.arm64),
-        rustTarget(OS.windows, Architecture.x64),
+        rustTarget(os: OS.linux, architecture: Architecture.x64),
+        rustTarget(os: OS.macOS, architecture: Architecture.arm64),
+        rustTarget(os: OS.windows, architecture: Architecture.x64),
       ];
 
       expect(triples, ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin', 'x86_64-pc-windows-gnu']);
@@ -93,7 +93,7 @@ void main() {
     test('hands the library of a target whose SHA-256 matches its manifest', () {
       carry(target: 'linux-x64');
 
-      final found = prebuiltLibrary(prebuilt, target: 'linux-x64');
+      final found = prebuiltLibrary(prebuilt: prebuilt, target: 'linux-x64');
 
       expect(found.readAsBytesSync(), library);
     });
@@ -102,7 +102,7 @@ void main() {
       carry(target: 'linux-x64', bytes: utf8.encode('changed by hand'));
 
       expect(
-        () => prebuiltLibrary(prebuilt, target: 'linux-x64'),
+        () => prebuiltLibrary(prebuilt: prebuilt, target: 'linux-x64'),
         throwsA(
           isA<PrebuiltError>().having(
             (error) => error.message,
@@ -116,7 +116,7 @@ void main() {
     test('refuses a manifest whose SHA-256 is another', () {
       carry(target: 'linux-x64', sum: '0' * 64);
 
-      expect(() => prebuiltLibrary(prebuilt, target: 'linux-x64'), throwsA(isA<PrebuiltError>()));
+      expect(() => prebuiltLibrary(prebuilt: prebuilt, target: 'linux-x64'), throwsA(isA<PrebuiltError>()));
     });
 
     test('refuses a target the package does not carry, naming those it carries', () {
@@ -124,7 +124,7 @@ void main() {
       carry(target: 'macos-arm64');
 
       expect(
-        () => prebuiltLibrary(prebuilt, target: 'linux-riscv64'),
+        () => prebuiltLibrary(prebuilt: prebuilt, target: 'linux-riscv64'),
         throwsA(
           isA<PrebuiltError>().having(
             (error) => error.message,
@@ -139,7 +139,7 @@ void main() {
       final missing = Directory('${prebuilt.path}/missing');
 
       expect(
-        () => prebuiltLibrary(missing, target: 'linux-x64'),
+        () => prebuiltLibrary(prebuilt: missing, target: 'linux-x64'),
         throwsA(isA<PrebuiltError>().having((error) => error.message, 'message', endsWith('carries none'))),
       );
     });
@@ -158,7 +158,7 @@ void main() {
       final carried = Directory('native/prebuilt');
 
       final names = systems.keys
-          .map((target) => prebuiltLibrary(carried, target: target).uri.pathSegments.last)
+          .map((target) => prebuiltLibrary(prebuilt: carried, target: target).uri.pathSegments.last)
           .toList();
 
       expect(names, systems.values.map((os) => os.dylibFileName('engine_ffi')).toList());

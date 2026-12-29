@@ -68,7 +68,7 @@ final class UniqueSetting<T> extends GateSetting<T> {
   const UniqueSetting(super.key, {required this.within});
 
   @override
-  JobGate gateOf(T job) => UniqueGate(JobGate.checked(key(job)), within);
+  JobGate gateOf(T job) => UniqueGate(key: JobGate.checked(key(job)), span: within);
 
   @override
   bool get acceptsDelay => true;
@@ -84,7 +84,7 @@ final class DebounceSetting<T> extends GateSetting<T> {
   const DebounceSetting(super.key, {required this.quiet});
 
   @override
-  JobGate gateOf(T job) => DebounceGate(JobGate.checked(key(job)), quiet);
+  JobGate gateOf(T job) => DebounceGate(key: JobGate.checked(key(job)), span: quiet);
 
   @override
   bool get acceptsDelay => false;

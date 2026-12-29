@@ -46,21 +46,21 @@ void main() {
   group(
     'ValkeyCacheStore',
     () => cacheStoreConformity(
-      () => ValkeyCacheStore(client),
+      () => ValkeyCacheStore(client: client),
       elapse: Future<void>.delayed,
     ),
   );
 
   group('ValkeyCacheStore with a prefix', () {
     cacheStoreConformity(
-      () => ValkeyCacheStore(client, prefix: 'project-a-'),
+      () => ValkeyCacheStore(client: client, prefix: 'project-a-'),
       elapse: Future<void>.delayed,
     );
 
     test('shares no key with a store of another prefix', () async {
       final key = 'shared-${Identifier.next()}';
-      final first = ValkeyCacheStore(client, prefix: 'project-a-');
-      final second = ValkeyCacheStore(client, prefix: 'project-b-');
+      final first = ValkeyCacheStore(client: client, prefix: 'project-a-');
+      final second = ValkeyCacheStore(client: client, prefix: 'project-b-');
       const hold = Duration(minutes: 1);
       await first.key(key).save('a', ttl: hold);
       await second.key(key).save('b', ttl: hold);
@@ -79,7 +79,7 @@ void main() {
     test('refuses a prefix that is too long or holds another character', () {
       for (final prefix in ['a' * 17, 'Upper', 'with space', 'a:b', '{a}']) {
         expect(
-          () => ValkeyCacheStore(client, prefix: prefix),
+          () => ValkeyCacheStore(client: client, prefix: prefix),
           throwsArgumentError,
           reason: prefix,
         );
@@ -93,7 +93,7 @@ void main() {
 
     setUp(() {
       key = 'release-after-${Identifier.next()}';
-      previous = CacheStore.use(ValkeyCacheStore(client));
+      previous = CacheStore.use(ValkeyCacheStore(client: client));
     });
 
     tearDown(() async {

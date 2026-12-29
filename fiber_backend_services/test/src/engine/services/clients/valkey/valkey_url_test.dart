@@ -40,9 +40,9 @@ void main() => group('ValkeyUrl', () {
 
     expect(url.topology, ValkeyTopology.sentinel);
     expect(url.nodes, [
-      const ValkeyNode('s1', port: 26379),
-      const ValkeyNode('s2', port: 26380),
-      const ValkeyNode('10.0.0.3', port: 26379),
+      const ValkeyNode(host: 's1', port: 26379),
+      const ValkeyNode(host: 's2', port: 26380),
+      const ValkeyNode(host: '10.0.0.3', port: 26379),
     ]);
     expect(url.master, 'main');
     expect(url.database, 2);
@@ -94,7 +94,7 @@ void main() => group('ValkeyUrl', () {
 
     expect(url.pool, 3);
     expect(url.prefix, 'staging-');
-    final master = url.at(const ValkeyNode('10.0.0.9', port: 6380));
+    final master = url.at(const ValkeyNode(host: '10.0.0.9', port: 6380));
     expect(master.topology, ValkeyTopology.server);
     expect(master.host, '10.0.0.9');
     expect(master.port, 6380);
@@ -102,7 +102,7 @@ void main() => group('ValkeyUrl', () {
     expect(master.prefix, 'staging-');
     expect(url.dedicated(const Duration(seconds: 7)).timeout.inSeconds, 7);
     expect(url.sentinelAt(url.nodes.first).database, 0);
-    expect(url.at(const ValkeyNode('203.0.113.7', port: 6379)).exposesPassword, isTrue);
+    expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).exposesPassword, isTrue);
   });
 
   test('trusts only the servers it may follow', () {
@@ -111,11 +111,11 @@ void main() => group('ValkeyUrl', () {
     );
 
     expect(
-      url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)),
+      url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)),
       isTrue,
     );
-    expect(url.trusts(const ValkeyNode('10.0.0.7', port: 6379)), isTrue);
-    expect(url.trusts(const ValkeyNode('attacker.test', port: 6379)), isFalse);
+    expect(url.trusts(const ValkeyNode(host: '10.0.0.7', port: 6379)), isTrue);
+    expect(url.trusts(const ValkeyNode(host: 'attacker.test', port: 6379)), isFalse);
     expect(ValkeyUrl.speaks('valkeys+cluster'), isTrue);
     expect(ValkeyUrl.speaks('sqs'), isFalse);
   });

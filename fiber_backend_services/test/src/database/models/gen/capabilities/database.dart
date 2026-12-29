@@ -460,7 +460,7 @@ final class EverythingDraft {
     payload: payload ?? const {},
     list: list ?? const [],
     document: document,
-    spot: spot ?? const PgPoint(0, 0),
+    spot: spot ?? const PgPoint(x: 0, y: 0),
     span: span ?? const PgRange.empty(),
     window: window ?? const PgRange.empty(),
     days: days,
@@ -626,132 +626,153 @@ final class EverythingWhere extends Where<EverythingWhere> {
   EverythingWhere fresh() => EverythingWhere();
 
   /// The column `id`.
-  Field<EverythingWhere, EverythingId> get id => equality<EverythingId>('id', (json) => json! as EverythingId);
+  Field<EverythingWhere, EverythingId> get id =>
+      equality<EverythingId>(name: 'id', decode: (json) => json! as EverythingId);
 
   /// The column `owner_id`.
   NullableField<EverythingWhere, CustomerId> get ownerId =>
-      nullableEquality<CustomerId>('owner_id', (json) => json as CustomerId?);
+      nullableEquality<CustomerId>(name: 'owner_id', decode: (json) => json as CustomerId?);
 
   /// The column `flag`.
-  Field<EverythingWhere, bool> get flag => equality<bool>('flag', (json) => json! as bool);
+  Field<EverythingWhere, bool> get flag => equality<bool>(name: 'flag', decode: (json) => json! as bool);
 
   /// The column `name`.
-  TextField<EverythingWhere, String> get name => text<String>('name', (json) => json! as String);
+  TextField<EverythingWhere, String> get name => text<String>(name: 'name', decode: (json) => json! as String);
 
   /// The column `code`.
-  TextField<EverythingWhere, String> get code => text<String>('code', (json) => json! as String);
+  TextField<EverythingWhere, String> get code => text<String>(name: 'code', decode: (json) => json! as String);
 
   /// The column `note`.
-  NullableTextField<EverythingWhere, String> get note => nullableText<String>('note', (json) => json as String?);
+  NullableTextField<EverythingWhere, String> get note =>
+      nullableText<String>(name: 'note', decode: (json) => json as String?);
 
   /// The column `small`.
-  OrderedField<EverythingWhere, int> get small => ordered<int>('small', (json) => (json! as num).toInt());
+  OrderedField<EverythingWhere, int> get small => ordered<int>(name: 'small', decode: (json) => (json! as num).toInt());
 
   /// The column `count`.
-  OrderedField<EverythingWhere, int> get count => ordered<int>('count', (json) => (json! as num).toInt());
+  OrderedField<EverythingWhere, int> get count => ordered<int>(name: 'count', decode: (json) => (json! as num).toInt());
 
   /// The column `big`.
-  OrderedField<EverythingWhere, int> get big => ordered<int>('big', (json) => (json! as num).toInt());
+  OrderedField<EverythingWhere, int> get big => ordered<int>(name: 'big', decode: (json) => (json! as num).toInt());
 
   /// The column `ratio`.
-  OrderedField<EverythingWhere, double> get ratio => ordered<double>('ratio', pgDecodeFloat, pgEncodeFloat);
+  OrderedField<EverythingWhere, double> get ratio =>
+      ordered<double>(name: 'ratio', decode: pgDecodeFloat, encode: pgEncodeFloat);
 
   /// The column `precise`.
-  OrderedField<EverythingWhere, double> get precise => ordered<double>('precise', pgDecodeFloat, pgEncodeFloat);
+  OrderedField<EverythingWhere, double> get precise =>
+      ordered<double>(name: 'precise', decode: pgDecodeFloat, encode: pgEncodeFloat);
 
   /// The column `price`.
-  OrderedField<EverythingWhere, Decimal> get price => ordered<Decimal>('price', pgDecodeNumeric, pgEncodeNumeric);
+  OrderedField<EverythingWhere, Decimal> get price =>
+      ordered<Decimal>(name: 'price', decode: pgDecodeNumeric, encode: pgEncodeNumeric);
 
   /// The column `number`.
-  OrderedField<EverythingWhere, int> get number => ordered<int>('number', (json) => (json! as num).toInt());
+  OrderedField<EverythingWhere, int> get number =>
+      ordered<int>(name: 'number', decode: (json) => (json! as num).toInt());
 
   /// The column `bytes`.
-  Field<EverythingWhere, Uint8List> get bytes => equality<Uint8List>('bytes', pgDecodeBytea, pgEncodeBytea);
+  Field<EverythingWhere, Uint8List> get bytes =>
+      equality<Uint8List>(name: 'bytes', decode: pgDecodeBytea, encode: pgEncodeBytea);
 
   /// The column `bits`.
-  Field<EverythingWhere, String> get bits => equality<String>('bits', (json) => json! as String);
+  Field<EverythingWhere, String> get bits => equality<String>(name: 'bits', decode: (json) => json! as String);
 
   /// The column `day`.
-  OrderedField<EverythingWhere, DateTime> get day => ordered<DateTime>('day', pgDecodeDate, pgEncodeDate);
+  OrderedField<EverythingWhere, DateTime> get day =>
+      ordered<DateTime>(name: 'day', decode: pgDecodeDate, encode: pgEncodeDate);
 
   /// The column `clock`.
-  OrderedField<EverythingWhere, Duration> get clock => ordered<Duration>('clock', pgDecodeTime, pgEncodeTime);
+  OrderedField<EverythingWhere, Duration> get clock =>
+      ordered<Duration>(name: 'clock', decode: pgDecodeTime, encode: pgEncodeTime);
 
   /// The column `clock_zoned`.
-  OrderedField<EverythingWhere, Duration> get clockZoned =>
-      ordered<Duration>('clock_zoned', pgDecodeTime, (value) => pgEncodeTime(value, withTimeZone: true));
+  OrderedField<EverythingWhere, Duration> get clockZoned => ordered<Duration>(
+    name: 'clock_zoned',
+    decode: pgDecodeTime,
+    encode: (value) => pgEncodeTime(value, withTimeZone: true),
+  );
 
   /// The column `at`.
-  OrderedField<EverythingWhere, DateTime> get at => ordered<DateTime>('at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+  OrderedField<EverythingWhere, DateTime> get at =>
+      ordered<DateTime>(name: 'at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `naive`.
-  OrderedField<EverythingWhere, DateTime> get naive => ordered<DateTime>('naive', pgDecodeTimestamp, pgEncodeTimestamp);
+  OrderedField<EverythingWhere, DateTime> get naive =>
+      ordered<DateTime>(name: 'naive', decode: pgDecodeTimestamp, encode: pgEncodeTimestamp);
 
   /// The column `wait`.
-  OrderedField<EverythingWhere, Duration> get wait => ordered<Duration>('wait', pgDecodeInterval, pgEncodeInterval);
+  OrderedField<EverythingWhere, Duration> get wait =>
+      ordered<Duration>(name: 'wait', decode: pgDecodeInterval, encode: pgEncodeInterval);
 
   /// The column `address`.
   Field<EverythingWhere, InternetAddress> get address =>
-      equality<InternetAddress>('address', pgDecodeInet, pgEncodeInet);
+      equality<InternetAddress>(name: 'address', decode: pgDecodeInet, encode: pgEncodeInet);
 
   /// The column `network`.
-  Field<EverythingWhere, PgCidr> get network => equality<PgCidr>('network', pgDecodeCidr, pgEncodeCidr);
+  Field<EverythingWhere, PgCidr> get network =>
+      equality<PgCidr>(name: 'network', decode: pgDecodeCidr, encode: pgEncodeCidr);
 
   /// The column `card`.
-  Field<EverythingWhere, MacAddress> get card => equality<MacAddress>('card', pgDecodeMacaddr);
+  Field<EverythingWhere, MacAddress> get card => equality<MacAddress>(name: 'card', decode: pgDecodeMacaddr);
 
   /// The column `payload`.
   JsonField<EverythingWhere, Map<String, Object?>> get payload =>
-      json<Map<String, Object?>>('payload', (json) => json! as Map<String, Object?>);
+      json<Map<String, Object?>>(name: 'payload', decode: (json) => json! as Map<String, Object?>);
 
   /// The column `list`.
   OpaqueField<EverythingWhere> get list => opaque('list');
 
   /// The column `document`.
   JsonField<EverythingWhere, Address> get document =>
-      json<Address>('document', (json) => Address.fromJson(json! as Map<String, Object?>));
+      json<Address>(name: 'document', decode: (json) => Address.fromJson(json! as Map<String, Object?>));
 
   /// The column `spot`.
   OpaqueField<EverythingWhere> get spot => opaque('spot');
 
   /// The column `span`.
-  Field<EverythingWhere, PgRange<int>> get span => equality<PgRange<int>>('span', pgDecodeIntRange, pgEncodeIntRange);
+  Field<EverythingWhere, PgRange<int>> get span =>
+      equality<PgRange<int>>(name: 'span', decode: pgDecodeIntRange, encode: pgEncodeIntRange);
 
   /// The column `window`.
   Field<EverythingWhere, PgRange<DateTime>> get window =>
-      equality<PgRange<DateTime>>('window', pgDecodeTimestamptzRange, pgEncodeTimestamptzRange);
+      equality<PgRange<DateTime>>(name: 'window', decode: pgDecodeTimestamptzRange, encode: pgEncodeTimestamptzRange);
 
   /// The column `days`.
   NullableField<EverythingWhere, PgRange<DateTime>> get days => nullableEquality<PgRange<DateTime>>(
-    'days',
-    (json) => json == null ? null : pgDecodeDateRange(json),
-    pgEncodeDateRange,
+    name: 'days',
+    decode: (json) => json == null ? null : pgDecodeDateRange(json),
+    encode: pgEncodeDateRange,
   );
 
   /// The column `mood`.
-  Field<EverythingWhere, Mood> get mood =>
-      equality<Mood>('mood', (json) => Mood.values.byName(json! as String), (value) => value.name);
+  Field<EverythingWhere, Mood> get mood => equality<Mood>(
+    name: 'mood',
+    decode: (json) => Mood.values.byName(json! as String),
+    encode: (value) => value.name,
+  );
 
   /// The column `home`.
   OpaqueField<EverythingWhere> get home => opaque('home');
 
   /// The column `tags`.
   ArrayField<EverythingWhere, String> get tags =>
-      array<String>('tags', (json) => [for (final item in json! as List) item! as String]);
+      array<String>(name: 'tags', decode: (json) => [for (final item in json! as List) item! as String]);
 
   /// The column `moods`.
   ArrayField<EverythingWhere, Mood> get moods => array<Mood>(
-    'moods',
-    (json) => [for (final item in json! as List) Mood.values.byName(item! as String)],
-    (value) => value.name,
+    name: 'moods',
+    decode: (json) => [for (final item in json! as List) Mood.values.byName(item! as String)],
+    encodeItem: (value) => value.name,
   );
 
   /// The column `secret`.
-  NullableTextField<EverythingWhere, String> get secret => nullableText<String>('secret', (json) => json as String?);
+  NullableTextField<EverythingWhere, String> get secret =>
+      nullableText<String>(name: 'secret', decode: (json) => json as String?);
 
   /// The column `created_at`.
   OrderedField<EverythingWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Everything] sets, one setter per column that may
@@ -759,141 +780,145 @@ final class EverythingWhere extends Where<EverythingWhere> {
 /// none.
 final class EverythingUpdate extends Updates<EverythingUpdate> {
   /// Sets the column `flag`.
-  EverythingUpdate flag(bool value) => assign('flag', value);
+  EverythingUpdate flag(bool value) => assign(name: 'flag', value: value);
 
   /// Sets the column `name`.
-  EverythingUpdate name(String value) => assign('name', value);
+  EverythingUpdate name(String value) => assign(name: 'name', value: value);
 
   /// Sets the column `code`.
-  EverythingUpdate code(String value) => assign('code', pgLimitLength(value, 3, 'code'));
+  EverythingUpdate code(String value) => assign(name: 'code', value: pgLimitLength(value, 3, 'code'));
 
   /// Sets the column `note`.
-  EverythingUpdate note(String? value) => assign('note', value);
+  EverythingUpdate note(String? value) => assign(name: 'note', value: value);
 
   /// Sets the column `small`.
-  EverythingUpdate small(int value) => assign('small', pgLimitInt(value, 16, 'small'));
+  EverythingUpdate small(int value) => assign(name: 'small', value: pgLimitInt(value, 16, 'small'));
 
   /// Adds [by] to the column `small` in the database, `small + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  EverythingUpdate incrementSmall(int by) => increase('small', by);
+  EverythingUpdate incrementSmall(int by) => increase(name: 'small', delta: by);
 
   /// Sets the column `count`.
-  EverythingUpdate count(int value) => assign('count', pgCheckRange(pgLimitInt(value, 32, 'count'), 0, null, 'count'));
+  EverythingUpdate count(int value) =>
+      assign(name: 'count', value: pgCheckRange(pgLimitInt(value, 32, 'count'), 0, null, 'count'));
 
   /// Adds [by] to the column `count` in the database, `count + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  EverythingUpdate incrementCount(int by) => increase('count', by);
+  EverythingUpdate incrementCount(int by) => increase(name: 'count', delta: by);
 
   /// Sets the column `big`.
-  EverythingUpdate big(int value) => assign('big', value);
+  EverythingUpdate big(int value) => assign(name: 'big', value: value);
 
   /// Adds [by] to the column `big` in the database, `big + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  EverythingUpdate incrementBig(int by) => increase('big', by);
+  EverythingUpdate incrementBig(int by) => increase(name: 'big', delta: by);
 
   /// Sets the column `ratio`.
-  EverythingUpdate ratio(double value) => assign('ratio', pgEncodeFloat(value));
+  EverythingUpdate ratio(double value) => assign(name: 'ratio', value: pgEncodeFloat(value));
 
   /// Adds [by] to the column `ratio` in the database, `ratio + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  EverythingUpdate incrementRatio(double by) => increase('ratio', by);
+  EverythingUpdate incrementRatio(double by) => increase(name: 'ratio', delta: by);
 
   /// Sets the column `precise`.
-  EverythingUpdate precise(double value) => assign('precise', pgEncodeFloat(value));
+  EverythingUpdate precise(double value) => assign(name: 'precise', value: pgEncodeFloat(value));
 
   /// Adds [by] to the column `precise` in the database, `precise + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  EverythingUpdate incrementPrecise(double by) => increase('precise', by);
+  EverythingUpdate incrementPrecise(double by) => increase(name: 'precise', delta: by);
 
   /// Sets the column `price`.
-  EverythingUpdate price(Decimal value) => assign('price', pgEncodeNumeric(pgLimitDecimal(value, 20, 4, 'price')));
+  EverythingUpdate price(Decimal value) =>
+      assign(name: 'price', value: pgEncodeNumeric(pgLimitDecimal(value, 20, 4, 'price')));
 
   /// Sets the column `bytes`.
-  EverythingUpdate bytes(Uint8List value) => assign('bytes', pgEncodeBytea(value));
+  EverythingUpdate bytes(Uint8List value) => assign(name: 'bytes', value: pgEncodeBytea(value));
 
   /// Sets the column `bits`.
-  EverythingUpdate bits(String value) => assign('bits', pgLimitBits(value, 8, 'bits'));
+  EverythingUpdate bits(String value) => assign(name: 'bits', value: pgLimitBits(value, 8, 'bits'));
 
   /// Sets the column `day`.
-  EverythingUpdate day(DateTime value) => assign('day', pgEncodeDate(value));
+  EverythingUpdate day(DateTime value) => assign(name: 'day', value: pgEncodeDate(value));
 
   /// Sets the column `clock`.
-  EverythingUpdate clock(Duration value) => assign('clock', pgEncodeTime(value));
+  EverythingUpdate clock(Duration value) => assign(name: 'clock', value: pgEncodeTime(value));
 
   /// Sets the column `clock_zoned`.
-  EverythingUpdate clockZoned(Duration value) => assign('clock_zoned', pgEncodeTime(value, withTimeZone: true));
+  EverythingUpdate clockZoned(Duration value) =>
+      assign(name: 'clock_zoned', value: pgEncodeTime(value, withTimeZone: true));
 
   /// Sets the column `at`.
-  EverythingUpdate at(DateTime value) => assign('at', pgEncodeTimestamptz(value));
+  EverythingUpdate at(DateTime value) => assign(name: 'at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `naive`.
-  EverythingUpdate naive(DateTime value) => assign('naive', pgEncodeTimestamp(value));
+  EverythingUpdate naive(DateTime value) => assign(name: 'naive', value: pgEncodeTimestamp(value));
 
   /// Sets the column `wait`.
-  EverythingUpdate wait(Duration value) => assign('wait', pgEncodeInterval(value));
+  EverythingUpdate wait(Duration value) => assign(name: 'wait', value: pgEncodeInterval(value));
 
   /// Sets the column `address`.
-  EverythingUpdate address(InternetAddress value) => assign('address', pgEncodeInet(value));
+  EverythingUpdate address(InternetAddress value) => assign(name: 'address', value: pgEncodeInet(value));
 
   /// Sets the column `network`.
-  EverythingUpdate network(PgCidr value) => assign('network', pgEncodeCidr(value));
+  EverythingUpdate network(PgCidr value) => assign(name: 'network', value: pgEncodeCidr(value));
 
   /// Sets the column `card`.
-  EverythingUpdate card(MacAddress value) => assign('card', value);
+  EverythingUpdate card(MacAddress value) => assign(name: 'card', value: value);
 
   /// Sets the column `payload`.
-  EverythingUpdate payload(Map<String, Object?> value) => assign('payload', value);
+  EverythingUpdate payload(Map<String, Object?> value) => assign(name: 'payload', value: value);
 
   /// Sets the column `list`.
-  EverythingUpdate list(List<Object?> value) => assign('list', value);
+  EverythingUpdate list(List<Object?> value) => assign(name: 'list', value: value);
 
   /// Sets the column `document`.
-  EverythingUpdate document(Address value) => assign('document', value.toJson());
+  EverythingUpdate document(Address value) => assign(name: 'document', value: value.toJson());
 
   /// Sets the column `spot`.
-  EverythingUpdate spot(PgPoint value) => assign('spot', value.toString());
+  EverythingUpdate spot(PgPoint value) => assign(name: 'spot', value: value.toString());
 
   /// Sets the column `span`.
-  EverythingUpdate span(PgRange<int> value) => assign('span', pgEncodeIntRange(value));
+  EverythingUpdate span(PgRange<int> value) => assign(name: 'span', value: pgEncodeIntRange(value));
 
   /// Sets the column `window`.
-  EverythingUpdate window(PgRange<DateTime> value) => assign('window', pgEncodeTimestamptzRange(value));
+  EverythingUpdate window(PgRange<DateTime> value) => assign(name: 'window', value: pgEncodeTimestamptzRange(value));
 
   /// Sets the column `days`.
-  EverythingUpdate days(PgRange<DateTime>? value) => assign('days', value == null ? null : pgEncodeDateRange(value));
+  EverythingUpdate days(PgRange<DateTime>? value) =>
+      assign(name: 'days', value: value == null ? null : pgEncodeDateRange(value));
 
   /// Sets the column `mood`.
-  EverythingUpdate mood(Mood value) => assign('mood', value.name);
+  EverythingUpdate mood(Mood value) => assign(name: 'mood', value: value.name);
 
   /// Sets the column `home`.
-  EverythingUpdate home(Address value) => assign('home', value.toJson());
+  EverythingUpdate home(Address value) => assign(name: 'home', value: value.toJson());
 
   /// Sets the column `tags`.
-  EverythingUpdate tags(List<String> value) => assign('tags', value);
+  EverythingUpdate tags(List<String> value) => assign(name: 'tags', value: value);
 
   /// Sets the column `moods`.
-  EverythingUpdate moods(List<Mood> value) => assign('moods', [for (final item in value) item.name]);
+  EverythingUpdate moods(List<Mood> value) => assign(name: 'moods', value: [for (final item in value) item.name]);
 
   /// Sets the column `secret`.
-  EverythingUpdate secret(String? value) => assign('secret', value);
+  EverythingUpdate secret(String? value) => assign(name: 'secret', value: value);
 
   /// Sets the column `created_at`.
-  EverythingUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  EverythingUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `everything`, whose rows are [Everything], keyed by [EverythingId]
 /// and written from [EverythingDraft].
 final everythingTable = TableClient<Everything, EverythingId, EverythingWhere, EverythingUpdate, EverythingDraft>(
-  const TableSchema(
-    'everything',
-    [
+  schema: const TableSchema(
+    name: 'everything',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: false,
-        references: ForeignKey('customers', 'id'),
+        references: ForeignKey(table: 'customers', column: 'id'),
       ),
       ColumnSchema(name: 'flag', sqlType: 'boolean', catalogType: 'boolean', notNull: true),
       ColumnSchema(name: 'name', sqlType: 'text', catalogType: 'text', notNull: true, unique: true, collation: 'C'),
@@ -948,10 +973,16 @@ final everythingTable = TableClient<Everything, EverythingId, EverythingWhere, E
       ),
     ],
     enums: [
-      EnumSchema('mood', ['calm', 'busy']),
+      EnumSchema(name: 'mood', values: ['calm', 'busy']),
     ],
     composites: [
-      CompositeSchema('address', [CompositeField('street', type: 'text'), CompositeField('zip', type: 'varchar(10)')]),
+      CompositeSchema(
+        name: 'address',
+        fields: [
+          CompositeField(name: 'street', type: 'text'),
+          CompositeField(name: 'zip', type: 'varchar(10)'),
+        ],
+      ),
     ],
     owner: 'owner_id',
   ),
@@ -1145,24 +1176,28 @@ final class ParcelWhere extends Where<ParcelWhere> {
   ParcelWhere fresh() => ParcelWhere();
 
   /// The column `id`.
-  Field<ParcelWhere, ParcelId> get id => equality<ParcelId>('id', (json) => json! as ParcelId);
+  Field<ParcelWhere, ParcelId> get id => equality<ParcelId>(name: 'id', decode: (json) => json! as ParcelId);
 
   /// The column `status`.
-  TextField<ParcelWhere, String> get status => text<String>('status', (json) => json! as String);
+  TextField<ParcelWhere, String> get status => text<String>(name: 'status', decode: (json) => json! as String);
 
   /// The column `notes`.
-  NullableTextField<ParcelWhere, String> get notes => nullableText<String>('notes', (json) => json as String?);
+  NullableTextField<ParcelWhere, String> get notes =>
+      nullableText<String>(name: 'notes', decode: (json) => json as String?);
 
   /// The column `extra`.
   NullableOpaqueField<ParcelWhere> get extra => nullableOpaque('extra');
 
   /// The column `price`.
-  NullableOrderedField<ParcelWhere, Decimal> get price =>
-      nullableOrdered<Decimal>('price', (json) => json == null ? null : pgDecodeNumeric(json), pgEncodeNumeric);
+  NullableOrderedField<ParcelWhere, Decimal> get price => nullableOrdered<Decimal>(
+    name: 'price',
+    decode: (json) => json == null ? null : pgDecodeNumeric(json),
+    encode: pgEncodeNumeric,
+  );
 
   /// The column `placed_at`.
   OrderedField<ParcelWhere, DateTime> get placedAt =>
-      ordered<DateTime>('placed_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'placed_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Parcel] sets, one setter per column that may
@@ -1170,39 +1205,42 @@ final class ParcelWhere extends Where<ParcelWhere> {
 /// none.
 final class ParcelUpdate extends Updates<ParcelUpdate> {
   /// Sets the column `status`.
-  ParcelUpdate status(String value) => assign('status', value);
+  ParcelUpdate status(String value) => assign(name: 'status', value: value);
 
   /// Sets the column `notes`.
-  ParcelUpdate notes(String? value) => assign('notes', value);
+  ParcelUpdate notes(String? value) => assign(name: 'notes', value: value);
 
   /// Sets the column `extra`.
-  ParcelUpdate extra(Object? value) => assign('extra', value);
+  ParcelUpdate extra(Object? value) => assign(name: 'extra', value: value);
 
   /// Sets the column `price`.
   ParcelUpdate price(Decimal? value) =>
-      assign('price', value == null ? null : pgEncodeNumeric(pgLimitDecimal(value, 12, 2, 'price')));
+      assign(name: 'price', value: value == null ? null : pgEncodeNumeric(pgLimitDecimal(value, 12, 2, 'price')));
 
   /// Sets the column `placed_at`.
-  ParcelUpdate placedAt(DateTime value) => assign('placed_at', pgEncodeTimestamptz(value));
+  ParcelUpdate placedAt(DateTime value) => assign(name: 'placed_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `parcels`, whose rows are [Parcel], keyed by [ParcelId]
 /// and written from [ParcelDraft].
 final parcelTable = TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, ParcelDraft>(
-  const TableSchema('parcels', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-    ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true),
-    ColumnSchema(name: 'notes', sqlType: 'text', catalogType: 'text', notNull: false),
-    ColumnSchema(name: 'extra', sqlType: 'json', catalogType: 'json', notNull: false),
-    ColumnSchema(name: 'price', sqlType: 'numeric(12, 2)', catalogType: 'numeric(12,2)', notNull: false),
-    ColumnSchema(
-      name: 'placed_at',
-      sqlType: 'timestamptz',
-      catalogType: 'timestamp with time zone',
-      notNull: true,
-      defaultSql: 'now()',
-    ),
-  ]),
+  schema: const TableSchema(
+    name: 'parcels',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true),
+      ColumnSchema(name: 'notes', sqlType: 'text', catalogType: 'text', notNull: false),
+      ColumnSchema(name: 'extra', sqlType: 'json', catalogType: 'json', notNull: false),
+      ColumnSchema(name: 'price', sqlType: 'numeric(12, 2)', catalogType: 'numeric(12,2)', notNull: false),
+      ColumnSchema(
+        name: 'placed_at',
+        sqlType: 'timestamptz',
+        catalogType: 'timestamp with time zone',
+        notNull: true,
+        defaultSql: 'now()',
+      ),
+    ],
+  ),
   read: _$ParcelFromJson,
   write: _$ParcelDraftToRow,
   columns: ParcelWhere.new,
@@ -1295,14 +1333,15 @@ final class ItemWhere extends Where<ItemWhere> {
 
   /// The column `region`.
   OrderedField<ItemWhere, ItemRegion> get region =>
-      ordered<ItemRegion>('region', (json) => ((json! as num).toInt()) as ItemRegion);
+      ordered<ItemRegion>(name: 'region', decode: (json) => ((json! as num).toInt()) as ItemRegion);
 
   /// The column `number`.
   OrderedField<ItemWhere, ItemNumber> get number =>
-      ordered<ItemNumber>('number', (json) => ((json! as num).toInt()) as ItemNumber);
+      ordered<ItemNumber>(name: 'number', decode: (json) => ((json! as num).toInt()) as ItemNumber);
 
   /// The column `label`.
-  NullableTextField<ItemWhere, String> get label => nullableText<String>('label', (json) => json as String?);
+  NullableTextField<ItemWhere, String> get label =>
+      nullableText<String>(name: 'label', decode: (json) => json as String?);
 }
 
 /// The values an update of [Item] sets, one setter per column that may
@@ -1310,7 +1349,7 @@ final class ItemWhere extends Where<ItemWhere> {
 /// none.
 final class ItemUpdate extends Updates<ItemUpdate> {
   /// Sets the column `label`.
-  ItemUpdate label(String? value) => assign('label', value);
+  ItemUpdate label(String? value) => assign(name: 'label', value: value);
 }
 
 /// The key of a row of [itemTable]: its columns `region` and `number`.
@@ -1338,11 +1377,14 @@ final class ItemKey {
 /// The table `items`, whose rows are [Item], keyed by [ItemKey]
 /// and written from [ItemDraft].
 final itemTable = TableClient<Item, ItemKey, ItemWhere, ItemUpdate, ItemDraft>(
-  const TableSchema('items', [
-    ColumnSchema(name: 'region', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
-    ColumnSchema(name: 'number', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
-    ColumnSchema(name: 'label', sqlType: 'text', catalogType: 'text', notNull: false),
-  ]),
+  schema: const TableSchema(
+    name: 'items',
+    columns: [
+      ColumnSchema(name: 'region', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
+      ColumnSchema(name: 'number', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
+      ColumnSchema(name: 'label', sqlType: 'text', catalogType: 'text', notNull: false),
+    ],
+  ),
   read: _$ItemFromJson,
   write: _$ItemDraftToRow,
   columns: ItemWhere.new,
@@ -1411,7 +1453,7 @@ final class GhostWhere extends Where<GhostWhere> {
   GhostWhere fresh() => GhostWhere();
 
   /// The column `id`.
-  Field<GhostWhere, GhostId> get id => equality<GhostId>('id', (json) => json! as GhostId);
+  Field<GhostWhere, GhostId> get id => equality<GhostId>(name: 'id', decode: (json) => json! as GhostId);
 }
 
 /// The values an update of [Ghost] sets, one setter per column that may
@@ -1422,9 +1464,12 @@ final class GhostUpdate extends Updates<GhostUpdate> {}
 /// The table `nowhere`, whose rows are [Ghost], keyed by [GhostId]
 /// and written from [GhostDraft].
 final ghostTable = TableClient<Ghost, GhostId, GhostWhere, GhostUpdate, GhostDraft>(
-  const TableSchema('nowhere', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-  ]),
+  schema: const TableSchema(
+    name: 'nowhere',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+    ],
+  ),
   read: _$GhostFromJson,
   write: _$GhostDraftToRow,
   columns: GhostWhere.new,
@@ -1491,7 +1536,7 @@ final class VaultWhere extends Where<VaultWhere> {
   VaultWhere fresh() => VaultWhere();
 
   /// The column `id`.
-  Field<VaultWhere, VaultId> get id => equality<VaultId>('id', (json) => json! as VaultId);
+  Field<VaultWhere, VaultId> get id => equality<VaultId>(name: 'id', decode: (json) => json! as VaultId);
 }
 
 /// The values an update of [Vault] sets, one setter per column that may
@@ -1502,9 +1547,12 @@ final class VaultUpdate extends Updates<VaultUpdate> {}
 /// The table `__vault__`, whose rows are [Vault], keyed by [VaultId]
 /// and written from [VaultDraft].
 final vaultTable = TableClient<Vault, VaultId, VaultWhere, VaultUpdate, VaultDraft>(
-  const TableSchema('__vault__', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-  ]),
+  schema: const TableSchema(
+    name: '__vault__',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+    ],
+  ),
   read: _$VaultFromJson,
   write: _$VaultDraftToRow,
   columns: VaultWhere.new,
@@ -1571,7 +1619,7 @@ final class LongWhere extends Where<LongWhere> {
   LongWhere fresh() => LongWhere();
 
   /// The column `id`.
-  Field<LongWhere, LongId> get id => equality<LongId>('id', (json) => json! as LongId);
+  Field<LongWhere, LongId> get id => equality<LongId>(name: 'id', decode: (json) => json! as LongId);
 }
 
 /// The values an update of [Long] sets, one setter per column that may
@@ -1582,9 +1630,12 @@ final class LongUpdate extends Updates<LongUpdate> {}
 /// The table `a_table_whose_name_is_too_long_for_a_trigger_function`, whose rows are [Long], keyed by [LongId]
 /// and written from [LongDraft].
 final longTable = TableClient<Long, LongId, LongWhere, LongUpdate, LongDraft>(
-  const TableSchema('a_table_whose_name_is_too_long_for_a_trigger_function', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-  ]),
+  schema: const TableSchema(
+    name: 'a_table_whose_name_is_too_long_for_a_trigger_function',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+    ],
+  ),
   read: _$LongFromJson,
   write: _$LongDraftToRow,
   columns: LongWhere.new,
@@ -1651,7 +1702,7 @@ final class CustomerWhere extends Where<CustomerWhere> {
   CustomerWhere fresh() => CustomerWhere();
 
   /// The column `id`.
-  Field<CustomerWhere, CustomerId> get id => equality<CustomerId>('id', (json) => json! as CustomerId);
+  Field<CustomerWhere, CustomerId> get id => equality<CustomerId>(name: 'id', decode: (json) => json! as CustomerId);
 }
 
 /// The values an update of [Customer] sets, one setter per column that may
@@ -1662,9 +1713,12 @@ final class CustomerUpdate extends Updates<CustomerUpdate> {}
 /// The table `customers`, whose rows are [Customer], keyed by [CustomerId]
 /// and written from [CustomerDraft].
 final customerTable = TableClient<Customer, CustomerId, CustomerWhere, CustomerUpdate, CustomerDraft>(
-  const TableSchema('customers', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-  ]),
+  schema: const TableSchema(
+    name: 'customers',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+    ],
+  ),
   read: _$CustomerFromJson,
   write: _$CustomerDraftToRow,
   columns: CustomerWhere.new,
@@ -1846,30 +1900,32 @@ final class OrderWhere extends Where<OrderWhere> {
   OrderWhere fresh() => OrderWhere();
 
   /// The column `id`.
-  Field<OrderWhere, OrderId> get id => equality<OrderId>('id', (json) => json! as OrderId);
+  Field<OrderWhere, OrderId> get id => equality<OrderId>(name: 'id', decode: (json) => json! as OrderId);
 
   /// The column `owner_id`.
-  Field<OrderWhere, CustomerId> get ownerId => equality<CustomerId>('owner_id', (json) => json! as CustomerId);
+  Field<OrderWhere, CustomerId> get ownerId =>
+      equality<CustomerId>(name: 'owner_id', decode: (json) => json! as CustomerId);
 
   /// The column `status`.
-  TextField<OrderWhere, String> get status => text<String>('status', (json) => json! as String);
+  TextField<OrderWhere, String> get status => text<String>(name: 'status', decode: (json) => json! as String);
 
   /// The column `total`.
-  OrderedField<OrderWhere, int> get total => ordered<int>('total', (json) => (json! as num).toInt());
+  OrderedField<OrderWhere, int> get total => ordered<int>(name: 'total', decode: (json) => (json! as num).toInt());
 
   /// The column `note`.
-  NullableTextField<OrderWhere, String> get note => nullableText<String>('note', (json) => json as String?);
+  NullableTextField<OrderWhere, String> get note =>
+      nullableText<String>(name: 'note', decode: (json) => json as String?);
 
   /// The column `extra`.
   NullableJsonField<OrderWhere, Map<String, Object?>> get extra =>
-      nullableJson<Map<String, Object?>>('extra', (json) => json as Map<String, Object?>?);
+      nullableJson<Map<String, Object?>>(name: 'extra', decode: (json) => json as Map<String, Object?>?);
 
   /// The column `api_token`.
   NullableOpaqueField<OrderWhere> get apiToken => nullableOpaque('api_token');
 
   /// The column `created_at`.
   OrderedField<OrderWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Order] sets, one setter per column that may
@@ -1877,42 +1933,43 @@ final class OrderWhere extends Where<OrderWhere> {
 /// none.
 final class OrderUpdate extends Updates<OrderUpdate> {
   /// Sets the column `status`.
-  OrderUpdate status(String value) => assign('status', value);
+  OrderUpdate status(String value) => assign(name: 'status', value: value);
 
   /// Sets the column `total`.
-  OrderUpdate total(int value) => assign('total', pgCheckRange(pgLimitInt(value, 32, 'total'), 0, null, 'total'));
+  OrderUpdate total(int value) =>
+      assign(name: 'total', value: pgCheckRange(pgLimitInt(value, 32, 'total'), 0, null, 'total'));
 
   /// Adds [by] to the column `total` in the database, `total + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  OrderUpdate incrementTotal(int by) => increase('total', by);
+  OrderUpdate incrementTotal(int by) => increase(name: 'total', delta: by);
 
   /// Sets the column `note`.
-  OrderUpdate note(String? value) => assign('note', value);
+  OrderUpdate note(String? value) => assign(name: 'note', value: value);
 
   /// Sets the column `extra`.
-  OrderUpdate extra(Map<String, Object?>? value) => assign('extra', value);
+  OrderUpdate extra(Map<String, Object?>? value) => assign(name: 'extra', value: value);
 
   /// Sets the column `api_token`.
   OrderUpdate apiToken(String? value) =>
-      assign('api_token', value == null ? null : pgEncrypt(value, 'orders.api_token'));
+      assign(name: 'api_token', value: value == null ? null : pgEncrypt(value, 'orders.api_token'));
 
   /// Sets the column `created_at`.
-  OrderUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  OrderUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `orders`, whose rows are [Order], keyed by [OrderId]
 /// and written from [OrderDraft].
 final orderTable = TableClient<Order, OrderId, OrderWhere, OrderUpdate, OrderDraft>(
-  const TableSchema(
-    'orders',
-    [
+  schema: const TableSchema(
+    name: 'orders',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true, indexed: true),
       ColumnSchema(name: 'total', sqlType: 'integer', catalogType: 'integer', notNull: true, check: 'total >= 0'),
@@ -1930,8 +1987,20 @@ final orderTable = TableClient<Order, OrderId, OrderWhere, OrderUpdate, OrderDra
 
     owner: 'owner_id',
     indexes: [
-      IndexSchema([IndexColumn('owner_id'), IndexColumn('created_at', isDescending: true)]),
-      IndexSchema([IndexColumn('owner_id'), IndexColumn('note')], unique: true, where: '"note" IS NOT NULL'),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'owner_id'),
+          IndexColumn(name: 'created_at', isDescending: true),
+        ],
+      ),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'owner_id'),
+          IndexColumn(name: 'note'),
+        ],
+        unique: true,
+        where: '"note" IS NOT NULL',
+      ),
     ],
 
     audited: true,
@@ -1971,7 +2040,8 @@ extension OrderHistory on TableClient<Order, OrderId, OrderWhere, OrderUpdate, O
   ///
   /// The history holds the changes of every owner, so [system] proves the
   /// caller may read them.
-  Future<List<AuditEntry>> history(OrderId key, System system) => DatabaseCapability.history(system, schema.name, key);
+  Future<List<AuditEntry>> history(OrderId key, System system) =>
+      DatabaseCapability.history(system: system, table: schema.name, key: key);
 }
 
 /// The rows of [orderTable] that reference a row of [customerTable]
@@ -2077,20 +2147,21 @@ final class NoteWhere extends Where<NoteWhere> {
   NoteWhere fresh() => NoteWhere();
 
   /// The column `id`.
-  Field<NoteWhere, NoteId> get id => equality<NoteId>('id', (json) => json! as NoteId);
+  Field<NoteWhere, NoteId> get id => equality<NoteId>(name: 'id', decode: (json) => json! as NoteId);
 
   /// The column `body`.
-  TextField<NoteWhere, String> get body => text<String>('body', (json) => json! as String);
+  TextField<NoteWhere, String> get body => text<String>(name: 'body', decode: (json) => json! as String);
 
   /// The column `order_id`.
-  NullableField<NoteWhere, OrderId> get orderId => nullableEquality<OrderId>('order_id', (json) => json as OrderId?);
+  NullableField<NoteWhere, OrderId> get orderId =>
+      nullableEquality<OrderId>(name: 'order_id', decode: (json) => json as OrderId?);
 
   /// The column `version`.
-  OrderedField<NoteWhere, int> get version => ordered<int>('version', (json) => (json! as num).toInt());
+  OrderedField<NoteWhere, int> get version => ordered<int>(name: 'version', decode: (json) => (json! as num).toInt());
 
   /// The column `changed_at`.
   OrderedField<NoteWhere, DateTime> get changedAt =>
-      ordered<DateTime>('changed_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'changed_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Note] sets, one setter per column that may
@@ -2098,18 +2169,18 @@ final class NoteWhere extends Where<NoteWhere> {
 /// none.
 final class NoteUpdate extends Updates<NoteUpdate> {
   /// Sets the column `body`.
-  NoteUpdate body(String value) => assign('body', value);
+  NoteUpdate body(String value) => assign(name: 'body', value: value);
 
   /// Sets the column `order_id`.
-  NoteUpdate orderId(OrderId? value) => assign('order_id', value);
+  NoteUpdate orderId(OrderId? value) => assign(name: 'order_id', value: value);
 }
 
 /// The table `notes`, whose rows are [Note], keyed by [NoteId]
 /// and written from [NoteDraft].
 final noteTable = TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft>(
-  const TableSchema(
-    'notes',
-    [
+  schema: const TableSchema(
+    name: 'notes',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true, unique: true),
       ColumnSchema(
@@ -2117,7 +2188,7 @@ final noteTable = TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft>(
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: false,
-        references: ForeignKey('orders', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'orders', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'version', sqlType: 'integer', catalogType: 'integer', notNull: true, defaultSql: '1'),
       ColumnSchema(
@@ -2153,11 +2224,11 @@ extension NoteVersions on TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteD
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
-      updateAtVersion(row.id, row.version, values);
+      updateAtVersion(key: row.id, version: row.version, values: values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(row.id, row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(key: row.id, version: row.version);
 }
 
 /// The writes of a session of [noteTable] refused when the row changed since
@@ -2167,11 +2238,11 @@ extension NoteSessionVersions on TableSession<Note, NoteId, NoteWhere, NoteUpdat
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
-      updateAtVersion(row.id, row.version, values);
+      updateAtVersion(key: row.id, version: row.version, values: values);
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(row.id, row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Note row) => deleteAtVersion(key: row.id, version: row.version);
 }
 
 /// The lookups of [noteTable] by its unique columns.
@@ -2296,16 +2367,19 @@ final class OrderLineWhere extends Where<OrderLineWhere> {
   OrderLineWhere fresh() => OrderLineWhere();
 
   /// The column `id`.
-  Field<OrderLineWhere, OrderLineId> get id => equality<OrderLineId>('id', (json) => json! as OrderLineId);
+  Field<OrderLineWhere, OrderLineId> get id =>
+      equality<OrderLineId>(name: 'id', decode: (json) => json! as OrderLineId);
 
   /// The column `owner_id`.
-  Field<OrderLineWhere, CustomerId> get ownerId => equality<CustomerId>('owner_id', (json) => json! as CustomerId);
+  Field<OrderLineWhere, CustomerId> get ownerId =>
+      equality<CustomerId>(name: 'owner_id', decode: (json) => json! as CustomerId);
 
   /// The column `order_id`.
-  Field<OrderLineWhere, OrderId> get orderId => equality<OrderId>('order_id', (json) => json! as OrderId);
+  Field<OrderLineWhere, OrderId> get orderId => equality<OrderId>(name: 'order_id', decode: (json) => json! as OrderId);
 
   /// The column `quantity`.
-  OrderedField<OrderLineWhere, int> get quantity => ordered<int>('quantity', (json) => (json! as num).toInt());
+  OrderedField<OrderLineWhere, int> get quantity =>
+      ordered<int>(name: 'quantity', decode: (json) => (json! as num).toInt());
 }
 
 /// The values an update of [OrderLine] sets, one setter per column that may
@@ -2313,37 +2387,41 @@ final class OrderLineWhere extends Where<OrderLineWhere> {
 /// none.
 final class OrderLineUpdate extends Updates<OrderLineUpdate> {
   /// Sets the column `order_id`.
-  OrderLineUpdate orderId(OrderId value) => assign('order_id', value);
+  OrderLineUpdate orderId(OrderId value) => assign(name: 'order_id', value: value);
 
   /// Sets the column `quantity`.
-  OrderLineUpdate quantity(int value) => assign('quantity', pgLimitInt(value, 32, 'quantity'));
+  OrderLineUpdate quantity(int value) => assign(name: 'quantity', value: pgLimitInt(value, 32, 'quantity'));
 
   /// Adds [by] to the column `quantity` in the database, `quantity + by`, which
   /// reads no value first and so loses no change made meanwhile.
-  OrderLineUpdate incrementQuantity(int by) => increase('quantity', by);
+  OrderLineUpdate incrementQuantity(int by) => increase(name: 'quantity', delta: by);
 }
 
 /// The table `order_lines`, whose rows are [OrderLine], keyed by [OrderLineId]
 /// and written from [OrderLineDraft].
 final orderLineTable = TableClient<OrderLine, OrderLineId, OrderLineWhere, OrderLineUpdate, OrderLineDraft>(
-  const TableSchema('order_lines', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-    ColumnSchema(
-      name: 'owner_id',
-      sqlType: 'uuid',
-      catalogType: 'uuid',
-      notNull: true,
-      references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
-    ),
-    ColumnSchema(
-      name: 'order_id',
-      sqlType: 'uuid',
-      catalogType: 'uuid',
-      notNull: true,
-      references: ForeignKey('orders', 'id', onDelete: OnChange.cascade),
-    ),
-    ColumnSchema(name: 'quantity', sqlType: 'integer', catalogType: 'integer', notNull: true),
-  ], owner: 'owner_id'),
+  schema: const TableSchema(
+    name: 'order_lines',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(
+        name: 'owner_id',
+        sqlType: 'uuid',
+        catalogType: 'uuid',
+        notNull: true,
+        references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
+      ),
+      ColumnSchema(
+        name: 'order_id',
+        sqlType: 'uuid',
+        catalogType: 'uuid',
+        notNull: true,
+        references: ForeignKey(table: 'orders', column: 'id', onDelete: OnChange.cascade),
+      ),
+      ColumnSchema(name: 'quantity', sqlType: 'integer', catalogType: 'integer', notNull: true),
+    ],
+    owner: 'owner_id',
+  ),
   read: _$OrderLineFromJson,
   write: _$OrderLineDraftToRow,
   columns: OrderLineWhere.new,
@@ -2467,13 +2545,13 @@ final class TeamWhere extends Where<TeamWhere> {
   TeamWhere fresh() => TeamWhere();
 
   /// The column `id`.
-  Field<TeamWhere, TeamId> get id => equality<TeamId>('id', (json) => json! as TeamId);
+  Field<TeamWhere, TeamId> get id => equality<TeamId>(name: 'id', decode: (json) => json! as TeamId);
 
   /// The column `deleted_at`.
   NullableOrderedField<TeamWhere, DateTime> get deletedAt => nullableOrdered<DateTime>(
-    'deleted_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'deleted_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 }
 
@@ -2485,16 +2563,16 @@ final class TeamUpdate extends Updates<TeamUpdate> {}
 /// The table `teams`, whose rows are [Team], keyed by [TeamId]
 /// and written from [TeamDraft].
 final teamTable = TableClient<Team, TeamId, TeamWhere, TeamUpdate, TeamDraft>(
-  const TableSchema(
-    'teams',
-    [
+  schema: const TableSchema(
+    name: 'teams',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(name: 'deleted_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
     ],
 
     deletedAt: 'deleted_at',
 
-    expiry: ExpirySchema('deleted_at', after: Duration(seconds: 2592000)),
+    expiry: ExpirySchema(column: 'deleted_at', after: Duration(seconds: 2592000)),
   ),
   read: _$TeamFromJson,
   write: _$TeamDraftToRow,
@@ -2608,24 +2686,28 @@ final class TeamMemberWhere extends Where<TeamMemberWhere> {
   TeamMemberWhere fresh() => TeamMemberWhere();
 
   /// The column `id`.
-  Field<TeamMemberWhere, TeamMemberId> get id => equality<TeamMemberId>('id', (json) => json! as TeamMemberId);
+  Field<TeamMemberWhere, TeamMemberId> get id =>
+      equality<TeamMemberId>(name: 'id', decode: (json) => json! as TeamMemberId);
 
   /// The column `customer_id`.
   Field<TeamMemberWhere, CustomerId> get customerId =>
-      equality<CustomerId>('customer_id', (json) => json! as CustomerId);
+      equality<CustomerId>(name: 'customer_id', decode: (json) => json! as CustomerId);
 
   /// The column `team_id`.
-  Field<TeamMemberWhere, TeamId> get teamId => equality<TeamId>('team_id', (json) => json! as TeamId);
+  Field<TeamMemberWhere, TeamId> get teamId => equality<TeamId>(name: 'team_id', decode: (json) => json! as TeamId);
 
   /// The column `role`.
-  Field<TeamMemberWhere, TeamRole> get role =>
-      equality<TeamRole>('role', (json) => TeamRole.values.byName(json! as String), (value) => value.name);
+  Field<TeamMemberWhere, TeamRole> get role => equality<TeamRole>(
+    name: 'role',
+    decode: (json) => TeamRole.values.byName(json! as String),
+    encode: (value) => value.name,
+  );
 
   /// The column `deleted_at`.
   NullableOrderedField<TeamMemberWhere, DateTime> get deletedAt => nullableOrdered<DateTime>(
-    'deleted_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'deleted_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 }
 
@@ -2634,32 +2716,32 @@ final class TeamMemberWhere extends Where<TeamMemberWhere> {
 /// none.
 final class TeamMemberUpdate extends Updates<TeamMemberUpdate> {
   /// Sets the column `team_id`.
-  TeamMemberUpdate teamId(TeamId value) => assign('team_id', value);
+  TeamMemberUpdate teamId(TeamId value) => assign(name: 'team_id', value: value);
 
   /// Sets the column `role`.
-  TeamMemberUpdate role(TeamRole value) => assign('role', value.name);
+  TeamMemberUpdate role(TeamRole value) => assign(name: 'role', value: value.name);
 }
 
 /// The table `team_members`, whose rows are [TeamMember], keyed by [TeamMemberId]
 /// and written from [TeamMemberDraft].
 final teamMemberTable = TableClient<TeamMember, TeamMemberId, TeamMemberWhere, TeamMemberUpdate, TeamMemberDraft>(
-  const TableSchema(
-    'team_members',
-    [
+  schema: const TableSchema(
+    name: 'team_members',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'customer_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(
         name: 'team_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('teams', 'id', onDelete: OnChange.cascade, parentDeletedAt: 'deleted_at'),
+        references: ForeignKey(table: 'teams', column: 'id', onDelete: OnChange.cascade, parentDeletedAt: 'deleted_at'),
       ),
       ColumnSchema(
         name: 'role',
@@ -2820,19 +2902,19 @@ final class DocumentWhere extends Where<DocumentWhere> {
   DocumentWhere fresh() => DocumentWhere();
 
   /// The column `id`.
-  Field<DocumentWhere, DocumentId> get id => equality<DocumentId>('id', (json) => json! as DocumentId);
+  Field<DocumentWhere, DocumentId> get id => equality<DocumentId>(name: 'id', decode: (json) => json! as DocumentId);
 
   /// The column `team_id`.
-  Field<DocumentWhere, TeamId> get teamId => equality<TeamId>('team_id', (json) => json! as TeamId);
+  Field<DocumentWhere, TeamId> get teamId => equality<TeamId>(name: 'team_id', decode: (json) => json! as TeamId);
 
   /// The column `title`.
-  TextField<DocumentWhere, String> get title => text<String>('title', (json) => json! as String);
+  TextField<DocumentWhere, String> get title => text<String>(name: 'title', decode: (json) => json! as String);
 
   /// The column `deleted_at`.
   NullableOrderedField<DocumentWhere, DateTime> get deletedAt => nullableOrdered<DateTime>(
-    'deleted_at',
-    (json) => json == null ? null : pgDecodeTimestamptz(json),
-    pgEncodeTimestamptz,
+    name: 'deleted_at',
+    decode: (json) => json == null ? null : pgDecodeTimestamptz(json),
+    encode: pgEncodeTimestamptz,
   );
 }
 
@@ -2841,22 +2923,22 @@ final class DocumentWhere extends Where<DocumentWhere> {
 /// none.
 final class DocumentUpdate extends Updates<DocumentUpdate> {
   /// Sets the column `title`.
-  DocumentUpdate title(String value) => assign('title', value);
+  DocumentUpdate title(String value) => assign(name: 'title', value: value);
 }
 
 /// The table `documents`, whose rows are [Document], keyed by [DocumentId]
 /// and written from [DocumentDraft].
 final documentTable = TableClient<Document, DocumentId, DocumentWhere, DocumentUpdate, DocumentDraft>(
-  const TableSchema(
-    'documents',
-    [
+  schema: const TableSchema(
+    name: 'documents',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'team_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('teams', 'id', onDelete: OnChange.cascade, parentDeletedAt: 'deleted_at'),
+        references: ForeignKey(table: 'teams', column: 'id', onDelete: OnChange.cascade, parentDeletedAt: 'deleted_at'),
       ),
       ColumnSchema(name: 'title', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'deleted_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
@@ -3037,20 +3119,21 @@ final class ArticleWhere extends Where<ArticleWhere> {
   ArticleWhere fresh() => ArticleWhere();
 
   /// The column `id`.
-  Field<ArticleWhere, ArticleId> get id => equality<ArticleId>('id', (json) => json! as ArticleId);
+  Field<ArticleWhere, ArticleId> get id => equality<ArticleId>(name: 'id', decode: (json) => json! as ArticleId);
 
   /// The column `owner_id`.
-  Field<ArticleWhere, CustomerId> get ownerId => equality<CustomerId>('owner_id', (json) => json! as CustomerId);
+  Field<ArticleWhere, CustomerId> get ownerId =>
+      equality<CustomerId>(name: 'owner_id', decode: (json) => json! as CustomerId);
 
   /// The column `title`.
-  TextField<ArticleWhere, String> get title => text<String>('title', (json) => json! as String);
+  TextField<ArticleWhere, String> get title => text<String>(name: 'title', decode: (json) => json! as String);
 
   /// The column `published`.
-  Field<ArticleWhere, bool> get published => equality<bool>('published', (json) => json! as bool);
+  Field<ArticleWhere, bool> get published => equality<bool>(name: 'published', decode: (json) => json! as bool);
 
   /// The column `code`, found by its blind index.
   NullableBlindField<ArticleWhere, String> get code =>
-      nullableBlind<String>('code_hash', (value) => pgBlindIndex(value, 'articles.code'));
+      nullableBlind<String>(index: 'code_hash', blind: (value) => pgBlindIndex(value, 'articles.code'));
 }
 
 /// The values an update of [Article] sets, one setter per column that may
@@ -3058,34 +3141,34 @@ final class ArticleWhere extends Where<ArticleWhere> {
 /// none.
 final class ArticleUpdate extends Updates<ArticleUpdate> {
   /// Sets the column `title`.
-  ArticleUpdate title(String value) => assign('title', value);
+  ArticleUpdate title(String value) => assign(name: 'title', value: value);
 
   /// Sets the column `published`.
-  ArticleUpdate published(bool value) => assign('published', value);
+  ArticleUpdate published(bool value) => assign(name: 'published', value: value);
 
   /// Sets the column `note`.
-  ArticleUpdate note(String? value) => assign('note', value);
+  ArticleUpdate note(String? value) => assign(name: 'note', value: value);
 
   /// Sets the column `code`, and its blind index.
   ArticleUpdate code(String? value) {
-    assign('code', value == null ? null : pgEncrypt(value, 'articles.code'));
-    return assign('code_hash', value == null ? null : pgBlindIndex(value, 'articles.code'));
+    assign(name: 'code', value: value == null ? null : pgEncrypt(value, 'articles.code'));
+    return assign(name: 'code_hash', value: value == null ? null : pgBlindIndex(value, 'articles.code'));
   }
 }
 
 /// The table `articles`, whose rows are [Article], keyed by [ArticleId]
 /// and written from [ArticleDraft].
 final articleTable = TableClient<Article, ArticleId, ArticleWhere, ArticleUpdate, ArticleDraft>(
-  const TableSchema(
-    'articles',
-    [
+  schema: const TableSchema(
+    name: 'articles',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'title', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'published', sqlType: 'boolean', catalogType: 'boolean', notNull: true, defaultSql: 'false'),
@@ -3219,10 +3302,11 @@ final class AnnouncementWhere extends Where<AnnouncementWhere> {
   AnnouncementWhere fresh() => AnnouncementWhere();
 
   /// The column `id`.
-  Field<AnnouncementWhere, AnnouncementId> get id => equality<AnnouncementId>('id', (json) => json! as AnnouncementId);
+  Field<AnnouncementWhere, AnnouncementId> get id =>
+      equality<AnnouncementId>(name: 'id', decode: (json) => json! as AnnouncementId);
 
   /// The column `body`.
-  TextField<AnnouncementWhere, String> get body => text<String>('body', (json) => json! as String);
+  TextField<AnnouncementWhere, String> get body => text<String>(name: 'body', decode: (json) => json! as String);
 }
 
 /// The values an update of [Announcement] sets, one setter per column that may
@@ -3230,16 +3314,16 @@ final class AnnouncementWhere extends Where<AnnouncementWhere> {
 /// none.
 final class AnnouncementUpdate extends Updates<AnnouncementUpdate> {
   /// Sets the column `body`.
-  AnnouncementUpdate body(String value) => assign('body', value);
+  AnnouncementUpdate body(String value) => assign(name: 'body', value: value);
 }
 
 /// The table `announcements`, whose rows are [Announcement], keyed by [AnnouncementId]
 /// and written from [AnnouncementDraft].
 final announcementTable =
     TableClient<Announcement, AnnouncementId, AnnouncementWhere, AnnouncementUpdate, AnnouncementDraft>(
-      const TableSchema(
-        'announcements',
-        [
+      schema: const TableSchema(
+        name: 'announcements',
+        columns: [
           ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
           ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true),
         ],
@@ -3346,16 +3430,19 @@ final class FavoriteWhere extends Where<FavoriteWhere> {
   FavoriteWhere fresh() => FavoriteWhere();
 
   /// The column `customer_id`.
-  Field<FavoriteWhere, CustomerId> get customerId => equality<CustomerId>('customer_id', (json) => json! as CustomerId);
+  Field<FavoriteWhere, CustomerId> get customerId =>
+      equality<CustomerId>(name: 'customer_id', decode: (json) => json! as CustomerId);
 
   /// The column `article_id`.
-  Field<FavoriteWhere, ArticleId> get articleId => equality<ArticleId>('article_id', (json) => json! as ArticleId);
+  Field<FavoriteWhere, ArticleId> get articleId =>
+      equality<ArticleId>(name: 'article_id', decode: (json) => json! as ArticleId);
 
   /// The column `label`.
-  TextField<FavoriteWhere, String> get label => text<String>('label', (json) => json! as String);
+  TextField<FavoriteWhere, String> get label => text<String>(name: 'label', decode: (json) => json! as String);
 
   /// The column `version`.
-  OrderedField<FavoriteWhere, int> get version => ordered<int>('version', (json) => (json! as num).toInt());
+  OrderedField<FavoriteWhere, int> get version =>
+      ordered<int>(name: 'version', decode: (json) => (json! as num).toInt());
 }
 
 /// The values an update of [Favorite] sets, one setter per column that may
@@ -3363,7 +3450,7 @@ final class FavoriteWhere extends Where<FavoriteWhere> {
 /// none.
 final class FavoriteUpdate extends Updates<FavoriteUpdate> {
   /// Sets the column `label`.
-  FavoriteUpdate label(String value) => assign('label', value);
+  FavoriteUpdate label(String value) => assign(name: 'label', value: value);
 }
 
 /// The key of a row of [favoriteTable]: its columns `customer_id` and
@@ -3393,16 +3480,16 @@ final class FavoriteKey {
 /// The table `favorites`, whose rows are [Favorite], keyed by [FavoriteKey]
 /// and written from [FavoriteDraft].
 final favoriteTable = TableClient<Favorite, FavoriteKey, FavoriteWhere, FavoriteUpdate, FavoriteDraft>(
-  const TableSchema(
-    'favorites',
-    [
+  schema: const TableSchema(
+    name: 'favorites',
+    columns: [
       ColumnSchema(
         name: 'customer_id',
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
         primary: true,
-        references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(
         name: 'article_id',
@@ -3410,7 +3497,7 @@ final favoriteTable = TableClient<Favorite, FavoriteKey, FavoriteWhere, Favorite
         catalogType: 'uuid',
         notNull: true,
         primary: true,
-        references: ForeignKey('articles', 'id', onDelete: OnChange.cascade),
+        references: ForeignKey(table: 'articles', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'label', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'version', sqlType: 'integer', catalogType: 'integer', notNull: true, defaultSql: '1'),
@@ -3455,12 +3542,18 @@ extension FavoriteVersions on TableClient<Favorite, FavoriteKey, FavoriteWhere, 
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Favorite>> updateIfUnchanged(Favorite row, FavoriteUpdate Function(FavoriteUpdate o) values) =>
-      updateAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
+      updateAtVersion(
+        key: FavoriteKey(row.customerId, articleId: row.articleId),
+        version: row.version,
+        values: values,
+      );
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Favorite row) =>
-      deleteAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Favorite row) => deleteAtVersion(
+    key: FavoriteKey(row.customerId, articleId: row.articleId),
+    version: row.version,
+  );
 }
 
 /// The writes of a session of [favoriteTable] refused when the row changed since
@@ -3470,12 +3563,18 @@ extension FavoriteSessionVersions on TableSession<Favorite, FavoriteKey, Favorit
   /// answers it as stored; a `conflict` failure when the row changed or was
   /// deleted since, so that a write never erases another it did not see.
   Future<WriteResult<Favorite>> updateIfUnchanged(Favorite row, FavoriteUpdate Function(FavoriteUpdate o) values) =>
-      updateAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version, values);
+      updateAtVersion(
+        key: FavoriteKey(row.customerId, articleId: row.articleId),
+        version: row.version,
+        values: values,
+      );
 
   /// Deletes the row [row] was read from; a `conflict` failure when it
   /// changed or was deleted since.
-  Future<WriteResult<void>> deleteIfUnchanged(Favorite row) =>
-      deleteAtVersion(FavoriteKey(row.customerId, articleId: row.articleId), row.version);
+  Future<WriteResult<void>> deleteIfUnchanged(Favorite row) => deleteAtVersion(
+    key: FavoriteKey(row.customerId, articleId: row.articleId),
+    version: row.version,
+  );
 }
 
 /// The rows of [favoriteTable] that reference a row of [customerTable]
@@ -3581,13 +3680,13 @@ final class NoteTagWhere extends Where<NoteTagWhere> {
   NoteTagWhere fresh() => NoteTagWhere();
 
   /// The column `id`.
-  Field<NoteTagWhere, NoteTagId> get id => equality<NoteTagId>('id', (json) => json! as NoteTagId);
+  Field<NoteTagWhere, NoteTagId> get id => equality<NoteTagId>(name: 'id', decode: (json) => json! as NoteTagId);
 
   /// The column `note_body`.
-  TextField<NoteTagWhere, String> get noteBody => text<String>('note_body', (json) => json! as String);
+  TextField<NoteTagWhere, String> get noteBody => text<String>(name: 'note_body', decode: (json) => json! as String);
 
   /// The column `tag`.
-  TextField<NoteTagWhere, String> get tag => text<String>('tag', (json) => json! as String);
+  TextField<NoteTagWhere, String> get tag => text<String>(name: 'tag', decode: (json) => json! as String);
 }
 
 /// The values an update of [NoteTag] sets, one setter per column that may
@@ -3595,26 +3694,29 @@ final class NoteTagWhere extends Where<NoteTagWhere> {
 /// none.
 final class NoteTagUpdate extends Updates<NoteTagUpdate> {
   /// Sets the column `note_body`.
-  NoteTagUpdate noteBody(String value) => assign('note_body', value);
+  NoteTagUpdate noteBody(String value) => assign(name: 'note_body', value: value);
 
   /// Sets the column `tag`.
-  NoteTagUpdate tag(String value) => assign('tag', value);
+  NoteTagUpdate tag(String value) => assign(name: 'tag', value: value);
 }
 
 /// The table `note_tags`, whose rows are [NoteTag], keyed by [NoteTagId]
 /// and written from [NoteTagDraft].
 final noteTagTable = TableClient<NoteTag, NoteTagId, NoteTagWhere, NoteTagUpdate, NoteTagDraft>(
-  const TableSchema('note_tags', [
-    ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-    ColumnSchema(
-      name: 'note_body',
-      sqlType: 'text',
-      catalogType: 'text',
-      notNull: true,
-      references: ForeignKey('notes', 'body', onDelete: OnChange.cascade),
-    ),
-    ColumnSchema(name: 'tag', sqlType: 'text', catalogType: 'text', notNull: true),
-  ]),
+  schema: const TableSchema(
+    name: 'note_tags',
+    columns: [
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(
+        name: 'note_body',
+        sqlType: 'text',
+        catalogType: 'text',
+        notNull: true,
+        references: ForeignKey(table: 'notes', column: 'body', onDelete: OnChange.cascade),
+      ),
+      ColumnSchema(name: 'tag', sqlType: 'text', catalogType: 'text', notNull: true),
+    ],
+  ),
   read: _$NoteTagFromJson,
   write: _$NoteTagDraftToRow,
   columns: NoteTagWhere.new,
@@ -3739,17 +3841,19 @@ final class FavoriteNoteWhere extends Where<FavoriteNoteWhere> {
   FavoriteNoteWhere fresh() => FavoriteNoteWhere();
 
   /// The column `id`.
-  Field<FavoriteNoteWhere, FavoriteNoteId> get id => equality<FavoriteNoteId>('id', (json) => json! as FavoriteNoteId);
+  Field<FavoriteNoteWhere, FavoriteNoteId> get id =>
+      equality<FavoriteNoteId>(name: 'id', decode: (json) => json! as FavoriteNoteId);
 
   /// The column `customer_id`.
   Field<FavoriteNoteWhere, CustomerId> get customerId =>
-      equality<CustomerId>('customer_id', (json) => json! as CustomerId);
+      equality<CustomerId>(name: 'customer_id', decode: (json) => json! as CustomerId);
 
   /// The column `article_id`.
-  Field<FavoriteNoteWhere, ArticleId> get articleId => equality<ArticleId>('article_id', (json) => json! as ArticleId);
+  Field<FavoriteNoteWhere, ArticleId> get articleId =>
+      equality<ArticleId>(name: 'article_id', decode: (json) => json! as ArticleId);
 
   /// The column `body`.
-  TextField<FavoriteNoteWhere, String> get body => text<String>('body', (json) => json! as String);
+  TextField<FavoriteNoteWhere, String> get body => text<String>(name: 'body', decode: (json) => json! as String);
 }
 
 /// The values an update of [FavoriteNote] sets, one setter per column that may
@@ -3757,26 +3861,26 @@ final class FavoriteNoteWhere extends Where<FavoriteNoteWhere> {
 /// none.
 final class FavoriteNoteUpdate extends Updates<FavoriteNoteUpdate> {
   /// Sets the column `article_id`.
-  FavoriteNoteUpdate articleId(ArticleId value) => assign('article_id', value);
+  FavoriteNoteUpdate articleId(ArticleId value) => assign(name: 'article_id', value: value);
 
   /// Sets the column `body`.
-  FavoriteNoteUpdate body(String value) => assign('body', value);
+  FavoriteNoteUpdate body(String value) => assign(name: 'body', value: value);
 }
 
 /// The table `favorite_notes`, whose rows are [FavoriteNote], keyed by [FavoriteNoteId]
 /// and written from [FavoriteNoteDraft].
 final favoriteNoteTable =
     TableClient<FavoriteNote, FavoriteNoteId, FavoriteNoteWhere, FavoriteNoteUpdate, FavoriteNoteDraft>(
-      const TableSchema(
-        'favorite_notes',
-        [
+      schema: const TableSchema(
+        name: 'favorite_notes',
+        columns: [
           ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
           ColumnSchema(
             name: 'customer_id',
             sqlType: 'uuid',
             catalogType: 'uuid',
             notNull: true,
-            references: ForeignKey('customers', 'id', onDelete: OnChange.cascade),
+            references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
           ),
           ColumnSchema(name: 'article_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true),
           ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true),
@@ -3784,7 +3888,12 @@ final favoriteNoteTable =
 
         owner: 'customer_id',
         indexes: [
-          IndexSchema([IndexColumn('customer_id'), IndexColumn('article_id')]),
+          IndexSchema(
+            columns: [
+              IndexColumn(name: 'customer_id'),
+              IndexColumn(name: 'article_id'),
+            ],
+          ),
         ],
         foreignKeys: [
           CompositeForeignKey(
@@ -4014,38 +4123,39 @@ final class BookingWhere extends Where<BookingWhere> {
   BookingWhere fresh() => BookingWhere();
 
   /// The column `id`.
-  Field<BookingWhere, BookingId> get id => equality<BookingId>('id', (json) => json! as BookingId);
+  Field<BookingWhere, BookingId> get id => equality<BookingId>(name: 'id', decode: (json) => json! as BookingId);
 
   /// The column `starts_at`.
   OrderedField<BookingWhere, DateTime> get startsAt =>
-      ordered<DateTime>('starts_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'starts_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `ends_at`.
   OrderedField<BookingWhere, DateTime> get endsAt =>
-      ordered<DateTime>('ends_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'ends_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 
   /// The column `code`.
-  TextField<BookingWhere, String> get code => text<String>('code', (json) => json! as String);
+  TextField<BookingWhere, String> get code => text<String>(name: 'code', decode: (json) => json! as String);
 
   /// The column `code_key`.
-  TextField<BookingWhere, String> get codeKey => text<String>('code_key', (json) => json! as String);
+  TextField<BookingWhere, String> get codeKey => text<String>(name: 'code_key', decode: (json) => json! as String);
 
   /// The column `card_id`.
-  NullableTextField<BookingWhere, String> get cardId => nullableText<String>('card_id', (json) => json as String?);
+  NullableTextField<BookingWhere, String> get cardId =>
+      nullableText<String>(name: 'card_id', decode: (json) => json as String?);
 
   /// The column `transfer_id`.
   NullableTextField<BookingWhere, String> get transferId =>
-      nullableText<String>('transfer_id', (json) => json as String?);
+      nullableText<String>(name: 'transfer_id', decode: (json) => json as String?);
 
   /// The column `room_id`.
   NullableField<BookingWhere, ArticleId> get roomId =>
-      nullableEquality<ArticleId>('room_id', (json) => json as ArticleId?);
+      nullableEquality<ArticleId>(name: 'room_id', decode: (json) => json as ArticleId?);
 
   /// The column `slot`.
   NullableField<BookingWhere, PgRange<DateTime>> get slot => nullableEquality<PgRange<DateTime>>(
-    'slot',
-    (json) => json == null ? null : pgDecodeTimestamptzRange(json),
-    pgEncodeTimestamptzRange,
+    name: 'slot',
+    decode: (json) => json == null ? null : pgDecodeTimestamptzRange(json),
+    encode: pgEncodeTimestamptzRange,
   );
 }
 
@@ -4054,35 +4164,35 @@ final class BookingWhere extends Where<BookingWhere> {
 /// none.
 final class BookingUpdate extends Updates<BookingUpdate> {
   /// Sets the column `starts_at`.
-  BookingUpdate startsAt(DateTime value) => assign('starts_at', pgEncodeTimestamptz(value));
+  BookingUpdate startsAt(DateTime value) => assign(name: 'starts_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `ends_at`.
-  BookingUpdate endsAt(DateTime value) => assign('ends_at', pgEncodeTimestamptz(value));
+  BookingUpdate endsAt(DateTime value) => assign(name: 'ends_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `code`.
-  BookingUpdate code(String value) => assign('code', pgCheckLength(value, 2, 8, 'code'));
+  BookingUpdate code(String value) => assign(name: 'code', value: pgCheckLength(value, 2, 8, 'code'));
 
   /// Sets the column `card_id`.
   BookingUpdate cardId(String? value) =>
-      assign('card_id', value == null ? null : pgCheckMatches(value, r'^card_[a-z0-9]+$', 'cardId'));
+      assign(name: 'card_id', value: value == null ? null : pgCheckMatches(value, r'^card_[a-z0-9]+$', 'cardId'));
 
   /// Sets the column `transfer_id`.
-  BookingUpdate transferId(String? value) => assign('transfer_id', value);
+  BookingUpdate transferId(String? value) => assign(name: 'transfer_id', value: value);
 
   /// Sets the column `room_id`.
-  BookingUpdate roomId(ArticleId? value) => assign('room_id', value);
+  BookingUpdate roomId(ArticleId? value) => assign(name: 'room_id', value: value);
 
   /// Sets the column `slot`.
   BookingUpdate slot(PgRange<DateTime>? value) =>
-      assign('slot', value == null ? null : pgEncodeTimestamptzRange(value));
+      assign(name: 'slot', value: value == null ? null : pgEncodeTimestamptzRange(value));
 }
 
 /// The table `bookings`, whose rows are [Booking], keyed by [BookingId]
 /// and written from [BookingDraft].
 final bookingTable = TableClient<Booking, BookingId, BookingWhere, BookingUpdate, BookingDraft>(
-  const TableSchema(
-    'bookings',
-    [
+  schema: const TableSchema(
+    name: 'bookings',
+    columns: [
       ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
       ColumnSchema(name: 'starts_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: true),
       ColumnSchema(name: 'ends_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: true),
@@ -4113,12 +4223,18 @@ final bookingTable = TableClient<Booking, BookingId, BookingWhere, BookingUpdate
     ],
 
     indexes: [
-      IndexSchema([IndexColumn('code'), IndexColumn('starts_at')], unique: true),
+      IndexSchema(
+        columns: [
+          IndexColumn(name: 'code'),
+          IndexColumn(name: 'starts_at'),
+        ],
+        unique: true,
+      ),
     ],
 
     checks: ['starts_at < ends_at', 'num_nonnulls(card_id, transfer_id) = 1'],
     exclusions: [
-      ExclusionSchema('slot', columns: ['room_id']),
+      ExclusionSchema(range: 'slot', columns: ['room_id']),
     ],
   ),
   read: _$BookingFromJson,
@@ -4166,10 +4282,12 @@ final class OrderTotalWhere extends Where<OrderTotalWhere> {
   OrderTotalWhere fresh() => OrderTotalWhere();
 
   /// The column `owner_id`.
-  Field<OrderTotalWhere, CustomerId> get ownerId => equality<CustomerId>('owner_id', (json) => json! as CustomerId);
+  Field<OrderTotalWhere, CustomerId> get ownerId =>
+      equality<CustomerId>(name: 'owner_id', decode: (json) => json! as CustomerId);
 
   /// The column `orders`.
-  OrderedField<OrderTotalWhere, int> get orders => ordered<int>('orders', (json) => (json! as num).toInt());
+  OrderedField<OrderTotalWhere, int> get orders =>
+      ordered<int>(name: 'orders', decode: (json) => (json! as num).toInt());
 }
 
 /// The updates of [OrderTotal], a view, which has no setter: a view takes no
@@ -4179,10 +4297,14 @@ final class OrderTotalUpdate extends Updates<OrderTotalUpdate> {}
 /// The view `order_totals`, whose rows are [OrderTotal], read and never
 /// written.
 final orderTotalTable = TableClient<OrderTotal, CustomerId, OrderTotalWhere, OrderTotalUpdate, Never>(
-  const TableSchema('order_totals', [
-    ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-    ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
-  ], view: ViewSchema('SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id')),
+  schema: const TableSchema(
+    name: 'order_totals',
+    columns: [
+      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
+    ],
+    view: ViewSchema(sql: 'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id'),
+  ),
   read: _$OrderTotalFromJson,
   write: (_) => const {},
   columns: OrderTotalWhere.new,
@@ -4229,10 +4351,12 @@ final class OrderCountWhere extends Where<OrderCountWhere> {
   OrderCountWhere fresh() => OrderCountWhere();
 
   /// The column `owner_id`.
-  Field<OrderCountWhere, CustomerId> get ownerId => equality<CustomerId>('owner_id', (json) => json! as CustomerId);
+  Field<OrderCountWhere, CustomerId> get ownerId =>
+      equality<CustomerId>(name: 'owner_id', decode: (json) => json! as CustomerId);
 
   /// The column `orders`.
-  OrderedField<OrderCountWhere, int> get orders => ordered<int>('orders', (json) => (json! as num).toInt());
+  OrderedField<OrderCountWhere, int> get orders =>
+      ordered<int>(name: 'orders', decode: (json) => (json! as num).toInt());
 }
 
 /// The updates of [OrderCount], a view, which has no setter: a view takes no
@@ -4242,10 +4366,14 @@ final class OrderCountUpdate extends Updates<OrderCountUpdate> {}
 /// The materialized view `order_counts`, whose rows are [OrderCount], read and never
 /// written.
 final orderCountTable = TableClient<OrderCount, CustomerId, OrderCountWhere, OrderCountUpdate, Never>(
-  const TableSchema('order_counts', [
-    ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-    ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
-  ], view: ViewSchema('SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id', materialized: true)),
+  schema: const TableSchema(
+    name: 'order_counts',
+    columns: [
+      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
+    ],
+    view: ViewSchema(sql: 'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id', materialized: true),
+  ),
   read: _$OrderCountFromJson,
   write: (_) => const {},
   columns: OrderCountWhere.new,
@@ -4267,7 +4395,7 @@ extension OrderCountUnscoped on TableClient<OrderCount, CustomerId, OrderCountWh
 extension OrderCountRefresh on TableClient<OrderCount, CustomerId, OrderCountWhere, OrderCountUpdate, Never> {
   /// Computes the rows of this view again from its query, past the owner
   /// filter, proved by [system].
-  Future<void> refresh(System system) => DatabaseCapability.refresh(system, schema);
+  Future<void> refresh(System system) => DatabaseCapability.refresh(system: system, view: schema);
 }
 
 /// The tables of this project, one static member per table or view it declares, and the members of `DatabaseCapability`
@@ -4349,22 +4477,23 @@ abstract final class Database {
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>
-      DatabaseCapability.unscopedSql(system, sql, parameters);
+      DatabaseCapability.unscopedSql(system: system, sql: sql, parameters: parameters);
 
   /// The last [limit] changes of the row [key] of the audited [table]; see `DatabaseCapability.history`.
   static Future<List<AuditEntry>> history(System system, String table, Object key, {int limit = 1000}) =>
-      DatabaseCapability.history(system, table, key, limit: limit);
+      DatabaseCapability.history(system: system, table: table, key: key, limit: limit);
 
   /// Removes the rows past their lifetime, and answers how many of each table; see `DatabaseCapability.purgeExpired`.
   static Future<Map<String, int>> purgeExpired(System system, {int batchSize = 1000}) =>
-      DatabaseCapability.purgeExpired(system, batchSize: batchSize);
+      DatabaseCapability.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted them; see `DatabaseCapability.estimatedRows`.
   static Future<int> estimatedRows(System system, TableSchema schema) =>
-      DatabaseCapability.estimatedRows(system, schema);
+      DatabaseCapability.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view]; see `DatabaseCapability.refresh`.
-  static Future<void> refresh(System system, TableSchema view) => DatabaseCapability.refresh(system, view);
+  static Future<void> refresh(System system, TableSchema view) =>
+      DatabaseCapability.refresh(system: system, view: view);
 
   /// How many changes of the tables wait for their reactions; see `DatabaseCapability.changeBacklog`.
   static Future<ChangeBacklog> changeBacklog() => DatabaseCapability.changeBacklog();
@@ -4374,5 +4503,5 @@ abstract final class Database {
 
   /// Every row the account [ownerId] owns, table by table; see `DatabaseCapability.exportOwner`.
   static Stream<ExportedRow> exportOwner(System system, String ownerId) =>
-      DatabaseCapability.exportOwner(system, ownerId);
+      DatabaseCapability.exportOwner(system: system, ownerId: ownerId);
 }

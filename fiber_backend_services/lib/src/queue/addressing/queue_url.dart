@@ -84,7 +84,8 @@ extension type QueueUrl._(QueueAddress _address) implements QueueAddress {
 /// A broker on Valkey Streams, the case for the VPS.
 extension type ValkeyQueueUrl._(ValkeyQueueAddress _address) implements ValkeyQueueAddress, QueueUrl {
   /// The broker at [valkey], whose streams start with [prefix].
-  ValkeyQueueUrl(ValkeyUrl valkey, {String prefix = ''}) : this._(ValkeyQueueAddress(valkey, prefix: prefix));
+  ValkeyQueueUrl({required ValkeyUrl valkey, String prefix = ''})
+    : this._(ValkeyQueueAddress(valkey: valkey, prefix: prefix));
 
   /// The address of Valkey.
   @redeclare

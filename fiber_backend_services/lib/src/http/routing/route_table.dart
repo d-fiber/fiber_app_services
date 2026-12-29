@@ -103,8 +103,8 @@ final class ScribeRoute {
   /// Throws an [ArgumentError] when [pattern] is not one the engine
   /// accepts, or when [folder] is not the start of [pattern], segment for
   /// segment.
-  ScribeRoute(
-    this.pattern, {
+  ScribeRoute({
+    required this.pattern,
     required this.endpoints,
     this.folder = '/',
     this.middleware = const [],
@@ -128,8 +128,8 @@ final class ScribeRoute {
   /// so that [Request.url] starts after the folder; the values of the
   /// folder's parameters join [RequestContext.mountedParams], and the
   /// others are [Request.params].
-  Future<Response> _answer(
-    RequestContext context, {
+  Future<Response> _answer({
+    required RequestContext context,
     required List<String> values,
     required String routingPath,
   }) async {
@@ -144,13 +144,16 @@ final class ScribeRoute {
     final moved = _folderSegments == 0
         ? request._routedWith(own)
         : request._mountedAt(
-            request.uri.path.length -
+            length:
+                request.uri.path.length -
                 routingPath.length +
-                RouteTable._folderLength(routingPath, segments: _folderSegments),
+                RouteTable._folderLength(path: routingPath, segments: _folderSegments),
             params: own,
           );
-    final state = mounted.isEmpty ? context._state.withParams(own) : context._state.mountedWith(own, captured: mounted);
-    return _handler(RequestContext._sharing(moved, state: state));
+    final state = mounted.isEmpty
+        ? context._state.withParams(own)
+        : context._state.mountedWith(params: own, captured: mounted);
+    return _handler(RequestContext._sharing(request: moved, state: state));
   }
 }
 
@@ -176,14 +179,14 @@ final class RouteTable {
   /// as the engine writes it; the server answers a handler that returns
   /// this very response with the engine's own 404.
   static final Response routeNotFound = _FixedResponse.refusal(
-    HttpStatus.notFound,
+    statusCode: HttpStatus.notFound,
     kind: 'missing',
     message: 'Route not found.',
   );
 
   /// The 405 of a method scribe does not route, as the engine writes it.
   static final Response methodNotAllowed = _FixedResponse.refusal(
-    HttpStatus.methodNotAllowed,
+    statusCode: HttpStatus.methodNotAllowed,
     kind: 'methodNotAllowed',
     message: 'This route does not answer this method.',
   );
@@ -209,7 +212,7 @@ final class RouteTable {
     if (request._supportedMethod == null) return _routes.isEmpty ? routeNotFound : methodNotAllowed;
     final path = request._routingPath;
     if (_paths.find(path) case final match?) {
-      return _routes[match.rank]._answer(context, values: match.values, routingPath: path);
+      return _routes[match.rank]._answer(context: context, values: match.values, routingPath: path);
     }
     return routeNotFound;
   }
@@ -217,7 +220,7 @@ final class RouteTable {
   /// The length of the first [segments] segments of [path], its leading
   /// slash included: the part of the path a folder of that many segments
   /// answers, since each parameter of a folder takes one segment.
-  static int _folderLength(String path, {required int segments}) {
+  static int _folderLength({required String path, required int segments}) {
     var end = 0;
     for (var segment = 0; segment < segments; segment++) {
       final next = path.indexOf('/', end + 1);
@@ -240,14 +243,14 @@ final class RouteTable {
 /// // GET /_alchemy/index.html reaches files with the url index.html
 /// ```
 @internal
-Handler mountedAt(String prefix, {required Handler handler}) => (context) {
+Handler mountedAt({required String prefix, required Handler handler}) => (context) {
   final request = context.request;
   final path = request._routingPath;
   if (path != prefix && !path.startsWith('$prefix/')) return RouteTable.routeNotFound;
   final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
   return handler(
     RequestContext._sharing(
-      request._mountedAt(request.uri.path.length - rest.length, params: const {}),
+      request: request._mountedAt(length: request.uri.path.length - rest.length, params: const {}),
       state: context._state,
     ),
   );

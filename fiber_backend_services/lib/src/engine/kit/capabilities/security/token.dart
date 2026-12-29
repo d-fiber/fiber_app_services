@@ -97,7 +97,7 @@ final class IssuedToken {
 
   /// The token [id], keeping [secretHash], ending at [expiresAt], whose
   /// holder is handed [presented].
-  const IssuedToken(this.id, {required this.secretHash, required this.expiresAt, required this.presented});
+  const IssuedToken({required this.id, required this.secretHash, required this.expiresAt, required this.presented});
 }
 
 /// A new token of [kind] for [purpose], the name its rows keep, whose
@@ -111,15 +111,15 @@ final class IssuedToken {
 /// ```
 IssuedToken issueToken(TokenKind kind, {required String purpose, required List<int> key, required DateTime now}) {
   final issued = kitCall(
-    _Op.issue,
-    (arguments) => arguments
+    op: _Op.issue,
+    write: (arguments) => arguments
       ..u8(kind.index)
       ..text(purpose)
       ..bytes(key)
       ..i64(now.microsecondsSinceEpoch),
   );
   return IssuedToken(
-    issued.text(),
+    id: issued.text(),
     secretHash: issued.text(),
     expiresAt: _time(issued),
     presented: issued.text(),
@@ -131,7 +131,7 @@ IssuedToken issueToken(TokenKind kind, {required String purpose, required List<i
 /// ```dart
 /// tokenDecoy().length; // 22
 /// ```
-String tokenDecoy() => kitCall(_Op.decoy, (_) {}).text();
+String tokenDecoy() => kitCall(op: _Op.decoy, write: (_) {}).text();
 
 /// What the host answers to the last step of a [TokenSpend].
 ///
@@ -165,16 +165,16 @@ final class TokenSpendAnswer {
   final bool _isRemoved;
 
   /// Nothing to say: the first call.
-  const TokenSpendAnswer.nothing() : this._(0);
+  const TokenSpendAnswer.nothing() : this._(code: 0);
 
   /// No row was found or changed.
-  const TokenSpendAnswer.missing() : this._(1);
+  const TokenSpendAnswer.missing() : this._(code: 1);
 
   /// The row a [TokenSpendReserve] changed: the HMAC of its secret unless
   /// the row was read without it, and its [attempts], the one just taken
   /// included.
   const TokenSpendAnswer.reserved({required String? secretHash, required int attempts})
-    : this._(2, hash: secretHash, attempts: attempts);
+    : this._(code: 2, hash: secretHash, attempts: attempts);
 
   /// The ticket a [TokenSpendFind] read: its [purpose], role, device,
   /// attempts, end and the HMAC of its secret unless not read.
@@ -186,7 +186,7 @@ final class TokenSpendAnswer {
     required DateTime expiresAt,
     required String? secretHash,
   }) : this._(
-         3,
+         code: 3,
          purpose: purpose,
          role: role,
          deviceKey: deviceKey,
@@ -196,13 +196,13 @@ final class TokenSpendAnswer {
        );
 
   /// The [attempts] of the ticket after a [TokenSpendMiss].
-  const TokenSpendAnswer.missed({required int attempts}) : this._(4, attempts: attempts);
+  const TokenSpendAnswer.missed({required int attempts}) : this._(code: 4, attempts: attempts);
 
   /// Whether the [TokenSpendRemove] removed exactly one row.
-  const TokenSpendAnswer.removed({required bool isRemoved}) : this._(5, isRemoved: isRemoved);
+  const TokenSpendAnswer.removed({required bool isRemoved}) : this._(code: 5, isRemoved: isRemoved);
 
-  const TokenSpendAnswer._(
-    this._code, {
+  const TokenSpendAnswer._({
+    required this._code,
     this._hash,
     this._attempts = 0,
     this._purpose = '',
@@ -267,8 +267,8 @@ final class TokenSpendReserve extends TokenSpendStep {
   final DateTime after;
 
   /// Reserves an attempt on the token [id].
-  const TokenSpendReserve(
-    this.id, {
+  const TokenSpendReserve({
+    required this.id,
     required this.purposes,
     required this.role,
     required this.deviceKey,
@@ -343,7 +343,7 @@ final class TokenSpend {
     String? role,
     String? deviceKey,
   }) => TokenSpend._open(
-    (arguments) => arguments
+    presented: (arguments) => arguments
       ..u8(0)
       ..text(id)
       ..text(secret),
@@ -356,15 +356,15 @@ final class TokenSpend {
 
   /// A guess presenting the [link] `<id>.<secret>`, as [TokenSpend.secret]
   /// does once it is split at its first dot.
-  factory TokenSpend.link(
-    String link, {
+  factory TokenSpend.link({
+    required String link,
     required List<String> purposes,
     required List<int> key,
     required DateTime now,
     String? role,
     String? deviceKey,
   }) => TokenSpend._open(
-    (arguments) => arguments
+    presented: (arguments) => arguments
       ..u8(1)
       ..text(link),
     purposes: purposes,
@@ -376,15 +376,15 @@ final class TokenSpend {
 
   /// A guess presenting the [challenge] a passkey signed or an identity
   /// token carried, whose token is found by the start of its SHA-256.
-  factory TokenSpend.challenge(
-    String challenge, {
+  factory TokenSpend.challenge({
+    required String challenge,
     required List<String> purposes,
     required List<int> key,
     required DateTime now,
     String? role,
     String? deviceKey,
   }) => TokenSpend._open(
-    (arguments) => arguments
+    presented: (arguments) => arguments
       ..u8(2)
       ..text(challenge),
     purposes: purposes,
@@ -396,15 +396,15 @@ final class TokenSpend {
 
   /// A check of the [ticket] `<id>.<secret>`, which a right secret leaves
   /// in place.
-  factory TokenSpend.ticket(
-    String ticket, {
+  factory TokenSpend.ticket({
+    required String ticket,
     required List<String> purposes,
     required List<int> key,
     required DateTime now,
     String? role,
     String? deviceKey,
   }) => TokenSpend._open(
-    (arguments) => arguments
+    presented: (arguments) => arguments
       ..u8(3)
       ..text(ticket),
     purposes: purposes,
@@ -414,23 +414,26 @@ final class TokenSpend {
     now: now,
   );
 
-  factory TokenSpend._open(
-    void Function(KitWriter arguments) presented, {
+  factory TokenSpend._open({
+    required void Function(KitWriter arguments) presented,
     required List<String> purposes,
     required String? role,
     required String? deviceKey,
     required List<int> key,
     required DateTime now,
   }) => TokenSpend._(
-    kitCall(_Op.open, (arguments) {
-      presented(arguments);
-      arguments
-        ..texts(purposes)
-        ..optionalText(role)
-        ..optionalText(deviceKey)
-        ..bytes(key)
-        ..i64(now.microsecondsSinceEpoch);
-    }).u64(),
+    kitCall(
+      op: _Op.open,
+      write: (arguments) {
+        presented(arguments);
+        arguments
+          ..texts(purposes)
+          ..optionalText(role)
+          ..optionalText(deviceKey)
+          ..bytes(key)
+          ..i64(now.microsecondsSinceEpoch);
+      },
+    ).u64(),
   );
 
   TokenSpend._(this._handle) {
@@ -443,13 +446,16 @@ final class TokenSpend {
   /// for, or when the guess is judged, and a [StateError] once closed.
   TokenSpendStep next(TokenSpendAnswer answer) {
     if (_isClosed) throw StateError('The token spend is closed.');
-    final step = kitCall(_Op.next, (arguments) {
-      arguments.u64(_handle);
-      answer._write(arguments);
-    });
+    final step = kitCall(
+      op: _Op.next,
+      write: (arguments) {
+        arguments.u64(_handle);
+        answer._write(arguments);
+      },
+    );
     return switch (step.u8()) {
       0 => TokenSpendReserve(
-        step.text(),
+        id: step.text(),
         purposes: step.texts(),
         role: step.optionalText(),
         deviceKey: step.optionalText(),

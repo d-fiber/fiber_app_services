@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 /// ```
 final class UnsafeQueryError extends ProgrammingError {
   /// An error for a read of [table] that found more than [limit] rows.
-  UnsafeQueryError.tooManyRows(String table, int limit)
+  UnsafeQueryError.tooManyRows({required String table, required int limit})
     : super(
         'A read of $table found more than $limit rows.\n'
         'Add limit(...) or read it with page(...).',

@@ -73,7 +73,13 @@ Map<String, String> sealedVariables(
     SealedFileNothing() => const {},
     SealedFileValues(:final values) => values,
     SealedFileMalformed(:final message) => throw FormatException(message),
-    SealedFileBadKey(:final variable, :final expected) => throw ConfigurationError.invalid(variable, expected),
-    SealedFileUnsealed(:final variable, :final environment) => throw ConfigurationError.unsealed(variable, environment),
+    SealedFileBadKey(:final variable, :final expected) => throw ConfigurationError.invalid(
+      variable: variable,
+      expected: expected,
+    ),
+    SealedFileUnsealed(:final variable, :final environment) => throw ConfigurationError.unsealed(
+      variable: variable,
+      environment: environment,
+    ),
   };
 }

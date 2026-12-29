@@ -231,30 +231,33 @@ final class TableRealtimeHandle {
   /// The number of the next announcement.
   int _next = 0;
 
-  TableRealtimeHandle._(this._handle, this._lane, this._host);
+  TableRealtimeHandle._({required this._handle, required this._lane, required this._host});
 
   /// The realtime of a table of [settings], served by [host], ready.
   static Future<TableRealtimeHandle> initialize(TableRealtimeSettings settings, TableRealtimeHost host) async {
-    final initialized = kitCall(_Op.initialize, (arguments) {
-      arguments
-        ..text(settings.name)
-        ..text(settings.key)
-        ..u32(settings.primaryKey.length);
-      for (final column in settings.primaryKey) {
-        arguments.text(column);
-      }
-      arguments
-        ..u8(settings.isWholeTable ? 1 : 0)
-        ..u8(settings.isPerCaller ? 1 : 0)
-        ..u32(settings.retryWaits.length);
-      for (final wait in settings.retryWaits) {
-        arguments.u64(wait.inMicroseconds);
-      }
-    });
+    final initialized = kitCall(
+      op: _Op.initialize,
+      write: (arguments) {
+        arguments
+          ..text(settings.name)
+          ..text(settings.key)
+          ..u32(settings.primaryKey.length);
+        for (final column in settings.primaryKey) {
+          arguments.text(column);
+        }
+        arguments
+          ..u8(settings.isWholeTable ? 1 : 0)
+          ..u8(settings.isPerCaller ? 1 : 0)
+          ..u32(settings.retryWaits.length);
+        for (final wait in settings.retryWaits) {
+          arguments.u64(wait.inMicroseconds);
+        }
+      },
+    );
     final handle = initialized.u64();
     final lane = initialized.u32();
     initialized.end();
-    final realtime = TableRealtimeHandle._(handle, lane, host);
+    final realtime = TableRealtimeHandle._(handle: handle, lane: lane, host: host);
     _released.attach(realtime, handle, detach: realtime);
     return realtime;
   }
@@ -304,8 +307,8 @@ final class TableRealtimeHandle {
   /// too large for a double, which `jsonEncode` refuses to write again.
   TableRealtimeView view(String data, {required bool isNarrowed}) => _answer(
     kitCall(
-      _Op.view,
-      (arguments) => arguments
+      op: _Op.view,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(data)
         ..u8(isNarrowed ? 1 : 0),
@@ -318,17 +321,20 @@ final class TableRealtimeHandle {
   ///
   /// Throws as [view] does.
   TableRealtimeView viewed(String data, {required String? row, required List<String>? columns}) {
-    final answer = kitCall(_Op.viewed, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..text(data)
-        ..optionalText(row)
-        ..u8(columns == null ? 0 : 1)
-        ..u32(columns?.length ?? 0);
-      for (final column in columns ?? const <String>[]) {
-        arguments.text(column);
-      }
-    });
+    final answer = kitCall(
+      op: _Op.viewed,
+      write: (arguments) {
+        arguments
+          ..u64(_handle)
+          ..text(data)
+          ..optionalText(row)
+          ..u8(columns == null ? 0 : 1)
+          ..u32(columns?.length ?? 0);
+        for (final column in columns ?? const <String>[]) {
+          arguments.text(column);
+        }
+      },
+    );
     return _answer(answer);
   }
 
@@ -338,7 +344,7 @@ final class TableRealtimeHandle {
     _release(_handle);
   }
 
-  static void _release(int handle) => kitCall(_Op.release, (arguments) => arguments.u64(handle)).end();
+  static void _release(int handle) => kitCall(op: _Op.release, write: (arguments) => arguments.u64(handle)).end();
 
   static TableRealtimeView _answer(KitReader answer) {
     final TableRealtimeView view;
@@ -370,10 +376,10 @@ final class TableRealtimeHandle {
     final number = reader.u32();
     final zone = _calls[number];
     if (zone == null) return Future.value(_failed(StateError('The announcement $number ended.')));
-    return zone.run(() => _serveTask(kind, reader));
+    return zone.run(() => _serveTask(kind: kind, reader: reader));
   }
 
-  Future<List<int>> _serveTask(int kind, KitReader reader) async {
+  Future<List<int>> _serveTask({required int kind, required KitReader reader}) async {
     final answer = KitWriter()..u8(0);
     switch (kind) {
       case 0:

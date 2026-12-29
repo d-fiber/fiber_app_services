@@ -98,7 +98,7 @@ Future<HttpServer> serve(
       accessLog: false,
       metricsPrefix: 'scribe',
     ),
-    dispatch: EngineDispatch(const [], fallback: handler),
+    dispatch: EngineDispatch(handlers: const [], fallback: handler),
     address: bound,
   );
 }

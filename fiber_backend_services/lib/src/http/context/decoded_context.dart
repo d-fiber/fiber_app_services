@@ -45,7 +45,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
   final T body;
 
   /// [_context] with the decoded body [body].
-  _DecodedContext(RequestContext context, {required this.body}) : _context = context;
+  _DecodedContext({required RequestContext context, required this.body}) : _context = context;
 
   @override
   Request get request => _context.request;
@@ -55,7 +55,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
 
   @override
   RequestContext<T> provide<V extends Object?>(V Function() create) =>
-      _DecodedContext(_context.provide<V>(create), body: body);
+      _DecodedContext(context: _context.provide<V>(create), body: body);
 
   @override
   R read<R>() => _context.read<R>();
@@ -118,7 +118,7 @@ final class PaginationContext extends _DecodedContext<void> {
   final CursorRequest page;
 
   /// The context of a request, wrapped, whose query asks for [page].
-  PaginationContext(super.context, {required this.page}) : super(body: null);
+  PaginationContext({required super.context, required this.page}) : super(body: null);
 }
 
 /// What [Subscription.send] takes before the WebSocket opens: the
@@ -137,7 +137,7 @@ final class PaginationContext extends _DecodedContext<void> {
 /// ```
 final class SendContext extends _DecodedContext<void> {
   /// The context of a request, wrapped, for [Subscription.send].
-  SendContext(super.context) : super(body: null);
+  SendContext({required super.context}) : super(body: null);
 }
 
 /// What [Subscription.receive] takes for each message of the client: the
@@ -165,5 +165,5 @@ final class ReceiveContext<M> extends _DecodedContext<void> {
 
   /// The context of the request that opened the WebSocket, wrapped, for
   /// the client message [message].
-  ReceiveContext(super.context, {required this.message}) : super(body: null);
+  ReceiveContext({required super.context, required this.message}) : super(body: null);
 }

@@ -124,16 +124,16 @@ final class _MemorySource extends _RequestSource {
   ///
   /// Throws an [ArgumentError] when [method] is empty or [requestedUri] is
   /// not an absolute URL without a fragment.
-  factory _MemorySource(
-    String method, {
+  factory _MemorySource({
+    required String method,
     required Uri requestedUri,
     Map<String, Object>? headers,
     Object? body,
     Encoding? encoding,
   }) {
-    final message = _Body(body, encoding: encoding);
+    final message = _Body(body: body, encoding: encoding);
     return _MemorySource._(
-      _checkedMethod(method),
+      method: _checkedMethod(method),
       requestedUri: _checkedUri(requestedUri),
       headers: _framed(_expandedHeaders(headers), body: message),
       body: message,
@@ -141,8 +141,8 @@ final class _MemorySource extends _RequestSource {
   }
 
   /// The request of the given parts, already checked.
-  _MemorySource._(
-    this.method, {
+  _MemorySource._({
+    required this.method,
     required this.requestedUri,
     required this._headers,
     required this._body,
@@ -174,9 +174,9 @@ final class _MemorySource extends _RequestSource {
 
   @override
   _MemorySource changed({Map<String, Object?>? headers, Object? body}) {
-    final message = body == null ? _body : _Body(body);
+    final message = body == null ? _body : _Body(body: body);
     return _MemorySource._(
-      method,
+      method: method,
       requestedUri: requestedUri,
       headers: _framed(_changedHeaders(_headers, changes: headers), body: message),
       body: message,

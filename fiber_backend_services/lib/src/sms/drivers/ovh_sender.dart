@@ -68,7 +68,7 @@ final class OvhSender implements SmsSender {
   /// The driver in Rust that writes, sends and reads each call.
   final SmsDriverHandle _driver;
 
-  OvhSender._(this._client, this._driver, {required this.service, required this.sender});
+  OvhSender._({required this._client, required this._driver, required this.service, required this.sender});
 
   /// A sender of the SMS [service], signing with [applicationKey],
   /// [applicationSecret] and [consumerKey], naming itself [sender], at
@@ -84,7 +84,7 @@ final class OvhSender implements SmsSender {
   }) async {
     final cloud = client ?? await CloudClient.initialize(timeout: providerTimeout);
     final driver = await SmsDriverHandle.initializeOvh(
-      cloud.engine,
+      client: cloud.engine,
       base: base ?? Uri.https('eu.api.ovh.com'),
       applicationKey: applicationKey,
       applicationSecret: applicationSecret,
@@ -92,7 +92,7 @@ final class OvhSender implements SmsSender {
       service: service,
       sender: sender,
     );
-    return OvhSender._(cloud, driver, service: service, sender: sender);
+    return OvhSender._(client: cloud, driver: driver, service: service, sender: sender);
   }
 
   @override

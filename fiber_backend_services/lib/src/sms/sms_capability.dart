@@ -165,7 +165,7 @@ abstract final class SmsCapability {
   /// and digits.
   @internal
   static ConfigurationError invalidAllow() =>
-      ConfigurationError.invalid('SMS_ALLOW', 'prefixes of numbers, such as +33612');
+      ConfigurationError.invalid(variable: 'SMS_ALLOW', expected: 'prefixes of numbers, such as +33612');
 
   /// Initializes [sender], which tests pass directly, texting only the numbers
   /// that start with one of [allow] when given, and sealing the messages

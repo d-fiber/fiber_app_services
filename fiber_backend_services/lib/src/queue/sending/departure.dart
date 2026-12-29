@@ -70,9 +70,9 @@ final class Departure {
 
   /// The way out to [broker], parking delayed jobs in [delayed], with the
   /// keys of the gates named by [keys].
-  Departure(this.broker, this.delayed, this.keys)
+  Departure({required this.broker, required this.delayed, required this.keys})
     : _departure = QueueDeparture(
-        _hostOf(broker, delayed),
+        host: _hostOf(broker: broker, delayed: delayed),
         isDurable: delayed is PostgresDelayedJobs,
         prefix: keys.prefix,
       );
@@ -80,11 +80,11 @@ final class Departure {
   /// A host publishing to [broker], parking in the sorted set of [delayed]
   /// when it waits in Valkey, and running the statements of the delayed
   /// jobs of Postgres on the pool.
-  SendingHost get host => _hostOf(broker, delayed);
+  SendingHost get host => _hostOf(broker: broker, delayed: delayed);
 
   /// The host of [broker] and [delayed].
-  static SendingHost _hostOf(Broker broker, DelayedJobs delayed) => SendingHost(
-    broker,
+  static SendingHost _hostOf({required Broker broker, required DelayedJobs delayed}) => SendingHost(
+    broker: broker,
     set: switch (delayed) {
       final ValkeyDelayedJobs valkey => valkey.set,
       _ => null,
@@ -96,6 +96,6 @@ final class Departure {
   ///
   /// A group in which a job fails throws the failure that came first, once
   /// the group is over, and the groups after it do not leave.
-  Future<void> send(String queue, List<OutgoingJob> jobs, Duration delay) =>
-      _departure.send(queue, jobs.map((job) => job.departing).toList(), delay: delay);
+  Future<void> send({required String queue, required List<OutgoingJob> jobs, required Duration delay}) =>
+      _departure.send(queue: queue, jobs: jobs.map((job) => job.departing).toList(), delay: delay);
 }

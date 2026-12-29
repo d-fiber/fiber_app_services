@@ -64,7 +64,7 @@ sealed class Outcome {
   final DateTime endedAt;
 
   /// An outcome of a try that started at [startedAt] and ended at [endedAt].
-  const Outcome(this.startedAt, this.endedAt);
+  const Outcome({required this.startedAt, required this.endedAt});
 
   /// How long the work ran, or was waited for when it timed out.
   Duration get duration => endedAt.difference(startedAt);
@@ -79,7 +79,7 @@ sealed class Outcome {
 /// The work returned without throwing.
 final class Succeeded extends Outcome {
   /// A try that returned at [endedAt].
-  const Succeeded(super.startedAt, super.endedAt);
+  const Succeeded({required super.startedAt, required super.endedAt});
 
   @override
   CronStatus get status => CronStatus.succeeded;
@@ -97,7 +97,7 @@ final class Failed extends Outcome {
   final StackTrace stackTrace;
 
   /// A try that threw [error], with [stackTrace], at [endedAt].
-  const Failed(super.startedAt, super.endedAt, this.error, this.stackTrace);
+  const Failed(this.error, this.stackTrace, {required super.startedAt, required super.endedAt});
 
   @override
   CronStatus get status => CronStatus.failed;
@@ -111,7 +111,7 @@ final class Failed extends Outcome {
 /// and a retry could only start once the work ends, which it may never do.
 final class TimedOut extends Outcome {
   /// A try given up at [endedAt].
-  const TimedOut(super.startedAt, super.endedAt);
+  const TimedOut({required super.startedAt, required super.endedAt});
 
   @override
   CronStatus get status => CronStatus.timedOut;

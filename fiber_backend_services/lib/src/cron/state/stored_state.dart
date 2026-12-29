@@ -78,7 +78,7 @@ final class StoredState {
 
   /// The state the kit read from the last try and the last success
   /// [read], with the pause flag [paused].
-  factory StoredState.read(kit.CronStateRead read, {required bool paused}) => StoredState._(
+  factory StoredState.read({required kit.CronStateRead read, required bool paused}) => StoredState._(
     paused: paused,
     lastOccurrence: read.occurrence,
     lastAttempt: read.attempt,
