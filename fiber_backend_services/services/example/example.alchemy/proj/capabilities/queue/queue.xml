@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<capability name="queue" enabled="true">
+    <queue name="reminders">
+        <model>Reminder</model>
+        <handle>deliverReminder</handle>
+        <retries>3</retries>
+    </queue>
+</capability>

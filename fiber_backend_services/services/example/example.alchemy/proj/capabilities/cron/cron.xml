@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<capability name="cron" enabled="true">
+    <cron name="purgeDone">
+        <run>purgeDone</run>
+        <schedule kind="daily">
+            <zone>Europe/Paris</zone>
+            <times>
+                <time>03:00</time>
+            </times>
+        </schedule>
+        <retry>2</retry>
+    </cron>
+</capability>
