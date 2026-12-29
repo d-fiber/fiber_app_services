@@ -62,7 +62,7 @@ RateLimit _limit({
   window: window,
   penalty: penalty,
   maxPenalty: maxPenalty,
-  failOpen: failOpen,
+  isFailOpen: failOpen,
 );
 
 Future<void> _exhaust({required ValkeyRateLimiter limiter, required RateLimit limit}) async {

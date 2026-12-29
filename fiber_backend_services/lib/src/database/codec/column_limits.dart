@@ -110,7 +110,7 @@ Decimal pgLimitDecimal({
 }
 
 /// [value], a string of `0` and `1`, for a `bit` column of exactly
-/// [length] bits when [exact], or a `bit varying` column of at most
+/// [length] bits when [isExact], or a `bit varying` column of at most
 /// [length] bits, any length when null.
 ///
 /// Throws a [ColumnValueError] on [field] otherwise.
@@ -118,11 +118,11 @@ T pgLimitBits<T extends String>({
   required T value,
   required int? length,
   required String field,
-  bool exact = false,
+  bool isExact = false,
 }) => _checked(
   value: value,
   field: field,
-  problem: columnBitsProblem(value: value, length: length, exact: exact),
+  problem: columnBitsProblem(value: value, length: length, isExact: isExact),
 );
 
 /// [value], an integer that fits in [bits] bits, for a `smallint` (16) or

@@ -57,45 +57,45 @@ final class Page<T> {
   final int size;
 
   /// Whether a page follows this one.
-  final bool hasMore;
+  final bool isMoreAvailable;
 
   /// The page of [items] at [offset], [size] asked for.
-  const Page._({required this.items, required this.offset, required this.size, required this.hasMore});
+  const Page._({required this.items, required this.offset, required this.size, required this.isMoreAvailable});
 
   /// The page for [request] that has nothing in it.
   factory Page.empty(PageRequest request) => Page._(
     items: List<T>.unmodifiable(const []),
     offset: request.offset,
     size: request.size,
-    hasMore: false,
+    isMoreAvailable: false,
   );
 
   /// The page for [request] made of [rows], read with [PageRequest.limit].
   ///
-  /// When [rows] holds the extra row, it is dropped and [hasMore] is true.
+  /// When [rows] holds the extra row, it is dropped and [isMoreAvailable] is true.
   factory Page.of({required List<T> rows, required PageRequest request}) {
-    final hasMore = rows.length > request.size;
-    final items = hasMore ? rows.sublist(0, request.size) : rows;
+    final isMoreAvailable = rows.length > request.size;
+    final items = isMoreAvailable ? rows.sublist(0, request.size) : rows;
     return Page._(
       items: List<T>.unmodifiable(items),
       offset: request.offset,
       size: request.size,
-      hasMore: hasMore,
+      isMoreAvailable: isMoreAvailable,
     );
   }
 
   /// This page with each item turned by [convert], the same position and
-  /// the same answer to [hasMore].
+  /// the same answer to [isMoreAvailable].
   Page<U> map<U>(U Function(T item) convert) => Page._(
     items: List<U>.unmodifiable(items.map(convert)),
     offset: offset,
     size: size,
-    hasMore: hasMore,
+    isMoreAvailable: isMoreAvailable,
   );
 
   /// The page as it goes on the wire, each item turned by [item].
   Map<String, Object?> toJson(Object? Function(T value) item) => {
     'items': items.map(item).toList(),
-    'pagination': {'offset': offset, 'size': size, 'has_more': hasMore},
+    'pagination': {'offset': offset, 'size': size, 'has_more': isMoreAvailable},
   };
 }

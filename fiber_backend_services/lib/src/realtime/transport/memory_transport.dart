@@ -132,9 +132,9 @@ final class MemoryTransport implements RealtimeTransport {
   @override
   Future<bool> dropPresence({required String topicId, required String ref}) async {
     final held = _presence[topicId];
-    final dropped = held?.remove(ref) != null;
+    final isDropped = held?.remove(ref) != null;
     if (held != null && held.isEmpty) _presence.remove(topicId);
-    return dropped;
+    return isDropped;
   }
 
   /// Keeps [event], or a gap when null, among the last [keep] of [family],

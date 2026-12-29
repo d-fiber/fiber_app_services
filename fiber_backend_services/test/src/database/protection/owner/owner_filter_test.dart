@@ -544,7 +544,7 @@ void main() {
           reason: 'an encrypted column stays encrypted in the history',
         );
         expect(history.first.actor, null);
-        expect(history.first.bySystem, true);
+        expect(history.first.isBySystem, true);
         expect(history.first.after, isNull);
       },
     );
@@ -586,7 +586,7 @@ void main() {
             columns: noteTable.schema.columns,
             version: 'version',
             changedAt: 'changed_at',
-            audited: true,
+            isAudited: true,
           ),
           read: noteTable.read,
           write: noteTable.write,
@@ -620,7 +620,7 @@ void main() {
         );
         final history = await Postgres.history(system: testSystem, table: 'notes', key: id);
         expect(
-          history.map((entry) => [entry.actor, entry.bySystem]).toList(),
+          history.map((entry) => [entry.actor, entry.isBySystem]).toList(),
           [
             [null, true],
             [alice, false],

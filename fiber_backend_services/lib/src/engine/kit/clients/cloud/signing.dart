@@ -97,16 +97,16 @@ final class AwsRequestSigner {
   final String service;
 
   /// Whether each path segment is encoded twice in the canonical request.
-  final bool encodePathTwice;
+  final bool isPathEncodedTwice;
 
   /// A signer for [service] in [region].
   ///
-  /// [encodePathTwice] follows the rule of every service but S3, which
+  /// [isPathEncodedTwice] follows the rule of every service but S3, which
   /// encodes each path segment once.
   const AwsRequestSigner({
     required this.region,
     required this.service,
-    this.encodePathTwice = true,
+    this.isPathEncodedTwice = true,
   });
 
   /// The headers that sign a request of [method] to [uri] made at [at],
@@ -191,7 +191,7 @@ final class AwsRequestSigner {
     arguments
       ..text(region)
       ..text(service)
-      ..u8(encodePathTwice ? 1 : 0)
+      ..u8(isPathEncodedTwice ? 1 : 0)
       ..text(method)
       ..text(uri.scheme)
       ..text(uri.host)

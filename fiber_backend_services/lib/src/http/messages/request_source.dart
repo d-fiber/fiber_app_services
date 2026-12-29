@@ -72,10 +72,10 @@ sealed class _RequestSource {
 
   /// Whether the request carries a body: a declared length over zero, or
   /// a chunked body, whose length is only known once it is read.
-  bool get carriesBody;
+  bool get isBodyCarried;
 
   /// Whether the body was handed out already, by [read].
-  bool get bodyTaken;
+  bool get isBodyTaken;
 
   /// The body, as its bytes arrive.
   ///
@@ -158,13 +158,13 @@ final class _MemorySource extends _RequestSource {
   }
 
   @override
-  bool get carriesBody {
+  bool get isBodyCarried {
     final length = contentLength;
     return (length != null && length > 0) || _headers.containsKey('transfer-encoding');
   }
 
   @override
-  bool get bodyTaken => _body._taken;
+  bool get isBodyTaken => _body._isTaken;
 
   @override
   Stream<List<int>> read() => _body.read();

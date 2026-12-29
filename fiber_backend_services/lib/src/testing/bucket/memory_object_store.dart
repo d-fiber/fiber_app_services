@@ -76,7 +76,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
     required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) async => _objects[_place(visibility: visibility, key: key)] = _Stored(
     bytes: Uint8List.fromList(bytes),
     contentType: contentType,
@@ -171,8 +171,8 @@ final class MemoryObjectStore implements ResumableObjectStore {
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required inline}) =>
-        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    save: (bytes, {required contentType, required isInline}) =>
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getRange: (start, end) => _readRange(key: key, visibility: visibility, start: start, end: end),
   );
 

@@ -112,13 +112,13 @@ abstract final class QueueCapability {
       broker: await brokerFor(parsed),
       queues: queues,
       prefix: parsed.prefix,
-      durable: true,
+      isDurable: true,
     );
   }
 
   /// Initializes [queues] on [broker], which tests pass directly, with the keys
   /// of Valkey under [prefix], the jobs that wait for their time in
-  /// Postgres when [durable] and in Valkey otherwise.
+  /// Postgres when [isDurable] and in Valkey otherwise.
   ///
   /// It does what [initialize] does once the broker is built: checks the queues,
   /// seals their settings, declares them and their dead-letter queues, and
@@ -129,7 +129,7 @@ abstract final class QueueCapability {
   /// never seen (`QueueKeys`). An initialize that throws leaves the queues initialized
   /// before it in place.
   ///
-  /// [initialize] is always [durable], since a server always has a database. A
+  /// [initialize] is always [isDurable], since a server always has a database. A
   /// test without a database leaves it false, and its delayed jobs wait in
   /// Valkey, where a Valkey that restarts empty loses them; a test with a
   /// database sets it, then runs `DatabaseCapability.migrate()`, which
@@ -143,13 +143,13 @@ abstract final class QueueCapability {
     required Broker broker,
     required List<QueueClient<JsonModel>> queues,
     String prefix = '',
-    bool durable = false,
+    bool isDurable = false,
   }) async {
     _runtime = await QueueRuntime.initialize(
       broker,
       queues: queues,
       prefix: prefix,
-      durable: durable,
+      isDurable: isDurable,
     );
     registerTables();
     _isInitialized.set(true);

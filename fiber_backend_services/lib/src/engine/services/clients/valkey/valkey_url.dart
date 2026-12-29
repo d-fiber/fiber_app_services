@@ -112,7 +112,7 @@ final class ValkeyUrl {
   final List<ValkeyNode> nodes;
 
   /// Whether every connection is encrypted with TLS.
-  final bool secure;
+  final bool isSecure;
 
   /// The database number, 0 to 15, selected on each connection.
   final int database;
@@ -152,7 +152,7 @@ final class ValkeyUrl {
   /// Whether a connection to [host] would send the password in clear text
   /// to a host outside the network of the server, which the client then
   /// refuses to open.
-  final bool exposesPassword;
+  final bool isPasswordExposed;
 
   /// The address described by [answer], whose handle it holds.
   ValkeyUrl._(KitReader answer)
@@ -161,7 +161,7 @@ final class ValkeyUrl {
       nodes = List.unmodifiable([
         for (var count = answer.u32(); count > 0; count--) ValkeyNode(host: answer.text(), port: answer.u32()),
       ]),
-      secure = answer.boolean(),
+      isSecure = answer.boolean(),
       database = answer.u32(),
       username = answer.optionalText(),
       password = answer.optionalText(),
@@ -172,7 +172,7 @@ final class ValkeyUrl {
       timeout = Duration(milliseconds: answer.u32()),
       connectTimeout = Duration(milliseconds: answer.u32()),
       prefix = answer.text(),
-      exposesPassword = answer.boolean() {
+      isPasswordExposed = answer.boolean() {
     answer.end();
     kitHandles.attach(this, handle);
   }

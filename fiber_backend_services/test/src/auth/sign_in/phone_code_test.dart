@@ -71,7 +71,7 @@ void main() {
       reason: 'the code is bound to the site the phone offers it to',
     );
     final created = await confirm(pending: pending, phone: phone, device: device);
-    expect((created as SignedIn).created, isTrue);
+    expect((created as SignedIn).isCreated, isTrue);
     final account = await accountTable.key(created.session.accountId).get();
     expect(account?.phone, phone);
     expect(account?.phoneVerifiedAt != null, true);
@@ -83,7 +83,7 @@ void main() {
     final device2 = freshDevice();
     final third = await askCode(role: user, phone: phone, device: device2);
     final opened = await confirm(pending: third, phone: phone, device: device2);
-    expect((opened as SignedIn).created, false);
+    expect((opened as SignedIn).isCreated, false);
     expect(opened.session.accountId, created.session.accountId);
   });
 

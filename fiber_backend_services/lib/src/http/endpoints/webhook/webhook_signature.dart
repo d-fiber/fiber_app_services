@@ -121,7 +121,7 @@ sealed class WebhookSignature {
   /// under the identifier of a later delivery, which would then be taken
   /// as already handled and dropped; `Webhook` therefore keys such a
   /// delivery on its identifier and its body together.
-  bool get signsDelivery;
+  bool get isDeliverySigned;
 
   /// Whether [headers] and [body] carry this signature made with [key].
   bool _verifies({
@@ -149,7 +149,7 @@ final class _StandardSignature extends WebhookSignature {
   String? deliveryOf(Map<String, String> headers) => headers['webhook-id'];
 
   @override
-  bool get signsDelivery => true;
+  bool get isDeliverySigned => true;
 
   @override
   bool _headersIn(Map<String, String> headers) =>
@@ -195,7 +195,7 @@ final class _HmacSignature extends WebhookSignature {
   const _HmacSignature({required this.header, required String secret, this.id}) : super._(secret);
 
   @override
-  bool get signsDelivery => false;
+  bool get isDeliverySigned => false;
 
   @override
   bool _headersIn(Map<String, String> headers) => headers.containsKey(header);

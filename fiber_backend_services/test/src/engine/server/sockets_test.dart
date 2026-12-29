@@ -94,9 +94,9 @@ void main() {
       settings: local,
       routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (request) {
-        expect(request.answered, isFalse);
+        expect(request.isAnswered, isFalse);
         final socket = request.acceptWebSocket()!;
-        expect(request.answered, isTrue);
+        expect(request.isAnswered, isTrue);
         expect(request.acceptWebSocket(), isNull);
         expect(request.respond(500), EngineStatus.unknown);
         socket.messages.listen(socket.send);
@@ -165,11 +165,11 @@ void main() {
         settings: const EngineSettings(
           address: '127.0.0.1',
           port: 0,
-          accessLog: false,
-          fallback: true,
+          isAccessLogged: false,
+          isFallback: true,
         ),
         onRequest: (request) {
-          if (!request.head.opensWebSocket) {
+          if (!request.head.isWebSocketOpened) {
             request.respond(200);
             return;
           }
@@ -199,7 +199,7 @@ void main() {
         EngineRoute(methods: ['GET'], pattern: '/feed'),
       ],
       onRequest: (request) {
-        opens.add(request.head.opensWebSocket);
+        opens.add(request.head.isWebSocketOpened);
         expect(request.acceptWebSocket(), isNull);
         request.respond(204);
       },

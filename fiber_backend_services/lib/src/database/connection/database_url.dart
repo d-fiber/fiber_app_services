@@ -159,7 +159,7 @@ final class DatabaseUrl {
   /// Whether the address is a pooler in transaction mode, `pooler=transaction`,
   /// which hands each transaction a server connection of its own: nothing
   /// set on a session outlives the transaction that set it.
-  final bool transactionPooler;
+  final bool isTransactionPooler;
 
   /// The settings each transaction sets for itself behind a pooler in
   /// transaction mode, by name, in place of the ones a connection sets when
@@ -182,7 +182,7 @@ final class DatabaseUrl {
     required this.onOpen,
     required this.schema,
     required this.slowQuery,
-    required this.transactionPooler,
+    required this.isTransactionPooler,
     required this.localSettings,
     required this.hosts,
   });
@@ -225,7 +225,7 @@ final class DatabaseUrl {
       () => readDatabaseAddress(
         raw,
         variable: variable,
-        certificateAuthority: certificateAuthority != null,
+        isCertificateAuthority: certificateAuthority != null,
         sharedBy: sharedBy,
       ),
     );
@@ -253,7 +253,7 @@ final class DatabaseUrl {
   }) {
     return DatabaseUrl._(
       endpoints: List.unmodifiable(
-        address.hosts.map((host) => PostgresEndpoint(host: host.name, port: host.port, isSocket: host.socket)),
+        address.hosts.map((host) => PostgresEndpoint(host: host.name, port: host.port, isSocket: host.isSocket)),
       ),
       database: address.database,
       user: address.user ?? '',
@@ -268,7 +268,7 @@ final class DatabaseUrl {
       onOpen: address.onOpen,
       schema: address.schema,
       slowQuery: address.slowQuery,
-      transactionPooler: address.transactionPooler,
+      isTransactionPooler: address.isTransactionPooler,
       localSettings: List.unmodifiable(
         address.localSettings.map((setting) => PostgresSetting(name: setting.name, value: setting.value)),
       ),

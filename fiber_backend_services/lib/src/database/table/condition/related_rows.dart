@@ -29,7 +29,7 @@
 
 part of 'condition.dart';
 
-/// The rows whose [column] holds, or does not hold when [exists] is false,
+/// The rows whose [column] holds, or does not hold when [isExisting] is false,
 /// a value of the column [target] of the rows of another [table] that meet
 /// every one of [conditions]: the condition on a relation.
 ///
@@ -39,7 +39,7 @@ part of 'condition.dart';
 /// is filtered as the query is, under the owner filter of the caller or past
 /// it with the same proof, and leaves out its rows marked deleted.
 ///
-/// With [exists] false, it writes `NOT IN` and leaves out the related rows
+/// With [isExisting] false, it writes `NOT IN` and leaves out the related rows
 /// whose [target] is null: a single null in the list would make `NOT IN`
 /// match no row at all.
 final class RelatedRows extends Condition {
@@ -59,21 +59,27 @@ final class RelatedRows extends Condition {
   final List<Condition> conditions;
 
   /// Whether a related row is required, rather than refused.
-  final bool exists;
+  final bool isExisting;
 
-  /// The rows whose [column] is, or is not when not [exists], a [target]
+  /// The rows whose [column] is, or is not when not [isExisting], a [target]
   /// of the rows of [table] that meet [conditions].
   const RelatedRows({
     required this.table,
     required this.column,
     required this.target,
     required this.conditions,
-    this.exists = true,
+    this.isExisting = true,
   });
 
   @override
   void encode(QueryWriter writer) {
-    writer.related(table: table.access, column: column, target: target, exists: exists, count: conditions.length);
+    writer.related(
+      table: table.access,
+      column: column,
+      target: target,
+      isExisting: isExisting,
+      count: conditions.length,
+    );
     for (final condition in conditions) {
       condition.encode(writer);
     }

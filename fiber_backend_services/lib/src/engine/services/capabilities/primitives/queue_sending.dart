@@ -314,8 +314,9 @@ final class QueueDeparture {
     final unfreed = answer.text();
     final steps = [for (var left = answer.u32(); left > 0; left--) _Step.read(answer)];
     answer.end();
-    if (steps.length == 1)
+    if (steps.length == 1) {
       return _one(step: steps.single, queue: queue, body: jobs.single.body, duplicate: duplicate, unfreed: unfreed);
+    }
     for (var start = 0; start < steps.length; start += group) {
       Object? first;
       StackTrace firstTrace = StackTrace.empty;

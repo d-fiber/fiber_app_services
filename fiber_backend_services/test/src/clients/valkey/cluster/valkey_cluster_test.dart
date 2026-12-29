@@ -178,10 +178,10 @@ void main() => group('ValkeyClient of a +cluster address', () {
   });
 
   test('follows MOVED, then sends straight to the new owner', () async {
-    var split = false;
+    var isSplit = false;
     late _Node old;
     late _Node fresh;
-    List<Object?> slots() => split
+    List<Object?> slots() => isSplit
         ? [
             _range(start: 0, end: _half - 1, port: old.port),
             _range(start: _half, end: valkeySlotCount - 1, port: fresh.port),
@@ -198,7 +198,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
     );
     final cluster = await _cluster(ports: [old.port]);
     await cluster.command(['PING']);
-    split = true;
+    isSplit = true;
 
     await cluster.command(['SET', 'foo', 'moved']);
     await _until(

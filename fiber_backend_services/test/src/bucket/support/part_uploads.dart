@@ -75,7 +75,7 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
             key,
             visibility: Visibility.private,
             contentType: 'video/mp4',
-            inline: true,
+            isInline: true,
           );
           await upload.send(part: first, sha256: sha256.convert(first).toString());
 
@@ -97,7 +97,7 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
           key,
           visibility: Visibility.private,
           contentType: 'text/plain',
-          inline: false,
+          isInline: false,
         );
         await upload.complete(only, sha256: sha256.convert(only).toString());
 
@@ -107,13 +107,13 @@ void partUploadTests({required String name, required FutureOr<CheckedObjectStore
       test('keeps what was at the key when an upload is abandoned', () async {
         final key = keyOf('abandoned');
         final before = Uint8List.fromList(utf8.encode('the object before'));
-        await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', inline: false);
+        await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', isInline: false);
         final first = patterned(length: uploadPartBytes);
         final upload = await store.openUpload(
           key,
           visibility: Visibility.private,
           contentType: 'video/mp4',
-          inline: true,
+          isInline: true,
         );
         await upload.send(part: first, sha256: sha256.convert(first).toString());
         await upload.abort();

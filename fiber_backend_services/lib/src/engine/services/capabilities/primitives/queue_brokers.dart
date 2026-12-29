@@ -128,13 +128,13 @@ final class QueueBrokerHandle {
 
   /// The broker of SQS at [endpoint] of [region], its calls signed by
   /// [api], its queue names after [prefix], creating a missing queue when
-  /// [create].
+  /// [isCreating].
   QueueBrokerHandle.sqs({
     required AwsSignedApi api,
     required Uri endpoint,
     required String region,
     required String prefix,
-    required bool create,
+    required bool isCreating,
   }) : _handle = kitCall(
          op: _Op.sqs,
          write: (arguments) => arguments
@@ -142,7 +142,7 @@ final class QueueBrokerHandle {
            ..text('$endpoint')
            ..text(region)
            ..text(prefix)
-           ..u8(create ? 1 : 0),
+           ..u8(isCreating ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -153,7 +153,7 @@ final class QueueBrokerHandle {
     required GoogleSignedApi api,
     required String project,
     required String prefix,
-    required bool create,
+    required bool isCreating,
     String? emulator,
   }) : _handle = kitCall(
          op: _Op.pubsub,
@@ -162,7 +162,7 @@ final class QueueBrokerHandle {
            ..text(project)
            ..optionalText(emulator)
            ..text(prefix)
-           ..u8(create ? 1 : 0),
+           ..u8(isCreating ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }

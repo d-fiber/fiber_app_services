@@ -106,7 +106,7 @@ final class PhoneContact extends Contact {
     required String secret,
     AccountId? accountId,
   }) async {
-    if (!messages.canSendSms) {
+    if (!messages.isSmsAllowed) {
       throw StateError(
         'The code of ${purpose.name} of the role ${role.name} cannot be '
         'sent: open the SMS first.',

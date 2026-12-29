@@ -51,7 +51,7 @@ void main() =>
     test('the readiness probe of the engine checks the database and Valkey this process opened, the last ones '
         'opened after a reopen', () async {
       final server = EngineServer.start(
-        settings: const EngineSettings(address: '127.0.0.1', port: 0, accessLog: false),
+        settings: const EngineSettings(address: '127.0.0.1', port: 0, isAccessLogged: false),
         routes: const [
           EngineRoute(methods: ['GET'], pattern: '/_health/ready', answer: EngineAnswer.health),
         ],

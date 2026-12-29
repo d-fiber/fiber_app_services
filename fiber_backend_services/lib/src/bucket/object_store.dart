@@ -125,7 +125,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
     required String sha256,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   });
 
   /// The objects of the bucket of [visibility] whose keys come after
@@ -150,7 +150,7 @@ abstract interface class CheckedObjectStore implements ObjectStore {
     String key, {
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   });
 }
 
@@ -282,7 +282,7 @@ final class ObjectEntry {
   final Future<Uint8List?> Function() _get;
 
   /// What [save] runs.
-  final Future<void> Function(Uint8List bytes, {required String contentType, required bool inline}) _save;
+  final Future<void> Function(Uint8List bytes, {required String contentType, required bool isInline}) _save;
 
   /// What [get] runs with `maxBytes`, null for a store that cannot.
   final Future<Uint8List?> Function(int maxBytes)? _getAtMost;
@@ -327,10 +327,10 @@ final class ObjectEntry {
 
   /// Writes [bytes] in place of the object, replacing what was there.
   ///
-  /// [inline] says whether a browser shows the object rather than download
+  /// [isInline] says whether a browser shows the object rather than download
   /// it, through `Content-Disposition`.
-  Future<void> save(Uint8List bytes, {required String contentType, required bool inline}) =>
-      _save(bytes, contentType: contentType, inline: inline);
+  Future<void> save(Uint8List bytes, {required String contentType, required bool isInline}) =>
+      _save(bytes, contentType: contentType, isInline: isInline);
 }
 
 /// The objects of an [ObjectStore] at several keys, as [ObjectStore.keys]

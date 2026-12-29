@@ -36,12 +36,12 @@ void main() {
 
   test('registers every owner a server opens in the order they run', () {
     const CapabilityMigrations(
-      mail: true,
-      bucket: true,
-      auth: true,
+      isMail: true,
+      isBucket: true,
+      isAuth: true,
       app: _registerApp,
-      queue: true,
-      cron: true,
+      isQueue: true,
+      isCron: true,
     ).register();
 
     expect(Migrations.own, ['mail', 'storage', 'auth', 'queue', 'cron']);
@@ -49,7 +49,7 @@ void main() {
   });
 
   test('registers only the owners a server opens', () {
-    const CapabilityMigrations(auth: true, cron: true).register();
+    const CapabilityMigrations(isAuth: true, isCron: true).register();
 
     expect(Migrations.own, ['auth', 'cron']);
     expect(Migrations.registered, isEmpty);
@@ -59,7 +59,7 @@ void main() {
     AuthCapability.registerTables();
     SmtpCapability.registerTables();
 
-    const CapabilityMigrations(mail: true, auth: true, queue: true).register();
+    const CapabilityMigrations(isMail: true, isAuth: true, isQueue: true).register();
 
     expect(Migrations.own, ['auth', 'mail', 'queue']);
   });

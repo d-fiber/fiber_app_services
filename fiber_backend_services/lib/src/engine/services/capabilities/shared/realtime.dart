@@ -237,12 +237,12 @@ final class ValkeyRealtime {
       ..text(after)
       ..u32(limit),
     read: (answer) {
-      final complete = answer.boolean();
+      final isComplete = answer.boolean();
       final events = [
         for (var index = answer.u32(); index > 0; index--)
           ValkeyKeptEvent(id: answer.text(), topic: answer.text(), data: answer.text()),
       ];
-      return ValkeyReplay(events: events, isComplete: complete);
+      return ValkeyReplay(events: events, isComplete: isComplete);
     },
   );
 

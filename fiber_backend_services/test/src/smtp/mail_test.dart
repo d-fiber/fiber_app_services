@@ -201,7 +201,7 @@ void main() {
       await SmtpMailer.initialize(
         url: MailUrl.parse(smtpTestUrl()),
         timeout: const Duration(seconds: 5),
-        acceptAnyCertificate: true,
+        isAnyCertificateAccepted: true,
       ),
       from: MailAddress(email: 'no-reply@fiber.dev'),
       seal: JobSeal.parse(_keys),

@@ -155,14 +155,14 @@ String pgEncodeDate(DateTime value) => value.toUtc().toIso8601String().substring
 Duration pgDecodeTime(Object? value) => readPostgresTime(value! as String);
 
 /// [value], a duration since midnight, as a `time` value, with `+00` when
-/// [withTimeZone].
-String pgEncodeTime({required Duration value, bool withTimeZone = false}) {
+/// [isWithTimeZone].
+String pgEncodeTime({required Duration value, bool isWithTimeZone = false}) {
   String two(int number) => number.toString().padLeft(2, '0');
   final micros = value.inMicroseconds % Duration.microsecondsPerSecond;
   final text =
       '${two(value.inHours)}:${two(value.inMinutes % 60)}:'
       '${two(value.inSeconds % 60)}.${micros.toString().padLeft(6, '0')}';
-  return withTimeZone ? '$text+00' : text;
+  return isWithTimeZone ? '$text+00' : text;
 }
 
 /// The `Duration` of an `interval` value, as `to_jsonb` writes it under

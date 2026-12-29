@@ -209,7 +209,7 @@ void main() {
             for (final total in [5, 3, 3, 1, 4]) {
               ok(await orderTable.insert(orderDraft(total: total)));
             }
-            final query = orderTable.all.order((o) => o.total, descending: true);
+            final query = orderTable.all.order((o) => o.total, isDescending: true);
             var page = await query.pageAfter(CursorRequest(size: 2));
             seen.addAll(page.items.map((order) => '${order.total}'));
             ok(await orderTable.insert(orderDraft(total: 9)));
@@ -623,7 +623,7 @@ void main() {
       final request = PageRequest(offset: 0, size: 2);
       final page = await noteTable.all.order((o) => o.body).page(request);
       expect(page.items.map((note) => note.body), ['a', 'b']);
-      expect(page.hasMore, isTrue);
+      expect(page.isMoreAvailable, isTrue);
     });
 
     test('one refuses two matching rows', () async {
@@ -648,7 +648,7 @@ void main() {
             ok(await orderTable.insert(orderDraft(status: status)));
             await Future<void>.delayed(const Duration(milliseconds: 5));
           }
-          final rows = await orderTable.all.order((o) => o.createdAt, descending: true).get();
+          final rows = await orderTable.all.order((o) => o.createdAt, isDescending: true).get();
           expect(rows.map((r) => r.status), ['second', 'first']);
         },
       ),

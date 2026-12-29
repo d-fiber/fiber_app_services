@@ -230,11 +230,11 @@ final class _RealtimeSession {
       final waiting = early;
       early = null;
       for (final change in waiting) {
-        final listed = switch (change) {
+        final isListed = switch (change) {
           PresenceJoin(:final ref, :final state) => members[ref]?.state == state,
           PresenceLeave(:final ref) => !members.containsKey(ref),
         };
-        if (!listed) _sendText(_presenceFrame(topicId: topicId, change: change));
+        if (!isListed) _sendText(_presenceFrame(topicId: topicId, change: change));
       }
     } on Object catch (error) {
       _sessionLog.warning(
@@ -252,7 +252,7 @@ final class _RealtimeSession {
   bool _tracking(Object? message) {
     final presence = _presence;
     final hub = _hub;
-    if (presence == null || !presence.tracks || hub == null) return false;
+    if (presence == null || !presence.isTracking || hub == null) return false;
     if (message is! String) return false;
     final encoded = readTrackFrame(message);
     if (encoded != null) {

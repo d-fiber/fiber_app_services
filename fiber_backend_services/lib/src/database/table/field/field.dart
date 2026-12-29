@@ -271,8 +271,8 @@ sealed class _Column<W extends Where<W>> {
   /// The name of the column, checked as a lowercase identifier.
   final String name;
 
-  /// The column [name] of [where], whose conditions it adds there.
-  _Column({required W where, required this.name}) : _where = where;
+  /// The column [name] of [_where], whose conditions it adds there.
+  _Column({required this._where, required this.name});
 
   /// Adds the condition that the value is one of [values], already
   /// written as parameters; an empty list matches nothing.

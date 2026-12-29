@@ -245,7 +245,7 @@ final class Sessions {
   /// [listed] at most.
   Future<List<Session>> of(AccountId accountId) => sessionTable
       .where((o) => o.accountId.eq(accountId))
-      .order((o) => o.refreshedAt, descending: true)
+      .order((o) => o.refreshedAt, isDescending: true)
       .limit(listed)
       .get();
 

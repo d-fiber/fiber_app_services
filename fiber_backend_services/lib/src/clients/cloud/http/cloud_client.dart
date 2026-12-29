@@ -175,8 +175,15 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) =>
-      _call(method: method, uri: uri, headers: headers, body: body, timeout: timeout, maxBytes: maxBytes, poll: false);
+  }) => _call(
+    method: method,
+    uri: uri,
+    headers: headers,
+    body: body,
+    timeout: timeout,
+    maxBytes: maxBytes,
+    isPolling: false,
+  );
 
   /// Sends a call that the server holds open on purpose, such as an SQS
   /// receive waiting for messages, as [send] does but on connections of
@@ -201,7 +208,15 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) => _call(method: method, uri: uri, headers: headers, body: body, timeout: timeout, maxBytes: maxBytes, poll: true);
+  }) => _call(
+    method: method,
+    uri: uri,
+    headers: headers,
+    body: body,
+    timeout: timeout,
+    maxBytes: maxBytes,
+    isPolling: true,
+  );
 
   /// Whether [dispose] ran, after which every call throws.
   bool get isDisposed => _http.isDisposed;
@@ -209,8 +224,8 @@ final class CloudClient {
   /// Closes every connection, and fails the calls still waiting.
   void dispose() => _http.dispose();
 
-  /// Sends [method] to [uri], through the connections of [poll] when
-  /// [poll] is true, as [send] describes.
+  /// Sends [method] to [uri], through the connections of [isPolling] when
+  /// [isPolling] is true, as [send] describes.
   Future<CloudResponse> _call({
     required String method,
     required Uri uri,
@@ -218,7 +233,7 @@ final class CloudClient {
     required List<int>? body,
     required Duration? timeout,
     required int? maxBytes,
-    required bool poll,
+    required bool isPolling,
   }) async {
     final traced = {...headers, ...traceHeaders(headers)};
     final answer = await cloudCall(
@@ -229,7 +244,7 @@ final class CloudClient {
         body: body,
         timeout: timeout,
         maxBytes: maxBytes,
-        poll: poll,
+        isPolling: isPolling,
       ),
     );
     return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);

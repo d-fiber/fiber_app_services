@@ -106,9 +106,9 @@ final class StreamedUpload {
       kind: _type.name,
       largest: _maxSize.bytes,
       length: _length,
-      clean: _isCleaned,
+      isClean: _isCleaned,
     );
-    var written = false;
+    var isWritten = false;
     try {
       await for (final chunk in body) {
         switch (stream.feed(chunk)) {
@@ -141,7 +141,7 @@ final class StreamedUpload {
           final upload = _upload ??= await _open();
           await upload.complete(complete, sha256: await sha256Hex(complete));
       }
-      written = true;
+      isWritten = true;
       return await indexObjectWritten(
         path: _path,
         previous: previous,
@@ -153,7 +153,7 @@ final class StreamedUpload {
       );
     } finally {
       stream.close();
-      if (!written) await _abandon();
+      if (!isWritten) await _abandon();
     }
   }
 
@@ -177,7 +177,7 @@ final class StreamedUpload {
     _path,
     visibility: _visibility,
     contentType: _type.contentType,
-    inline: _type.isShownInline,
+    isInline: _type.isShownInline,
   );
 
   /// Abandons the upload in parts, when one was opened; a failure to

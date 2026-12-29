@@ -38,25 +38,25 @@ const _routes = [
   EngineRoute(
     methods: ['GET'],
     pattern: '/_health/live',
-    cors: false,
-    securityHeaders: false,
+    isCors: false,
+    isSecurityHeaders: false,
     answer: EngineAnswer.health,
   ),
   EngineRoute(
     methods: ['GET'],
     pattern: '/_health/ready',
-    cors: false,
-    securityHeaders: false,
+    isCors: false,
+    isSecurityHeaders: false,
     answer: EngineAnswer.health,
   ),
   EngineRoute(
     methods: [],
     pattern: '/_health/<rest|.*>',
-    cors: false,
-    securityHeaders: false,
+    isCors: false,
+    isSecurityHeaders: false,
     answer: EngineAnswer.health,
   ),
-  EngineRoute(methods: [], pattern: '/_metrics', cors: false, securityHeaders: false, answer: EngineAnswer.metrics),
+  EngineRoute(methods: [], pattern: '/_metrics', isCors: false, isSecurityHeaders: false, answer: EngineAnswer.metrics),
   EngineRoute(methods: ['GET'], pattern: '/'),
 ];
 

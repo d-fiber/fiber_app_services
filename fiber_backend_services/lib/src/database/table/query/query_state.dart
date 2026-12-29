@@ -60,10 +60,10 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
   final RowLock? lock;
 
   /// Whether the rows marked deleted are reached as well.
-  final bool withDeleted;
+  final bool isWithDeleted;
 
   /// Whether the reads go to the replica.
-  final bool fromReplica;
+  final bool isFromReplica;
 
   /// The state of a query on [session], with every row and no order until
   /// a step says otherwise.
@@ -74,8 +74,8 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
     this.limit,
     this.offset,
     this.lock,
-    this.withDeleted = false,
-    this.fromReplica = false,
+    this.isWithDeleted = false,
+    this.isFromReplica = false,
     this.nulls = const {},
     this.distinctOn = const [],
   });
@@ -91,8 +91,8 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
     int? limit,
     int? offset,
     RowLock? lock,
-    bool? withDeleted,
-    bool? fromReplica,
+    bool? isWithDeleted,
+    bool? isFromReplica,
     Map<String, Nulls>? nulls,
     List<String>? distinctOn,
   }) => _QueryState(
@@ -102,8 +102,8 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
     limit: limit ?? this.limit,
     offset: offset ?? this.offset,
     lock: lock ?? this.lock,
-    withDeleted: withDeleted ?? this.withDeleted,
-    fromReplica: fromReplica ?? this.fromReplica,
+    isWithDeleted: isWithDeleted ?? this.isWithDeleted,
+    isFromReplica: isFromReplica ?? this.isFromReplica,
     nulls: nulls ?? this.nulls,
     distinctOn: distinctOn ?? this.distinctOn,
   );

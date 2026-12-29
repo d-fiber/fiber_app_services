@@ -65,7 +65,7 @@ Future<SignInResult> sendCode({
     contact: contact == Contact.phone ? kit.SignInContact.phone : kit.SignInContact.email,
     address: contact.normalize(role: role, raw: raw),
     isFieldsKept: payload != null,
-    isSmsSendable: AuthCapability.runtime.messages.canSendSms,
+    isSmsSendable: AuthCapability.runtime.messages.isSmsAllowed,
   );
   return (await runSignIn(role: role, entry: entry, device: device, payload: payload))!;
 }

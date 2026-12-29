@@ -112,7 +112,7 @@ final class _HotReload {
   Future<void>? _reloading;
 
   /// Whether a change arrived while [_reloading] ran.
-  var _changedWhileReloading = false;
+  var _isChangedWhileReloading = false;
 
   /// The reloading of the server [_restart] opens.
   _HotReload(this._restart);
@@ -147,13 +147,13 @@ final class _HotReload {
     _settle?.cancel();
     _settle = Timer(_settleTime, () {
       if (_reloading != null) {
-        _changedWhileReloading = true;
+        _isChangedWhileReloading = true;
         return;
       }
       _reloading = _reload().whenComplete(() {
         _reloading = null;
-        if (_changedWhileReloading) {
-          _changedWhileReloading = false;
+        if (_isChangedWhileReloading) {
+          _isChangedWhileReloading = false;
           _scheduleReload();
         }
       });

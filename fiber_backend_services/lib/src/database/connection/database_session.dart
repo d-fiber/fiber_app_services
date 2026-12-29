@@ -51,8 +51,8 @@ abstract interface class DatabaseSession {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   });
 }
@@ -76,15 +76,15 @@ final class DatabasePool implements DatabaseSession {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   }) => _handle.execute(
     sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
   );
 

@@ -426,7 +426,7 @@ void main() {
         final first = await Scheduler.initialize(crons: [cron]);
         final second = await Scheduler.initialize(crons: [cron]);
         await first.pause(cron);
-        expect((await second.states()).single.paused, isTrue);
+        expect((await second.states()).single.isPaused, isTrue);
         harness.clock.advance(const Duration(seconds: 30));
         second.tick();
         await second.settled();
@@ -440,7 +440,7 @@ void main() {
         second.tick();
         await second.settled();
         expect(runs, 1);
-        expect((await first.states()).single.paused, isFalse);
+        expect((await first.states()).single.isPaused, isFalse);
       },
     );
 

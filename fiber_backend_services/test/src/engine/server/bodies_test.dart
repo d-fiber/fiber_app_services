@@ -90,8 +90,8 @@ void main() {
         settings: const EngineSettings(
           address: '127.0.0.1',
           port: 0,
-          accessLog: false,
-          fallback: true,
+          isAccessLogged: false,
+          isFallback: true,
           fallbackMaxBodyBytes: 10,
           fallbackBodyTimeout: Duration(seconds: 5),
         ),
@@ -207,7 +207,7 @@ void main() {
       onRequest: (request) async {
         final max = int.parse(request.head.query!);
         final bound = request.bound(maxBytes: max, timeout: const Duration(seconds: 30));
-        bounds['${request.head.bodyStreams} $max'] = bound;
+        bounds['${request.head.isBodyStreamed} $max'] = bound;
         if (bound == BodyBound.tooLarge) {
           request.respond(413);
           return;

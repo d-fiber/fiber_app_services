@@ -35,7 +35,7 @@ const id = ColumnSchema(
   sqlType: 'uuid',
   catalogType: 'uuid',
   notNull: true,
-  primary: true,
+  isPrimary: true,
 );
 
 const owner = ColumnSchema(
@@ -50,9 +50,9 @@ const secretNote = ColumnSchema(
   sqlType: 'text',
   catalogType: 'text',
   notNull: false,
-  secret: true,
+  isSecret: true,
   readers: PolicySchema(
-    write: false,
+    isWriting: false,
     grantee: PolicyGrantee.role,
     role: 'auditor',
   ),
@@ -72,7 +72,7 @@ const notes = TableSchema(
     secretNote,
   ],
   owner: 'owner_id',
-  audited: true,
+  isAudited: true,
 );
 
 const members = MembershipSchema(
@@ -116,14 +116,14 @@ void main() {
   test('reads the facts of a table from the kit', () {
     expect(notes.primaryKey, ['id']);
     expect(notes.textColumns, ['price']);
-    expect(notes.guarded, isTrue);
+    expect(notes.isGuarded, isTrue);
     expect(notes.scopeColumn, 'owner_id');
     expect(notes.leadingColumns, ['owner_id']);
     expect(notes.auditTrigger, 'notes_audit');
     expect(notes.auditArguments, ['id', 'secret_note']);
     expect(notes.auditCall, "__audit_row__('id', 'secret_note')");
     expect(notes.exclusionSql, isEmpty);
-    expect(comments.guarded, isFalse);
+    expect(comments.isGuarded, isFalse);
     expect(comments.scopeColumn, isNull);
   });
 
@@ -187,7 +187,7 @@ void main() {
         IndexColumn(name: 'owner_id'),
         IndexColumn(name: 'id', isDescending: true),
       ],
-      unique: true,
+      isUnique: true,
     );
     expect(index.nameOn('notes'), 'notes_owner_id_id');
     expect(
@@ -195,7 +195,7 @@ void main() {
       'CREATE UNIQUE INDEX "x" ON "notes" ("owner_id", "id" DESC);',
     );
     const grant = PolicySchema(
-      write: true,
+      isWriting: true,
       grantee: PolicyGrantee.signedIn,
       column: 'published',
       test: PolicyTest.isTrue,
@@ -211,11 +211,11 @@ void main() {
     );
     expect(members.writersSql, "\"role\"::text IN ('owner')");
     expect(
-      members.reachSql(write: true),
+      members.reachSql(isWriting: true),
       endsWith(" AND \"role\"::text IN ('owner'))"),
     );
     expect(
-      members.reachSql(write: false, asText: true),
+      members.reachSql(isWriting: false, isText: true),
       contains('"account_id"::text ='),
     );
     expect(

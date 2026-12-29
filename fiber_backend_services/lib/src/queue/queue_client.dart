@@ -247,7 +247,7 @@ final class QueueClient<T extends JsonModel> {
 
   /// Adds every job of [jobs], as [QueueJobs.push] says.
   Future<List<JobId<T>>> _push({required Iterable<T> jobs, Duration? delay}) async {
-    if (delay != null && !(_gate?.acceptsDelay ?? true)) {
+    if (delay != null && !(_gate?.isDelayAccepted ?? true)) {
       throw ArgumentError.value(
         delay,
         'delay',

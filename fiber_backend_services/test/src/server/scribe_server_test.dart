@@ -122,14 +122,14 @@ late final String _projectServer;
 Future<Process> _launch({
   required Map<String, String> variables,
   required int port,
-  bool declaresQueue = false,
-  bool declaresRole = false,
+  bool isQueueDeclared = false,
+  bool isRoleDeclared = false,
   String? migrationOwner,
 }) => Process.start(
   _projectServer,
   [
-    if (declaresQueue) '--queue',
-    if (declaresRole) '--role',
+    if (isQueueDeclared) '--queue',
+    if (isRoleDeclared) '--role',
     if (migrationOwner != null) ...['--migrate', migrationOwner],
   ],
   includeParentEnvironment: false,
@@ -146,15 +146,15 @@ Future<Process> _launch({
 
 Future<_Started> _start({
   required Map<String, String> variables,
-  bool declaresQueue = false,
-  bool declaresRole = false,
+  bool isQueueDeclared = false,
+  bool isRoleDeclared = false,
   String? migrationOwner,
 }) async {
   final port = await _freePort();
   final process = await _launch(
     variables: variables,
-    declaresQueue: declaresQueue,
-    declaresRole: declaresRole,
+    isQueueDeclared: isQueueDeclared,
+    isRoleDeclared: isRoleDeclared,
     migrationOwner: migrationOwner,
     port: port,
   );
@@ -209,13 +209,13 @@ final class _Fetched {
 
 Future<_Refusal> _refusal({
   required Map<String, String> variables,
-  bool declaresQueue = false,
-  bool declaresRole = false,
+  bool isQueueDeclared = false,
+  bool isRoleDeclared = false,
 }) async {
   final process = await _launch(
     variables: variables,
-    declaresQueue: declaresQueue,
-    declaresRole: declaresRole,
+    isQueueDeclared: isQueueDeclared,
+    isRoleDeclared: isRoleDeclared,
     port: await _freePort(),
   );
   addTearDown(process.kill);
@@ -330,7 +330,7 @@ void main() {
         variables: {
           'QUEUE_URL': _required('VALKEY_TEST_URL'),
         },
-        declaresQueue: true,
+        isQueueDeclared: true,
       );
 
       expect((await server.state())['queues'], ['ping']);
@@ -408,7 +408,7 @@ void main() {
     test(
       'refuses to start with a queue of the project and no QUEUE_URL',
       () async {
-        final refusal = await _refusal(variables: const {}, declaresQueue: true);
+        final refusal = await _refusal(variables: const {}, isQueueDeclared: true);
         final code = refusal.code;
         final output = refusal.output;
 
@@ -437,7 +437,7 @@ void main() {
             'SESSION_SECRET': 'a-session-secret-of-at-least-32-characters',
             'TOKEN_SECRET': 'a-token-secret-of-at-least-32-characters!!',
           },
-          declaresRole: true,
+          isRoleDeclared: true,
         );
 
         final client = HttpClient();
@@ -484,7 +484,7 @@ void main() {
             'SESSION_SECRET': 'a-session-secret-of-at-least-32-characters',
             'TOKEN_SECRET': 'a-token-secret-of-at-least-32-characters!!',
           },
-          declaresRole: true,
+          isRoleDeclared: true,
           migrationOwner: owner,
         );
 
@@ -517,7 +517,7 @@ void main() {
     }, timeout: _slow);
 
     test('refuses to start with a role and no SESSION_SECRET', () async {
-      final refusal = await _refusal(variables: const {}, declaresRole: true);
+      final refusal = await _refusal(variables: const {}, isRoleDeclared: true);
       final code = refusal.code;
       final output = refusal.output;
 

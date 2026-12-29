@@ -46,7 +46,7 @@ ValkeyUrl _onePool() => ValkeyUrl.parse(
 final class _Gate {
   final ServerSocket _server;
   final Uri _target;
-  bool passing = false;
+  bool isPassing = false;
 
   _Gate({required this._server, required this._target});
 
@@ -66,7 +66,7 @@ final class _Gate {
   );
 
   Future<void> _accept(Socket client) async {
-    if (!passing) {
+    if (!isPassing) {
       client.destroy();
       return;
     }
@@ -121,16 +121,16 @@ void main() {
       () async {
         var received = 0;
         final server = await _fakeValkey((client) {
-          var answered = false;
+          var isAnswered = false;
           client
             ..done.ignore()
             ..listen((_) {
               received++;
-              if (answered) {
+              if (isAnswered) {
                 client.destroy();
                 return;
               }
-              answered = true;
+              isAnswered = true;
               client.add(utf8.encode('+PONG\r\n'));
             });
         });
@@ -243,18 +243,18 @@ void main() {
         addTearDown(subscriber.close);
 
         await expectLater(subscriber.ready, throwsA(isA<ValkeyException>()));
-        gate.passing = true;
+        gate.isPassing = true;
         final deadline = DateTime.now().add(const Duration(seconds: 5));
-        var ready = false;
-        while (!ready && DateTime.now().isBefore(deadline)) {
+        var isReady = false;
+        while (!isReady && DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
-          ready = await subscriber.ready.then(
+          isReady = await subscriber.ready.then(
             (_) => true,
             onError: (_) => false,
           );
         }
 
-        expect(ready, isTrue);
+        expect(isReady, isTrue);
       },
     );
 

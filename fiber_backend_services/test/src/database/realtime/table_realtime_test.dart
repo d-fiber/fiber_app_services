@@ -68,7 +68,7 @@ Future<TableRealtime<Parcel, ParcelWhere>> _byId() => _initialized(
     primaryKey: const ['id'],
     read: (filter) => parcelTable.where(filter).one(),
     columns: ParcelWhere.new,
-    wholeTable: true,
+    isWholeTable: true,
   ),
 );
 
@@ -188,7 +188,7 @@ void main() {
       primaryKey: const ['id'],
       read: (filter) => parcelTable.where(filter).one(),
       columns: ParcelWhere.new,
-      wholeTable: true,
+      isWholeTable: true,
     );
 
     test('refuses a change announced before its realtime is initialized', () async {
@@ -533,18 +533,18 @@ void main() {
           await release.future;
         });
         await inserted.future;
-        var followed = false;
-        final following = realtime.follow().then((_) => followed = true);
+        var isFollowed = false;
+        final following = realtime.follow().then((_) => isFollowed = true);
         await Future<void>.delayed(const Duration(milliseconds: 300));
         expect(
-          followed,
+          isFollowed,
           isFalse,
           reason: 'the insert in flight read the sequence before the follow',
         );
         release.complete();
         await writing;
         await following;
-        expect(followed, isTrue);
+        expect(isFollowed, isTrue);
       },
     );
 
@@ -626,7 +626,7 @@ void main() {
               return parcelTable.where(filter).one();
             },
             columns: ParcelWhere.new,
-            wholeTable: true,
+            isWholeTable: true,
           ),
         );
         await DatabaseCapability.migrate();
@@ -680,7 +680,7 @@ void main() {
             primaryKey: const ['id'],
             read: (filter) => parcelTable.where(filter).one(),
             columns: ParcelWhere.new,
-            wholeTable: true,
+            isWholeTable: true,
             replay: const Duration(minutes: 1),
           ),
         );

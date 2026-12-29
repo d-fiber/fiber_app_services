@@ -117,7 +117,7 @@ abstract final class DatabaseCapability {
   static Observable<bool> get isInitialized => Postgres.isInitialized;
 
   /// Whether the current zone runs inside [transaction] or [serializable].
-  static bool get inTransaction => Postgres.inTransaction;
+  static bool get isInTransaction => Postgres.isInTransaction;
 
   /// Runs [body] in a transaction, committed when it completes and rolled
   /// back when it throws, and answers what it answers.

@@ -50,7 +50,7 @@ BucketClientBuilder _contracts() => BucketClientBuilder('contracts')
   ..accept(const [FileType.pdf], maxSize: const Size.kilobytes(1));
 
 Future<void> _putStray({required String key, required Visibility visibility}) =>
-    BucketCapability.store.key(key, visibility: visibility).save(_pdf, contentType: 'application/pdf', inline: true);
+    BucketCapability.store.key(key, visibility: visibility).save(_pdf, contentType: 'application/pdf', isInline: true);
 
 Future<List<String>> _keysIn(Visibility visibility) async {
   final store = BucketCapability.store as CheckedObjectStore;
@@ -63,7 +63,7 @@ void _reconciliation({
   required String Function() address,
   required Future<void> Function(String address) create,
   required Future<void> Function(String address) drop,
-  required bool signsWithTheClock,
+  required bool isClockSigned,
 }) => group(name, () {
   late String url;
 
@@ -226,7 +226,7 @@ void _reconciliation({
     expect(await _keysIn(Visibility.private), hasLength(5));
   });
 
-  if (!signsWithTheClock) {
+  if (!isClockSigned) {
     test(
       'reconciles both buckets from where its last run stopped, as its '
       'cron',
@@ -296,7 +296,7 @@ void main() {
     ).replace(host: 'recon-${Identifier.next()}').toString(),
     create: createS3Buckets,
     drop: dropS3Buckets,
-    signsWithTheClock: true,
+    isClockSigned: true,
   );
   _reconciliation(
     name: 'On the Cloud Storage emulator',
@@ -305,7 +305,7 @@ void main() {
     ).replace(host: 'recon-${Identifier.next()}').toString(),
     create: createGcsBuckets,
     drop: dropGcsBuckets,
-    signsWithTheClock: false,
+    isClockSigned: false,
   );
 
   test('refuses a store that cannot list its buckets', () async {

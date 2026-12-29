@@ -58,7 +58,7 @@ final class _Body {
   Stream<List<int>>? _stream;
 
   /// Whether [read] already handed this body out.
-  bool _taken = false;
+  bool _isTaken = false;
 
   /// The charset this body encoded its text with, or null when it is plain
   /// ASCII, bytes or a stream.
@@ -118,13 +118,13 @@ final class _Body {
   ///
   /// Throws a [StateError] when this body was read already.
   Stream<List<int>> read() {
-    if (_taken) {
+    if (_isTaken) {
       throw StateError(
         "The 'read' method can only be called once on a request or a "
         'response.',
       );
     }
-    _taken = true;
+    _isTaken = true;
     final bytes = _bytes;
     final stream = _stream;
     _bytes = null;
@@ -146,8 +146,8 @@ final class _Body {
   /// ```
   List<int>? takeBytes() {
     final bytes = _bytes;
-    if (_taken || bytes == null) return null;
-    _taken = true;
+    if (_isTaken || bytes == null) return null;
+    _isTaken = true;
     _bytes = null;
     return bytes;
   }

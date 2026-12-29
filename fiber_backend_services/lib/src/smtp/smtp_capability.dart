@@ -273,7 +273,7 @@ abstract final class SmtpCapability {
   /// can carry, so a server without `MAIL_URL` neither challenges a device
   /// nor promises a reset it cannot send.
   @internal
-  static bool get sends => _state.delivery != null || _state.outbox != null;
+  static bool get isSending => _state.delivery != null || _state.outbox != null;
 
   /// Sends [email] now, with the default sender when it names none.
   ///

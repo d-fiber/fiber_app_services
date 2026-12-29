@@ -372,9 +372,9 @@ final class SignInEntry {
 
   /// A sign-in through a provider, which trades Apple's authorization code
   /// when [isApple] (Apple, with a key of Sign in with Apple), and was
-  /// presented one when [hasCode].
-  const SignInEntry.provider({required bool isApple, required bool hasCode})
-    : this._(code: 8, isFlag: isApple, isOther: hasCode);
+  /// presented one when [isCodePresent].
+  const SignInEntry.provider({required bool isApple, required bool isCodePresent})
+    : this._(code: 8, isFlag: isApple, isOther: isCodePresent);
 
   /// The options of a sign-in by passkey, of a project that serves
   /// passkeys when [isServed].

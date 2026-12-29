@@ -136,10 +136,10 @@ final class DatabasePools {
   );
 
   /// The pool a read outside any transaction runs on, with the settings it
-  /// sets: the replica when [fromReplica] and there is one, [main]
+  /// sets: the replica when [isFromReplica] and there is one, [main]
   /// otherwise.
-  ReadPool forRead(bool fromReplica) => switch (_replica) {
-    final replica? when fromReplica => ReadPool(pool: replica, settings: _replicaSettings),
+  ReadPool forRead(bool isFromReplica) => switch (_replica) {
+    final replica? when isFromReplica => ReadPool(pool: replica, settings: _replicaSettings),
     _ => ReadPool(pool: main, settings: _mainSettings),
   };
 

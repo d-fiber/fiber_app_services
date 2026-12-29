@@ -45,9 +45,9 @@ void main() {
   });
 
   test('runs the next write only after one that happened', () async {
-    var ran = false;
+    var isRun = false;
     Future<WriteResult<String>> next(int value) async {
-      ran = true;
+      isRun = true;
       return Written('after $value');
     }
 
@@ -55,11 +55,11 @@ void main() {
       await const Written(1).then(next),
       isA<Written<String>>().having((r) => r.value, 'value', 'after 1'),
     );
-    ran = false;
+    isRun = false;
     expect(
       await const Rejected<int>(_taken).then(next),
       isA<Rejected<String>>().having((r) => r.refusal, 'refusal', _taken),
     );
-    expect(ran, isFalse, reason: 'a refused write must not run the next one');
+    expect(isRun, isFalse, reason: 'a refused write must not run the next one');
   });
 }

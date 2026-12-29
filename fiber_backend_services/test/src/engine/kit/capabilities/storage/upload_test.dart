@@ -55,14 +55,14 @@ void main() {
       length: uploadChunkBytes,
     );
     expect(first, isA<UploadAppend>().having((c) => c.part, 'part', 1));
-    expect((first as UploadAppend).last, isFalse);
+    expect((first as UploadAppend).isLast, isFalse);
     final last = planUploadChunk(
       size: size,
       received: uploadChunkBytes,
       offset: uploadChunkBytes,
       length: 5,
     );
-    expect(last, isA<UploadAppend>().having((c) => c.last, 'last', isTrue));
+    expect(last, isA<UploadAppend>().having((c) => c.isLast, 'last', isTrue));
     expect(
       planUploadChunk(
         size: size,
@@ -70,7 +70,7 @@ void main() {
         offset: 0,
         length: uploadChunkBytes,
       ),
-      isA<UploadHeld>().having((c) => c.last, 'last', isFalse),
+      isA<UploadHeld>().having((c) => c.isLast, 'last', isFalse),
     );
     final gap = planUploadChunk(
       size: size,

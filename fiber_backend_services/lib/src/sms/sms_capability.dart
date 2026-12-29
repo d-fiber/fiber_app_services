@@ -319,7 +319,7 @@ abstract final class SmsCapability {
   ///
   /// `auth` reads it before it writes a code that only an SMS can carry.
   @internal
-  static bool get sends => _state.sender != null || _state.outbox != null;
+  static bool get isSending => _state.sender != null || _state.outbox != null;
 
   /// Catches every message sent from now on in an [SmsOutbox], instead of
   /// the queue, until [reset].

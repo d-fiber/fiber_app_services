@@ -82,7 +82,7 @@ void main() {
     );
     expect(identity?.subject, 'google-123');
     expect(identity?.email, 'Ada@Example.com');
-    expect(identity?.emailVerified, isTrue);
+    expect(identity?.isEmailVerified, isTrue);
   });
 
   test(

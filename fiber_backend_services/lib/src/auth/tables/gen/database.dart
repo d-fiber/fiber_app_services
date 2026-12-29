@@ -248,7 +248,7 @@ final accountTable = TableClient<Account, AccountId, AccountWhere, AccountUpdate
   schema: const TableSchema(
     name: '__accounts__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'role', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'email', sqlType: 'text', catalogType: 'text', notNull: false, collation: 'C'),
       ColumnSchema(
@@ -279,14 +279,14 @@ final accountTable = TableClient<Account, AccountId, AccountWhere, AccountUpdate
           IndexColumn(name: 'role'),
           IndexColumn(name: 'email'),
         ],
-        unique: true,
+        isUnique: true,
       ),
       IndexSchema(
         columns: [
           IndexColumn(name: 'role'),
           IndexColumn(name: 'phone'),
         ],
-        unique: true,
+        isUnique: true,
       ),
     ],
   ),
@@ -521,7 +521,7 @@ final credentialTable = TableClient<Credential, CredentialId, CredentialWhere, C
   schema: const TableSchema(
     name: '__credentials__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
@@ -538,7 +538,7 @@ final credentialTable = TableClient<Credential, CredentialId, CredentialWhere, C
         check: r"provider ~ '^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$'",
       ),
       ColumnSchema(name: 'subject', sqlType: 'text', catalogType: 'text', notNull: true),
-      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: false, secret: true),
+      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: false, isSecret: true),
       ColumnSchema(
         name: 'updated_at',
         sqlType: 'timestamptz',
@@ -555,14 +555,14 @@ final credentialTable = TableClient<Credential, CredentialId, CredentialWhere, C
           IndexColumn(name: 'provider'),
           IndexColumn(name: 'subject'),
         ],
-        unique: true,
+        isUnique: true,
       ),
       IndexSchema(
         columns: [
           IndexColumn(name: 'account_id'),
           IndexColumn(name: 'provider'),
         ],
-        unique: true,
+        isUnique: true,
       ),
     ],
   ),
@@ -784,7 +784,7 @@ final deviceTable = TableClient<Device, DeviceId, DeviceWhere, DeviceUpdate, Dev
   schema: const TableSchema(
     name: '__account_devices__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
@@ -793,7 +793,7 @@ final deviceTable = TableClient<Device, DeviceId, DeviceWhere, DeviceUpdate, Dev
         references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'device_key', sqlType: 'text', catalogType: 'text', notNull: true),
-      ColumnSchema(name: 'token_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+      ColumnSchema(name: 'token_hash', sqlType: 'text', catalogType: 'text', notNull: true, isSecret: true),
       ColumnSchema(
         name: 'trusted_until',
         sqlType: 'timestamptz',
@@ -814,7 +814,7 @@ final deviceTable = TableClient<Device, DeviceId, DeviceWhere, DeviceUpdate, Dev
           IndexColumn(name: 'account_id'),
           IndexColumn(name: 'device_key'),
         ],
-        unique: true,
+        isUnique: true,
       ),
     ],
   ),
@@ -1119,7 +1119,7 @@ final sessionTable = TableClient<Session, SessionId, SessionWhere, SessionUpdate
   schema: const TableSchema(
     name: '__sessions__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
@@ -1134,7 +1134,7 @@ final sessionTable = TableClient<Session, SessionId, SessionWhere, SessionUpdate
         notNull: false,
         references: ForeignKey(table: '__account_devices__', column: 'id', onDelete: OnChange.cascade),
       ),
-      ColumnSchema(name: 'refresh_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+      ColumnSchema(name: 'refresh_hash', sqlType: 'text', catalogType: 'text', notNull: true, isSecret: true),
       ColumnSchema(
         name: 'created_at',
         sqlType: 'timestamptz',
@@ -1341,7 +1341,7 @@ final banTable = TableClient<Ban, AccountId, BanWhere, BanUpdate, BanDraft>(
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        primary: true,
+        isPrimary: true,
         references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'reason', sqlType: 'text', catalogType: 'text', notNull: true),
@@ -1665,7 +1665,7 @@ final pendingTokenTable =
       schema: const TableSchema(
         name: '__pending_tokens__',
         columns: [
-          ColumnSchema(name: 'id', sqlType: 'text', catalogType: 'text', notNull: true, primary: true),
+          ColumnSchema(name: 'id', sqlType: 'text', catalogType: 'text', notNull: true, isPrimary: true),
           ColumnSchema(
             name: 'account_id',
             sqlType: 'uuid',
@@ -1681,10 +1681,10 @@ final pendingTokenTable =
             notNull: true,
             check: "purpose IN ('signIn', 'passwordReset', 'emailVerification', 'signUp', 'emailSignIn', 'phoneSignIn', 'phoneSignUp', 'reauthentication', 'emailChange', 'phoneChange', 'secondFactor', 'mfaEnrollment', 'passkeyRegistration', 'passkeySignIn', 'providerNonce')",
           ),
-          ColumnSchema(name: 'secret_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+          ColumnSchema(name: 'secret_hash', sqlType: 'text', catalogType: 'text', notNull: true, isSecret: true),
           ColumnSchema(name: 'target', sqlType: 'text', catalogType: 'text', notNull: true, collation: 'C'),
           ColumnSchema(name: 'device_key', sqlType: 'text', catalogType: 'text', notNull: false),
-          ColumnSchema(name: 'payload', sqlType: 'text', catalogType: 'text', notNull: false, secret: true),
+          ColumnSchema(name: 'payload', sqlType: 'text', catalogType: 'text', notNull: false, isSecret: true),
           ColumnSchema(name: 'attempts', sqlType: 'integer', catalogType: 'integer', notNull: true, defaultSql: '0'),
           ColumnSchema(
             name: 'expires_at',
@@ -1910,10 +1910,10 @@ final accountTotpTable = TableClient<AccountTotp, AccountId, AccountTotpWhere, A
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        primary: true,
+        isPrimary: true,
         references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
       ),
-      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: true, isSecret: true),
       ColumnSchema(
         name: 'confirmed_at',
         sqlType: 'timestamptz',
@@ -2096,7 +2096,7 @@ final recoveryCodeTable =
       schema: const TableSchema(
         name: '__recovery_codes__',
         columns: [
-          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
           ColumnSchema(
             name: 'account_id',
             sqlType: 'uuid',
@@ -2104,7 +2104,7 @@ final recoveryCodeTable =
             notNull: true,
             references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
           ),
-          ColumnSchema(name: 'code_hash', sqlType: 'text', catalogType: 'text', notNull: true, secret: true),
+          ColumnSchema(name: 'code_hash', sqlType: 'text', catalogType: 'text', notNull: true, isSecret: true),
           ColumnSchema(
             name: 'created_at',
             sqlType: 'timestamptz',
@@ -2436,7 +2436,7 @@ final passkeyTable = TableClient<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate
   schema: const TableSchema(
     name: '__passkeys__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'account_id',
         sqlType: 'uuid',
@@ -2449,7 +2449,7 @@ final passkeyTable = TableClient<Passkey, PasskeyId, PasskeyWhere, PasskeyUpdate
         sqlType: 'text',
         catalogType: 'text',
         notNull: true,
-        unique: true,
+        isUnique: true,
         collation: 'C',
       ),
       ColumnSchema(name: 'public_key', sqlType: 'text', catalogType: 'text', notNull: true),
@@ -2566,7 +2566,7 @@ abstract final class Database {
   static Future<T> serializable<T>(Future<T> Function() body) => DatabaseCapability.serializable(body);
 
   /// Whether the current zone runs inside a transaction.
-  static bool get inTransaction => DatabaseCapability.inTransaction;
+  static bool get inTransaction => DatabaseCapability.isInTransaction;
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>

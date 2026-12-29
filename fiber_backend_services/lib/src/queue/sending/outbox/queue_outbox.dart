@@ -72,8 +72,8 @@ final class QueueOutbox {
   /// The turns and the loop of the engine.
   final QueueSendingHandle _handle;
 
-  /// Whether [write] ran since the last [relay], which [written] reads.
-  bool _written = false;
+  /// Whether [write] ran since the last [relay], which [isWritten] reads.
+  bool _isWritten = false;
 
   QueueOutbox._({required this._handle, required this.turnTimeout});
 
@@ -103,7 +103,7 @@ final class QueueOutbox {
   ///
   /// `QueueCapability.drain` relays only then: a test that never opens a
   /// transaction does not need a database to drain its queues.
-  bool get written => _written;
+  bool get isWritten => _isWritten;
 
   /// Writes [jobs] for [queue], due after [delay], in the transaction of
   /// the current zone, in one statement and in their order.
@@ -120,7 +120,7 @@ final class QueueOutbox {
     List<OutgoingJob> jobs,
     Duration delay,
   ) async {
-    if (!Postgres.inTransaction) {
+    if (!Postgres.isInTransaction) {
       throw StateError('The outbox is written inside a transaction.');
     }
     final statement = QueueStatement.writeOutbox(
@@ -129,7 +129,7 @@ final class QueueOutbox {
       delay: delay,
     );
     await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
-    _written = true;
+    _isWritten = true;
   }
 
   /// Removes the job [id] of [queue] from the outbox, and answers whether
@@ -177,7 +177,7 @@ final class QueueOutbox {
   /// failure once the failures are written, so that the loop waits longer
   /// and logs the outage once.
   Future<int> relay() {
-    _written = false;
+    _isWritten = false;
     return _handle.relay();
   }
 

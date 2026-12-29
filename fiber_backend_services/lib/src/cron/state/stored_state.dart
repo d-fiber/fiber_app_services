@@ -50,7 +50,7 @@ import 'package:meta/meta.dart';
 @immutable
 final class StoredState {
   /// Whether the cron is paused across the fleet.
-  final bool paused;
+  final bool isPaused;
 
   /// The occurrence the last try ran, or null when none is recorded.
   final DateTime? lastOccurrence;
@@ -77,9 +77,9 @@ final class StoredState {
   final DateTime? lastSucceededAt;
 
   /// The state the kit read from the last try and the last success
-  /// [read], with the pause flag [paused].
-  factory StoredState.read({required kit.CronStateRead read, required bool paused}) => StoredState._(
-    paused: paused,
+  /// [read], with the pause flag [isPaused].
+  factory StoredState.read({required kit.CronStateRead read, required bool isPaused}) => StoredState._(
+    isPaused: isPaused,
     lastOccurrence: read.occurrence,
     lastAttempt: read.attempt,
     lastStatus: switch (read.status) {
@@ -97,8 +97,8 @@ final class StoredState {
   );
 
   /// The state of a cron no try was recorded for, every `last` field null,
-  /// with the pause flag [paused].
-  const StoredState.empty({required this.paused})
+  /// with the pause flag [isPaused].
+  const StoredState.empty({required this.isPaused})
     : lastOccurrence = null,
       lastAttempt = null,
       lastStatus = null,
@@ -109,7 +109,7 @@ final class StoredState {
       lastSucceededAt = null;
 
   const StoredState._({
-    required this.paused,
+    required this.isPaused,
     this.lastOccurrence,
     this.lastAttempt,
     this.lastStatus,
@@ -121,16 +121,16 @@ final class StoredState {
   });
 
   /// The state of the cron [name] this stored state makes, firing next at
-  /// [next], [overdue] or not.
+  /// [next], [isOverdue] or not.
   CronState stateOf({
     required String name,
     required DateTime next,
-    required bool overdue,
+    required bool isOverdue,
   }) => CronState(
     name: name,
     next: next,
-    paused: paused,
-    overdue: overdue,
+    isPaused: isPaused,
+    isOverdue: isOverdue,
     lastOccurrence: lastOccurrence,
     lastAttempt: lastAttempt,
     lastStatus: lastStatus,

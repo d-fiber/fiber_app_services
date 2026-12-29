@@ -95,7 +95,7 @@ void main() {
           .having((v) => v.subject, 'subject', 'person')
           .having((v) => v.clientId, 'clientId', 'app')
           .having((v) => v.email, 'email', 'ada@example.com')
-          .having((v) => v.emailVerified, 'emailVerified', isTrue),
+          .having((v) => v.isEmailVerified, 'emailVerified', isTrue),
     );
   });
 

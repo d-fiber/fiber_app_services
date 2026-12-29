@@ -61,7 +61,7 @@ Future<List<AuditEntry>> readHistory({required String table, required Object key
         (row) => AuditEntry(
           operation: AuditOperation.fromSql(row[0]! as String),
           actor: row[1] as String?,
-          bySystem: row[2]! as bool,
+          isBySystem: row[2]! as bool,
           before: row[3] as Map<String, Object?>?,
           after: row[4] as Map<String, Object?>?,
           at: row[5]! as DateTime,

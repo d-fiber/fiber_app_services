@@ -43,7 +43,7 @@ import 'package:meta/meta.dart';
 ///   past their owner filter;
 /// - [occurrence] and [attempt], which say which occurrence this is and which
 ///   try of it;
-/// - [cancelled] and [whenCancelled], which say when to stop.
+/// - [isCancelled] and [whenCancelled], which say when to stop.
 ///
 /// The work receives it and reads what it needs.
 ///
@@ -121,7 +121,7 @@ final class CronRun {
   ///   await process(page);
   /// }
   /// ```
-  bool get cancelled => _cancelled.isCompleted;
+  bool get isCancelled => _cancelled.isCompleted;
 
   /// A future that completes once this work is asked to stop, for work that
   /// waits on something else and races the two.
@@ -135,7 +135,7 @@ final class CronRun {
   /// Asks this work to stop; a second call does nothing.
   ///
   /// The loop calls it when the timeout of the try passes or when the server
-  /// stops; the work learns it through [cancelled] and [whenCancelled].
+  /// stops; the work learns it through [isCancelled] and [whenCancelled].
   @internal
   void cancel() {
     if (!_cancelled.isCompleted) _cancelled.complete();

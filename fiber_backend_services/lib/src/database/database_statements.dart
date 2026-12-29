@@ -131,7 +131,7 @@ abstract final class DatabaseStatements {
   /// The scope is set for the transaction only, `set_config(..., true)`, so
   /// that it never outlives the statement on a connection the pool hands to
   /// the next request. Outside a transaction one is opened for the two, from
-  /// the replica when [fromReplica] and one is open: `BEGIN` and the scope
+  /// the replica when [isFromReplica] and one is open: `BEGIN` and the scope
   /// leave just before the statement and `COMMIT` just after it, all in one
   /// round trip ([ZoneTransaction.once]).
   /// Inside the transaction of the current zone, [sql] runs right after its
@@ -139,7 +139,7 @@ abstract final class DatabaseStatements {
   /// time, and the scope is sent only when the statement before ran under
   /// another one ([ZoneTransaction.statement]).
   ///
-  /// [trusted] is false for raw SQL, which may change the settings itself,
+  /// [isTrusted] is false for raw SQL, which may change the settings itself,
   /// so that the next statement sets its scope again, and whose columns
   /// may be of any type, so that it is described before it runs
   /// (`PostgresPoolHandle.execute`). [types] gives the type of a parameter
@@ -149,8 +149,8 @@ abstract final class DatabaseStatements {
     List<Object?> parameters, {
     required RowScope scope,
     List<int> types = const [],
-    bool fromReplica = false,
-    bool trusted = true,
+    bool isFromReplica = false,
+    bool isTrusted = true,
   }) async {
     final transaction = ZoneTransaction.current;
     if (transaction != null) {
@@ -159,18 +159,18 @@ abstract final class DatabaseStatements {
         sql,
         parameters: parameters,
         types: types,
-        describe: !trusted,
-        trusted: trusted,
+        isDescribed: !isTrusted,
+        isTrusted: isTrusted,
       );
     }
-    final read = InitializedPools.require().forRead(fromReplica);
+    final read = InitializedPools.require().forRead(isFromReplica);
     final answer = await ZoneTransaction.once(
       pool: read.pool,
       settings: [...read.settings, ...scope.settings],
       sql: sql,
       parameters: parameters,
       types: types,
-      describe: !trusted,
+      isDescribed: !isTrusted,
     );
     if (answer != null) return answer;
     return ZoneTransaction.open(
@@ -180,14 +180,14 @@ abstract final class DatabaseStatements {
         parameters,
         scope: scope,
         types: types,
-        trusted: trusted,
+        isTrusted: isTrusted,
       ),
       settings: read.settings,
     );
   }
 
   /// Runs [sql] with [parameters] on a table that belongs to no one, from
-  /// the replica when [fromReplica] and one is open outside a transaction.
+  /// the replica when [isFromReplica] and one is open outside a transaction.
   ///
   /// Outside a transaction it is one round trip. Behind a pooler in
   /// transaction mode, it runs in a transaction of its own that sets the
@@ -199,11 +199,11 @@ abstract final class DatabaseStatements {
     String sql,
     List<Object?> parameters, {
     List<int> types = const [],
-    bool fromReplica = false,
+    bool isFromReplica = false,
   }) async {
     final transaction = ZoneTransaction.current;
     if (transaction != null) return transaction.statement(null, sql, parameters: parameters, types: types);
-    final read = InitializedPools.require().forRead(fromReplica);
+    final read = InitializedPools.require().forRead(isFromReplica);
     if (read.settings.isEmpty) return read.pool.execute(sql: sql, parameters: parameters, types: types);
     final answer = await ZoneTransaction.once(
       pool: read.pool,
@@ -220,10 +220,10 @@ abstract final class DatabaseStatements {
     );
   }
 
-  /// The session a read runs on: the replica when [fromReplica] is true,
+  /// The session a read runs on: the replica when [isFromReplica] is true,
   /// one is open and no transaction runs, [session] otherwise.
-  static DatabaseSession readSession({required bool fromReplica}) =>
-      fromReplica && ZoneTransaction.current == null ? InitializedPools.require().forRead(true).pool : session;
+  static DatabaseSession readSession({required bool isFromReplica}) =>
+      isFromReplica && ZoneTransaction.current == null ? InitializedPools.require().forRead(true).pool : session;
 
   /// The rows of [answer], keyed by column name.
   static List<Row> rowsOf(PostgresAnswer answer) => answer.map((row) => Row(row.toColumnMap())).toList();

@@ -82,7 +82,7 @@ final class EngineBodySink {
   /// Writes [bytes], waiting for room each time the engine is full.
   Future<void> _write(Uint8List bytes) async {
     while (true) {
-      if (_request._worker._closed) throw const EngineClosedError._();
+      if (_request._worker._isClosed) throw const EngineClosedError._();
       final written = EngineStatus.of(
         engineWrite(
           _request._worker._server,
@@ -107,7 +107,7 @@ final class EngineBodySink {
 
   /// Ends the body; once the server stopped, there is nothing left to end.
   Future<void> close() async {
-    if (_request._worker._closed) return;
+    if (_request._worker._isClosed) return;
     engineEnd(_request._worker._server, _request._id, 0);
     _request._forget();
   }
@@ -115,7 +115,7 @@ final class EngineBodySink {
   /// Breaks the body, so the client sees the answer cut short rather than
   /// a complete one.
   void abort() {
-    if (_request._worker._closed) return;
+    if (_request._worker._isClosed) return;
     engineEnd(_request._worker._server, _request._id, 1);
     _request._forget();
   }

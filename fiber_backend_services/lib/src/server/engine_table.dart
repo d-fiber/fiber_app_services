@@ -92,12 +92,12 @@ final class EngineTable {
   /// [alchemySite] and its API on [alchemyApi], or in production.
   factory EngineTable.of({
     required ServerBoot boot,
-    required bool development,
+    required bool isDevelopment,
     int? alchemyApi,
     String? alchemySite,
   }) {
     Response notFound(RequestContext context) => RouteTable.routeNotFound;
-    final alchemy = development ? withAlchemy(project: notFound, api: alchemyApi, site: alchemySite) : notFound;
+    final alchemy = isDevelopment ? withAlchemy(project: notFound, api: alchemyApi, site: alchemySite) : notFound;
     final reserved = [
       EngineEntry(
         route: _answered(methods: const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
@@ -153,7 +153,7 @@ final class EngineTable {
   /// A reserved route on [pattern] for [methods], out of CORS and without
   /// the security headers.
   static engine.EngineRoute _reserved({required List<String> methods, required String pattern}) =>
-      engine.EngineRoute(methods: methods, pattern: pattern, cors: false, securityHeaders: false);
+      engine.EngineRoute(methods: methods, pattern: pattern, isCors: false, isSecurityHeaders: false);
 
   /// A reserved route on [pattern] for [methods] that the engine answers
   /// itself with [answer], out of CORS and without the security headers,
@@ -171,8 +171,8 @@ final class EngineTable {
   }) => engine.EngineRoute(
     methods: methods,
     pattern: pattern,
-    cors: false,
-    securityHeaders: false,
+    isCors: false,
+    isSecurityHeaders: false,
     maxBodyBytes: 0,
     answer: answer,
   );

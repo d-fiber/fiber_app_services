@@ -118,7 +118,7 @@ void main() {
         const AwsRequestSigner(
           region: 'eu-west-3',
           service: 's3',
-          encodePathTwice: false,
+          isPathEncodedTwice: false,
         ).presign(
           method: 'GET',
           uri: Uri.parse(

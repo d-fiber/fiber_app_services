@@ -88,7 +88,7 @@ final class PubSubBroker implements Broker {
         project: url.project,
         emulator: url.emulator,
         prefix: url.prefix,
-        create: url.create,
+        isCreating: url.isCreating,
       );
 
   /// A broker of the topics and subscriptions [url] names, with the token
@@ -118,14 +118,14 @@ final class PubSubBroker implements Broker {
   @override
   Future<void> declare(String queue) async {
     final name = QueueName.trusted(queue);
-    final warn = await cloudCall(
+    final isWarning = await cloudCall(
       () => _broker.declare(
         queue: queue,
         now: Clock.now(),
         dead: name.isDead ? null : name.dead.value,
       ),
     );
-    if (warn) {
+    if (isWarning) {
       _log.warning(
         message:
             'subscription without a dead-letter policy, redeliveries are not '

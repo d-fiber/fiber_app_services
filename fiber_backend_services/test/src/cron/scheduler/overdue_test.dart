@@ -45,12 +45,12 @@ void main() {
       harness.clock.advance(
         const Duration(minutes: 1) + const Duration(minutes: 2),
       );
-      expect((await scheduler.states()).single.overdue, isFalse);
+      expect((await scheduler.states()).single.isOverdue, isFalse);
       harness.clock.advance(const Duration(seconds: 1));
-      expect((await scheduler.states()).single.overdue, isTrue);
+      expect((await scheduler.states()).single.isOverdue, isTrue);
       await scheduler.pause(heartbeat);
       expect(
-        (await scheduler.states()).single.overdue,
+        (await scheduler.states()).single.isOverdue,
         isFalse,
         reason: 'a paused cron is expected not to run',
       );
@@ -61,7 +61,7 @@ void main() {
         crons: [everyMinute(name: 'newcomer', work: () async {})],
       );
       harness.clock.advance(const Duration(days: 3));
-      expect((await scheduler.states()).single.overdue, isFalse);
+      expect((await scheduler.states()).single.isOverdue, isFalse);
     });
   });
 }

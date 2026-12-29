@@ -149,7 +149,7 @@ final class Devices {
   /// most.
   Future<List<Device>> of(AccountId accountId) => deviceTable
       .where((o) => o.accountId.eq(accountId))
-      .order((o) => o.lastSeenAt, descending: true)
+      .order((o) => o.lastSeenAt, isDescending: true)
       .limit(listed)
       .get();
 

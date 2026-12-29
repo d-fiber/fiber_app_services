@@ -59,7 +59,7 @@ void main() {
       settings: const EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        reusePort: false,
+        isPortReused: false,
         maxConcurrentRequests: 64,
         maxConnections: 128,
         idleTimeout: Duration(seconds: 30),
@@ -71,11 +71,11 @@ void main() {
         corsOrigins: ['https://app.example.com'],
         trustedProxyHops: 1,
         poweredBy: 'engine',
-        fallback: false,
+        isFallback: false,
         fallbackMaxBodyBytes: 1 << 20,
         fallbackBodyTimeout: Duration(seconds: 10),
         goingAwayCode: 4000,
-        accessLog: false,
+        isAccessLogged: false,
         metricsPrefix: 'scribe',
       ),
       routes: const [

@@ -65,13 +65,13 @@ import 'package:meta/meta.dart';
 @immutable
 final class Migration {
   /// Whether [sql] runs in a transaction with the row that records it.
-  final bool transactional;
+  final bool isTransactional;
 
   /// What it does, in a few words, for the `name` column of `__migrations__`
   /// and the log.
   final String name;
 
-  /// The statements it runs, in one transaction unless [transactional] is
+  /// The statements it runs, in one transaction unless [isTransactional] is
   /// false, sent in the simple query protocol so that several may follow
   /// each other.
   final String sql;
@@ -81,7 +81,7 @@ final class Migration {
   /// Its number is its place in the list, from 1: a migration is added at
   /// the end, never inserted, removed or moved, and the checksum recorded
   /// for each number stops the start-up when one is.
-  const Migration({required this.name, required this.sql}) : transactional = true;
+  const Migration({required this.name, required this.sql}) : isTransactional = true;
 
   /// The migration named [name] that runs [sql], one statement, outside a
   /// transaction: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ...`, which
@@ -92,7 +92,7 @@ final class Migration {
   /// whose concurrent build failed stays in the database marked invalid;
   /// before such a migration, the invalid indexes of the schema are
   /// dropped, so that `IF NOT EXISTS` never takes one for a built index.
-  const Migration.concurrently({required this.name, required this.sql}) : transactional = false;
+  const Migration.concurrently({required this.name, required this.sql}) : isTransactional = false;
 
   /// The SHA-256 of [sql], recorded when applied and compared afterwards.
   String get checksum => kit.sha256Hex(utf8.encode(sql));

@@ -63,10 +63,10 @@ Future<void> writeObject({
     sha256: checksum,
     visibility: visibility,
     contentType: type.contentType,
-    inline: type.isShownInline,
+    isInline: type.isShownInline,
   ),
   final store =>
-    store.key(path, visibility: visibility).save(bytes, contentType: type.contentType, inline: type.isShownInline),
+    store.key(path, visibility: visibility).save(bytes, contentType: type.contentType, isInline: type.isShownInline),
 };
 
 /// Writes the index row of the object at [path] in the bucket of

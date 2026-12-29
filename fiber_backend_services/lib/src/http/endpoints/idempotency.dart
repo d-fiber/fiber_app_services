@@ -135,7 +135,7 @@ final class _IdempotencyLedger {
   /// and a [Refusal.invalid] for one that does not arrive in time.
   static Future<String> _fingerprintOf(Request request) async {
     if (request._keptText case final kept?) return sha256Hex(utf8.encode(await kept.future));
-    if (!request._source.carriesBody || request._source.bodyTaken) return sha256Hex(const []);
+    if (!request._source.isBodyCarried || request._source.isBodyTaken) return sha256Hex(const []);
     final maxBytes = request._maxBodyBytes ?? Request.defaultMaxBodyBytes;
     if (request._declaredOver(maxBytes)) throw _tooLarge(maxBytes);
     final bytes = await request._boundedBytes(maxBytes);

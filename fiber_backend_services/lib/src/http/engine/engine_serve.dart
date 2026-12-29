@@ -157,7 +157,7 @@ final class EngineDispatch {
         RequestContext._sharing(request: request, state: const _ContextState()),
       );
     } on WebSocketAccepted catch (error, stackTrace) {
-      if (exchange.answered) return null;
+      if (exchange.isAnswered) return null;
       return failedRequest(request, error: error, stackTrace: stackTrace);
     } on Object catch (error, stackTrace) {
       return failedRequest(request, error: error, stackTrace: stackTrace);
@@ -221,12 +221,11 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
   /// The worker of this isolate, attached to a server another isolate
   /// started on [address], answering with [_dispatch].
   EngineHttpServer.attached({
-    required engine.EngineWorker worker,
+    required engine.EngineWorker this._worker,
     required this.address,
     required this._dispatch,
     required this.port,
-  }) : _worker = worker,
-       _server = null,
+  }) : _server = null,
        _table = null;
 
   /// The address of the native server, which another isolate attaches its

@@ -444,14 +444,14 @@ final class TableAccess {
     kitHandles.attach(this, _handle);
   }
 
-  /// The rows [caller] reaches, to read, or to write when [write], past the
-  /// owner filter when [unscoped].
-  AccessReach reach(AccessCaller caller, {required bool unscoped, required bool write}) {
+  /// The rows [caller] reaches, to read, or to write when [isWriting], past the
+  /// owner filter when [isUnscoped].
+  AccessReach reach(AccessCaller caller, {required bool isUnscoped, required bool isWriting}) {
     final answer = _decide(
       op: _Op.reach,
       caller: caller,
-      unscoped: unscoped,
-      write: (arguments) => arguments.u8(write ? 1 : 0),
+      isUnscoped: isUnscoped,
+      write: (arguments) => arguments.u8(isWriting ? 1 : 0),
     );
     return switch (answer.u8()) {
       0 => const EveryRow(),
@@ -462,12 +462,12 @@ final class TableAccess {
   }
 
   /// What becomes of a row [caller] writes, past the owner filter when
-  /// [unscoped], whose owner column holds [owner].
-  AccessClaim claim(AccessCaller caller, {required bool unscoped, required Object? owner}) {
+  /// [isUnscoped], whose owner column holds [owner].
+  AccessClaim claim(AccessCaller caller, {required bool isUnscoped, required Object? owner}) {
     final answer = _decide(
       op: _Op.claim,
       caller: caller,
-      unscoped: unscoped,
+      isUnscoped: isUnscoped,
       write: (arguments) {
         switch (owner) {
           case null:
@@ -490,16 +490,16 @@ final class TableAccess {
   }
 
   /// How the statement [sql] runs for [caller], past the owner filter when
-  /// [system], [scoped] when a condition of it reads a table with
+  /// [isSystem], [isScoped] when a condition of it reads a table with
   /// row-level security.
-  AccessRun run(AccessCaller caller, {required bool system, required bool scoped, required String sql}) {
+  AccessRun run(AccessCaller caller, {required bool isSystem, required bool isScoped, required String sql}) {
     final head = sql.substring(0, math.min(8, sql.length));
     final answer = _decide(
       op: _Op.run,
       caller: caller,
-      unscoped: system,
+      isUnscoped: isSystem,
       write: (arguments) => arguments
-        ..u8(scoped ? 1 : 0)
+        ..u8(isScoped ? 1 : 0)
         ..text(head),
     );
     final isRead = answer.boolean();
@@ -508,35 +508,35 @@ final class TableAccess {
     return AccessRun(isRead: isRead, settings: _readSettings(answer), isBypass: isBypass);
   }
 
-  /// Whether a statement that [reads] and that Postgres refused with the
+  /// Whether a statement that [isReading] and that Postgres refused with the
   /// SQLSTATE [code] is answered as a value its column cannot read.
-  bool isUnreadable({required bool reads, required String code}) => kitCall(
+  bool isUnreadable({required bool isReading, required String code}) => kitCall(
     op: _Op.unreadable,
     write: (arguments) => arguments
       ..u64(_handle)
-      ..u8(reads ? 1 : 0)
+      ..u8(isReading ? 1 : 0)
       ..text(code),
   ).boolean();
 
   /// The statement of [write] on the rows of a query, for [caller], past
-  /// the owner filter when [unscoped], on the rows marked deleted too when
-  /// the query says [withDeleted]; an update sets [columns] and adds to
+  /// the owner filter when [isUnscoped], on the rows marked deleted too when
+  /// the query says [isWithDeleted]; an update sets [columns] and adds to
   /// [increments].
   AccessWritten write(
     AccessCaller caller,
     AccessWrite write, {
-    required bool unscoped,
-    required bool withDeleted,
+    required bool isUnscoped,
+    required bool isWithDeleted,
     List<String> columns = const [],
     List<String> increments = const [],
   }) => _written(
     _decide(
       op: _Op.write,
       caller: caller,
-      unscoped: unscoped,
+      isUnscoped: isUnscoped,
       write: (arguments) {
         arguments
-          ..u8(withDeleted ? 1 : 0)
+          ..u8(isWithDeleted ? 1 : 0)
           ..u8(write.index);
         if (write == AccessWrite.update) {
           arguments
@@ -548,18 +548,18 @@ final class TableAccess {
   );
 
   /// The statement that inserts rows setting [columns], each claimed
-  /// first, for [caller], past the owner filter when [unscoped], doing
+  /// first, for [caller], past the owner filter when [isUnscoped], doing
   /// [conflict] with a row whose key exists.
   AccessWritten insert(
     AccessCaller caller, {
-    required bool unscoped,
+    required bool isUnscoped,
     required InsertConflict conflict,
     required List<String> columns,
   }) => _written(
     _decide(
       op: _Op.insert,
       caller: caller,
-      unscoped: unscoped,
+      isUnscoped: isUnscoped,
       write: (arguments) => arguments
         ..u8(conflict.index)
         ..texts(columns),
@@ -568,17 +568,17 @@ final class TableAccess {
 
   /// The statement that inserts a row setting [columns], claimed first, or
   /// replaces the row with the same values in [conflict], for [caller],
-  /// past the owner filter when [unscoped].
+  /// past the owner filter when [isUnscoped].
   AccessWritten upsert({
     required AccessCaller caller,
-    required bool unscoped,
+    required bool isUnscoped,
     required List<String> conflict,
     required List<String> columns,
   }) => _written(
     _decide(
       op: _Op.upsert,
       caller: caller,
-      unscoped: unscoped,
+      isUnscoped: isUnscoped,
       write: (arguments) => arguments
         ..texts(conflict)
         ..texts(columns),
@@ -594,18 +594,18 @@ final class TableAccess {
   TableAccessKeys get keys => TableAccessKeys._(this);
 
   /// The answer of a decision [op] for [caller], past the owner filter
-  /// when [unscoped], with the arguments [write] adds.
+  /// when [isUnscoped], with the arguments [write] adds.
   KitReader _decide({
     required int op,
     required AccessCaller caller,
-    required bool unscoped,
+    required bool isUnscoped,
     required void Function(KitWriter arguments) write,
   }) => schemaCall(
     op: op,
     write: (arguments) {
       arguments.u64(_handle);
       caller._write(arguments);
-      arguments.u8(unscoped ? 1 : 0);
+      arguments.u8(isUnscoped ? 1 : 0);
       write(arguments);
     },
   );
@@ -633,18 +633,18 @@ List<AccessSetting> _readSettings(KitReader answer) => [
 ];
 
 /// The settings of a statement outside a table, run for [caller], or past
-/// the owner filter when [system]: the row-level security reads them.
+/// the owner filter when [isSystem]: the row-level security reads them.
 ///
 /// ```dart
 /// final settings = accessSettings(const AccessCaller.outside(), system: true);
 /// // fiber.owner '', fiber.scope 'system', fiber.role ''
 /// ```
-List<AccessSetting> accessSettings({required AccessCaller caller, required bool system}) => _readSettings(
+List<AccessSetting> accessSettings({required AccessCaller caller, required bool isSystem}) => _readSettings(
   kitCall(
     op: _Op.settings,
     write: (arguments) {
       caller._write(arguments);
-      arguments.u8(system ? 1 : 0);
+      arguments.u8(isSystem ? 1 : 0);
     },
   ),
 );
@@ -739,8 +739,8 @@ String? columnNumericProblem({required String value, required int precision, req
 );
 
 /// Why [value] does not fit a `bit` of exactly [length] bits when
-/// [exact], or a `bit varying` of at most [length], or null.
-String? columnBitsProblem({required String value, required int? length, required bool exact}) => _bound(
+/// [isExact], or a `bit varying` of at most [length], or null.
+String? columnBitsProblem({required String value, required int? length, required bool isExact}) => _bound(
   kind: 2,
   write: (arguments) {
     arguments.text(value);
@@ -751,7 +751,7 @@ String? columnBitsProblem({required String value, required int? length, required
         ..u8(1)
         ..u32(length);
     }
-    arguments.u8(exact ? 1 : 0);
+    arguments.u8(isExact ? 1 : 0);
   },
 );
 
@@ -831,14 +831,14 @@ final class TableAccessKeys {
   const TableAccessKeys._(this._access);
 
   /// The statement that updates the rows by their keys, each setting
-  /// [columns], for [caller], past the owner filter when [unscoped]; the
+  /// [columns], for [caller], past the owner filter when [isUnscoped]; the
   /// columns of the key find the rows and are not set.
-  AccessWritten update({required AccessCaller caller, required bool unscoped, required List<String> columns}) =>
+  AccessWritten update({required AccessCaller caller, required bool isUnscoped, required List<String> columns}) =>
       TableAccess._written(
         _access._decide(
           op: _Op.updateKeys,
           caller: caller,
-          unscoped: unscoped,
+          isUnscoped: isUnscoped,
           write: (arguments) => arguments.texts(columns),
         ),
       );

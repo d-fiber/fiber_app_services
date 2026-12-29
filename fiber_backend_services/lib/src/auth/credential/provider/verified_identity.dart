@@ -49,14 +49,14 @@ final class VerifiedIdentity {
   final String? email;
 
   /// Whether the provider says the person owns [email].
-  final bool emailVerified;
+  final bool isEmailVerified;
 
   /// The person [subject] at [provider].
   const VerifiedIdentity({
     required this.provider,
     required this.subject,
     required this.clientId,
-    required this.emailVerified,
+    required this.isEmailVerified,
     this.email,
   });
 }

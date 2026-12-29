@@ -415,12 +415,12 @@ final class PostgresPoolHandle {
   /// What [sql] answers with [parameters], on a connection of this pool.
   ///
   /// [types] gives the type of each parameter by its number, 0 or past
-  /// the list for the type Postgres infers. With [simple], [sql] runs in
+  /// the list for the type Postgres infers. With [isSimple], [sql] runs in
   /// the simple protocol, statements without parameters separated by
   /// semicolons, and answers no row. [timeout] bounds the statement, the
   /// timeout of the pool when null, none when [Duration.zero].
   ///
-  /// With [describe], the statement is described before it runs, one
+  /// With [isDescribed], the statement is described before it runs, one
   /// exchange more, so that the driver learns the type of each column
   /// before the first row arrives. SQL whose columns the caller did not
   /// write asks for it: a column of a type the driver does not know yet, an
@@ -435,8 +435,8 @@ final class PostgresPoolHandle {
     String sql, {
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   }) => _statement(
     op: _Op.execute,
@@ -444,8 +444,8 @@ final class PostgresPoolHandle {
     sql: sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
   );
 
@@ -483,8 +483,8 @@ final class PostgresPoolHandle {
     required List<PostgresSetting> settings,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   }) async {
     final answer = await ServiceMailbox.call(_Op.txOnce, (arguments) {
@@ -495,8 +495,8 @@ final class PostgresPoolHandle {
         sql: sql,
         parameters: parameters,
         types: types,
-        simple: simple,
-        describe: describe,
+        isSimple: isSimple,
+        isDescribed: isDescribed,
         timeout: timeout,
       );
     });
@@ -735,8 +735,8 @@ final class PostgresLease {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     String? before,
     String? after,
     Duration? timeout,
@@ -746,21 +746,21 @@ final class PostgresLease {
     sql: sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
     isBetween: before != null || after != null,
     before: before,
     after: after,
   );
 
-  /// Gives this connection back to its pool, or closes it when [discard];
+  /// Gives this connection back to its pool, or closes it when [isDiscarded];
   /// a second call does nothing.
-  Future<void> release({bool discard = false}) async => (await ServiceMailbox.call(
+  Future<void> release({bool isDiscarded = false}) async => (await ServiceMailbox.call(
     _Op.release,
     (arguments) => arguments
       ..u64(_handle)
-      ..u8(discard ? 1 : 0),
+      ..u8(isDiscarded ? 1 : 0),
   )).u8();
 }
 
@@ -872,8 +872,8 @@ final class PostgresTransaction {
     String sql, {
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
     List<PostgresSetting>? settings,
     bool isGuarded = false,
@@ -902,8 +902,8 @@ final class PostgresTransaction {
           sql: sql,
           parameters: parameters,
           types: types,
-          simple: simple,
-          describe: describe,
+          isSimple: isSimple,
+          isDescribed: isDescribed,
           timeout: timeout,
         );
       });
@@ -1010,8 +1010,8 @@ Future<PostgresAnswer> _statement({
   required String sql,
   required List<Object?> parameters,
   required List<int> types,
-  required bool simple,
-  required bool describe,
+  required bool isSimple,
+  required bool isDescribed,
   required Duration? timeout,
   bool isBetween = false,
   String? before,
@@ -1029,8 +1029,8 @@ Future<PostgresAnswer> _statement({
       sql: sql,
       parameters: parameters,
       types: types,
-      simple: simple,
-      describe: describe,
+      isSimple: isSimple,
+      isDescribed: isDescribed,
       timeout: timeout,
     );
   });
@@ -1045,16 +1045,16 @@ void _writeStatement({
   required String sql,
   required List<Object?> parameters,
   required List<int> types,
-  required bool simple,
-  required bool describe,
+  required bool isSimple,
+  required bool isDescribed,
   required Duration? timeout,
 }) {
   arguments
     ..text(sql)
     ..u8(
-      simple
+      isSimple
           ? 1
-          : describe
+          : isDescribed
           ? 2
           : 0,
     )
@@ -1137,10 +1137,10 @@ void _writeParameter({required KitWriter arguments, required Object? parameter})
   switch (parameter) {
     case null:
       arguments.u8(0);
-    case final bool value:
+    case final bool isValue:
       arguments
         ..u8(1)
-        ..u8(value ? 1 : 0);
+        ..u8(isValue ? 1 : 0);
     case final int value:
       arguments
         ..u8(2)

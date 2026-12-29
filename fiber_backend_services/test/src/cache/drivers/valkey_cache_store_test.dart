@@ -108,9 +108,9 @@ void main() {
       );
       expect(await lock.claim(), isTrue);
 
-      final released = await lock.releaseAfter(CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)));
+      final isReleased = await lock.releaseAfter(CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)));
 
-      expect(released, isTrue);
+      expect(isReleased, isTrue);
       expect(await client.command(['GET', key]), 'value');
       expect(await client.command(['TTL', key]), inInclusiveRange(59, 60));
       expect(await client.command(['EXISTS', 'lock:$key']), 0);
@@ -127,9 +127,11 @@ void main() {
       );
       expect(await second.claim(), isTrue);
 
-      final released = await first.releaseAfter(CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)));
+      final isReleased = await first.releaseAfter(
+        CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)),
+      );
 
-      expect(released, isFalse);
+      expect(isReleased, isFalse);
       expect(await client.command(['GET', key]), isNull);
       expect(await client.command(['EXISTS', 'lock:$key']), 1);
     });

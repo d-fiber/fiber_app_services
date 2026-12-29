@@ -75,7 +75,7 @@ final class EngineSettings {
   /// Whether other processes may listen on the same port at once, through
   /// `SO_REUSEPORT`, off by default; the system then spreads the
   /// connections between them.
-  final bool? reusePort;
+  final bool? isPortReused;
 
   /// The certificate and key, for HTTPS; null for plain HTTP behind a
   /// proxy that ends TLS.
@@ -129,7 +129,7 @@ final class EngineSettings {
 
   /// Whether a request no route matches reaches Dart rather than being
   /// answered 404 by the engine, off by default.
-  final bool? fallback;
+  final bool? isFallback;
 
   /// The largest body a request no route matches may carry when it reaches
   /// Dart, 16 MiB by default, as a route: a project that reads larger
@@ -146,7 +146,7 @@ final class EngineSettings {
 
   /// Whether each request is logged as a line of the logger
   /// `http:access`, on by default.
-  final bool? accessLog;
+  final bool? isAccessLogged;
 
   /// The first word of every metric, `engine` by default:
   /// `engine_http_requests_total`.
@@ -156,7 +156,7 @@ final class EngineSettings {
   const EngineSettings({
     this.address,
     this.port,
-    this.reusePort,
+    this.isPortReused,
     this.tls,
     this.maxConcurrentRequests,
     this.maxConnections,
@@ -169,11 +169,11 @@ final class EngineSettings {
     this.corsOrigins,
     this.trustedProxyHops,
     this.poweredBy,
-    this.fallback,
+    this.isFallback,
     this.fallbackMaxBodyBytes,
     this.fallbackBodyTimeout,
     this.goingAwayCode,
-    this.accessLog,
+    this.isAccessLogged,
     this.metricsPrefix,
   });
 
@@ -182,7 +182,7 @@ final class EngineSettings {
   Map<String, Object?> toJson() => {
     'address': ?address,
     'port': ?port,
-    'reusePort': ?reusePort,
+    'reusePort': ?isPortReused,
     'tls': ?tls?.toJson(),
     'maxConcurrentRequests': ?maxConcurrentRequests,
     'maxConnections': ?maxConnections,
@@ -195,11 +195,11 @@ final class EngineSettings {
     'corsOrigins': ?corsOrigins,
     'trustedProxyHops': ?trustedProxyHops,
     'poweredBy': ?poweredBy,
-    'fallback': ?fallback,
+    'fallback': ?isFallback,
     'fallbackMaxBodyBytes': ?fallbackMaxBodyBytes,
     'fallbackBodyTimeoutMs': ?fallbackBodyTimeout?.inMilliseconds,
     'goingAwayCode': ?goingAwayCode,
-    'accessLog': ?accessLog,
+    'accessLog': ?isAccessLogged,
     'metricsPrefix': ?metricsPrefix,
   };
 }

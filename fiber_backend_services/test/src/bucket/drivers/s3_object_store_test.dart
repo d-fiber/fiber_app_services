@@ -43,8 +43,8 @@ void main() async {
   objectStoreConformity(
     description: 'S3ObjectStore on SeaweedFS',
     create: () => S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
-    overHttp: true,
-    enforcesAccess: true,
+    isOverHttp: true,
+    isAccessEnforced: true,
   );
 
   partUploadTests(
@@ -71,7 +71,7 @@ void main() async {
     });
     await store
         .key(key, visibility: Visibility.private)
-        .save(Uint8List(2048), contentType: 'application/octet-stream', inline: false);
+        .save(Uint8List(2048), contentType: 'application/octet-stream', isInline: false);
 
     expect(
       await store.key(key, visibility: Visibility.private).get(maxBytes: 2048),
@@ -98,7 +98,7 @@ void main() async {
       sha256: sha256.convert(bytes).toString(),
       visibility: Visibility.private,
       contentType: 'text/plain',
-      inline: false,
+      isInline: false,
     );
 
     expect(await store.key(key, visibility: Visibility.private).get(), bytes);

@@ -72,14 +72,12 @@ base mixin _JsonConditions<W extends Where<W>> on _Column<W> {
 /// ```
 final class JsonField<W extends Where<W>, V> extends Field<W, V> with _JsonConditions<W> {
   /// The `jsonb` column [name] of [where], whose JSON [decode] reads.
-  JsonField._({required W where, required String name, required V Function(Object? json) decode})
-    : super._(where: where, name: name, decode: decode, encode: _jsonText);
+  JsonField._({required super.where, required super.name, required super.decode}) : super._(encode: _jsonText);
 }
 
 /// A `jsonb` column that accepts null.
 final class NullableJsonField<W extends Where<W>, V> extends Field<W, V?> with _NullChecks<W>, _JsonConditions<W> {
   /// The `jsonb` column [name] of [where] that accepts null, whose JSON
   /// [decode] reads.
-  NullableJsonField._({required W where, required String name, required V? Function(Object? json) decode})
-    : super._(where: where, name: name, decode: decode, encode: _jsonText);
+  NullableJsonField._({required super.where, required super.name, required super.decode}) : super._(encode: _jsonText);
 }

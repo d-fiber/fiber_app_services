@@ -286,7 +286,7 @@ Map<String, Object?> _$EverythingToJson(Everything value) => {
   'bits': value.bits,
   'day': pgEncodeDate(value.day),
   'clock': pgEncodeTime(value: value.clock),
-  'clock_zoned': pgEncodeTime(value: value.clockZoned, withTimeZone: true),
+  'clock_zoned': pgEncodeTime(value: value.clockZoned, isWithTimeZone: true),
   'at': pgEncodeTimestamptz(value.at),
   'naive': pgEncodeTimestamp(value.naive),
   'wait': pgEncodeInterval(value.wait),
@@ -603,7 +603,7 @@ Map<String, Object?> _$EverythingDraftToRow(EverythingDraft value) => {
   'bits': pgLimitBits(value: value.bits, length: 8, field: 'bits'),
   'day': pgEncodeDate(value.day),
   'clock': pgEncodeTime(value: value.clock),
-  'clock_zoned': pgEncodeTime(value: value.clockZoned, withTimeZone: true),
+  'clock_zoned': pgEncodeTime(value: value.clockZoned, isWithTimeZone: true),
   'at': pgEncodeTimestamptz(value.at),
   'naive': pgEncodeTimestamp(value.naive),
   'wait': pgEncodeInterval(value.wait),
@@ -698,7 +698,7 @@ final class EverythingWhere extends Where<EverythingWhere> {
   OrderedField<EverythingWhere, Duration> get clockZoned => ordered<Duration>(
     name: 'clock_zoned',
     decode: pgDecodeTime,
-    encode: (value) => pgEncodeTime(value: value, withTimeZone: true),
+    encode: (value) => pgEncodeTime(value: value, isWithTimeZone: true),
   );
 
   /// The column `at`.
@@ -875,7 +875,7 @@ final class EverythingUpdate extends Updates<EverythingUpdate> {
   /// Sets the column `clock_zoned`.
   EverythingUpdate clockZoned(Duration value) => assign(
     name: 'clock_zoned',
-    value: pgEncodeTime(value: value, withTimeZone: true),
+    value: pgEncodeTime(value: value, isWithTimeZone: true),
   );
 
   /// Sets the column `at`.
@@ -943,7 +943,7 @@ final everythingTable = TableClient<Everything, EverythingId, EverythingWhere, E
   schema: const TableSchema(
     name: 'everything',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
@@ -952,7 +952,7 @@ final everythingTable = TableClient<Everything, EverythingId, EverythingWhere, E
         references: ForeignKey(table: 'customers', column: 'id'),
       ),
       ColumnSchema(name: 'flag', sqlType: 'boolean', catalogType: 'boolean', notNull: true),
-      ColumnSchema(name: 'name', sqlType: 'text', catalogType: 'text', notNull: true, unique: true, collation: 'C'),
+      ColumnSchema(name: 'name', sqlType: 'text', catalogType: 'text', notNull: true, isUnique: true, collation: 'C'),
       ColumnSchema(name: 'code', sqlType: 'char(3)', catalogType: 'character(3)', notNull: true),
       ColumnSchema(name: 'note', sqlType: 'text', catalogType: 'text', notNull: false),
       ColumnSchema(name: 'small', sqlType: 'smallint', catalogType: 'smallint', notNull: true),
@@ -994,7 +994,7 @@ final everythingTable = TableClient<Everything, EverythingId, EverythingWhere, E
       ColumnSchema(name: 'home', sqlType: 'address', catalogType: 'address', notNull: true),
       ColumnSchema(name: 'tags', sqlType: 'text[]', catalogType: 'text[]', notNull: true),
       ColumnSchema(name: 'moods', sqlType: 'mood[]', catalogType: 'mood[]', notNull: true),
-      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: false, secret: true),
+      ColumnSchema(name: 'secret', sqlType: 'text', catalogType: 'text', notNull: false, isSecret: true),
       ColumnSchema(
         name: 'created_at',
         sqlType: 'timestamptz',
@@ -1264,7 +1264,7 @@ final parcelTable = TableClient<Parcel, ParcelId, ParcelWhere, ParcelUpdate, Par
   schema: const TableSchema(
     name: 'parcels',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true),
       ColumnSchema(name: 'notes', sqlType: 'text', catalogType: 'text', notNull: false),
       ColumnSchema(name: 'extra', sqlType: 'json', catalogType: 'json', notNull: false),
@@ -1417,8 +1417,8 @@ final itemTable = TableClient<Item, ItemKey, ItemWhere, ItemUpdate, ItemDraft>(
   schema: const TableSchema(
     name: 'items',
     columns: [
-      ColumnSchema(name: 'region', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
-      ColumnSchema(name: 'number', sqlType: 'integer', catalogType: 'integer', notNull: true, primary: true),
+      ColumnSchema(name: 'region', sqlType: 'integer', catalogType: 'integer', notNull: true, isPrimary: true),
+      ColumnSchema(name: 'number', sqlType: 'integer', catalogType: 'integer', notNull: true, isPrimary: true),
       ColumnSchema(name: 'label', sqlType: 'text', catalogType: 'text', notNull: false),
     ],
   ),
@@ -1504,7 +1504,7 @@ final ghostTable = TableClient<Ghost, GhostId, GhostWhere, GhostUpdate, GhostDra
   schema: const TableSchema(
     name: 'nowhere',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
     ],
   ),
   read: _$GhostFromJson,
@@ -1587,7 +1587,7 @@ final vaultTable = TableClient<Vault, VaultId, VaultWhere, VaultUpdate, VaultDra
   schema: const TableSchema(
     name: '__vault__',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
     ],
   ),
   read: _$VaultFromJson,
@@ -1670,7 +1670,7 @@ final longTable = TableClient<Long, LongId, LongWhere, LongUpdate, LongDraft>(
   schema: const TableSchema(
     name: 'a_table_whose_name_is_too_long_for_a_trigger_function',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
     ],
   ),
   read: _$LongFromJson,
@@ -1753,7 +1753,7 @@ final customerTable = TableClient<Customer, CustomerId, CustomerWhere, CustomerU
   schema: const TableSchema(
     name: 'customers',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
     ],
   ),
   read: _$CustomerFromJson,
@@ -2012,7 +2012,7 @@ final orderTable = TableClient<Order, OrderId, OrderWhere, OrderUpdate, OrderDra
   schema: const TableSchema(
     name: 'orders',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
@@ -2020,11 +2020,11 @@ final orderTable = TableClient<Order, OrderId, OrderWhere, OrderUpdate, OrderDra
         notNull: true,
         references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
-      ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true, indexed: true),
+      ColumnSchema(name: 'status', sqlType: 'text', catalogType: 'text', notNull: true, isIndexed: true),
       ColumnSchema(name: 'total', sqlType: 'integer', catalogType: 'integer', notNull: true, check: 'total >= 0'),
       ColumnSchema(name: 'note', sqlType: 'text', catalogType: 'text', notNull: false),
       ColumnSchema(name: 'extra', sqlType: 'jsonb', catalogType: 'jsonb', notNull: false),
-      ColumnSchema(name: 'api_token', sqlType: 'text', catalogType: 'text', notNull: false, encrypted: true),
+      ColumnSchema(name: 'api_token', sqlType: 'text', catalogType: 'text', notNull: false, isEncrypted: true),
       ColumnSchema(
         name: 'created_at',
         sqlType: 'timestamptz',
@@ -2047,12 +2047,12 @@ final orderTable = TableClient<Order, OrderId, OrderWhere, OrderUpdate, OrderDra
           IndexColumn(name: 'owner_id'),
           IndexColumn(name: 'note'),
         ],
-        unique: true,
+        isUnique: true,
         where: '"note" IS NOT NULL',
       ),
     ],
 
-    audited: true,
+    isAudited: true,
     auditKeep: Duration(seconds: 31536000),
   ),
   read: _$OrderFromJson,
@@ -2230,8 +2230,8 @@ final noteTable = TableClient<Note, NoteId, NoteWhere, NoteUpdate, NoteDraft>(
   schema: const TableSchema(
     name: 'notes',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
-      ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true, unique: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
+      ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true, isUnique: true),
       ColumnSchema(
         name: 'order_id',
         sqlType: 'uuid',
@@ -2455,7 +2455,7 @@ final orderLineTable = TableClient<OrderLine, OrderLineId, OrderLineWhere, Order
   schema: const TableSchema(
     name: 'order_lines',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
@@ -2618,7 +2618,7 @@ final teamTable = TableClient<Team, TeamId, TeamWhere, TeamUpdate, TeamDraft>(
   schema: const TableSchema(
     name: 'teams',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'deleted_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: false),
     ],
 
@@ -2780,7 +2780,7 @@ final teamMemberTable = TableClient<TeamMember, TeamMemberId, TeamMemberWhere, T
   schema: const TableSchema(
     name: 'team_members',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'customer_id',
         sqlType: 'uuid',
@@ -2984,7 +2984,7 @@ final documentTable = TableClient<Document, DocumentId, DocumentWhere, DocumentU
   schema: const TableSchema(
     name: 'documents',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'team_id',
         sqlType: 'uuid',
@@ -3214,7 +3214,7 @@ final articleTable = TableClient<Article, ArticleId, ArticleWhere, ArticleUpdate
   schema: const TableSchema(
     name: 'articles',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'owner_id',
         sqlType: 'uuid',
@@ -3229,24 +3229,24 @@ final articleTable = TableClient<Article, ArticleId, ArticleWhere, ArticleUpdate
         sqlType: 'text',
         catalogType: 'text',
         notNull: false,
-        readers: PolicySchema(write: false, grantee: PolicyGrantee.role, role: 'editor'),
+        readers: PolicySchema(isWriting: false, grantee: PolicyGrantee.role, role: 'editor'),
       ),
       ColumnSchema(
         name: 'code',
         sqlType: 'text',
         catalogType: 'text',
         notNull: false,
-        encrypted: true,
+        isEncrypted: true,
         searchIndex: 'code_hash',
       ),
-      ColumnSchema(name: 'code_hash', sqlType: 'text', catalogType: 'text', notNull: false, unique: true),
+      ColumnSchema(name: 'code_hash', sqlType: 'text', catalogType: 'text', notNull: false, isUnique: true),
     ],
 
     owner: 'owner_id',
 
     policies: [
-      PolicySchema(write: false, grantee: PolicyGrantee.anyone, column: 'published', test: PolicyTest.isTrue),
-      PolicySchema(write: true, grantee: PolicyGrantee.role, role: 'editor'),
+      PolicySchema(isWriting: false, grantee: PolicyGrantee.anyone, column: 'published', test: PolicyTest.isTrue),
+      PolicySchema(isWriting: true, grantee: PolicyGrantee.role, role: 'editor'),
     ],
   ),
   read: _$ArticleFromJson,
@@ -3376,13 +3376,13 @@ final announcementTable =
       schema: const TableSchema(
         name: 'announcements',
         columns: [
-          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
           ColumnSchema(name: 'body', sqlType: 'text', catalogType: 'text', notNull: true),
         ],
 
         policies: [
-          PolicySchema(write: false, grantee: PolicyGrantee.signedIn),
-          PolicySchema(write: true, grantee: PolicyGrantee.role, role: 'admin'),
+          PolicySchema(isWriting: false, grantee: PolicyGrantee.signedIn),
+          PolicySchema(isWriting: true, grantee: PolicyGrantee.role, role: 'admin'),
         ],
       ),
       read: _$AnnouncementFromJson,
@@ -3540,7 +3540,7 @@ final favoriteTable = TableClient<Favorite, FavoriteKey, FavoriteWhere, Favorite
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        primary: true,
+        isPrimary: true,
         references: ForeignKey(table: 'customers', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(
@@ -3548,7 +3548,7 @@ final favoriteTable = TableClient<Favorite, FavoriteKey, FavoriteWhere, Favorite
         sqlType: 'uuid',
         catalogType: 'uuid',
         notNull: true,
-        primary: true,
+        isPrimary: true,
         references: ForeignKey(table: 'articles', column: 'id', onDelete: OnChange.cascade),
       ),
       ColumnSchema(name: 'label', sqlType: 'text', catalogType: 'text', notNull: true),
@@ -3758,7 +3758,7 @@ final noteTagTable = TableClient<NoteTag, NoteTagId, NoteTagWhere, NoteTagUpdate
   schema: const TableSchema(
     name: 'note_tags',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(
         name: 'note_body',
         sqlType: 'text',
@@ -3926,7 +3926,7 @@ final favoriteNoteTable =
       schema: const TableSchema(
         name: 'favorite_notes',
         columns: [
-          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+          ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
           ColumnSchema(
             name: 'customer_id',
             sqlType: 'uuid',
@@ -4252,7 +4252,7 @@ final bookingTable = TableClient<Booking, BookingId, BookingWhere, BookingUpdate
   schema: const TableSchema(
     name: 'bookings',
     columns: [
-      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'starts_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: true),
       ColumnSchema(name: 'ends_at', sqlType: 'timestamptz', catalogType: 'timestamp with time zone', notNull: true),
       ColumnSchema(
@@ -4287,7 +4287,7 @@ final bookingTable = TableClient<Booking, BookingId, BookingWhere, BookingUpdate
           IndexColumn(name: 'code'),
           IndexColumn(name: 'starts_at'),
         ],
-        unique: true,
+        isUnique: true,
       ),
     ],
 
@@ -4359,7 +4359,7 @@ final orderTotalTable = TableClient<OrderTotal, CustomerId, OrderTotalWhere, Ord
   schema: const TableSchema(
     name: 'order_totals',
     columns: [
-      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
     ],
     view: ViewSchema(sql: 'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id'),
@@ -4428,10 +4428,13 @@ final orderCountTable = TableClient<OrderCount, CustomerId, OrderCountWhere, Ord
   schema: const TableSchema(
     name: 'order_counts',
     columns: [
-      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, primary: true),
+      ColumnSchema(name: 'owner_id', sqlType: 'uuid', catalogType: 'uuid', notNull: true, isPrimary: true),
       ColumnSchema(name: 'orders', sqlType: 'integer', catalogType: 'integer', notNull: true),
     ],
-    view: ViewSchema(sql: 'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id', materialized: true),
+    view: ViewSchema(
+      sql: 'SELECT owner_id, count(*)::int AS orders FROM orders GROUP BY owner_id',
+      isMaterialized: true,
+    ),
   ),
   read: _$OrderCountFromJson,
   write: (_) => const {},
@@ -4532,7 +4535,7 @@ abstract final class Database {
   static Future<T> serializable<T>(Future<T> Function() body) => DatabaseCapability.serializable(body);
 
   /// Whether the current zone runs inside a transaction.
-  static bool get inTransaction => DatabaseCapability.inTransaction;
+  static bool get inTransaction => DatabaseCapability.isInTransaction;
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>

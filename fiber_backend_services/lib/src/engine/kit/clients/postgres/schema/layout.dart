@@ -152,10 +152,10 @@ void writeTable({required KitWriter arguments, required TableSchema table}) {
     value: table.view,
     write: (arguments, view) => arguments
       ..text(view.sql)
-      ..u8(view.materialized ? 1 : 0),
+      ..u8(view.isMaterialized ? 1 : 0),
   );
   arguments
-    ..u8(table.audited ? 1 : 0)
+    ..u8(table.isAudited ? 1 : 0)
     ..optionalText(table.expiry?.column)
     ..optionalText(table.version)
     ..optionalText(table.changedAt)
@@ -171,15 +171,15 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
     ..text(column.name)
     ..text(column.sqlType)
     ..text(column.catalogType);
-  for (final flag in [
+  for (final isFlag in [
     column.notNull,
-    column.primary,
-    column.unique,
-    column.indexed,
-    column.encrypted,
-    column.secret,
+    column.isPrimary,
+    column.isUnique,
+    column.isIndexed,
+    column.isEncrypted,
+    column.isSecret,
   ]) {
-    arguments.u8(flag ? 1 : 0);
+    arguments.u8(isFlag ? 1 : 0);
   }
   arguments.optionalText(column.defaultSql);
   _optional(
@@ -200,12 +200,12 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
     value: column.generated,
     write: (arguments, generated) => arguments
       ..text(generated.expression!)
-      ..u8(generated.stored ? 1 : 0),
+      ..u8(generated.isStored ? 1 : 0),
   );
   _optional(
     arguments: arguments,
     value: column.identity,
-    write: (arguments, identity) => arguments.u8(identity.always ? 1 : 0),
+    write: (arguments, identity) => arguments.u8(identity.isAlways ? 1 : 0),
   );
   arguments.optionalText(column.collation);
   _optional(arguments: arguments, value: column.readers, write: writePolicy);
@@ -215,7 +215,7 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
 /// Writes [policy] as the kit reads a policy.
 void writePolicy(KitWriter arguments, PolicySchema policy) {
   arguments
-    ..u8(policy.write ? 1 : 0)
+    ..u8(policy.isWriting ? 1 : 0)
     ..u8(policy.grantee.index)
     ..optionalText(policy.role)
     ..optionalText(policy.column);
@@ -247,7 +247,7 @@ void writeIndex(KitWriter arguments, IndexSchema index) {
       ..u8(column.isDescending ? 1 : 0),
   );
   arguments
-    ..u8(index.unique ? 1 : 0)
+    ..u8(index.isUnique ? 1 : 0)
     ..optionalText(index.where);
 }
 

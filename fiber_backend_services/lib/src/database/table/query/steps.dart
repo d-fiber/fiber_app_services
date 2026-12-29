@@ -77,14 +77,14 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
 
   /// This query, sorted by the column [column] names.
   ///
-  /// Ascending unless [descending]; its null values where Postgres puts
+  /// Ascending unless [isDescending]; its null values where Postgres puts
   /// them, or where [nulls] says. A second `order` sorts the rows that the
   /// first leaves equal.
   SortedQuery<T, W, U> order(
     Field<W, Object?> Function(W o) column, {
-    bool descending = false,
+    bool isDescending = false,
     Nulls? nulls,
-  }) => SortedQuery._(_ordering(column: column, descending: descending, nulls: nulls));
+  }) => SortedQuery._(_ordering(column: column, isDescending: isDescending, nulls: nulls));
 
   /// This query, allowed to update or delete every row it reaches.
   ///
@@ -216,14 +216,14 @@ final class FilteredQuery<T extends JsonModel, W extends Where<W>, U extends Upd
 
   /// This query, sorted by the column [column] names.
   ///
-  /// Ascending unless [descending]; its null values where Postgres puts
+  /// Ascending unless [isDescending]; its null values where Postgres puts
   /// them, or where [nulls] says.
   FilteredSortedQuery<T, W, U> order(
     Field<W, Object?> Function(W o) column, {
-    bool descending = false,
+    bool isDescending = false,
     Nulls? nulls,
   }) => FilteredSortedQuery._(
-    _ordering(column: column, descending: descending, nulls: nulls),
+    _ordering(column: column, isDescending: isDescending, nulls: nulls),
   );
 }
 
@@ -268,9 +268,9 @@ final class SortedQuery<T extends JsonModel, W extends Where<W>, U extends Updat
   /// The column only decides between rows the earlier orders leave equal.
   SortedQuery<T, W, U> order({
     required Field<W, Object?> Function(W o) column,
-    bool descending = false,
+    bool isDescending = false,
     Nulls? nulls,
-  }) => _next(_ordering(column: column, descending: descending, nulls: nulls));
+  }) => _next(_ordering(column: column, isDescending: isDescending, nulls: nulls));
 }
 
 /// The rows of a table that match a condition, in an order: it reads,
@@ -314,7 +314,7 @@ final class FilteredSortedQuery<T extends JsonModel, W extends Where<W>, U exten
   /// The column only decides between rows the earlier orders leave equal.
   FilteredSortedQuery<T, W, U> order({
     required Field<W, Object?> Function(W o) column,
-    bool descending = false,
+    bool isDescending = false,
     Nulls? nulls,
-  }) => _next(_ordering(column: column, descending: descending, nulls: nulls));
+  }) => _next(_ordering(column: column, isDescending: isDescending, nulls: nulls));
 }

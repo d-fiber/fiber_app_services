@@ -229,7 +229,7 @@ final class MetadataStream {
   final int _handle;
 
   /// Whether the stream was released.
-  bool _closed = false;
+  bool _isClosed = false;
 
   /// A stream that holds at most [limit] bytes at once.
   factory MetadataStream({required int limit}) => MetadataStream._(
@@ -271,8 +271,8 @@ final class MetadataStream {
 
   /// Releases the stream in the kit; later calls do nothing.
   void close() {
-    if (_closed) return;
-    _closed = true;
+    if (_isClosed) return;
+    _isClosed = true;
     kitRelease(_handle);
   }
 
@@ -280,7 +280,7 @@ final class MetadataStream {
   ///
   /// Throws a [StateError] once it is closed.
   int get _open {
-    if (_closed) throw StateError('The metadata stream is closed.');
+    if (_isClosed) throw StateError('The metadata stream is closed.');
     return _handle;
   }
 

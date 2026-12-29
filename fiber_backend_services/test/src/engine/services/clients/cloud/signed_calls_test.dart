@@ -69,7 +69,7 @@ void main() {
       client: http,
       region: 'eu-west-3',
       service: 's3',
-      s3: true,
+      isS3: true,
     );
 
     final answer = await s3.send(

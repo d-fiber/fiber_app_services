@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 /// an SMS code to its site and the address and user agent of a notice are
 /// decided in one place. It sends nothing when the mail or the SMS are
 /// closed, and says so to the flows that can do without, through
-/// [canSend] and [canSendSms].
+/// [canSend] and [isSmsAllowed].
 ///
 /// `AuthRuntime.messages` holds the one of the settings `auth` was initialized with
 /// with.
@@ -66,7 +66,7 @@ final class AuthMessages {
 
   /// Whether an email of [purpose] can reach the owner of an address: the
   /// mail is open, and a link has the address of the application.
-  bool canSend(TokenPurpose purpose) => SmtpCapability.sends && (purpose.linkPage == null || appUrl != null);
+  bool canSend(TokenPurpose purpose) => SmtpCapability.isSending && (purpose.linkPage == null || appUrl != null);
 
   /// Sends [email], in [role], the email of [purpose] carrying [secret],
   /// about [accountId] once the account exists, and answers whether it was
@@ -101,7 +101,7 @@ final class AuthMessages {
 
   /// Whether an SMS can carry a code now: the SMS are initialized, or a test
   /// called `SmsCapability.fake`.
-  bool get canSendSms => SmsCapability.sends;
+  bool get isSmsAllowed => SmsCapability.isSending;
 
   /// Sends [phone], in [role], the code [secret] of [purpose] by SMS, about
   /// [accountId] once the account exists.
@@ -138,7 +138,7 @@ final class AuthMessages {
   /// closed or the account has no email.
   Future<bool> notify({required AuthClient role, required Account account, required AuthNoticeKind kind}) async {
     final email = account.email;
-    if (email == null || !SmtpCapability.sends || !role.sendsNotice(kind)) return false;
+    if (email == null || !SmtpCapability.isSending || !role.sendsNotice(kind)) return false;
     final scope = RequestScope.current;
     await role
         .noticeOf(kind)

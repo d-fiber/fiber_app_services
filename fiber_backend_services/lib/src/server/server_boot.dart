@@ -163,14 +163,14 @@ final class ServerBoot {
   Future<EngineHttpServer> start(
     InternetAddress address, {
     required int port,
-    required bool development,
+    required bool isDevelopment,
     int isolates = 1,
     int? alchemyApi,
     String? alchemySite,
   }) async {
     final table = EngineTable.of(
       boot: this,
-      development: development,
+      isDevelopment: isDevelopment,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
     );
@@ -206,7 +206,7 @@ final class ServerBoot {
     if (running is EngineHttpServer) {
       final table = EngineTable.of(
         boot: this,
-        development: true,
+        isDevelopment: true,
         alchemyApi: alchemyApi,
         alchemySite: alchemySite,
       );
@@ -222,7 +222,7 @@ final class ServerBoot {
     return start(
       address,
       port: port,
-      development: true,
+      isDevelopment: true,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
     );
@@ -247,10 +247,10 @@ final class ServerBoot {
       ),
       corsOrigins: environment.get<List<String>?>('CORS_ORIGINS'),
       trustedProxyHops: environment.get<int?>('TRUSTED_PROXY_HOPS'),
-      fallback: table.dispatch.fallback != null,
+      isFallback: table.dispatch.fallback != null,
       fallbackMaxBodyBytes: Request.defaultMaxBodyBytes,
       fallbackBodyTimeout: Request.defaultBodyTimeout,
-      accessLog: false,
+      isAccessLogged: false,
       metricsPrefix: 'scribe',
     );
   }
@@ -263,6 +263,6 @@ final class ServerBoot {
         engineAddress: engineAddress,
         address: address,
         port: port,
-        dispatch: EngineTable.of(boot: this, development: false).dispatch,
+        dispatch: EngineTable.of(boot: this, isDevelopment: false).dispatch,
       );
 }

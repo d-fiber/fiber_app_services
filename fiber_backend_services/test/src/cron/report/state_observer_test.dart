@@ -104,7 +104,7 @@ void main() {
         expect(states[0].lastStatus, CronStatus.succeeded);
         expect(states[1].lastStatus, isNull);
         expect(states[2].lastStatus, isNull);
-        expect(states[2].paused, isTrue, reason: 'the pause is its own key');
+        expect(states[2].isPaused, isTrue, reason: 'the pause is its own key');
         expect(
           harness.log.entries
               .where((e) => e['message'] == 'state not read')

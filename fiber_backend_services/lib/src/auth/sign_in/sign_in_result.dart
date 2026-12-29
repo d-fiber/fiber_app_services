@@ -42,16 +42,16 @@ final class SignedIn extends SignInResult {
   final SessionTokens session;
 
   /// Whether this call created the account.
-  final bool created;
+  final bool isCreated;
 
   /// The recovery codes of the authenticator app this sign-in confirmed,
   /// shown to their owner once and never again, or null.
   final List<String>? recoveryCodes;
 
-  /// A sign-in that opened [session], for an account [created] by it or
+  /// A sign-in that opened [session], for an account [isCreated] by it or
   /// not, with the [recoveryCodes] of an authenticator app it just
   /// confirmed.
-  const SignedIn({required this.session, this.created = false, this.recoveryCodes});
+  const SignedIn({required this.session, this.isCreated = false, this.recoveryCodes});
 }
 
 /// The options a passkey needs to sign in, which the client hands to

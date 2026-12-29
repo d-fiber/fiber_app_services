@@ -152,16 +152,25 @@ List<SetupStep> capabilitiesPlan({
   bool isMailOn = false,
   bool isSmsOn = false,
   bool isBucketOn = false,
-  bool hasRoles = false,
-  bool hasQueues = false,
-  bool hasCrons = false,
-  bool hasModels = false,
-  bool hasMigrations = false,
+  bool isRoleDeclared = false,
+  bool isQueueDeclared = false,
+  bool isCronDeclared = false,
+  bool isModelDeclared = false,
+  bool isMigrationDeclared = false,
 }) {
   final answer = kitCall(
     op: _Op.plan,
     write: (arguments) {
-      for (final isOn in [isMailOn, isSmsOn, isBucketOn, hasRoles, hasQueues, hasCrons, hasModels, hasMigrations]) {
+      for (final isOn in [
+        isMailOn,
+        isSmsOn,
+        isBucketOn,
+        isRoleDeclared,
+        isQueueDeclared,
+        isCronDeclared,
+        isModelDeclared,
+        isMigrationDeclared,
+      ]) {
         arguments.u8(isOn ? 1 : 0);
       }
     },

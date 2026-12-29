@@ -143,15 +143,15 @@ final class JobJudge<T extends JsonModel> {
         attempt: message.attempt,
         fields: {...fields, 'reason': '${error.runtimeType}'},
       );
-      return Throttle(parking: ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
+      return Throttle(parking: ended.settlement as QueueParked, isQueueHeld: ended.isHoldingQueue);
     }
     if (wait == null) return null;
     final ended = _settled(
-      jobCase: kit.JobThrottledCase(wait: wait, isOneBucket: queue.rateLimitOf!.sharesOneBucket),
+      jobCase: kit.JobThrottledCase(wait: wait, isOneBucket: queue.rateLimitOf!.isOneBucketShared),
       attempt: message.attempt,
       fields: fields,
     );
-    return Throttle(parking: ended.settlement as QueueParked, holdsQueue: ended.isHoldingQueue);
+    return Throttle(parking: ended.settlement as QueueParked, isQueueHeld: ended.isHoldingQueue);
   }
 
   /// The settlement of [message] after its handler threw [error], logged.
@@ -269,7 +269,7 @@ final class _Ended {
 /// whole queue waits with it.
 ///
 /// `JobJudge.throttled` answers one, and the consumer parks the job, then
-/// stops receiving for the wait of the parking when [holdsQueue].
+/// stops receiving for the wait of the parking when [isQueueHeld].
 ///
 /// ```dart
 /// if (await judge.throttled(message) case final throttle?) {
@@ -282,9 +282,9 @@ final class Throttle {
   final QueueParked parking;
 
   /// Whether the queue receives nothing more until [parking] is over.
-  final bool holdsQueue;
+  final bool isQueueHeld;
 
   /// The holding back of a job settled by [parking], the whole queue
-  /// waiting with it when [holdsQueue].
-  const Throttle({required this.parking, required this.holdsQueue});
+  /// waiting with it when [isQueueHeld].
+  const Throttle({required this.parking, required this.isQueueHeld});
 }

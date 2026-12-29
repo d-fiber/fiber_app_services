@@ -63,7 +63,7 @@ base mixin _KeyedWrites<
       return Rejected(TableSession.refusalOf(error));
     }
     return _runWritten(
-      written: table.access.keys.update(caller: caller, unscoped: system != null, columns: _set(rows)),
+      written: table.access.keys.update(caller: caller, isUnscoped: system != null, columns: _set(rows)),
       values: [TableSession.encodeJson(rows)],
       answer: (result) => result.affectedRows,
     );

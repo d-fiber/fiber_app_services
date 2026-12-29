@@ -45,29 +45,29 @@ enum DeviceCheck {
   /// A password proved the person but nothing proved the device: an
   /// unknown device gets a code to confirm, or, when no code can be sent,
   /// its owner gets the notice of a new device.
-  challenge(provesDevice: false, challengesUnknown: true),
+  challenge(isDeviceProven: false, isUnseenDeviceChallenged: true),
 
   /// A provider proved the person with its own checks: an unknown device
   /// is trusted, and its owner gets the notice of a new device.
-  notice(provesDevice: false, challengesUnknown: false),
+  notice(isDeviceProven: false, isUnseenDeviceChallenged: false),
 
   /// A code sent to the owner was confirmed from this very device: the
   /// device is proven, and nothing more is asked or sent.
-  proven(provesDevice: true, challengesUnknown: false);
+  proven(isDeviceProven: true, isUnseenDeviceChallenged: false);
 
   /// Whether the way in proved the device itself, which then counts as
   /// known.
-  final bool provesDevice;
+  final bool isDeviceProven;
 
   /// Whether a device not trusted yet must confirm a code before its
   /// session opens.
-  final bool challengesUnknown;
+  final bool isUnseenDeviceChallenged;
 
-  /// A check that proves the device when [provesDevice], and challenges a
-  /// device not trusted yet when [challengesUnknown].
+  /// A check that proves the device when [isDeviceProven], and challenges a
+  /// device not trusted yet when [isUnseenDeviceChallenged].
   const DeviceCheck({
-    required this.provesDevice,
-    required this.challengesUnknown,
+    required this.isDeviceProven,
+    required this.isUnseenDeviceChallenged,
   });
 }
 

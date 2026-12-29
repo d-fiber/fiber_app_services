@@ -45,7 +45,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
   final T body;
 
   /// [_context] with the decoded body [body].
-  _DecodedContext({required RequestContext context, required this.body}) : _context = context;
+  _DecodedContext({required this._context, required this.body});
 
   @override
   Request get request => _context.request;

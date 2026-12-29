@@ -38,7 +38,7 @@ import 'package:test/test.dart';
 const _settings = engine.EngineSettings(
   address: '127.0.0.1',
   port: 0,
-  accessLog: false,
+  isAccessLogged: false,
 );
 
 final class _Reply extends Get<void> {
@@ -183,7 +183,7 @@ void main() {
       settings: const engine.EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         corsOrigins: ['https://app.example'],
       ),
       routes: routes,

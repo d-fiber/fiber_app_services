@@ -54,10 +54,10 @@ import 'package:meta/meta.dart';
 @immutable
 final class RowScope {
   /// The scope past the owner filter, read from the kit once.
-  static final RowScope _system = RowScope.of(accessSettings(caller: const AccessCaller.outside(), system: true));
+  static final RowScope _system = RowScope.of(accessSettings(caller: const AccessCaller.outside(), isSystem: true));
 
   /// The scope of no account, read from the kit once.
-  static final RowScope _nobody = RowScope.of(accessSettings(caller: const AccessCaller.anonymous(), system: false));
+  static final RowScope _nobody = RowScope.of(accessSettings(caller: const AccessCaller.anonymous(), isSystem: false));
 
   /// The settings this scope gives the statement, `fiber.owner`,
   /// `fiber.scope` and `fiber.role` with their values, empty for null.
@@ -80,7 +80,7 @@ final class RowScope {
   factory RowScope.owner({required String owner, String? role}) => RowScope.of(
     accessSettings(
       caller: AccessCaller.account(id: owner, role: role ?? ''),
-      system: false,
+      isSystem: false,
     ),
   );
 

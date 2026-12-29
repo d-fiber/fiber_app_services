@@ -305,8 +305,9 @@ final class ChangeRun {
             answer = kit.ChangeAnswer.account(_read(held));
           case kit.ChangeSendLinkStep(account: final id, :final purpose, :final address):
             final kind = TokenPurpose.values.byName(purpose);
-            if (runtime.messages.canSend(kind))
+            if (runtime.messages.canSend(kind)) {
               unawaited(_sendLink(accountId: AccountId(id), purpose: kind, email: address));
+            }
           case kit.ChangeStartAppStep():
             final app = await runtime.factors.start(account!, issuer: runtime.issuerOf(role!));
             return TotpStarted(secret: app.secret, uri: app.uri);

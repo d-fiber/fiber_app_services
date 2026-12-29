@@ -53,7 +53,7 @@ typedef VerificationAnswer = List<List<List<String?>>>?;
 /// to run, runs each of them, and hands their rows back to the following
 /// [next], until the step is a [VerificationDone]: the differences that
 /// stop the server, each with the SQL that would close it, and the
-/// warnings its log carries. A group with [VerificationGroup.transaction]
+/// warnings its log carries. A group with [VerificationGroup.isTransaction]
 /// runs in one transaction, answered null when the server refuses one of
 /// its statements; any other failure ends the verification.
 ///
@@ -70,20 +70,20 @@ final class SchemaVerification {
   final int _handle;
 
   /// A verification of [tables], with `DATABASE_ENCRYPTION_KEYS` set when
-  /// [columnKeys] and `DATABASE_SEARCH_KEY` when [searchKey].
+  /// [isColumnKeys] and `DATABASE_SEARCH_KEY` when [isSearchKey].
   ///
   /// Throws an [ArgumentError] when a name of a table is not a lower-case
   /// identifier.
   factory SchemaVerification({
     required List<TableSchema> tables,
-    required bool columnKeys,
-    required bool searchKey,
+    required bool isColumnKeys,
+    required bool isSearchKey,
   }) => SchemaVerification._(
     schemaCall(
       op: _Op.start,
       write: (arguments) {
         arguments
-          ..u8((columnKeys ? 1 : 0) | (searchKey ? 2 : 0))
+          ..u8((isColumnKeys ? 1 : 0) | (isSearchKey ? 2 : 0))
           ..u32(tables.length);
         for (final table in tables) {
           writeTable(arguments: arguments, table: table);
@@ -132,7 +132,7 @@ final class SchemaVerification {
   static VerificationRun _run(KitReader answer) => VerificationRun([
     for (var groups = answer.u32(); groups > 0; groups--)
       VerificationGroup(
-        transaction: answer.boolean(),
+        isTransaction: answer.boolean(),
         statements: [
           for (var statements = answer.u32(); statements > 0; statements--)
             VerificationStatement(
@@ -140,7 +140,7 @@ final class SchemaVerification {
               parameters: [
                 for (var count = answer.u32(); count > 0; count--) answer.optionalText(),
               ],
-              simple: answer.boolean(),
+              isSimple: answer.boolean(),
             ),
         ],
       ),
@@ -196,14 +196,14 @@ final class VerificationDone extends VerificationStep {
 final class VerificationGroup {
   /// Whether the statements run in one transaction, whose failure on an
   /// error of the server is answered null.
-  final bool transaction;
+  final bool isTransaction;
 
   /// The statements, in order.
   final List<VerificationStatement> statements;
 
-  /// The group of [statements], in one transaction when [transaction].
+  /// The group of [statements], in one transaction when [isTransaction].
   const VerificationGroup({
-    required this.transaction,
+    required this.isTransaction,
     required this.statements,
   });
 }
@@ -218,14 +218,14 @@ final class VerificationStatement {
 
   /// Whether the SQL holds several statements, sent by the simple protocol
   /// without parameters, whose rows are not read.
-  final bool simple;
+  final bool isSimple;
 
   /// The statement [sql] on [parameters], several statements by the
-  /// simple protocol when [simple].
+  /// simple protocol when [isSimple].
   const VerificationStatement({
     required this.sql,
     required this.parameters,
-    required this.simple,
+    required this.isSimple,
   });
 }
 

@@ -64,7 +64,7 @@ void main() => test('publishes, receives and acknowledges through SQS', () async
     endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
     region: 'eu-west-3',
     prefix: 'app-',
-    create: false,
+    isCreating: false,
   );
   final now = DateTime.utc(2026, 10, 22);
 

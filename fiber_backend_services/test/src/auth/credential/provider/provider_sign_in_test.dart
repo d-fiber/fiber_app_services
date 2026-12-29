@@ -59,13 +59,13 @@ void main() {
     await keys.dispose();
   });
 
-  String googleToken({required String subject, required String nonce, String? email, bool verified = true}) =>
+  String googleToken({required String subject, required String nonce, String? email, bool isVerified = true}) =>
       signTestToken({
         'iss': 'https://accounts.google.com',
         'aud': 'client-1',
         'sub': subject,
         'email': ?email,
-        'email_verified': verified,
+        'email_verified': isVerified,
         'nonce': nonce,
         'exp': DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch ~/ 1000,
       });
@@ -74,13 +74,13 @@ void main() {
     required AuthClient role,
     required String subject,
     String? email,
-    bool verified = true,
+    bool isVerified = true,
   }) async {
     final device = freshDevice();
     final nonce = await issuedNonce(role: role, device: device);
     return asRequest(
       () => role.signIn.google(
-        googleToken(subject: subject, nonce: nonce, email: email, verified: verified),
+        googleToken(subject: subject, nonce: nonce, email: email, isVerified: isVerified),
         nonce: nonce,
         device: device,
       ),
@@ -93,12 +93,12 @@ void main() {
       final email = freshEmail();
       final subject = 'google-${Identifier.next()}';
       final first = await google(role: user, subject: subject, email: email);
-      expect((first as SignedIn).created, isTrue);
+      expect((first as SignedIn).isCreated, isTrue);
       final account = await accountTable.key(first.session.accountId).get();
       expect(account?.email, email);
       expect(account?.emailVerifiedAt != null, true);
       final again = await google(role: user, subject: subject, email: email);
-      expect((again as SignedIn).created, false);
+      expect((again as SignedIn).isCreated, false);
       expect(again.session.accountId, first.session.accountId);
     },
   );
@@ -108,7 +108,7 @@ void main() {
     final subject = 'google-${Identifier.next()}';
     final asUser = await google(role: user, subject: subject, email: email);
     final asAdmin = await google(role: admin, subject: subject, email: email);
-    expect((asAdmin as SignedIn).created, isTrue);
+    expect((asAdmin as SignedIn).isCreated, isTrue);
     expect(
       asAdmin.session.accountId,
       isNot((asUser as SignedIn).session.accountId),
@@ -166,7 +166,7 @@ void main() {
         role: user,
         subject: 'google-${Identifier.next()}',
         email: email,
-        verified: false,
+        isVerified: false,
       );
       final created = (result as SignedIn).session.accountId;
       expect(created, isNot(signedUp.accountId));

@@ -68,7 +68,7 @@ abstract final class ColumnKeys {
   static ColumnCipher? _cipher;
 
   /// Whether keys were given.
-  static bool get configured => _cipher != null;
+  static bool get isConfigured => _cipher != null;
 
   /// Uses the keys of [spec], `id:base64,id:base64`, or none when null or
   /// empty.

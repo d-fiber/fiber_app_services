@@ -110,12 +110,12 @@ abstract base class _TableAccess<
   /// On an owned table, the row-level security of Postgres is told whose
   /// rows the statement may reach, from the same scope as the filter.
   ///
-  /// A read that says [fromReplica] goes to the replica when one is open
+  /// A read that says [isFromReplica] goes to the replica when one is open
   /// and no transaction runs.
   ///
   /// A statement with a text holding NUL fails with an `invalid` [Refusal]
   /// that names no value, before it reaches Postgres
-  /// ([SqlStatement.holdsNul]): a read throws it, which the server answers
+  /// ([SqlStatement.isNulHeld]): a read throws it, which the server answers
   /// with a `400`, and a write answers it as its `Rejected`.
   ///
   /// A read of a table that Postgres refuses with an error of class `22`
@@ -139,20 +139,25 @@ abstract base class _TableAccess<
   @internal
   Future<PostgresAnswer> execute(
     SqlStatement statement, {
-    bool fromReplica = false,
+    bool isFromReplica = false,
   }) {
-    if (statement.holdsNul) throw _nulText;
-    final run = table.access.run(caller, system: system != null, scoped: false, sql: statement.text);
-    return _execute(sql: statement.text, parameters: statement.parameters, run: run, fromReplica: fromReplica);
+    if (statement.isNulHeld) throw _nulText;
+    final run = table.access.run(caller, isSystem: system != null, isScoped: false, sql: statement.text);
+    return _execute(sql: statement.text, parameters: statement.parameters, run: run, isFromReplica: isFromReplica);
   }
 
   /// Runs [compiled], a statement the kit wrote whole, as [execute] runs
   /// one: refused when a value holds NUL, counted, timed, and under the
   /// settings the kit decided.
   @internal
-  Future<PostgresAnswer> executeCompiled({required QueryCompiled compiled, bool fromReplica = false}) {
+  Future<PostgresAnswer> executeCompiled({required QueryCompiled compiled, bool isFromReplica = false}) {
     if (SqlStatement.anyHoldsNul(compiled.parameters)) throw _nulText;
-    return _execute(sql: compiled.sql, parameters: compiled.parameters, run: compiled.run, fromReplica: fromReplica);
+    return _execute(
+      sql: compiled.sql,
+      parameters: compiled.parameters,
+      run: compiled.run,
+      isFromReplica: isFromReplica,
+    );
   }
 
   /// Runs [sql] with [parameters] as [run] says, counted and timed.
@@ -160,18 +165,18 @@ abstract base class _TableAccess<
     required String sql,
     required List<Object?> parameters,
     required AccessRun run,
-    required bool fromReplica,
+    required bool isFromReplica,
   }) async {
     try {
       final result = await Postgres.measured(
         table: table.schema.name,
         sql: sql,
-        statement: () => _run(sql: sql, parameters: parameters, run: run, fromReplica: fromReplica),
+        statement: () => _run(sql: sql, parameters: parameters, run: run, isFromReplica: isFromReplica),
       );
       if (!run.isRead) Reactions.written(table.schema.name);
       return result;
     } on PostgresServerError catch (error) {
-      if (!table.access.isUnreadable(reads: run.isRead, code: error.code)) rethrow;
+      if (!table.access.isUnreadable(isReading: run.isRead, code: error.code)) rethrow;
       _log.warning(
         message: 'read refused for a value its column cannot read',
         fields: {'table': table.schema.name, 'code': error.code},
@@ -194,14 +199,14 @@ abstract base class _TableAccess<
     required String sql,
     required List<Object?> parameters,
     required AccessRun run,
-    required bool fromReplica,
+    required bool isFromReplica,
   }) {
     final settings = run.settings;
     if (settings == null) {
       return Postgres.plain(
         sql: sql,
         parameters: parameters,
-        fromReplica: fromReplica,
+        isFromReplica: isFromReplica,
       );
     }
     final past = system;
@@ -211,7 +216,7 @@ abstract base class _TableAccess<
     return Postgres.execute(
       sql: sql,
       parameters: parameters,
-      fromReplica: fromReplica,
+      isFromReplica: isFromReplica,
       scope: RowScope.of(settings),
     );
   }
@@ -250,7 +255,7 @@ abstract base class _TableAccess<
       return Rejected(TableSession.refusalOf(error));
     }
     final owner = table.owner;
-    return switch (table.access.claim(caller, unscoped: system != null, owner: owner == null ? null : row[owner])) {
+    return switch (table.access.claim(caller, isUnscoped: system != null, owner: owner == null ? null : row[owner])) {
       KeptRow() => Written(row),
       FilledRow(:final column, :final owner) => Written({...row, column: owner}),
       RefusedRow(:final message) => Rejected(Refusal.denied(message)),

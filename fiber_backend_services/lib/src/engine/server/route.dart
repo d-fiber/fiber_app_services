@@ -105,10 +105,10 @@ final class EngineRoute {
 
   /// Whether the answers carry the headers that keep a browser from
   /// reading them as a page.
-  final bool securityHeaders;
+  final bool isSecurityHeaders;
 
   /// Whether the trusted origins of CORS apply.
-  final bool cors;
+  final bool isCors;
 
   /// What answers the route in the process, without a worker, null for a
   /// route of Dart: the health probes or the metrics scrape.
@@ -128,8 +128,8 @@ final class EngineRoute {
     this.bodyTimeout,
     this.inlineBodyBytes,
     this.deadline,
-    this.securityHeaders = true,
-    this.cors = true,
+    this.isSecurityHeaders = true,
+    this.isCors = true,
     this.answer,
   });
 
@@ -148,8 +148,8 @@ final class EngineRoute {
     'bodyTimeoutMs': ?bodyTimeout?.inMilliseconds,
     'inlineBodyBytes': ?inlineBodyBytes,
     'deadlineMs': ?deadline?.inMilliseconds,
-    'securityHeaders': securityHeaders,
-    'cors': cors,
+    'securityHeaders': isSecurityHeaders,
+    'cors': isCors,
     'answer': ?answer?.name,
   };
 }

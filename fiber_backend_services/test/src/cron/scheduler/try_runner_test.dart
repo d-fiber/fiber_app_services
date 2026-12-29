@@ -266,7 +266,7 @@ void main() {
           run,
         ) async {
           await run.whenCancelled;
-          seen.complete(run.cancelled);
+          seen.complete(run.isCancelled);
         })
         ..timeout(const Duration(milliseconds: 50))
         ..retry(3);

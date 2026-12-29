@@ -47,7 +47,7 @@ abstract final class _Op {
 /// What a script answered for a bucket of a rate limit.
 final class ValkeyRateVerdict {
   /// Whether the call passes.
-  final bool allowed;
+  final bool isAllowed;
 
   /// How many more calls would pass now, after this one.
   final int remaining;
@@ -56,10 +56,10 @@ final class ValkeyRateVerdict {
   /// passed.
   final Duration wait;
 
-  /// The verdict that the call passes when [allowed], with [remaining]
+  /// The verdict that the call passes when [isAllowed], with [remaining]
   /// calls left, or waits [wait].
   const ValkeyRateVerdict({
-    required this.allowed,
+    required this.isAllowed,
     required this.remaining,
     required this.wait,
   });
@@ -197,7 +197,7 @@ final class ValkeyRateLimits {
       throw StateError(message);
     }
     final verdict = ValkeyRateVerdict(
-      allowed: answer.boolean(),
+      isAllowed: answer.boolean(),
       remaining: answer.i64(),
       wait: Duration(milliseconds: answer.i64()),
     );

@@ -162,7 +162,7 @@ abstract final class Postgres {
   ///
   /// Throws a [StateError] when [view] is not a materialized view.
   static Future<void> refresh({required System system, required TableSchema view}) async {
-    if (!(view.view?.materialized ?? false)) {
+    if (!(view.view?.isMaterialized ?? false)) {
       throw StateError('${view.name} is not a materialized view.');
     }
     final sql = postgresRefreshSql(view: view.name, isConcurrent: view.primaryKey.isNotEmpty);
@@ -200,15 +200,15 @@ abstract final class Postgres {
     required List<Object?> parameters,
     required RowScope scope,
     List<int> types = const [],
-    bool fromReplica = false,
-    bool trusted = true,
+    bool isFromReplica = false,
+    bool isTrusted = true,
   }) => DatabaseStatements.execute(
     sql,
     parameters,
     scope: scope,
     types: types,
-    fromReplica: fromReplica,
-    trusted: trusted,
+    isFromReplica: isFromReplica,
+    isTrusted: isTrusted,
   );
 
   /// Runs [sql] with [parameters] on a table that belongs to no one, as
@@ -218,8 +218,8 @@ abstract final class Postgres {
     required String sql,
     required List<Object?> parameters,
     List<int> types = const [],
-    bool fromReplica = false,
-  }) => DatabaseStatements.plain(sql, parameters, types: types, fromReplica: fromReplica);
+    bool isFromReplica = false,
+  }) => DatabaseStatements.plain(sql, parameters, types: types, isFromReplica: isFromReplica);
 
   /// Starts delivering the reactions to the changes of the tables, which
   /// [migrate] has installed by then.
@@ -303,7 +303,8 @@ abstract final class Postgres {
   /// The session a read runs on, as [DatabaseStatements.readSession] says.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static DatabaseSession readSession(bool fromReplica) => DatabaseStatements.readSession(fromReplica: fromReplica);
+  static DatabaseSession readSession(bool isFromReplica) =>
+      DatabaseStatements.readSession(isFromReplica: isFromReplica);
 
   /// Creates the tables of scribe, those of the driver itself, `database`
   /// and `trigger`, then those of each capability that registered its own,
@@ -376,7 +377,7 @@ abstract final class Postgres {
   ///
   /// A package that must act only once the transaction commits, like a
   /// queue that holds its jobs until then, reads it to choose its way.
-  static bool get inTransaction => ZoneTransaction.current != null;
+  static bool get isInTransaction => ZoneTransaction.current != null;
 
   /// Runs [body] in a transaction, committed when it returns and rolled back
   /// when it throws.
@@ -441,7 +442,7 @@ abstract final class Postgres {
   static Future<T> serializable<T>(Future<T> Function() body) async {
     final current = ZoneTransaction.current;
     if (current != null) {
-      if (current.serializable) return current.nested(body);
+      if (current.isSerializable) return current.nested(body);
       throw StateError(
         'Postgres.serializable runs inside Postgres.transaction, whose '
         'isolation cannot change: open the serializable one outside.',
@@ -453,7 +454,7 @@ abstract final class Postgres {
           InitializedPools.require().main,
           body,
           settings: InitializedPools.require().mainSettings,
-          serializable: true,
+          isSerializable: true,
         );
       } on PostgresServerError catch (error) {
         final wait = serializableRetry(code: error.code, attempt: attempt);
@@ -520,7 +521,7 @@ abstract final class Postgres {
         sql: sql,
         parameters: parameters,
         scope: RowScope.system(),
-        trusted: false,
+        isTrusted: false,
       ),
     );
     if (!sqlVerb(sql).isReadOnly) Reactions.written(null);

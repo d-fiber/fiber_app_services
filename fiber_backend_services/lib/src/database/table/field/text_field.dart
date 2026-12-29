@@ -49,13 +49,13 @@ base mixin _TextConditions<W extends Where<W>> on _Column<W> {
   /// it reads every row: a search box over many rows belongs to a
   /// `tsvector` column, which no field searches and `Postgres.unscopedSql`
   /// queries.
-  W contains(String text) => _where._add(Prefix.anywhere(column: name, text: text, ignoreCase: false));
+  W contains(String text) => _where._add(Prefix.anywhere(column: name, text: text, isCaseIgnored: false));
 
   /// The rows whose value holds [text] anywhere, whatever the case of its
   /// letters, `ILIKE`.
   ///
   /// Like [contains], it reads every row of a large table.
-  W containsIgnoringCase(String text) => _where._add(Prefix.anywhere(column: name, text: text, ignoreCase: true));
+  W containsIgnoringCase(String text) => _where._add(Prefix.anywhere(column: name, text: text, isCaseIgnored: true));
 }
 
 /// A text column, ordered, and searched by prefix.

@@ -217,7 +217,7 @@ final class MultipartParser {
   final int _handle;
 
   /// Whether the parser was released.
-  bool _closed = false;
+  bool _isClosed = false;
 
   /// A parser on the parser of [_handle] in the kit.
   MultipartParser._(this._handle) {
@@ -259,8 +259,8 @@ final class MultipartParser {
 
   /// Releases the parser in the kit; later calls do nothing.
   void close() {
-    if (_closed) return;
-    _closed = true;
+    if (_isClosed) return;
+    _isClosed = true;
     kitRelease(_handle);
   }
 
@@ -268,7 +268,7 @@ final class MultipartParser {
   ///
   /// Throws a [StateError] once it is closed.
   int get _open {
-    if (_closed) throw StateError('The multipart parser is closed.');
+    if (_isClosed) throw StateError('The multipart parser is closed.');
     return _handle;
   }
 

@@ -113,7 +113,7 @@ final class _RoomLive extends Subscription {
     topic: Topic(name: 'room', key: '1'),
     key: context.request.url.queryParameters['who']!,
     state: {'name': context.request.url.queryParameters['who']},
-    tracks: true,
+    isTracking: true,
   );
 }
 

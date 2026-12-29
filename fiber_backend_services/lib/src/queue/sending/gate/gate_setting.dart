@@ -55,7 +55,7 @@ sealed class GateSetting<T> {
   JobGate gateOf(T job);
 
   /// Whether a push to the queue may name its own delay.
-  bool get acceptsDelay;
+  bool get isDelayAccepted;
 }
 
 /// The setting of `QueueClient.unique`: a second job with the same key, pushed
@@ -71,7 +71,7 @@ final class UniqueSetting<T> extends GateSetting<T> {
   JobGate gateOf(T job) => UniqueGate(key: JobGate.checked(key(job)), span: within);
 
   @override
-  bool get acceptsDelay => true;
+  bool get isDelayAccepted => true;
 }
 
 /// The setting of `QueueClient.debounce`: jobs with the same key wait [quiet]
@@ -87,5 +87,5 @@ final class DebounceSetting<T> extends GateSetting<T> {
   JobGate gateOf(T job) => DebounceGate(key: JobGate.checked(key(job)), span: quiet);
 
   @override
-  bool get acceptsDelay => false;
+  bool get isDelayAccepted => false;
 }

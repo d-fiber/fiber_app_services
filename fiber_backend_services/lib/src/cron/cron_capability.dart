@@ -224,11 +224,11 @@ abstract final class CronCapability {
 
   /// Initializes the loop for [crons], running at most [concurrency] tries at once on
   /// this instance, without starting it, keeping the pauses and the last
-  /// tries in Postgres when [durable] and in the store of the cache
+  /// tries in Postgres when [isDurable] and in the store of the cache
   /// otherwise.
   ///
   /// A pause and the last run of a cron must move with the data, so a
-  /// server, which always has a database, initializes its crons [durable]: the
+  /// server, which always has a database, initializes its crons [isDurable]: the
   /// migration of `__cron_state__` is registered under `cron`, once per
   /// process, for the `DatabaseCapability.migrate()` that follows. A test
   /// without a database leaves it false, and its pauses live in the cache,
@@ -249,16 +249,16 @@ abstract final class CronCapability {
   static Future<void> initialize({
     required List<CronClient> crons,
     int concurrency = 20,
-    bool durable = false,
+    bool isDurable = false,
   }) async {
     for (final cron in crons) {
       cron.requireDeclared();
     }
     Models.register<CronEvent>(CronEvent.fromJson);
     _scheduler = await Scheduler.initialize(crons: crons, concurrency: concurrency);
-    if (durable) registerTables();
-    StateStore.current = durable ? const PostgresStateStore() : const CacheStateStore();
-    _log.info(message: 'initialized', fields: {'crons': crons.length, 'durable': durable});
+    if (isDurable) registerTables();
+    StateStore.current = isDurable ? const PostgresStateStore() : const CacheStateStore();
+    _log.info(message: 'initialized', fields: {'crons': crons.length, 'durable': isDurable});
     _isInitialized.set(true);
   }
 

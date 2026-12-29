@@ -64,10 +64,10 @@ final class PgRange<T extends Object> {
   final T? upper;
 
   /// Whether [lower] belongs to the range.
-  final bool lowerInclusive;
+  final bool isLowerInclusive;
 
   /// Whether [upper] belongs to the range.
-  final bool upperInclusive;
+  final bool isUpperInclusive;
 
   /// Whether the range holds no value.
   final bool isEmpty;
@@ -77,13 +77,18 @@ final class PgRange<T extends Object> {
   ///
   /// An open side is never inclusive, as Postgres writes it, so that a
   /// range read back equals the one written.
-  const PgRange({required this.lower, required this.upper, bool lowerInclusive = true, bool upperInclusive = false})
-    : lowerInclusive = lower != null && lowerInclusive,
-      upperInclusive = upper != null && upperInclusive,
+  const PgRange({required this.lower, required this.upper, bool isLowerInclusive = true, bool isUpperInclusive = false})
+    : isLowerInclusive = lower != null && isLowerInclusive,
+      isUpperInclusive = upper != null && isUpperInclusive,
       isEmpty = false;
 
   /// The range that holds no value.
-  const PgRange.empty() : lower = null, upper = null, lowerInclusive = false, upperInclusive = false, isEmpty = true;
+  const PgRange.empty()
+    : lower = null,
+      upper = null,
+      isLowerInclusive = false,
+      isUpperInclusive = false,
+      isEmpty = true;
 
   @override
   bool operator ==(Object other) =>
@@ -91,17 +96,17 @@ final class PgRange<T extends Object> {
       other.isEmpty == isEmpty &&
       other.lower == lower &&
       other.upper == upper &&
-      other.lowerInclusive == lowerInclusive &&
-      other.upperInclusive == upperInclusive;
+      other.isLowerInclusive == isLowerInclusive &&
+      other.isUpperInclusive == isUpperInclusive;
 
   @override
-  int get hashCode => Object.hash(isEmpty, lower, upper, lowerInclusive, upperInclusive);
+  int get hashCode => Object.hash(isEmpty, lower, upper, isLowerInclusive, isUpperInclusive);
 
   @override
   String toString() => isEmpty
       ? 'empty'
-      : '${lowerInclusive ? '[' : '('}${lower ?? ''},'
-            '${upper ?? ''}${upperInclusive ? ']' : ')'}';
+      : '${isLowerInclusive ? '[' : '('}${lower ?? ''},'
+            '${upper ?? ''}${isUpperInclusive ? ']' : ')'}';
 }
 
 /// The range of integers of an `int4range` or `int8range` value.
@@ -166,8 +171,8 @@ PgRange<T> _decode<T extends Object>({required Object? value, required T Functio
   return PgRange<T>(
     lower: read(match[2]!),
     upper: read(match[3]!),
-    lowerInclusive: match[1] == '[',
-    upperInclusive: match[4] == ']',
+    isLowerInclusive: match[1] == '[',
+    isUpperInclusive: match[4] == ']',
   );
 }
 
@@ -180,8 +185,8 @@ PgRange<DateTime> _decodeTimes({required Object? value, required PostgresRangeKi
   return PgRange<DateTime>(
     lower: lower,
     upper: range.upper,
-    lowerInclusive: range.lowerInclusive,
-    upperInclusive: range.upperInclusive,
+    isLowerInclusive: range.isLowerInclusive,
+    isUpperInclusive: range.isUpperInclusive,
   );
 }
 
@@ -190,6 +195,6 @@ PgRange<DateTime> _decodeTimes({required Object? value, required PostgresRangeKi
 String _encode<T extends Object>({required PgRange<T> value, required String Function(T bound) bound}) {
   if (value.isEmpty) return 'empty';
   String write(T? raw) => raw == null ? '' : '"${bound(raw)}"';
-  return '${value.lowerInclusive ? '[' : '('}${write(value.lower)},'
-      '${write(value.upper)}${value.upperInclusive ? ']' : ')'}';
+  return '${value.isLowerInclusive ? '[' : '('}${write(value.lower)},'
+      '${write(value.upper)}${value.isUpperInclusive ? ']' : ')'}';
 }

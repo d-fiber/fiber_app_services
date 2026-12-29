@@ -295,9 +295,9 @@ void main() {
   test(
     'marks a change failed after its last attempt, and runs it again once retried',
     () async {
-      var broken = true;
+      var isBroken = true;
       parcelTable.onCreated((change) {
-        if (broken) throw StateError('broken reaction');
+        if (isBroken) throw StateError('broken reaction');
         seen.add(change);
       });
       await Postgres.migrate();
@@ -320,7 +320,7 @@ void main() {
         log.entries.map((e) => e['message']),
         contains('reaction failed for good, change kept'),
       );
-      broken = false;
+      isBroken = false;
       expect(await Postgres.retryFailedChanges(_system), 1);
       await deliverAll();
       expect(seen, hasLength(1));

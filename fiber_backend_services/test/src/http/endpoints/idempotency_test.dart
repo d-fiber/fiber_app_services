@@ -300,7 +300,7 @@ void main() {
     request.headers.set('idempotency-key', key);
     final response = await request.close().timeout(const Duration(seconds: 5));
     final chunks = StreamIterator(response);
-    final first = await chunks.moveNext().timeout(const Duration(seconds: 5));
+    final isFirst = await chunks.moveNext().timeout(const Duration(seconds: 5));
     final chunk = String.fromCharCodes(chunks.current);
     rest.complete();
     await chunks.cancel();
@@ -311,7 +311,7 @@ void main() {
       headers: {'idempotency-key': key},
     );
 
-    expect(first, isTrue);
+    expect(isFirst, isTrue);
     expect(chunk, 'first');
     expect(again.headers['idempotent-replayed'], isNull);
     expect(route.runs, 2);

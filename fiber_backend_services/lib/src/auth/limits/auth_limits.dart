@@ -157,7 +157,7 @@ abstract final class AuthLimits {
     window: Policy.duration('auth.$name.window_ms'),
     penalty: Policy.duration('auth.$name.penalty_ms'),
     maxPenalty: Policy.duration('auth.$name.max_penalty_ms'),
-    failOpen: false,
+    isFailOpen: false,
   );
 
   /// The bucket of the caller of the request in progress.

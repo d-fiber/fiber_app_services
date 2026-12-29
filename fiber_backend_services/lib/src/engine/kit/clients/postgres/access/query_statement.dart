@@ -465,31 +465,31 @@ final class QueryWriter {
   final List<Object?> values;
 
   /// Whether a node of the condition was written.
-  bool _hasCondition = false;
+  bool _isConditional = false;
 
   /// The statement [end] of a query on the table of [access], or of a
   /// condition alone without it, for [caller], past the owner filter when
-  /// [unscoped], inside a transaction when [transaction].
+  /// [isUnscoped], inside a transaction when [isTransaction].
   ///
   /// [values] are those of a write, which its statement names first.
   QueryWriter({
     required TableAccess? access,
     required AccessCaller caller,
     required QueryEnd end,
-    required bool unscoped,
-    required bool transaction,
+    required bool isUnscoped,
+    required bool isTransaction,
     List<String> distinct = const [],
     List<String> orderColumns = const [],
     List<bool> orderDescending = const [],
     Map<String, bool> nullsFirst = const {},
-    bool withDeleted = false,
+    bool isWithDeleted = false,
     List<Object?> values = const [],
   }) : values = [...values] {
     _arguments.u64(access?._handle ?? 0);
     caller._write(_arguments);
     _arguments
-      ..u8(unscoped ? 1 : 0)
-      ..u8(transaction ? 1 : 0);
+      ..u8(isUnscoped ? 1 : 0)
+      ..u8(isTransaction ? 1 : 0);
     end._write(arguments: _arguments, values: this.values);
     _arguments
       ..texts(distinct)
@@ -505,13 +505,13 @@ final class QueryWriter {
         ..text(column)
         ..u8(first ? 1 : 0),
     );
-    _arguments.u8(withDeleted ? 1 : 0);
+    _arguments.u8(isWithDeleted ? 1 : 0);
   }
 
   /// Marks the presence of a condition before its first node.
   KitWriter _node(int tag) {
-    if (!_hasCondition) {
-      _hasCondition = true;
+    if (!_isConditional) {
+      _isConditional = true;
       _arguments.u8(1);
     }
     return _arguments..u8(tag);
@@ -578,20 +578,20 @@ final class QueryWriter {
   /// No row.
   void nothing() => _node(10);
 
-  /// The rows whose [column] holds, or does not unless [exists], a
+  /// The rows whose [column] holds, or does not unless [isExisting], a
   /// [target] of the rows of the table of [table] that meet the [count]
   /// conditions that follow.
   void related({
     required TableAccess table,
     required String column,
     required String target,
-    required bool exists,
+    required bool isExisting,
     required int count,
   }) => _node(11)
     ..u64(table._handle)
     ..text(column)
     ..text(target)
-    ..u8(exists ? 1 : 0)
+    ..u8(isExisting ? 1 : 0)
     ..u32(count);
 
   /// The statement, compiled in one call of the kit.
@@ -599,7 +599,7 @@ final class QueryWriter {
   /// Throws an [ArgumentError] for a call the kit cannot read, such as a
   /// policy that names no test.
   QueryAnswer compile() {
-    if (!_hasCondition) _arguments.u8(0);
+    if (!_isConditional) _arguments.u8(0);
     final written = _arguments.finish();
     final answer = schemaCall(op: _queryStatement, write: (arguments) => arguments.append(written));
     return switch (answer.u8()) {

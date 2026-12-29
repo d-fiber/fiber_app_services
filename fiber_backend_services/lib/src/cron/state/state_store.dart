@@ -137,7 +137,7 @@ abstract interface class StateStore {
     return [
       for (var index = 0; index < kept.length; index++)
         switch (readings[index]) {
-          final kit.CronStateRead read => StoredState.read(read: read, paused: kept[index].isPaused),
+          final kit.CronStateRead read => StoredState.read(read: read, isPaused: kept[index].isPaused),
           kit.CronStateUnread(:final reason) => _unread(kept: kept[index], reason: reason),
         },
     ];
@@ -147,7 +147,7 @@ abstract interface class StateStore {
   /// logged.
   static StoredState _unread({required KeptState kept, required String reason}) {
     _log.failure('state not read', {'cron': kept.name}, FormatException(reason), StackTrace.empty);
-    return StoredState.empty(paused: kept.isPaused);
+    return StoredState.empty(isPaused: kept.isPaused);
   }
 }
 

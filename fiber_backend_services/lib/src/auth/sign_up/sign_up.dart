@@ -94,7 +94,7 @@ final class SignUp {
     Map<String, Object?> fields = const {},
   }) async => (await runSignIn(
     role: role,
-    entry: kit.SignInEntry.signUp(email: email, password: password, isProvingFirst: role.verifiesEmailFirst),
+    entry: kit.SignInEntry.signUp(email: email, password: password, isProvingFirst: role.isEmailVerifiedFirst),
     device: device,
     password: password,
     fields: fields,

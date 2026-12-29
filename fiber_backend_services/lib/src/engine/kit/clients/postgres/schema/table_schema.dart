@@ -140,7 +140,7 @@ final class TableSchema {
 
   /// Whether a trigger writes the history of each row to `__audit__`, from
   /// the `audited` of the declaration.
-  final bool audited;
+  final bool isAudited;
 
   /// How long a change of a row stays in the history, or null for good.
   ///
@@ -189,7 +189,7 @@ final class TableSchema {
     this.checks = const [],
     this.exclusions = const [],
     this.view,
-    this.audited = false,
+    this.isAudited = false,
     this.auditKeep,
     this.expiry,
     this.version,
@@ -241,7 +241,7 @@ final class TableSchema {
   /// A guarded table runs each statement with the settings of the caller,
   /// and makes `Postgres.verify` check that the server's role does not
   /// bypass row-level security.
-  bool get guarded => _sheet.guarded;
+  bool get isGuarded => _sheet.isGuarded;
 
   /// The column a read is filtered on, the owner or the group, or null for
   /// a table that belongs to no one.
@@ -308,7 +308,7 @@ final class TableSchema {
   /// //   OR "owner_id" = nullif(current_setting('fiber.owner', true), '')::uuid) WITH CHECK (...);
   /// ```
   String rowSecuritySql([String? table]) =>
-      table == null ? _sheet.rowSecurity : _rowSecuritySql(table: table, asText: false);
+      table == null ? _sheet.rowSecurity : _rowSecuritySql(table: table, isText: false);
 
   /// The statements of [rowSecuritySql] on [table] with the owner or the
   /// member compared as text, the policies of a database migrated before
@@ -318,7 +318,7 @@ final class TableSchema {
   /// database, which it accepts with a warning rather than stopping its
   /// server: the policies keep the same rows, only through a scan of the
   /// table.
-  String textRowSecuritySql(String table) => _rowSecuritySql(table: table, asText: true);
+  String textRowSecuritySql(String table) => _rowSecuritySql(table: table, isText: true);
 
   /// The statements that create the types this table uses, then the table,
   /// to copy into a migration; for a view, the view and, materialized with
@@ -333,14 +333,14 @@ final class TableSchema {
   String get createSql => _sheet.create;
 
   /// The statements of [rowSecuritySql] on [table], a quoted name, with the
-  /// owner or the member compared as text when [asText].
-  String _rowSecuritySql({required String table, required bool asText}) => schemaCall(
+  /// owner or the member compared as text when [isText].
+  String _rowSecuritySql({required String table, required bool isText}) => schemaCall(
     op: SchemaOp.rowSecurity,
     write: (arguments) {
       writeTable(arguments: arguments, table: this);
       arguments
         ..optionalText(table)
-        ..u8(asText ? 1 : 0);
+        ..u8(isText ? 1 : 0);
     },
   ).text();
 
@@ -384,8 +384,8 @@ final class _Sheet {
   /// [TableSchema.textColumns].
   final List<String> textColumns;
 
-  /// [TableSchema.guarded].
-  final bool guarded;
+  /// [TableSchema.isGuarded].
+  final bool isGuarded;
 
   /// [TableSchema.scopeColumn].
   final String? scopeColumn;
@@ -416,7 +416,7 @@ final class _Sheet {
       exclusions: answer.texts(),
       primaryKey: answer.texts(),
       textColumns: answer.texts(),
-      guarded: answer.boolean(),
+      isGuarded: answer.boolean(),
       scopeColumn: answer.optionalText(),
       leadingColumns: answer.texts(),
       readable: [
@@ -439,7 +439,7 @@ final class _Sheet {
     required this.exclusions,
     required this.primaryKey,
     required this.textColumns,
-    required this.guarded,
+    required this.isGuarded,
     required this.scopeColumn,
     required this.leadingColumns,
     required this.readable,

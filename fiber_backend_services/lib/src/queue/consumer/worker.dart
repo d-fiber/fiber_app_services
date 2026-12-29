@@ -358,7 +358,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
     }
     if (message == null) return const QueueAdmission.settled(settlement: QueueBuried('unreadable'));
     if (await _judge.throttled(message) case final throttle?) {
-      return QueueAdmission.settled(settlement: throttle.parking, isHoldingQueue: throttle.holdsQueue);
+      return QueueAdmission.settled(settlement: throttle.parking, isHoldingQueue: throttle.isQueueHeld);
     }
     held.message = message;
     return const QueueAdmission.ready();

@@ -40,7 +40,7 @@ void main() {
       const _RoundTrip(range: PgRange(lower: 1, upper: 10), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
       const _RoundTrip(range: PgRange<int>.empty(), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
       const _RoundTrip(
-        range: PgRange(lower: null, upper: 5, upperInclusive: true),
+        range: PgRange(lower: null, upper: 5, isUpperInclusive: true),
         encode: pgEncodeIntRange,
         decode: pgDecodeIntRange,
       ),
@@ -63,7 +63,7 @@ void main() {
         range: PgRange(
           lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500),
           upper: DateTime.utc(2026, 10, 2),
-          lowerInclusive: false,
+          isLowerInclusive: false,
         ),
         encode: pgEncodeTimestamptzRange,
         decode: pgDecodeTimestamptzRange,

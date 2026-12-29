@@ -118,8 +118,8 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void trustNewDevices() {
-    _seal.check(setting: 'device trust', current: _trustsNewDevices ? true : null);
-    _trustsNewDevices = true;
+    _seal.check(setting: 'device trust', current: _isNewDeviceTrusted ? true : null);
+    _isNewDeviceTrusted = true;
   }
 
   /// Proves the address of each sign-up by password with a code before the
@@ -140,8 +140,8 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void requireVerifiedEmail() {
-    _seal.check(setting: 'email verification', current: _verifiesEmailFirst ? true : null);
-    _verifiesEmailFirst = true;
+    _seal.check(setting: 'email verification', current: _isEmailVerifiedFirst ? true : null);
+    _isEmailVerifiedFirst = true;
   }
 
   /// Writes the emails of this role with the project's templates: the
@@ -293,8 +293,8 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void rejectBreachedPasswords() {
-    _seal.check(setting: 'leaked passwords', current: _rejectsBreached ? true : null);
-    _rejectsBreached = true;
+    _seal.check(setting: 'leaked passwords', current: _isBreachedRejected ? true : null);
+    _isBreachedRejected = true;
   }
 
   /// Asks every account of this role for a second factor before any
@@ -311,8 +311,8 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void requireMfa() {
-    _seal.check(setting: 'second factor', current: _requiresMfa ? true : null);
-    _requiresMfa = true;
+    _seal.check(setting: 'second factor', current: _isMfaRequired ? true : null);
+    _isMfaRequired = true;
   }
 
   /// Names this role [issuer] in authenticator apps, instead of the host

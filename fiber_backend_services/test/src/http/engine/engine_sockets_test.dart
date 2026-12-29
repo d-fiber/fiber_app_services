@@ -56,7 +56,7 @@ Future<EngineHttpServer> _start() async {
     settings: const engine.EngineSettings(
       address: '127.0.0.1',
       port: 0,
-      accessLog: false,
+      isAccessLogged: false,
     ),
     routes: routes,
     dispatch: EngineDispatch(handlers: handlers),

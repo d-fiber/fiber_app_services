@@ -187,23 +187,23 @@ final class ObjectStoreHandle {
   );
 
   /// Stores [bytes] under [key], with [contentType], shown in a browser
-  /// when [inline]; S3 signs over [sha256] when it is given.
+  /// when [isInline]; S3 signs over [sha256] when it is given.
   Future<void> put({
     required String key,
     required List<int> bytes,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
     String? sha256,
   }) => _call(
     op: _Op.put,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0)
+      ..u8(isInline ? 1 : 0)
       ..bytes(bytes)
       ..optionalText(sha256),
     read: (_) {},
@@ -214,14 +214,14 @@ final class ObjectStoreHandle {
   Future<Uint8List?> get({
     required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     int? maxBytes,
   }) => _call(
     op: _Op.get,
     now: now,
     write: (arguments) {
       arguments
-        ..u8(private ? 1 : 0)
+        ..u8(isPrivate ? 1 : 0)
         ..text(key)
         ..u8(maxBytes == null ? 0 : 1);
       if (maxBytes != null) arguments.u64(maxBytes);
@@ -233,12 +233,12 @@ final class ObjectStoreHandle {
   Future<void> remove({
     required List<String> keys,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
   }) => _call(
     op: _Op.remove,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..texts(keys),
     read: (_) {},
   );
@@ -247,13 +247,13 @@ final class ObjectStoreHandle {
   Future<ObjectPage> listAfter({
     required String after,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int limit,
   }) => _call(
     op: _Op.list,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(after)
       ..u32(limit),
     read: (answer) {
@@ -287,17 +287,17 @@ final class ObjectStoreHandle {
   Future<PartUploadHandle> openUpload(
     String key, {
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => _call(
     op: _Op.uploadOpen,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0),
+      ..u8(isInline ? 1 : 0),
     read: (answer) => PartUploadHandle._(answer.u64()),
   );
 
@@ -307,14 +307,14 @@ final class ObjectStoreHandle {
   Future<Uint8List?> getRange({
     required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int start,
     required int end,
   }) => _call(
     op: _Op.getRange,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..u64(start)
       ..u64(end),
@@ -327,17 +327,17 @@ final class ObjectStoreHandle {
   Future<String> openResumable({
     required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => _call(
     op: _Op.resumableOpen,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0),
+      ..u8(isInline ? 1 : 0),
     read: (answer) => answer.text(),
   );
 
@@ -353,7 +353,7 @@ final class ObjectStoreHandle {
     required String handle,
     required List<int> part,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int number,
     required int offset,
     required int total,
@@ -362,7 +362,7 @@ final class ObjectStoreHandle {
     op: _Op.resumableSend,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(handle)
       ..u32(number)
@@ -379,12 +379,12 @@ final class ObjectStoreHandle {
     required String key,
     required String handle,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
   }) => _call(
     op: _Op.resumableAbort,
     now: now,
     write: (arguments) => arguments
-      ..u8(private ? 1 : 0)
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(handle),
     read: (_) {},

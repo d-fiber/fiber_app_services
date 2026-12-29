@@ -61,15 +61,15 @@ final class IndexSchema {
 
   /// Whether two rows may not hold the same values, among the rows of
   /// [where] when it is given.
-  final bool unique;
+  final bool isUnique;
 
   /// The SQL condition of the rows it holds, such as
   /// `"deleted_at" IS NULL`, or null for all.
   final String? where;
 
   /// The index of [columns], each ascending or descending, over the
-  /// rows that meet [where] when given, unique when [unique].
-  const IndexSchema({required this.columns, this.unique = false, this.where});
+  /// rows that meet [where] when given, unique when [isUnique].
+  const IndexSchema({required this.columns, this.isUnique = false, this.where});
 
   /// The name of the index on [table]: the table and its columns, cut to
   /// the 63 bytes of a Postgres name with a hash of the whole kept.

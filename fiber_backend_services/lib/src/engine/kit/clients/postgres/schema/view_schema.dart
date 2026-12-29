@@ -58,8 +58,8 @@ final class ViewSchema {
 
   /// Whether the rows are held by Postgres and computed again only by a
   /// refresh, rather than at each read.
-  final bool materialized;
+  final bool isMaterialized;
 
-  /// The view of [sql], materialized when [materialized], plain by default.
-  const ViewSchema({required this.sql, this.materialized = false});
+  /// The view of [sql], materialized when [isMaterialized], plain by default.
+  const ViewSchema({required this.sql, this.isMaterialized = false});
 }

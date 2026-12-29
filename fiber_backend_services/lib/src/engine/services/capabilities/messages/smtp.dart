@@ -116,7 +116,7 @@ final class SmtpMailerHandle {
     String? password,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
-    bool acceptAnyCertificate = false,
+    bool isAnyCertificateAccepted = false,
   }) : _handle = kitCall(
          op: _Op.mailer,
          write: (arguments) => arguments
@@ -128,7 +128,7 @@ final class SmtpMailerHandle {
            ..text(hostname)
            ..i64(timeout.inMilliseconds)
            ..i64(limit.inMilliseconds)
-           ..u8(acceptAnyCertificate ? 1 : 0),
+           ..u8(isAnyCertificateAccepted ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -139,7 +139,7 @@ final class SmtpMailerHandle {
   /// the first [send].
   ///
   /// [hostname] is the name of this machine, which `EHLO` gives when it is
-  /// a full domain name. [acceptAnyCertificate] accepts a certificate the
+  /// a full domain name. [isAnyCertificateAccepted] accepts a certificate the
   /// system does not trust, still checking that the server holds its key;
   /// it exists for tests against a server that draws its own certificate.
   static Future<SmtpMailerHandle> initialize({
@@ -151,7 +151,7 @@ final class SmtpMailerHandle {
     String? password,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
-    bool acceptAnyCertificate = false,
+    bool isAnyCertificateAccepted = false,
   }) async => SmtpMailerHandle._(
     host: host,
     port: port,
@@ -161,7 +161,7 @@ final class SmtpMailerHandle {
     password: password,
     timeout: timeout,
     limit: limit,
-    acceptAnyCertificate: acceptAnyCertificate,
+    isAnyCertificateAccepted: isAnyCertificateAccepted,
   );
 
   /// Sends [email] from [sender] to [recipients], the envelope, which

@@ -72,12 +72,12 @@ void main() {
   Future<SignInResult> signIn({
     required VirtualAuthenticator authenticator,
     required DeviceProof device,
-    bool verified = true,
+    bool isVerified = true,
   }) async {
     final options = await asRequest(() => user.signIn.passkeyOptions(device: device)) as PasskeyChallenge;
     return asRequest(
       () => user.signIn.passkey(
-        credential: authenticator.get(options: options.options, verified: verified),
+        credential: authenticator.get(options: options.options, isVerified: isVerified),
         device: device,
       ),
     );
@@ -101,7 +101,7 @@ void main() {
       final made = await registered();
       final authenticator = made.authenticator;
       expect(
-        await signIn(authenticator: authenticator, device: freshDevice(), verified: false),
+        await signIn(authenticator: authenticator, device: freshDevice(), isVerified: false),
         isA<SignInRefused>(),
       );
       authenticator.origin = 'https://app.example.com.phishing.test';

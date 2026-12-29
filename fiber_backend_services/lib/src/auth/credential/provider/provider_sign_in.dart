@@ -138,7 +138,7 @@ Future<SignInResult> signInWithProvider({
   );
   return (await runSignIn(
     role: role,
-    entry: kit.SignInEntry.provider(isApple: apple != null, hasCode: code != null && code.isNotEmpty),
+    entry: kit.SignInEntry.provider(isApple: apple != null, isCodePresent: code != null && code.isNotEmpty),
     device: device,
     way: way,
   ))!;
@@ -227,7 +227,7 @@ final class _Presented implements ProviderWay {
               method: checked.provider.name,
               subject: checked.subject,
               email: checked.email,
-              isEmailVerified: checked.emailVerified,
+              isEmailVerified: checked.isEmailVerified,
             ),
     );
   }

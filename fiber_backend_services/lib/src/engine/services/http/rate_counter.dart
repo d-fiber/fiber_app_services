@@ -89,12 +89,12 @@ final class CountedRule {
 
   /// Whether the rule counts in memory while Valkey cannot, rather than
   /// refusing the call.
-  final bool failOpen;
+  final bool isFailOpen;
 
   /// The rule [key], allowing [limit] calls a [window], blocking for
   /// [penalty] past it, doubled at each repeat within [strikeMemory] up to
   /// [maxPenalty], and counting in memory while Valkey cannot when
-  /// [failOpen].
+  /// [isFailOpen].
   const CountedRule({
     required this.key,
     required this.limit,
@@ -102,7 +102,7 @@ final class CountedRule {
     required this.penalty,
     required this.maxPenalty,
     required this.strikeMemory,
-    required this.failOpen,
+    required this.isFailOpen,
   });
 
   /// The [ArgumentError] of a rule that cannot count, or null.
@@ -288,7 +288,7 @@ void Function(KitWriter arguments) writeCountedRule(CountedRule rule) =>
       ..i64(rule.penalty.inMicroseconds)
       ..i64(rule.maxPenalty.inMicroseconds)
       ..i64(rule.strikeMemory.inMicroseconds)
-      ..u8(rule.failOpen ? 1 : 0);
+      ..u8(rule.isFailOpen ? 1 : 0);
 
 /// The [ArgumentError] of a rule or a bucket the engine refused.
 ArgumentError readCountedRefusal(KitReader answer) {

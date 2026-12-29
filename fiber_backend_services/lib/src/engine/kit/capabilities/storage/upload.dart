@@ -145,20 +145,20 @@ final class UploadAppend extends UploadChunk {
   final int part;
 
   /// Whether the part ends the file.
-  final bool last;
+  final bool isLast;
 
-  /// The part numbered [part], ending the file when [last].
-  const UploadAppend({required this.part, required this.last});
+  /// The part numbered [part], ending the file when [isLast].
+  const UploadAppend({required this.part, required this.isLast});
 }
 
 /// The server holds the part already, sent again after its answer was
 /// lost.
 final class UploadHeld extends UploadChunk {
   /// Whether the part ends the file, which finishes the upload again.
-  final bool last;
+  final bool isLast;
 
-  /// A part held already, ending the file when [last].
-  const UploadHeld({required this.last});
+  /// A part held already, ending the file when [isLast].
+  const UploadHeld({required this.isLast});
 }
 
 /// The part is not one the upload takes.
@@ -196,8 +196,8 @@ UploadChunk planUploadChunk({
       ..u64(length),
   );
   return switch (answer.u8()) {
-    0 => UploadAppend(part: answer.u32(), last: answer.boolean()),
-    1 => UploadHeld(last: answer.boolean()),
+    0 => UploadAppend(part: answer.u32(), isLast: answer.boolean()),
+    1 => UploadHeld(isLast: answer.boolean()),
     _ => UploadRefused(UploadRefusal._read(answer)),
   };
 }
@@ -408,12 +408,12 @@ final class UploadStream {
 
   /// A stream of a file of the kind [kind], as `fileMatches` names it, of
   /// at most [largest] bytes, announced as [length] bytes unless null, its
-  /// metadata removed when [clean].
+  /// metadata removed when [isClean].
   factory UploadStream({
     required String kind,
     required int largest,
     required int? length,
-    required bool clean,
+    required bool isClean,
   }) => UploadStream._(
     kitCall(
       op: _Op.streamOpen,
@@ -423,7 +423,7 @@ final class UploadStream {
           ..u64(largest)
           ..u8(length == null ? 0 : 1);
         if (length != null) arguments.i64(length);
-        arguments.u8(clean ? 1 : 0);
+        arguments.u8(isClean ? 1 : 0);
       },
     ).u64(),
   );

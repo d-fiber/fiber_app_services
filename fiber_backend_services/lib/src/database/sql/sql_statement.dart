@@ -92,9 +92,9 @@ final class SqlStatement {
   /// (SqlStatement()..writeParameter('a\u0000')).holdsNul; // true
   /// (SqlStatement()..writeParameter(['a', 'b'])).holdsNul; // false
   /// ```
-  bool get holdsNul => anyHoldsNul(_parameters);
+  bool get isNulHeld => anyHoldsNul(_parameters);
 
-  /// Whether one of [values] is a text holding NUL, as [holdsNul] reads
+  /// Whether one of [values] is a text holding NUL, as [isNulHeld] reads
   /// the values of a statement.
   ///
   /// ```dart

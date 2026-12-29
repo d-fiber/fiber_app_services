@@ -132,11 +132,11 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   }
 
   /// [_parent] with the condition that a related row meeting [conditions]
-  /// and [_condition] exists, or does not when [exists] is false.
+  /// and [_condition] exists, or does not when [isExisting] is false.
   ///
   /// Throws a [StateError] whose message is [outsideWhere] when this
   /// relation was not named from a `where`.
-  PW _withRelated({required List<Condition> conditions, required String outsideWhere, bool exists = true}) {
+  PW _withRelated({required List<Condition> conditions, required String outsideWhere, bool isExisting = true}) {
     final parent = _parent ?? (throw StateError(outsideWhere));
     return parent.addCondition(
       RelatedRows(
@@ -144,7 +144,7 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
         column: _local,
         target: _remote,
         conditions: [?_condition, ...conditions],
-        exists: exists,
+        isExisting: isExisting,
       ),
     );
   }
@@ -190,13 +190,13 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// The rows of [table] whose [column] holds the key [parentKey] of a row
   /// of [P], turned into entries by [shape] and kept by [condition].
   const HasMany._({
-    required TableClient<C, dynamic, CW, dynamic, dynamic> table,
+    required super.table,
     required String column,
     required String parentKey,
-    required _Shape<C, E> shape,
-    required Condition? condition,
-    PW? parent,
-  }) : super(table: table, local: parentKey, remote: column, shape: shape, condition: condition, parent: parent);
+    required super.shape,
+    required super.condition,
+    super.parent,
+  }) : super(local: parentKey, remote: column);
 
   /// The rows of [table] whose [column] holds the key [parentKey] of a row
   /// of [P], for the code the generator of `scribe_cli` writes.
@@ -219,7 +219,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// The related rows are filtered as the query is, under the owner filter
   /// of the caller or past it with the same proof. Throws a [StateError]
   /// when this relation was not named from a `where`.
-  PW some([Filter<CW>? filter]) => _related(filter: filter, exists: true);
+  PW some([Filter<CW>? filter]) => _related(filter: filter, isExisting: true);
 
   /// The rows of the query that have no related row meeting every
   /// condition [filter] writes, or no related row at all without it.
@@ -229,7 +229,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// ```
   ///
   /// Throws a [StateError] when this relation was not named from a `where`.
-  PW none([Filter<CW>? filter]) => _related(filter: filter, exists: false);
+  PW none([Filter<CW>? filter]) => _related(filter: filter, isExisting: false);
 
   /// How many related rows each row has, read with it by `include`.
   ///
@@ -242,13 +242,13 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   RelatedCount<PW, P, C> get count => RelatedCount._(this);
 
   /// Adds to the typed columns of the `where` the condition on the related
-  /// rows that [filter] writes, which exist, or do not when not [exists].
+  /// rows that [filter] writes, which exist, or do not when not [isExisting].
   ///
   /// Throws a [StateError] when this relation was not named from a `where`.
-  PW _related({required Filter<CW>? filter, required bool exists}) => _withRelated(
+  PW _related({required Filter<CW>? filter, required bool isExisting}) => _withRelated(
     conditions: [if (filter != null) ...filter(_table.columns()).conditions],
     outsideWhere: 'some and none are written inside a where.',
-    exists: exists,
+    isExisting: isExisting,
   );
 
   /// This relation, keeping only the rows that also match every condition

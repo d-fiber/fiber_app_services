@@ -39,7 +39,7 @@ const ColumnSchema _key = ColumnSchema(
   sqlType: 'uuid',
   catalogType: 'uuid',
   notNull: true,
-  primary: true,
+  isPrimary: true,
   defaultSql: 'scribe_uuidv7()',
 );
 

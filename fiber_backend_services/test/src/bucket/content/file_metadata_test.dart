@@ -136,7 +136,7 @@ bool _contains({required List<int> bytes, required List<int> part}) {
   return false;
 }
 
-Uint8List _heic(bool exifLocated) {
+Uint8List _heic(bool isExifLocated) {
   final ftyp = isoBox(
     name: 'ftyp',
     payload: [
@@ -190,9 +190,9 @@ Uint8List _heic(bool exifLocated) {
           0x44,
           0,
           0,
-          if (exifLocated) 2 else 1,
+          if (isExifLocated) 2 else 1,
           ...[0, 1, 0, 0, 0, 1, ...uint32(base), ...uint32(pixels.length)],
-          if (exifLocated) ...[
+          if (isExifLocated) ...[
             ...[0, 2, 0, 0, 0, 1],
             ...uint32(base + pixels.length),
             ...uint32(exif.length),

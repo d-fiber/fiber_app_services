@@ -72,7 +72,7 @@ void main() {
     admin = await _pool();
     await admin.execute('CREATE SCHEMA $schema');
     pool = await _pool(schema: schema);
-    await pool.execute(ownTablesOf('trigger'), simple: true);
+    await pool.execute(ownTablesOf('trigger'), isSimple: true);
     await pool.execute('CREATE TABLE orders (id int PRIMARY KEY, total numeric)');
     await pool.execute('CREATE TABLE notes (id int PRIMARY KEY)');
     session = PostgresReactionSession(pool: pool);

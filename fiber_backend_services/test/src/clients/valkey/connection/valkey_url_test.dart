@@ -45,7 +45,7 @@ void main() {
       raw: 'valkeys+cluster://:secret@node-1.cache.example.com:6379,203.0.113.4:6379',
     );
 
-    for (final MapEntry(key: host, value: trusted) in {
+    for (final MapEntry(key: host, value: isTrusted) in {
       'node-1.cache.example.com': true,
       'NODE-7.Cache.Example.com': true,
       'replica.node-9.cache.example.com': true,
@@ -64,8 +64,8 @@ void main() {
       '0x08080808': false,
     }.entries) {
       test(
-        '${trusted ? 'follows' : 'refuses'} $host',
-        () => expect(named.trusts(ValkeyNode(host: host, port: 6379)), trusted),
+        '${isTrusted ? 'follows' : 'refuses'} $host',
+        () => expect(named.trusts(ValkeyNode(host: host, port: 6379)), isTrusted),
       );
     }
 
@@ -154,13 +154,13 @@ void main() {
       expect(url.password, 'secret');
       expect(url.sentinelUsername, 'sentinel-user');
       expect(url.sentinelPassword, 'sentinel-secret');
-      expect(url.secure, isFalse);
+      expect(url.isSecure, isFalse);
     });
 
     test('opens TLS for valkeys+sentinel and rediss+sentinel', () {
       for (final scheme in ['valkeys+sentinel', 'rediss+sentinel']) {
         expect(
-          ValkeyUrl.parse(raw: '$scheme://:secret@a.example.com?master=m').secure,
+          ValkeyUrl.parse(raw: '$scheme://:secret@a.example.com?master=m').isSecure,
           isTrue,
           reason: scheme,
         );
@@ -207,8 +207,8 @@ void main() {
     test('marks a master outside the network as exposing the password', () {
       final url = ValkeyUrl.parse(raw: 'valkey+sentinel://:secret@s1?master=m');
 
-      expect(url.at(const ValkeyNode(host: '10.0.0.9', port: 6379)).exposesPassword, isFalse);
-      expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).exposesPassword, isTrue);
+      expect(url.at(const ValkeyNode(host: '10.0.0.9', port: 6379)).isPasswordExposed, isFalse);
+      expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).isPasswordExposed, isTrue);
     });
   });
 

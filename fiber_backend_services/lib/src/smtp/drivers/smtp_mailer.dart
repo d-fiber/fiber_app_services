@@ -78,7 +78,7 @@ final class SmtpMailer implements Mailer {
   /// A mailer on the server [url] names, each exchange bounded by
   /// [timeout] and each email by [limit].
   ///
-  /// [acceptAnyCertificate] accepts a certificate the system does not
+  /// [isAnyCertificateAccepted] accepts a certificate the system does not
   /// trust, still checking that the server holds its key; it exists for
   /// tests against a server that draws its own certificate, as Mailpit
   /// does.
@@ -93,7 +93,7 @@ final class SmtpMailer implements Mailer {
     required MailUrl url,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
-    @visibleForTesting bool acceptAnyCertificate = false,
+    @visibleForTesting bool isAnyCertificateAccepted = false,
   }) async => SmtpMailer._(
     await SmtpMailerHandle.initialize(
       host: url.host,
@@ -108,7 +108,7 @@ final class SmtpMailer implements Mailer {
       password: url.password,
       timeout: timeout,
       limit: limit,
-      acceptAnyCertificate: acceptAnyCertificate,
+      isAnyCertificateAccepted: isAnyCertificateAccepted,
     ),
   );
 

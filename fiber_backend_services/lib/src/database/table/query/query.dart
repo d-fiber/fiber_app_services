@@ -216,7 +216,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// write, so a read that must see a write just made never says it. It is
   /// for the heavy reads that can be a moment late: a report, an export, a
   /// count shown on a dashboard.
-  Q fromReplica() => _next(_state.copyWith(fromReplica: true));
+  Q fromReplica() => _next(_state.copyWith(isFromReplica: true));
 
   /// This query, reaching the rows marked deleted as well, on a table with
   /// a `deletedAt` column; the same query elsewhere.
@@ -224,7 +224,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// ```dart
   /// final archived = await teamTable.all.withDeleted().count();
   /// ```
-  Q withDeleted() => _next(_state.copyWith(withDeleted: true));
+  Q withDeleted() => _next(_state.copyWith(isWithDeleted: true));
 
   /// The rows of this query.
   ///
@@ -347,9 +347,9 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// Throws an [UnsafeQueryError] when more match without a limit, rather
   /// than answer part of the list.
   Future<List<PostgresRow>> _rows() async {
-    final bounded = _state.limit == null;
+    final isBounded = _state.limit == null;
     final rows = await _read(_rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset));
-    if (bounded && rows.length > maxRows) {
+    if (isBounded && rows.length > maxRows) {
       throw UnsafeQueryError.tooManyRows(table: _session.table.schema.name, limit: maxRows);
     }
     return rows;
@@ -477,7 +477,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     ];
     final PostgresAnswer rows;
     try {
-      rows = await _session.executeCompiled(compiled: statement, fromReplica: _state.fromReplica);
+      rows = await _session.executeCompiled(compiled: statement, isFromReplica: _state.isFromReplica);
     } on Refusal catch (refusal) {
       if (after == null || !identical(refusal, unreadableValueRefusal)) {
         rethrow;
@@ -490,11 +490,11 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
       throw _forgedCursor;
     }
     final json = rows.map((row) => row.toColumnMap()['row']! as Map<String, Object?>).toList();
-    final more = json.length > request.size;
-    final items = more ? json.sublist(0, request.size) : json;
+    final isMore = json.length > request.size;
+    final items = isMore ? json.sublist(0, request.size) : json;
     return CursorPage(
       items: List.unmodifiable(items.map(table.read)),
-      next: more ? _encodeCursor(row: items.last, columns: columns) : null,
+      next: isMore ? _encodeCursor(row: items.last, columns: columns) : null,
     );
   }
 
@@ -509,7 +509,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// transaction would make three.
   Future<R> _together<R>(Future<R> Function() reads) {
     final schema = _session.table.schema;
-    if ((schema.guarded || schema.view != null) && !_state.fromReplica && ZoneTransaction.current == null) {
+    if ((schema.isGuarded || schema.view != null) && !_state.isFromReplica && ZoneTransaction.current == null) {
       return Postgres.transaction(reads);
     }
     return reads();
@@ -521,7 +521,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// Throws as [compiledOf] says.
   Future<PostgresAnswer> _read(QueryEnd end) => _session.executeCompiled(
     compiled: compiledOf(_compile(end: end)),
-    fromReplica: _state.fromReplica,
+    isFromReplica: _state.isFromReplica,
   );
 
   /// The statement [end] of this query, its order, its condition and the
@@ -532,13 +532,13 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
       access: _session.table.access,
       caller: _session.caller,
       end: end,
-      unscoped: _session.system != null,
-      transaction: ZoneTransaction.current != null,
+      isUnscoped: _session.system != null,
+      isTransaction: ZoneTransaction.current != null,
       distinct: _state.distinctOn,
       orderColumns: _order.map((entry) => entry.column).toList(),
       orderDescending: _order.map((entry) => entry.isDescending).toList(),
       nullsFirst: {for (final entry in _state.nulls.entries) entry.key: entry.value == Nulls.first},
-      withDeleted: _state.withDeleted,
+      isWithDeleted: _state.isWithDeleted,
       values: values,
     );
     _condition?.encode(writer);
@@ -576,17 +576,17 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
       _and(current: _condition, added: filter(_session.table.columns()).conditions);
 
   /// The state of this query sorted by the column [column] names after its
-  /// order, [descending] or not, its null values placed by [nulls].
+  /// order, [isDescending] or not, its null values placed by [nulls].
   _QueryState<T, W, U> _ordering({
     required Field<W, Object?> Function(W o) column,
-    required bool descending,
+    required bool isDescending,
     required Nulls? nulls,
   }) {
     final name = column(_session.table.columns()).name;
     return _state.copyWith(
       order: [
         ..._order,
-        _Ordered(column: name, isDescending: descending),
+        _Ordered(column: name, isDescending: isDescending),
       ],
       nulls: nulls == null ? null : {..._state.nulls, name: nulls},
     );

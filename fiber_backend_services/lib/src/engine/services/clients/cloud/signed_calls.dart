@@ -224,7 +224,7 @@ final class AwsSignedApi {
     required CloudHttpClient client,
     required String region,
     required String service,
-    bool s3 = false,
+    bool isS3 = false,
   }) : _handle = kitCall(
          op: _Op.awsApi,
          write: (arguments) => arguments
@@ -232,7 +232,7 @@ final class AwsSignedApi {
            ..u64(client.handle)
            ..text(region)
            ..text(service)
-           ..u8(s3 ? 1 : 0),
+           ..u8(isS3 ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -245,7 +245,7 @@ final class AwsSignedApi {
   /// The answer of [method] on [uri], signed at [now], its body hashed
   /// unless [payloadHash] gives the hash its caller computed; [unsigned]
   /// go on the call after the signature, such as the `traceparent` of the
-  /// request, and [poll] sends it through the connections of the calls
+  /// request, and [isPolling] sends it through the connections of the calls
   /// that wait on purpose.
   ///
   /// Throws as [AwsCredentialChainHandle.current] and
@@ -260,7 +260,7 @@ final class AwsSignedApi {
     int? maxBytes,
     String? payloadHash,
     Map<String, String> unsigned = const {},
-    bool poll = false,
+    bool isPolling = false,
   }) async {
     final answer = await ServiceMailbox.call(_Op.awsSend, (arguments) {
       arguments
@@ -281,7 +281,7 @@ final class AwsSignedApi {
         body: body,
         timeout: timeout,
         maxBytes: maxBytes,
-        poll: poll,
+        isPolling: isPolling,
       );
     });
     return readCloudAnswer(answer: answer, otherFailure: _configuration);
@@ -397,7 +397,7 @@ final class GoogleSignedApi {
         body: body,
         timeout: null,
         maxBytes: maxBytes,
-        poll: false,
+        isPolling: false,
       );
     });
     return readCloudAnswer(answer: answer, otherFailure: _configuration);

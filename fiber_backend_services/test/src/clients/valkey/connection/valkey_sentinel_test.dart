@@ -80,7 +80,7 @@ Future<FakeValkey> _fakeMaster(Object? Function() onSet) => FakeValkey.start(
 final class _Proxy {
   final ServerSocket _server;
   final Set<Socket> _sockets = {};
-  bool demoted = false;
+  bool isDemoted = false;
   int accepted = 0;
 
   _Proxy._(this._server) {
@@ -98,7 +98,7 @@ final class _Proxy {
   int get port => _server.port;
 
   Future<void> _accept(Socket client) async {
-    if (demoted) {
+    if (isDemoted) {
       client.destroy();
       return;
     }
@@ -112,7 +112,7 @@ final class _Proxy {
   }
 
   void demote() {
-    demoted = true;
+    isDemoted = true;
     for (final socket in _sockets) {
       socket.destroy();
     }

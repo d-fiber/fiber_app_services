@@ -95,7 +95,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   ObjectStoreHandle get serviceStore => _store;
 
   @override
-  bool get signsParts => false;
+  bool get isPartSigned => false;
 
   /// Stores [bytes] under [key], its metadata and its bytes in one
   /// multipart call.
@@ -104,15 +104,15 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => cloudCall(
     () => _store.put(
       key: key,
       bytes: bytes,
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
       contentType: contentType,
-      inline: inline,
+      isInline: isInline,
     ),
   );
 
@@ -125,14 +125,14 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     required String sha256,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
-  }) => _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline);
+    required bool isInline,
+  }) => _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline);
 
   Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
       key: key,
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
     ),
   );
 
@@ -141,7 +141,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
         () => _store.get(
           key: key,
           now: Clock.now(),
-          private: visibility == Visibility.private,
+          isPrivate: visibility == Visibility.private,
           maxBytes: maxBytes,
         ),
       );
@@ -152,7 +152,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     () => _store.remove(
       keys: keys.toList(),
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
     ),
   );
 
@@ -161,15 +161,15 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     String key, {
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) async => ServicePartUpload(
     await cloudCall(
       () => _store.openUpload(
         key,
         now: Clock.now(),
-        private: visibility == Visibility.private,
+        isPrivate: visibility == Visibility.private,
         contentType: contentType,
-        inline: inline,
+        isInline: isInline,
       ),
     ),
   );
@@ -185,7 +185,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
       () => _store.listAfter(
         after: after,
         now: Clock.now(),
-        private: visibility == Visibility.private,
+        isPrivate: visibility == Visibility.private,
         limit: limit,
       ),
     );
@@ -212,8 +212,8 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required inline}) =>
-        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    save: (bytes, {required contentType, required isInline}) =>
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
     getRange: (start, end) => rangeOf(key: key, visibility: visibility, start: start, end: end),
   );

@@ -56,8 +56,8 @@ void main() async {
   objectStoreConformity(
     description: 'GcsObjectStore on the emulator',
     create: () => GcsObjectStore.initialize(url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
-    overHttp: true,
-    takesPartsAgain: false,
+    isOverHttp: true,
+    isPartRetaken: false,
   );
 
   partUploadTests(
@@ -76,7 +76,7 @@ void main() async {
     });
     await store
         .key(key, visibility: Visibility.private)
-        .save(Uint8List(2048), contentType: 'application/octet-stream', inline: false);
+        .save(Uint8List(2048), contentType: 'application/octet-stream', isInline: false);
 
     expect(
       await store.key(key, visibility: Visibility.private).get(maxBytes: 2048),

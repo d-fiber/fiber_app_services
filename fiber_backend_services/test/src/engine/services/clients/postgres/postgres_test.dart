@@ -216,17 +216,17 @@ void main() {
       await pool.execute('SELECT 1');
       final type = 'binding_mood_${DateTime.now().microsecondsSinceEpoch}';
       final lease = await pool.lease();
-      await lease.execute(sql: 'BEGIN', simple: true);
+      await lease.execute(sql: 'BEGIN', isSimple: true);
       await lease.execute(
         sql: "CREATE TYPE $type AS ENUM ('calm', 'busy')",
-        simple: true,
+        isSimple: true,
       );
       final rows = await lease.execute(
         sql: "SELECT 'busy'::$type AS mood, n FROM generate_series(1, \$1::int) AS n",
         parameters: [2000],
-        describe: true,
+        isDescribed: true,
       );
-      await lease.execute(sql: 'ROLLBACK', simple: true);
+      await lease.execute(sql: 'ROLLBACK', isSimple: true);
       await lease.release();
       expect(rows, hasLength(2000));
       expect(rows.last.toColumnMap(), {'mood': 'busy', 'n': 2000});
@@ -276,7 +276,7 @@ void main() {
           sql:
               'CREATE TEMP TABLE probe_deferred (n int UNIQUE '
               'DEFERRABLE INITIALLY DEFERRED)',
-          simple: true,
+          isSimple: true,
         ),
         completes,
       );
@@ -296,7 +296,7 @@ void main() {
       );
       expect(after.single.toColumnMap(), {'probe': ''});
       await expectLater(
-        lease.execute(sql: 'SAVEPOINT probe', simple: true),
+        lease.execute(sql: 'SAVEPOINT probe', isSimple: true),
         throwsA(
           isA<PostgresServerError>().having((e) => e.code, 'code', '25P01'),
         ),
@@ -309,18 +309,18 @@ void main() {
     final pool = await _pool();
     addTearDown(pool.dispose);
     final lease = await pool.lease();
-    await lease.execute(sql: 'BEGIN', simple: true);
+    await lease.execute(sql: 'BEGIN', isSimple: true);
     await lease.execute(
       sql:
           'CREATE TEMP TABLE numbers (n int) ON COMMIT DROP; '
           'INSERT INTO numbers SELECT generate_series(1, 3)',
-      simple: true,
+      isSimple: true,
     );
     final updated = await lease.execute(
       sql: r'UPDATE numbers SET n = n + 1 WHERE n > $1',
       parameters: [1],
     );
-    await lease.execute(sql: 'ROLLBACK', simple: true);
+    await lease.execute(sql: 'ROLLBACK', isSimple: true);
     await lease.release();
     expect(updated.affectedRows, 2);
     expect(updated, isEmpty);
@@ -401,10 +401,10 @@ void main() {
       await idle.release();
       await demoted.execute(
         sql: 'SET default_transaction_read_only = on',
-        simple: true,
+        isSimple: true,
       );
       await expectLater(
-        demoted.execute(sql: 'CREATE TEMP TABLE written (n int)', simple: true),
+        demoted.execute(sql: 'CREATE TEMP TABLE written (n int)', isSimple: true),
         throwsA(
           isA<PostgresServerError>().having(
             (error) => error.code,

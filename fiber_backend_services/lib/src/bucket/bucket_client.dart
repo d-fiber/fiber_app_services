@@ -97,7 +97,7 @@ final class BucketClient {
   Size? _maxSize;
 
   /// Whether [BucketClientBuilder.keepMetadata] was given.
-  bool _keepsMetadata = false;
+  bool _isMetadataKept = false;
 
   /// The guard that refuses a setting given twice, or once this
   /// declaration served a call.
@@ -135,7 +135,7 @@ final class BucketClient {
 
   /// Whether an uploaded image keeps the metadata it came with, false
   /// unless the declaration calls [BucketClientBuilder.keepMetadata].
-  bool get keepsMetadata => _keepsMetadata;
+  bool get isMetadataKept => _isMetadataKept;
 
   /// Writes [bytes], named [filename] by the sender, at the key [arguments]
   /// give.
@@ -179,7 +179,7 @@ final class BucketClient {
     if (type == null) return UploadRefusals.notAccepted;
     if (UploadRefusals.ofPreview(type: type, blurHash: blurHash) case final refusal?) return refusal;
     if (!type.matches(bytes)) return UploadRefusals.notOfType(type);
-    final kept = _keepsMetadata ? bytes : await withoutMetadata(type, bytes);
+    final kept = _isMetadataKept ? bytes : await withoutMetadata(type, bytes);
     if (kept == null) return UploadRefusals.metadataUnreadable;
     final previous = await findObject(path);
     final checksum = await sha256Hex(kept);
@@ -251,8 +251,8 @@ final class BucketClient {
     if (type == null) return UploadRefusals.notAccepted;
     if (UploadRefusals.ofPreview(type: type, blurHash: blurHash) case final refusal?) return refusal;
     final store = BucketCapability.store;
-    final readsWhole = type == FileType.text || type == FileType.csv;
-    if (store is! CheckedObjectStore || readsWhole) {
+    final isReadWhole = type == FileType.text || type == FileType.csv;
+    if (store is! CheckedObjectStore || isReadWhole) {
       final bytes = await _readWhole(body);
       return switch (bytes) {
         null => TooLarge(maxSize),
@@ -267,7 +267,7 @@ final class BucketClient {
       visibility: visibility,
       maxSize: maxSize,
       length: length,
-      isCleaned: !_keepsMetadata && carriesMetadata(type),
+      isCleaned: !_isMetadataKept && carriesMetadata(type),
     ).run(body: body, blurHash: blurHash);
   }
 
@@ -498,8 +498,8 @@ final class BucketClientBuilder extends BucketClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once this declaration served a call.
   void keepMetadata() {
-    _seal.check(setting: 'metadata', current: _keepsMetadata ? true : null);
-    _keepsMetadata = true;
+    _seal.check(setting: 'metadata', current: _isMetadataKept ? true : null);
+    _isMetadataKept = true;
   }
 
   /// Takes [template] and [visibility], once [template] is parsed and its

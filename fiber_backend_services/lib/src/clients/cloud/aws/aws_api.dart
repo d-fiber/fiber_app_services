@@ -71,13 +71,13 @@ final class AwsApi {
     required String service,
     required this._credentials,
     required this._client,
-    required bool s3,
+    required bool isS3,
   }) : _api = AwsSignedApi(
          chain: _credentials.engine,
          client: _client.engine,
          region: region,
          service: service,
-         s3: s3,
+         isS3: isS3,
        );
 
   /// The API of [service] in [region], signing with [credentials], the
@@ -87,7 +87,7 @@ final class AwsApi {
     required String service,
     AwsCredentialChain? credentials,
     CloudClient? client,
-  }) => _initialize(region: region, service: service, credentials: credentials, client: client, s3: false);
+  }) => _initialize(region: region, service: service, credentials: credentials, client: client, isS3: false);
 
   /// The API of S3 in [region], whose paths are encoded once and whose
   /// calls carry the hash of their body in a signed header.
@@ -95,7 +95,7 @@ final class AwsApi {
     required String region,
     AwsCredentialChain? credentials,
     CloudClient? client,
-  }) => _initialize(region: region, service: 's3', credentials: credentials, client: client, s3: true);
+  }) => _initialize(region: region, service: 's3', credentials: credentials, client: client, isS3: true);
 
   /// The API of [service] in [region], with [credentials] and [client],
   /// or new ones.
@@ -104,13 +104,13 @@ final class AwsApi {
     required String service,
     required AwsCredentialChain? credentials,
     required CloudClient? client,
-    required bool s3,
+    required bool isS3,
   }) async => AwsApi._(
     region: region,
     service: service,
     credentials: credentials ?? await AwsCredentialChain.initialize(),
     client: client ?? await CloudClient.initialize(),
-    s3: s3,
+    isS3: isS3,
   );
 
   /// The API in Rust, which the object store of S3 sends its calls

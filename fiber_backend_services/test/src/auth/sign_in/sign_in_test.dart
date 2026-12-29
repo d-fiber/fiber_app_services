@@ -271,11 +271,11 @@ void main() {
   test(
     'refuses a sign-in banned while under way, and leaves it no session',
     () async {
-      var banning = false;
+      var isBanning = false;
       final followed = AuthClientBuilder('followed')
         ..admits((account) async {
-          if (banning) {
-            banning = false;
+          if (isBanning) {
+            isBanning = false;
             await AuthCapability.ban(account.id, reason: 'fraud');
           }
           return const Admitted();
@@ -286,7 +286,7 @@ void main() {
       final email = made.email;
       final device = made.device;
       final account = (await accountTable.where((o) => o.role.eq('followed')..email.eq(email)).one())!;
-      banning = true;
+      isBanning = true;
       final result = await asRequest(
         () => followed.signIn.password(
           email: email,

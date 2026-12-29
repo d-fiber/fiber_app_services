@@ -41,7 +41,7 @@ import '../support/mail_environment.dart';
 Future<SmtpMailer> _mailer(String url) => SmtpMailer.initialize(
   url: MailUrl.parse(url),
   timeout: const Duration(seconds: 5),
-  acceptAnyCertificate: true,
+  isAnyCertificateAccepted: true,
 );
 
 Email _email({required String subject, String to = 'ada@example.com'}) => Email(

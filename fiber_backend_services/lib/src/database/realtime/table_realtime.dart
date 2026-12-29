@@ -89,7 +89,7 @@ const Logger _log = Logger('realtime');
 /// for each row, the event of the highest change, and ignores one below
 /// it.
 ///
-/// A table [perCaller], one with an owner, groups, access rules or columns
+/// A table [isPerCaller], one with an owner, groups, access rules or columns
 /// only some callers read, sends no row through Valkey: its event carries
 /// the number, the kind and the key, and each instance reads the row again
 /// under the rights of each caller that follows it ([CallerReads]), as
@@ -101,7 +101,7 @@ const Logger _log = Logger('realtime');
 /// comes with the key alone, since the row is gone. The right to follow
 /// the topic itself stays the `Subscription`'s to check.
 ///
-/// The topics are [name] itself when [wholeTable], and `<name>:<value>`
+/// The topics are [name] itself when [isWholeTable], and `<name>:<value>`
 /// for the value of the column [key] of the row: an update that moves the
 /// row from one value to another is sent on both, so the followers of the
 /// old value see it leave. A row whose [key] is null, or whose value no
@@ -170,11 +170,11 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
 
   /// Whether every change is also sent on the topic [name] itself, for a
   /// table whose rows every caller reads.
-  final bool wholeTable;
+  final bool isWholeTable;
 
   /// Whether the rows of the table are read again under the rights of each
   /// follower, for a table whose rows not every caller reads.
-  final bool perCaller;
+  final bool isPerCaller;
 
   /// The read of the row the conditions of a filter keep, under the rights
   /// of the current request: the `where(...).one()` of the table.
@@ -222,7 +222,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// columns [primaryKey] and read again by [read].
   ///
   /// It makes [follow] what a socket following one of its topics waits for
-  /// before it opens (`RealtimeBus.prepareWith`), and, when [perCaller],
+  /// before it opens (`RealtimeBus.prepareWith`), and, when [isPerCaller],
   /// the read of the row under the rights of each follower how a socket
   /// shows its events (`RealtimeBus.viewWith`).
   ///
@@ -235,8 +235,8 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     required this.primaryKey,
     required this.read,
     required this.columns,
-    this.wholeTable = false,
-    this.perCaller = false,
+    this.isWholeTable = false,
+    this.isPerCaller = false,
     this.replay,
   }) {
     Topic.checkName(name);
@@ -250,8 +250,8 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     name: name,
     key: key,
     primaryKey: primaryKey,
-    isWholeTable: wholeTable,
-    isPerCaller: perCaller,
+    isWholeTable: isWholeTable,
+    isPerCaller: isPerCaller,
     retryWaits: retryWaits,
   );
 
@@ -318,7 +318,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// rows of a condition.
   TableTopic<W> topic([Object? value]) {
     if (value != null) return TableTopic(name: name, key: '$value', columns: columns);
-    if (!wholeTable) {
+    if (!isWholeTable) {
       throw ArgumentError.value(
         name,
         'value',
@@ -363,7 +363,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// The event [caller] sees of [event], on its [topic]; null to send
   /// nothing.
   ///
-  /// On a topic narrowed by [TableTopic.where], or on a table [perCaller],
+  /// On a topic narrowed by [TableTopic.where], or on a table [isPerCaller],
   /// the row is read again, under the rights of [caller] for the latter,
   /// with the condition of the topic: a row read arrives with its kind and
   /// as [caller] reads it, an update of a row no longer read as `left` with
@@ -391,7 +391,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     final filter = topic is TableTopic<W> ? topic.filter : null;
     final conditions = filter == null ? const <Condition>[] : filter(columns()).conditions;
     final seen = _seen[event] ??= {};
-    final reader = perCaller ? CallerReads.keyOf(caller) : '*';
+    final reader = isPerCaller ? CallerReads.keyOf(caller) : '*';
     return seen['$reader ${_conditionKey(conditions)}'] ??= _viewFor(
       event: event,
       caller: caller,
@@ -422,13 +422,13 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
         return RealtimeEvent(topicId: event.topicId, data: data);
       case TableRealtimeRead(:final key):
         final read = await CallerReads.read(
-          caller: perCaller ? caller : Caller.anonymous,
+          caller: isPerCaller ? caller : Caller.anonymous,
           read: () => this.read((o) => _matchingKey(o: filter?.call(o) ?? o, key: key)),
         );
         final view = engine.viewed(
           event.data,
           row: read == null ? null : jsonEncode(read.toJson()),
-          columns: read != null || perCaller ? const [] : columnsRead(Conjunction(conditions))?.toList(),
+          columns: read != null || isPerCaller ? const [] : columnsRead(Conjunction(conditions))?.toList(),
         );
         return view is TableRealtimeEvent ? RealtimeEvent(topicId: event.topicId, data: view.data) : null;
       case TableRealtimeNothing():
@@ -469,12 +469,12 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// for a [replay], it marks a gap among them, since the changes of that
   /// time were never captured.
   Future<void> follow() async {
-    final whole = await Reactions.follow(
+    final isWhole = await Reactions.follow(
       table,
       stillFollowed: () => RealtimeBus.current.follows(name),
       onLapse: () => RealtimeBus.current.endFollowersOf(name),
     );
-    if (!whole) await RealtimeBus.current.markGap(name);
+    if (!isWhole) await RealtimeBus.current.markGap(name);
   }
 
   /// Sends [change] on the topics of its row, the row before it as well

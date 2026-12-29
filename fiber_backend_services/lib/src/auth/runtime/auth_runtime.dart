@@ -153,7 +153,7 @@ final class AuthRuntime {
   /// Whether [role] refuses [password] as found in a leak; false at once
   /// for a role that does not check.
   Future<bool> refusesPassword({required AuthClient role, required String password}) async =>
-      role.rejectsBreachedPasswords && await breaches.contains(password);
+      role.isBreachedPasswordRejected && await breaches.contains(password);
 
   /// The domain of the passkeys and the origins of the settings.
   ///

@@ -75,7 +75,7 @@ final class _Admission {
       counter: RateLimiter.counter,
       caller: AdmittedCaller.values[allowed.index],
       stage: stage,
-      identified: scope?.isIdentified ?? false,
+      isIdentified: scope?.isIdentified ?? false,
       address: scope?.ip,
       account: switch (scope?.caller) {
         AuthenticatedCaller(:final id) => id,

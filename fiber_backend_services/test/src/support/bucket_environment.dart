@@ -117,7 +117,7 @@ Future<void> dropGcsBuckets(String address) async {
 /// The answer of SeaweedFS to [method] on [bucket], signed with the keys of
 /// [url].
 Future<CloudResponse> _sendToS3({required S3BucketUrl url, required String method, required String bucket}) async {
-  final signer = kit.AwsRequestSigner(region: url.region, service: 's3', encodePathTwice: false);
+  final signer = kit.AwsRequestSigner(region: url.region, service: 's3', isPathEncodedTwice: false);
   final emptyHash = kit.sha256Hex(const []);
   final client = await CloudClient.initialize();
   try {

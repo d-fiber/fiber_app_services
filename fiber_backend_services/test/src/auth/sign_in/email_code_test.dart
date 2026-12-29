@@ -72,7 +72,7 @@ void main() {
     final pending = await askCode(email: email, device: device);
     expect(sentMails().last.purpose, TokenPurpose.emailSignIn);
     final result = await confirm(pending: pending, device: device);
-    expect((result as SignedIn).created, false);
+    expect((result as SignedIn).isCreated, false);
     expect(result.session.accountId, signedUp.session.accountId);
     expect(
       (await accountTable.key(signedUp.session.accountId).get())?.emailVerifiedAt,
@@ -92,7 +92,7 @@ void main() {
       );
       expect(sentMails().last.purpose, TokenPurpose.signUp);
       final result = await confirm(pending: pending, device: device);
-      expect((result as SignedIn).created, isTrue);
+      expect((result as SignedIn).isCreated, isTrue);
       expect(signUpFields.last, {'first_name': 'Ada'});
       final account = await accountTable.key(result.session.accountId).get();
       expect(account?.email, email);

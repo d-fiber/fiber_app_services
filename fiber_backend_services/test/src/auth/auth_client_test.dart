@@ -84,7 +84,7 @@ void main() {
       createdAt: Clock.now(),
     );
     expect(await role.admission(account), isA<Admitted>());
-    expect(role.challengesNewDevices, isTrue);
+    expect(role.isNewDeviceChallenged, isTrue);
     expect(role.emailOf(TokenPurpose.signIn), same(signInCodeEmail));
     expect(
       role.emailOf(TokenPurpose.emailVerification),

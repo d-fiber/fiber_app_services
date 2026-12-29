@@ -76,7 +76,7 @@ final class ServerIsolate {
   late final SendPort _commands;
 
   /// Whether [stop] was called, so that the end of the isolate is expected.
-  var _stopping = false;
+  var _isStopping = false;
 
   /// An isolate not started yet.
   ServerIsolate._();
@@ -109,7 +109,7 @@ final class ServerIsolate {
 
   /// Tells the isolate to shut down, and completes once it has ended.
   Future<void> stop() {
-    _stopping = true;
+    _isStopping = true;
     _commands.send(null);
     return _ended.future;
   }
@@ -138,7 +138,7 @@ final class ServerIsolate {
           _serving.completeError(
             StateError('an isolate of the server ended before it served'),
           );
-        } else if (!_stopping) {
+        } else if (!_isStopping) {
           _log.error(message: 'an isolate of the server ended, so the process ends');
           exit(1);
         }

@@ -103,7 +103,7 @@ void main() => group('ValkeyUrl', () {
     expect(master.prefix, 'staging-');
     expect(url.dedicated(const Duration(seconds: 7)).timeout.inSeconds, 7);
     expect(url.sentinelAt(url.nodes.first).database, 0);
-    expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).exposesPassword, isTrue);
+    expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).isPasswordExposed, isTrue);
   });
 
   test('trusts only the servers it may follow', () {

@@ -69,7 +69,7 @@ final class PostgresRelay {
   final int _upstreamPort;
 
   /// Whether each relayed session refuses writes.
-  final bool _readOnly;
+  final bool _isReadOnly;
 
   /// The certificate and key the relay ends the TLS of each client with,
   /// or null when it relays the bytes as they come.
@@ -99,7 +99,7 @@ final class PostgresRelay {
     required this._server,
     required this._upstreamHost,
     required this._upstreamPort,
-    this._readOnly = false,
+    this._isReadOnly = false,
     this._tls,
     this._delay = Duration.zero,
   }) {
@@ -109,7 +109,7 @@ final class PostgresRelay {
   /// Starts a relay to the Postgres at [host] and [port], listening on a
   /// free port of the loopback address.
   ///
-  /// With [readOnly], each session it relays refuses writes, as the
+  /// With [isReadOnly], each session it relays refuses writes, as the
   /// session of a standby does, by the `options` of its startup message,
   /// `-c default_transaction_read_only=on`. With [delay], each piece a
   /// client sends reaches the server [delay] after it arrived, in order,
@@ -119,13 +119,13 @@ final class PostgresRelay {
   static Future<PostgresRelay> start({
     required String host,
     required int port,
-    bool readOnly = false,
+    bool isReadOnly = false,
     Duration delay = Duration.zero,
   }) async => PostgresRelay._(
     server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
     upstreamHost: host,
     upstreamPort: port,
-    readOnly: readOnly,
+    isReadOnly: isReadOnly,
     delay: delay,
   );
 
@@ -197,11 +197,11 @@ final class PostgresRelay {
     final upstream = await Socket.connect(_upstreamHost, _upstreamPort);
     _open.addAll([client, upstream]);
     final first = BytesBuilder(copy: false);
-    var started = false;
+    var isStarted = false;
     var sent = Future<void>.value();
     client.listen(
       (bytes) {
-        if (started && _delay > Duration.zero) {
+        if (isStarted && _delay > Duration.zero) {
           final due = DateTime.now().add(_delay);
           sent = sent.then((_) async {
             final wait = due.difference(DateTime.now());
@@ -210,13 +210,13 @@ final class PostgresRelay {
           });
           return;
         }
-        if (started) return upstream.add(bytes);
+        if (isStarted) return upstream.add(bytes);
         first.add(bytes);
         final buffered = first.toBytes();
         if (buffered.length < 4) return;
         final length = ByteData.sublistView(buffered).getUint32(0);
         if (buffered.length < length) return;
-        started = true;
+        isStarted = true;
         upstream
           ..add(_startup(buffered.sublist(0, length)))
           ..add(buffered.sublist(length));
@@ -267,7 +267,7 @@ final class PostgresRelay {
   /// is sent as it is.
   Uint8List _startup(Uint8List message) {
     final view = ByteData.sublistView(message);
-    if (!_readOnly || view.getUint32(4) != _protocolVersion) return message;
+    if (!_isReadOnly || view.getUint32(4) != _protocolVersion) return message;
     final options = 'options\x00-c default_transaction_read_only=on\x00'.codeUnits;
     final rewritten = BytesBuilder()
       ..add(Uint8List(4))

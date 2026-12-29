@@ -104,7 +104,7 @@ enum PolicyTest {
 @immutable
 final class PolicySchema {
   /// Whether the rows are granted to write as well as to read.
-  final bool write;
+  final bool isWriting;
 
   /// Which callers are granted.
   final PolicyGrantee grantee;
@@ -120,9 +120,9 @@ final class PolicySchema {
 
   /// The rows meeting [test] on [column], or all of them when [column] is
   /// null, granted to [grantee], of [role] for a role, to write as well
-  /// when [write].
+  /// when [isWriting].
   const PolicySchema({
-    required this.write,
+    required this.isWriting,
     required this.grantee,
     this.role,
     this.column,
@@ -130,7 +130,7 @@ final class PolicySchema {
   });
 
   /// Whether this grant reaches a caller signed in to an account of [role]
-  /// when [signedIn], or one signed in to none.
+  /// when [isSignedIn], or one signed in to none.
   ///
   /// It answers for the caller only, not the rows: [column] and [test] are
   /// left to the query.
@@ -144,10 +144,10 @@ final class PolicySchema {
   /// admins.grants(signedIn: true, role: 'admin'); // true
   /// admins.grants(signedIn: true, role: 'member'); // false
   /// ```
-  bool grants({required bool signedIn, String? role}) => switch (grantee) {
+  bool grants({required bool isSignedIn, String? role}) => switch (grantee) {
     PolicyGrantee.anyone => true,
-    PolicyGrantee.signedIn => signedIn,
-    PolicyGrantee.role => signedIn && role == this.role,
+    PolicyGrantee.signedIn => isSignedIn,
+    PolicyGrantee.role => isSignedIn && role == this.role,
   };
 
   /// The SQL condition of this grant, as the row-level security reads it

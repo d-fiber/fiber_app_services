@@ -80,8 +80,8 @@ const Logger _log = Logger('database:verify');
 Future<List<SchemaDifference>> differencesOf({required DatabasePool pool, required List<TableSchema> schemas}) async {
   final verification = SchemaVerification(
     tables: schemas,
-    columnKeys: ColumnKeys.configured,
-    searchKey: SearchKey.configured,
+    isColumnKeys: ColumnKeys.isConfigured,
+    isSearchKey: SearchKey.isConfigured,
   );
   var step = verification.next(const []);
   while (step is VerificationRun) {
@@ -108,24 +108,24 @@ Future<List<SchemaDifference>> differencesOf({required DatabasePool pool, requir
 /// of their own when the group asks for one; null when the server refuses
 /// a statement of that transaction.
 Future<VerificationAnswer> _answer({required DatabasePool pool, required VerificationGroup group}) async {
-  if (!group.transaction) return _rows(session: pool, statements: group.statements);
+  if (!group.isTransaction) return _rows(session: pool, statements: group.statements);
   final lease = await pool.lease();
   final session = _Lent(lease);
-  var discard = false;
+  var isDiscarded = false;
   try {
-    await lease.execute(sql: 'BEGIN', simple: true);
+    await lease.execute(sql: 'BEGIN', isSimple: true);
     try {
       return await _rows(session: session, statements: group.statements);
     } on PostgresServerError {
       return null;
     } finally {
-      await lease.execute(sql: 'ROLLBACK', simple: true);
+      await lease.execute(sql: 'ROLLBACK', isSimple: true);
     }
   } on Object {
-    discard = true;
+    isDiscarded = true;
     rethrow;
   } finally {
-    await lease.release(discard: discard);
+    await lease.release(isDiscarded: isDiscarded);
   }
 }
 
@@ -142,15 +142,15 @@ final class _Lent implements DatabaseSession {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   }) => _lease.execute(
     sql: sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
   );
 }
@@ -167,8 +167,8 @@ Future<List<List<List<String?>>>> _rows({
 /// The rows [statement] reads on [session]; none for statements sent by
 /// the simple protocol.
 Future<List<List<String?>>> _run({required DatabaseSession session, required VerificationStatement statement}) async {
-  if (statement.simple) {
-    await session.execute(sql: statement.sql, simple: true);
+  if (statement.isSimple) {
+    await session.execute(sql: statement.sql, isSimple: true);
     return const [];
   }
   final answer = await session.execute(

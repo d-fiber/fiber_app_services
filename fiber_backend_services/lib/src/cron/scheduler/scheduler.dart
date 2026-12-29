@@ -249,14 +249,14 @@ final class Scheduler {
     final stored = await StateStore.current.keys(_crons.map((cron) => cron.name).toList()).get();
     final views = _handle.view(
       Clock.now(),
-      stored.map((state) => CronStored(isPaused: state.paused, last: state.lastOccurrence)).toList(),
+      stored.map((state) => CronStored(isPaused: state.isPaused, last: state.lastOccurrence)).toList(),
     );
     return [
       for (var index = 0; index < _crons.length; index++)
         stored[index].stateOf(
           name: _crons[index].name,
           next: views[index].next,
-          overdue: views[index].isOverdue,
+          isOverdue: views[index].isOverdue,
         ),
     ];
   }

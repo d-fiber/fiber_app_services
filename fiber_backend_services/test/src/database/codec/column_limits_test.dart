@@ -69,11 +69,11 @@ void main() {
   });
 
   test('keeps bits to 0 and 1 and to their length', () {
-    expect(pgLimitBits(value: '1010', length: 4, field: 'bits', exact: true), '1010');
+    expect(pgLimitBits(value: '1010', length: 4, field: 'bits', isExact: true), '1010');
     expect(pgLimitBits(value: '10', length: 4, field: 'bits'), '10');
     expect(pgLimitBits(value: '10', length: null, field: 'bits'), '10');
     expect(
-      () => pgLimitBits(value: '10', length: 4, field: 'bits', exact: true),
+      () => pgLimitBits(value: '10', length: 4, field: 'bits', isExact: true),
       _refusedOn(field: 'bits', reason: 'exactly 4 bits'),
     );
     expect(

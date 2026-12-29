@@ -36,7 +36,7 @@ ColumnSchema _column({required String name, required String type, bool primary =
       sqlType: type,
       catalogType: type,
       notNull: primary || notNull,
-      primary: primary,
+      isPrimary: primary,
     );
 
 TableAccess _notes({String? deletedAt}) => TableAccess(
@@ -65,8 +65,8 @@ void main() {
         access: _notes(deletedAt: 'deleted_at'),
         caller: _member,
         end: const QueryRows(limit: 21, offset: 40),
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
         orderColumns: const ['rank'],
         orderDescending: const [true],
         nullsFirst: const {'rank': false},
@@ -93,8 +93,8 @@ void main() {
         access: _notes(),
         caller: _member,
         end: QueryRows(limit: 3, isKeyset: true, after: keysetCursor([7, 'k1'])),
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
         orderColumns: const ['rank'],
         orderDescending: const [false],
       );
@@ -117,8 +117,8 @@ void main() {
         access: _notes(),
         caller: _member,
         end: end,
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
       )..compare(column: column, operator: 0, value: 1)).compile();
 
       // Act
@@ -138,8 +138,8 @@ void main() {
         access: _notes(),
         caller: _member,
         end: const QueryWrites(write: AccessWrite.update, increments: ['rank'], isReturning: true),
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
         values: const ['{}', 2],
       )..compare(column: 'id', operator: 0, value: 'k1');
 
@@ -160,12 +160,12 @@ void main() {
               access: null,
               caller: _member,
               end: const QueryConditionAlone(),
-              unscoped: false,
-              transaction: false,
+              isUnscoped: false,
+              isTransaction: false,
             )
             ..all(2)
             ..text(column: 'title', match: 2, text: '50%')
-            ..related(table: _notes(), column: 'id', target: 'owner_id', exists: true, count: 0);
+            ..related(table: _notes(), column: 'id', target: 'owner_id', isExisting: true, count: 0);
 
       // Act
       final answer = writer.compile() as QueryCompiled;
@@ -185,15 +185,15 @@ void main() {
         access: _notes(),
         caller: const AccessCaller.outside(),
         end: const QueryExists(),
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
       );
       final anonymous = QueryWriter(
         access: _notes(),
         caller: const AccessCaller.anonymous(),
         end: const QueryWrites(write: AccessWrite.delete),
-        unscoped: false,
-        transaction: false,
+        isUnscoped: false,
+        isTransaction: false,
       );
 
       // Act

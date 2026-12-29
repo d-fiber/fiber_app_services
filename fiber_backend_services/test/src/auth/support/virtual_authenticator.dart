@@ -157,10 +157,10 @@ final class VirtualAuthenticator {
   }
 
   /// The answer of `navigator.credentials.get` to [options], signed by the
-  /// last passkey made, saying the user was verified unless [verified] is
+  /// last passkey made, saying the user was verified unless [isVerified] is
   /// false.
-  Map<String, Object?> get({required Map<String, Object?> options, bool verified = true}) {
-    final flags = verified ? 0x05 : 0x01;
+  Map<String, Object?> get({required Map<String, Object?> options, bool isVerified = true}) {
+    final flags = isVerified ? 0x05 : 0x01;
     final data = [..._rpIdHash(), flags, ..._count()];
     final clientData = _clientData(type: 'webauthn.get', challenge: options['challenge']!);
     final signer = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64))

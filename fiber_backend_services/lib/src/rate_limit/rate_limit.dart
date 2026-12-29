@@ -72,7 +72,7 @@ final class RateLimit {
   /// service down; the Valkey limiter then counts on each instance. A limit
   /// that protects against guessing, such as a sign-in, says false: without
   /// a shared measure, nothing is let through.
-  final bool failOpen;
+  final bool isFailOpen;
 
   /// The most calls the engine counts in a window.
   static const _largestCount = 0xFFFFFFFF;
@@ -91,7 +91,7 @@ final class RateLimit {
     this.penalty = const Duration(minutes: 1),
     this.maxPenalty = const Duration(days: 1),
     this.strikeMemory = const Duration(hours: 24),
-    this.failOpen = true,
+    this.isFailOpen = true,
   }) : assert(limit > 0, 'A limit allows at least one call');
 
   /// Throws an [ArgumentError] unless this limit can limit something.
@@ -126,6 +126,6 @@ final class RateLimit {
     penalty: penalty,
     maxPenalty: maxPenalty,
     strikeMemory: strikeMemory,
-    failOpen: failOpen,
+    isFailOpen: isFailOpen,
   );
 }

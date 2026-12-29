@@ -79,8 +79,8 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
   /// The blind index of a value, as the column holds it.
   final String Function(V value) _blind;
 
-  /// The blind index column [name] of [where], whose values [blind] writes.
-  BlindField._({required String Function(V value) blind, required super.where, required super.name}) : _blind = blind;
+  /// The blind index column [name] of [where], whose values [_blind] writes.
+  BlindField._({required this._blind, required super.where, required super.name});
 
   /// The rows whose value equals [value].
   W eq(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.equal, value: _blind(value)));

@@ -45,7 +45,7 @@ void main() {
       sharedBy: 3,
     );
     expect(
-      address.hosts.map((host) => '${host.name} ${host.port} ${host.socket}').toList(),
+      address.hosts.map((host) => '${host.name} ${host.port} ${host.isSocket}').toList(),
       [
         'db1 5433 false',
         '10.0.0.2 5432 false',
@@ -60,7 +60,7 @@ void main() {
     expect(address.targetSession, 'read-write');
     expect(address.pool, 7);
     expect(address.schema, 'a.b');
-    expect(address.transactionPooler, true);
+    expect(address.isTransactionPooler, true);
     expect(address.queryTimeout, const Duration(seconds: 30));
     expect(address.lockTimeout, const Duration(seconds: 10));
     expect(address.idleTransactionTimeout, const Duration(minutes: 1));
@@ -85,7 +85,7 @@ void main() {
     expect(
       () => readDatabaseAddress(
         'postgres://u:p@db/app?sslmode=require',
-        certificateAuthority: true,
+        isCertificateAuthority: true,
       ),
       throwsA(
         _refusal(
@@ -163,7 +163,7 @@ void main() {
     final sqs = readQueueAddress('sqs://eu-west-3?prefix=dev-') as SqsAddress;
     expect(sqs.endpoint, Uri.https('sqs.eu-west-3.amazonaws.com', '/'));
     expect(sqs.region, 'eu-west-3');
-    expect(sqs.create, false);
+    expect(sqs.isCreating, false);
     expect(sqs.prefix, 'dev-');
     final pubsub = readQueueAddress(
       'pubsub://my-project-1?emulator=127.0.0.1:8085',

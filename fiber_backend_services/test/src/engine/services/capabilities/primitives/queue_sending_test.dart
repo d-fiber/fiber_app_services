@@ -218,7 +218,7 @@ void main() {
       admin = await _pool();
       await admin.execute('CREATE SCHEMA $schema');
       pool = await _pool(schema: schema);
-      await pool.execute(ownTablesOf('queue'), simple: true);
+      await pool.execute(ownTablesOf('queue'), isSimple: true);
     });
 
     tearDown(() async {

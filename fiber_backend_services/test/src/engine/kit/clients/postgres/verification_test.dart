@@ -38,14 +38,14 @@ const notes = TableSchema(
       sqlType: 'uuid',
       catalogType: 'uuid',
       notNull: true,
-      primary: true,
+      isPrimary: true,
     ),
     ColumnSchema(
       name: 'title',
       sqlType: 'text',
       catalogType: 'text',
       notNull: true,
-      encrypted: true,
+      isEncrypted: true,
     ),
   ],
 );
@@ -56,11 +56,11 @@ void main() {
   test('names a missing table with its create and a key it lacks', () {
     final verification = SchemaVerification(
       tables: [notes],
-      columnKeys: false,
-      searchKey: false,
+      isColumnKeys: false,
+      isSearchKey: false,
     );
     final [presence] = groupsOf(verification.next(const []));
-    expect(presence.transaction, isFalse);
+    expect(presence.isTransaction, isFalse);
     expect(presence.statements.single.parameters, ['notes']);
     final done = verification.next([
       [<List<String?>>[]],
@@ -79,8 +79,8 @@ void main() {
     () {
       final verification = SchemaVerification(
         tables: [notes],
-        columnKeys: true,
-        searchKey: true,
+        isColumnKeys: true,
+        isSearchKey: true,
       );
       final groups = groupsOf(
         (verification..next(const [])).next([
@@ -93,7 +93,7 @@ void main() {
       );
       expect(groups, hasLength(8));
       expect(
-        groups.map((group) => group.transaction).toList(),
+        groups.map((group) => group.isTransaction).toList(),
         [
           false, false, false, false, false, false, true, false, //
         ],

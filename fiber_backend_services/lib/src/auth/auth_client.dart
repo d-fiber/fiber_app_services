@@ -111,11 +111,11 @@ final class AuthClient {
 
   /// Whether [AuthClientBuilder.trustNewDevices] turned the device
   /// challenge off.
-  bool _trustsNewDevices = false;
+  bool _isNewDeviceTrusted = false;
 
   /// Whether [AuthClientBuilder.requireVerifiedEmail] asked a sign-up by
   /// password to prove its address before the account is created.
-  bool _verifiesEmailFirst = false;
+  bool _isEmailVerifiedFirst = false;
 
   /// The templates given to [AuthClientBuilder.emails], by purpose, which
   /// replace those of scribe.
@@ -127,11 +127,11 @@ final class AuthClient {
 
   /// Whether [AuthClientBuilder.rejectBreachedPasswords] refuses the
   /// passwords found in a leak.
-  bool _rejectsBreached = false;
+  bool _isBreachedRejected = false;
 
   /// Whether [AuthClientBuilder.requireMfa] asks every session for a
   /// second factor.
-  bool _requiresMfa = false;
+  bool _isMfaRequired = false;
 
   /// The name authenticator apps show for this role, given to
   /// [AuthClientBuilder.totpIssuer], or null for the host of `PUBLIC_URL`.
@@ -234,13 +234,13 @@ final class AuthClient {
   /// Whether a device not trusted yet must confirm a code by email, true
   /// unless [AuthClientBuilder.trustNewDevices] was called.
   @internal
-  bool get challengesNewDevices => !_trustsNewDevices;
+  bool get isNewDeviceChallenged => !_isNewDeviceTrusted;
 
   /// Whether a sign-up by password proves its address with a code before
   /// the account is created, as [AuthClientBuilder.requireVerifiedEmail]
   /// asks.
   @internal
-  bool get verifiesEmailFirst => _verifiesEmailFirst;
+  bool get isEmailVerifiedFirst => _isEmailVerifiedFirst;
 
   /// Whether this role signs in the number [phone], in the form E.164, by
   /// SMS: it starts with a prefix given to [AuthClientBuilder.phonePrefix].
@@ -271,7 +271,7 @@ final class AuthClient {
   /// Whether every session of this role needs a second factor, as
   /// [AuthClientBuilder.requireMfa] asks.
   @internal
-  bool get requiresMfa => _requiresMfa;
+  bool get isMfaRequired => _isMfaRequired;
 
   /// The name authenticator apps show for this role, given to
   /// [AuthClientBuilder.totpIssuer], or null.
@@ -281,7 +281,7 @@ final class AuthClient {
   /// Whether a new password of this role is checked against the leaks of
   /// other services, as [AuthClientBuilder.rejectBreachedPasswords] asks.
   @internal
-  bool get rejectsBreachedPasswords => _rejectsBreached;
+  bool get isBreachedPasswordRejected => _isBreachedRejected;
 
   /// Whether the notice of [kind] is sent for this role, true unless
   /// [AuthClientBuilder.muteNotice] muted it.

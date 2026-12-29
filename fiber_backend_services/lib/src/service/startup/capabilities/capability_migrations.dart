@@ -61,13 +61,13 @@ import 'package:meta/meta.dart';
 final class CapabilityMigrations {
   /// Whether the server initializes the mail, whose suppression list lives in
   /// Postgres.
-  final bool mail;
+  final bool isMail;
 
   /// Whether the server initializes the storage, whose index lives in Postgres.
-  final bool bucket;
+  final bool isBucket;
 
   /// Whether the server initializes `auth`, for a project that declares a role.
-  final bool auth;
+  final bool isAuth;
 
   /// Registers the migrations of the project under `app`, or null for a
   /// project without any.
@@ -75,22 +75,22 @@ final class CapabilityMigrations {
 
   /// Whether the server initializes queues, its own for the mail and the SMS
   /// included, whose outbox lives in Postgres.
-  final bool queue;
+  final bool isQueue;
 
   /// Whether the server initializes crons, the sweep of `auth` and the
   /// reconciliation of the storage included, whose pauses and last runs
   /// live in Postgres.
-  final bool cron;
+  final bool isCron;
 
   /// The tables of a server that initializes what the flags say, with the
   /// migrations of the project registered by [app].
   const CapabilityMigrations({
-    this.mail = false,
-    this.bucket = false,
-    this.auth = false,
+    this.isMail = false,
+    this.isBucket = false,
+    this.isAuth = false,
     this.app,
-    this.queue = false,
-    this.cron = false,
+    this.isQueue = false,
+    this.isCron = false,
   });
 
   /// Registers the tables of every capability this server initializes, then the
@@ -100,12 +100,12 @@ final class CapabilityMigrations {
   /// registered twice.
   void register() {
     final order = capabilityTables(
-      isMail: mail,
-      isBucket: bucket,
-      isAuth: auth,
+      isMail: isMail,
+      isBucket: isBucket,
+      isAuth: isAuth,
       isApp: app != null,
-      isQueue: queue,
-      isCron: cron,
+      isQueue: isQueue,
+      isCron: isCron,
     );
     for (final tables in order) {
       registerCapabilityTables(tables: tables, app: app);

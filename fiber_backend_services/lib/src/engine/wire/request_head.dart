@@ -53,7 +53,7 @@ final class RequestHead {
 
   /// Whether the request arrived over HTTPS, ended by the engine or by a
   /// proxy that says so.
-  final bool https;
+  final bool isHttps;
 
   /// The HTTP version: `HTTP/1.0`, `HTTP/1.1` or `HTTP/2`.
   final String version;
@@ -66,11 +66,11 @@ final class RequestHead {
   /// check but the origin arrives with this set: the code that accepts it
   /// checks the `Origin` first, and code that does not answers it as any
   /// other request.
-  final bool opensWebSocket;
+  final bool isWebSocketOpened;
 
   /// Whether the body arrives from the connection, to read by chunks,
   /// rather than with the request or not at all.
-  final bool bodyStreams;
+  final bool isBodyStreamed;
 
   /// The path, percent-encoded, without its query.
   final String path;
@@ -122,10 +122,10 @@ final class RequestHead {
   const RequestHead({
     required this.route,
     required this.method,
-    required this.https,
+    required this.isHttps,
     required this.version,
-    required this.opensWebSocket,
-    required this.bodyStreams,
+    required this.isWebSocketOpened,
+    required this.isBodyStreamed,
     required this.path,
     required this.query,
     required this.host,

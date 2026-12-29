@@ -90,15 +90,12 @@ final class ArrayField<W extends Where<W>, E> extends Field<W, List<E>> with _Ar
   /// The array column [name] of [where], whose JSON [decode] reads and each
   /// value of which [encodeItem] writes.
   ArrayField._({
-    required W where,
-    required String name,
-    required List<E> Function(Object? json) decode,
+    required super.where,
+    required super.name,
+    required super.decode,
     required Object? Function(E value)? encodeItem,
   }) : _encodeItem = encodeItem,
        super._(
-         where: where,
-         name: name,
-         decode: decode,
          encode: encodeItem == null ? null : (values) => values.map((value) => encodeItem(value)).toList(),
        );
 }
@@ -112,15 +109,12 @@ final class NullableArrayField<W extends Where<W>, E> extends Field<W, List<E>?>
   /// The array column [name] of [where] that accepts null, whose JSON
   /// [decode] reads and each value of which [encodeItem] writes.
   NullableArrayField._({
-    required W where,
-    required String name,
-    required List<E>? Function(Object? json) decode,
+    required super.where,
+    required super.name,
+    required super.decode,
     required Object? Function(E value)? encodeItem,
   }) : _encodeItem = encodeItem,
        super._(
-         where: where,
-         name: name,
-         decode: decode,
          encode: encodeItem == null ? null : (values) => values!.map((value) => encodeItem(value)).toList(),
        );
 }

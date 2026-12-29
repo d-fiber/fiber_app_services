@@ -46,7 +46,7 @@ final class CronSetup implements Capability {
   String get name => 'cron';
 
   @override
-  Future<void> initialize(CapabilitySetup setup) => CronCapability.initialize(crons: setup.crons, durable: true);
+  Future<void> initialize(CapabilitySetup setup) => CronCapability.initialize(crons: setup.crons, isDurable: true);
 
   @override
   void start() => CronCapability.start();

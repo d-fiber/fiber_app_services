@@ -142,8 +142,8 @@ QueryCompiled compileCondition(Condition condition) {
     access: null,
     caller: currentAccessCaller(),
     end: const QueryConditionAlone(),
-    unscoped: false,
-    transaction: false,
+    isUnscoped: false,
+    isTransaction: false,
   );
   condition.encode(writer);
   return compiledOf(writer.compile());

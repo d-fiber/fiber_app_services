@@ -411,9 +411,9 @@ final class CronHandle {
         ..i64(now.microsecondsSinceEpoch),
     );
     answer.u8();
-    final ran = answer.boolean();
+    final isRun = answer.boolean();
     answer.end();
-    return ran;
+    return isRun;
   }
 
   /// Waits for every occurrence started so far to end or time out.

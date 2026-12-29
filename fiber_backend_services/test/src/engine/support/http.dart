@@ -39,7 +39,7 @@ import 'package:fiber_backend_services/src/engine/engine.dart';
 
 /// The settings of a test server: the loopback, a free port, no access
 /// record, so a test reads only the lines it causes.
-const local = EngineSettings(address: '127.0.0.1', port: 0, accessLog: false);
+const local = EngineSettings(address: '127.0.0.1', port: 0, isAccessLogged: false);
 
 /// The answer of a request `send` made: its status, its headers, several
 /// values joined by commas, and its body as text.

@@ -106,7 +106,7 @@ final class QueueRuntime {
   });
 
   /// Initializes [queues] on [broker], with the keys of Valkey under [prefix],
-  /// parking the jobs that wait for their time in Postgres when [durable]
+  /// parking the jobs that wait for their time in Postgres when [isDurable]
   /// and in Valkey otherwise.
   ///
   /// Each queue is checked and sealed, then it and its dead-letter queue
@@ -122,7 +122,7 @@ final class QueueRuntime {
   static Future<QueueRuntime> initialize(
     Broker broker, {
     required List<QueueClient<JsonModel>> queues,
-    required bool durable,
+    required bool isDurable,
     String prefix = '',
   }) async {
     final byName = <String, QueueClient<JsonModel>>{};
@@ -146,12 +146,12 @@ final class QueueRuntime {
       throw StateError('The queue broker did not answer at start-up: $error');
     }
     final keys = QueueKeys(prefix);
-    final delayed = durable
+    final delayed = isDurable
         ? await PostgresDelayedJobs.initialize(broker)
         : await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: keys);
     _log.info(
       message: 'initialized',
-      fields: {'queues': queues.length, 'durable': durable},
+      fields: {'queues': queues.length, 'durable': isDurable},
     );
     final departure = Departure(broker: broker, delayed: delayed, keys: keys);
     return QueueRuntime._(
@@ -180,7 +180,7 @@ final class QueueRuntime {
   Future<int> drain() async {
     var handled = 0;
     for (var round = 0; ; round++) {
-      if (_outbox.written) await _outbox.relay();
+      if (_outbox.isWritten) await _outbox.relay();
       await _delayed.promote();
       var received = 0;
       for (final worker in _workers) {
@@ -207,7 +207,7 @@ final class QueueRuntime {
     Duration delay,
   ) async {
     _requireInitialized(queue);
-    if (Postgres.inTransaction) return _outbox.write(queue.name, jobs, delay);
+    if (Postgres.isInTransaction) return _outbox.write(queue.name, jobs, delay);
     await _departure.send(queue: queue.name, jobs: jobs, delay: delay);
   }
 
@@ -218,9 +218,9 @@ final class QueueRuntime {
   /// under its name.
   Future<bool> cancel(QueueClient<JsonModel> queue, String id) async {
     _requireInitialized(queue);
-    final fromOutbox = await _outbox.cancel(queue: queue.name, id: id);
-    final fromDelayed = await _delayed.cancel(id);
-    return fromOutbox || fromDelayed;
+    final isFromOutbox = await _outbox.cancel(queue: queue.name, id: id);
+    final isFromDelayed = await _delayed.cancel(id);
+    return isFromOutbox || isFromDelayed;
   }
 
   /// Starts the consumers, the delayed jobs and the outbox relay.

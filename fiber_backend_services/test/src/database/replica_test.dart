@@ -41,7 +41,7 @@ Future<String> _application(Future<List<Row>> Function() read) async =>
 void main() {
   setUp(() async {
     Logger.configure(sink: LogRecorder().call);
-    await TestDatabase.initialize(withReplica: true);
+    await TestDatabase.initialize(isWithReplica: true);
     Migrations.register('test', [
       Migration(name: 'create_teams', sql: teamTable.schema.createSql),
     ]);

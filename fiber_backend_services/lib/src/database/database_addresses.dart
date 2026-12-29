@@ -81,7 +81,7 @@ final class DatabaseAddresses {
         url,
         direct: directUrl,
         read: readUrl,
-        certificateAuthority: certificateAuthority != null,
+        isCertificateAuthority: certificateAuthority != null,
         sharedBy: sharedBy,
       ),
     );

@@ -84,14 +84,14 @@ final List<Caller?> signUpCallers = [];
 /// A role named [name] whose sign-ups write nothing and record their
 /// caller in [signUpCallers], answering [admission] when asked.
 ///
-/// With [failSignUp], every sign-up throws inside its transaction, so the
-/// account must not be created. With [verifiedEmail], a sign-up by password
+/// With [isSignUpFailing], every sign-up throws inside its transaction, so the
+/// account must not be created. With [isEmailVerified], a sign-up by password
 /// proves its address before the account exists. [phonePrefixes] are the
 /// numbers the role signs in by SMS, [smsPerHour] its hourly budget.
 AuthClient testRole({
   required String name,
-  bool failSignUp = false,
-  bool verifiedEmail = false,
+  bool isSignUpFailing = false,
+  bool isEmailVerified = false,
   Admission admission = const Admitted(),
   List<String> phonePrefixes = const ['+33'],
   int? smsPerHour,
@@ -100,10 +100,10 @@ AuthClient testRole({
     ..onSignUp((_, fields) async {
       signUpCallers.add(RequestScope.current?.caller);
       signUpFields.add(fields);
-      if (failSignUp) throw StateError('the project refused the sign-up');
+      if (isSignUpFailing) throw StateError('the project refused the sign-up');
     })
     ..admits((_) async => admission);
-  if (verifiedEmail) role.requireVerifiedEmail();
+  if (isEmailVerified) role.requireVerifiedEmail();
   phonePrefixes.forEach(role.phonePrefix);
   if (smsPerHour != null) role.smsPerHour(smsPerHour);
   return role;

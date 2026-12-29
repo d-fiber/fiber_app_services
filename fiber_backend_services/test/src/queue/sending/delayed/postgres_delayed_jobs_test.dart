@@ -334,7 +334,7 @@ void main() {
       await QueueCapability.initializeWith(
         broker: MemoryBroker(),
         queues: [reminders],
-        durable: true,
+        isDurable: true,
       );
     });
     tearDown(QueueCapability.reset);
@@ -352,7 +352,7 @@ void main() {
       await QueueCapability.initializeWith(
         broker: MemoryBroker(),
         queues: [reminders],
-        durable: true,
+        isDurable: true,
       );
       expect(await QueueCapability.drain(), 0);
       await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -371,7 +371,7 @@ void main() {
       await QueueCapability.initializeWith(
         broker: MemoryBroker(),
         queues: [indexing],
-        durable: true,
+        isDurable: true,
       );
       for (final text in ['one', 'two', 'three']) {
         await indexing.push(Note(text));
@@ -411,7 +411,7 @@ void main() {
       await QueueCapability.initializeWith(
         broker: MemoryBroker(),
         queues: [failing],
-        durable: true,
+        isDurable: true,
       );
       final id = await failing.push(const Note('flaky'));
       expect(await QueueCapability.drain(), 1);

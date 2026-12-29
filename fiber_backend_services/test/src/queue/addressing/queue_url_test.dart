@@ -48,7 +48,7 @@ void main() => group('QueueUrl', () {
     expect(sentinel.valkey.master, 'main');
     expect(sentinel.valkey.nodes.length, 2);
     expect(sentinel.prefix, 'dev-');
-    expect(cluster.valkey.secure, true);
+    expect(cluster.valkey.isSecure, true);
     expect(cluster.valkey.nodes.length, 2);
     expect(cluster.prefix, 'ci');
   });
@@ -65,7 +65,7 @@ void main() => group('QueueUrl', () {
     ) as PubSubQueueUrl;
     expect(url.project, 'my-project-1');
     expect(url.emulator, '127.0.0.1:8085');
-    expect(url.create, true);
+    expect(url.isCreating, true);
     expect(url.prefix, 'dev-');
   });
 
@@ -74,7 +74,7 @@ void main() => group('QueueUrl', () {
     () {
       final url = QueueUrl.parse('sqs://eu-west-3') as SqsQueueUrl;
       expect(url.endpoint, Uri.https('sqs.eu-west-3.amazonaws.com', '/'));
-      expect(url.create, isFalse);
+      expect(url.isCreating, isFalse);
     },
   );
 

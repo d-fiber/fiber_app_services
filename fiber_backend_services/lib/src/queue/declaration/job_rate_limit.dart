@@ -69,7 +69,7 @@ final class JobRateLimit<T> {
 
   /// Whether every job of the queue counts in one bucket, so that a job
   /// held back means that every other one would be as well.
-  bool get sharesOneBucket => by == null;
+  bool get isOneBucketShared => by == null;
 
   /// The wait before [job] may run, or `null` when it may run now.
   Future<Duration?> waitFor(T job) async {

@@ -64,7 +64,9 @@ final class _Parts implements PartUpload {
   Future<void> complete(Uint8List part, {required String sha256}) async {
     await send(part: part, sha256: sha256);
     store.completed++;
-    await store.memory.key(key, visibility: visibility).save(sent.takeBytes(), contentType: contentType, inline: true);
+    await store.memory
+        .key(key, visibility: visibility)
+        .save(sent.takeBytes(), contentType: contentType, isInline: true);
   }
 
   @override
@@ -92,7 +94,7 @@ final class _CheckedStore implements CheckedObjectStore {
     String key, {
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) async {
     opened++;
     return _Parts(store: this, key: key, visibility: visibility, contentType: contentType);
@@ -105,10 +107,10 @@ final class _CheckedStore implements CheckedObjectStore {
     required String sha256,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) {
     hashes.add(sha256);
-    return memory.key(key, visibility: visibility).save(bytes, contentType: contentType, inline: inline);
+    return memory.key(key, visibility: visibility).save(bytes, contentType: contentType, isInline: isInline);
   }
 
   Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) async {
@@ -124,7 +126,7 @@ final class _CheckedStore implements CheckedObjectStore {
     required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => throw StateError('a leaf wrote without the hash it computed');
 
   Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) =>
@@ -143,8 +145,8 @@ final class _CheckedStore implements CheckedObjectStore {
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required inline}) =>
-        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    save: (bytes, {required contentType, required isInline}) =>
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
   );
 
@@ -254,11 +256,11 @@ Uint8List _actionCamera(List<int> place) {
 
 bool _contains({required List<int> haystack, required List<int> needle}) {
   for (var at = 0; at + needle.length <= haystack.length; at++) {
-    var found = true;
-    for (var index = 0; index < needle.length && found; index++) {
-      found = haystack[at + index] == needle[index];
+    var isFound = true;
+    for (var index = 0; index < needle.length && isFound; index++) {
+      isFound = haystack[at + index] == needle[index];
     }
-    if (found) return true;
+    if (isFound) return true;
   }
   return false;
 }
@@ -403,7 +405,7 @@ void main() {
       ..private('originals/{userId}')
       ..accept(const [FileType.jpeg], maxSize: const Size.kilobytes(4))
       ..keepMetadata();
-    expect(originals.keepsMetadata, isTrue);
+    expect(originals.isMetadataKept, isTrue);
     expect(originals.keepMetadata, throwsA(isA<DuplicateDeclarationError>()));
     final avatars = _avatars('users/{userId}/avatar');
     await avatars.key(['1']).get();

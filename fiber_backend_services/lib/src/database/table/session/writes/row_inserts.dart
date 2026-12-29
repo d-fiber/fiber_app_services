@@ -139,7 +139,7 @@ base mixin _RowInserts<
       }
     }
     return _runWritten(
-      written: table.access.insert(caller, unscoped: system != null, conflict: conflict, columns: _set(rows)),
+      written: table.access.insert(caller, isUnscoped: system != null, conflict: conflict, columns: _set(rows)),
       values: [TableSession.encodeJson(rows)],
       answer: answer,
       returning: returning,

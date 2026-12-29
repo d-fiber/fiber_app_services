@@ -51,7 +51,7 @@ final class _Reader {
       throw FormatException('an unknown method $methodNumber');
     }
     final method = methods[methodNumber];
-    final https = _u8() == 1;
+    final isHttps = _u8() == 1;
     final version = _versions[_u8().clamp(0, 3)];
     final flags = _u8();
     final path = _text();
@@ -84,10 +84,10 @@ final class _Reader {
       head: RequestHead(
         route: route,
         method: method,
-        https: https,
+        isHttps: isHttps,
         version: version,
-        opensWebSocket: flags & 1 != 0,
-        bodyStreams: flags & 4 != 0,
+        isWebSocketOpened: flags & 1 != 0,
+        isBodyStreamed: flags & 4 != 0,
         path: path,
         query: query,
         host: host,

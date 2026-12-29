@@ -180,7 +180,7 @@ final class CloudHttpClient {
 
   /// The answer of [method] on [uri] with [headers] and [body], whatever
   /// its status; [timeout] and [maxBytes] narrow the client's for this
-  /// call, and [poll] sends it through the pool of the calls that wait on
+  /// call, and [isPolling] sends it through the pool of the calls that wait on
   /// purpose.
   ///
   /// Throws a [CloudHttpTimedOut] past its time, a [CloudHttpRefused] for
@@ -194,7 +194,7 @@ final class CloudHttpClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-    bool poll = false,
+    bool isPolling = false,
   }) async {
     final answer = await ServiceMailbox.call(_Op.send, (arguments) {
       arguments.u64(_handle);
@@ -206,7 +206,7 @@ final class CloudHttpClient {
         body: body,
         timeout: timeout,
         maxBytes: maxBytes,
-        poll: poll,
+        isPolling: isPolling,
       );
     });
     return readCloudAnswer(answer: answer);
@@ -232,10 +232,10 @@ void writeCloudCall({
   required List<int>? body,
   required Duration? timeout,
   required int? maxBytes,
-  required bool poll,
+  required bool isPolling,
 }) {
   arguments
-    ..u8(poll ? 1 : 0)
+    ..u8(isPolling ? 1 : 0)
     ..text(method)
     ..text('$uri')
     ..u32(headers.length);

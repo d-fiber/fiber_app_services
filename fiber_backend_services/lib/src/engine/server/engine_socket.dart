@@ -82,7 +82,7 @@ final class EngineSocket {
 
   /// Whether the messages are over, by a close or by too many unread, so
   /// that [_messages] closes once [_unread] is delivered.
-  var _ended = false;
+  var _isEnded = false;
 
   /// The close.
   final Completer<Close> _done = Completer();
@@ -98,11 +98,11 @@ final class EngineSocket {
   /// Receives [message] from the engine, [size] bytes on the wire, and
   /// closes the socket with 1008 when it is one too many unread.
   void _add({required Object message, required int size}) {
-    if (_ended) return;
+    if (_isEnded) return;
     _unread.add(_Unread(message: message, size: size));
     _unreadBytes += size;
     if (_unread.length > maxUnreadMessages || _unreadBytes > maxUnreadBytes) {
-      _ended = true;
+      _isEnded = true;
       _unread.clear();
       _unreadBytes = 0;
       close(code: 1008, reason: 'too many unread messages');
@@ -118,12 +118,12 @@ final class EngineSocket {
       _unreadBytes -= unread.size;
       _messages.add(unread.message);
     }
-    if (_ended && _unread.isEmpty && !_messages.isClosed) _messages.close();
+    if (_isEnded && _unread.isEmpty && !_messages.isClosed) _messages.close();
   }
 
   /// Receives the [close] the engine reports.
   void _closed(Close close) {
-    _ended = true;
+    _isEnded = true;
     _deliver();
     if (!_done.isCompleted) _done.complete(close);
   }
@@ -140,7 +140,7 @@ final class EngineSocket {
       _ => throw ArgumentError.value(message, 'message', 'text or bytes'),
     };
     final kind = message is String ? 0 : 1;
-    if (_request._worker._closed) return EngineStatus.unknown;
+    if (_request._worker._isClosed) return EngineStatus.unknown;
     return EngineStatus.of(
       engineSocketSend(
         _request._worker._server,
@@ -165,7 +165,7 @@ final class EngineSocket {
   /// socket.sendUtf8Text(frame);
   /// ```
   EngineStatus sendUtf8Text(Uint8List text) {
-    if (_request._worker._closed) return EngineStatus.unknown;
+    if (_request._worker._isClosed) return EngineStatus.unknown;
     return EngineStatus.of(
       engineSocketSend(
         _request._worker._server,
@@ -188,7 +188,7 @@ final class EngineSocket {
     if (!_isSendableCloseCode(code)) {
       throw ArgumentError.value(code, 'code', 'a close frame may not carry it');
     }
-    if (_request._worker._closed) return;
+    if (_request._worker._isClosed) return;
     final bytes = utf8.encode(reason);
     engineSocketClose(
       _request._worker._server,

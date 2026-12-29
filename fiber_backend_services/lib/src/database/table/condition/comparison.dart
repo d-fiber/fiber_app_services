@@ -162,17 +162,17 @@ final class Prefix extends Condition {
   const Prefix({required this.column, required this.prefix}) : _match = _TextMatch.start;
 
   /// The rows whose [column] holds [text] anywhere, ignoring case when
-  /// [ignoreCase].
-  const Prefix.anywhere({required this.column, required String text, required bool ignoreCase})
+  /// [isCaseIgnored].
+  const Prefix.anywhere({required this.column, required String text, required bool isCaseIgnored})
     : prefix = text,
-      _match = ignoreCase ? _TextMatch.anywhereIgnoringCase : _TextMatch.anywhere;
+      _match = isCaseIgnored ? _TextMatch.anywhereIgnoringCase : _TextMatch.anywhere;
 
   /// Whether the text may stand anywhere, not only at the start.
-  bool get anywhere => _match != _TextMatch.start;
+  bool get isAnywhere => _match != _TextMatch.start;
 
   /// Whether the case of the letters is ignored, which only a search
   /// anywhere does.
-  bool get ignoreCase => _match == _TextMatch.anywhereIgnoringCase;
+  bool get isCaseIgnored => _match == _TextMatch.anywhereIgnoringCase;
 
   @override
   void encode(QueryWriter writer) => writer.text(column: column, match: _match.index, text: prefix);

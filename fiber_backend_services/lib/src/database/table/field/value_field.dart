@@ -63,15 +63,14 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
   /// How a value is written as a parameter, or null when it travels as is.
   final Object? Function(V value)? _encode;
 
-  /// The column [name] of [where], whose JSON [decode] reads and whose
-  /// values [encode] writes, or travel as they are when it is null.
+  /// The column [name] of [where], whose JSON [_decode] reads and whose
+  /// values [_encode] writes, or travel as they are when it is null.
   Field._({
-    required V Function(Object? json) decode,
-    required Object? Function(V value)? encode,
+    required this._decode,
+    required this._encode,
     required super.where,
     required super.name,
-  }) : _decode = decode,
-       _encode = encode;
+  });
 
   /// The value of this column in [json], as `to_jsonb` writes it.
   @internal
@@ -119,14 +118,11 @@ final class NullableField<W extends Where<W>, V> extends Field<W, V?> with _Null
   /// The column [name] of [where] that accepts null, whose JSON [decode]
   /// reads and whose values that are not null [encode] writes.
   NullableField._({
-    required W where,
-    required String name,
-    required V? Function(Object? json) decode,
+    required super.where,
+    required super.name,
+    required super.decode,
     required Object? Function(V value)? encode,
   }) : super._(
-         where: where,
-         name: name,
-         decode: decode,
          encode: encode == null ? null : (value) => encode(value as V),
        );
 }
@@ -202,14 +198,11 @@ base class NullableOrderedField<W extends Where<W>, V> extends OrderedField<W, V
   /// The column [name] of [where] that accepts null, whose JSON [decode]
   /// reads and whose values that are not null [encode] writes.
   NullableOrderedField._({
-    required W where,
-    required String name,
-    required V? Function(Object? json) decode,
+    required super.where,
+    required super.name,
+    required super.decode,
     required Object? Function(V value)? encode,
   }) : super._(
-         where: where,
-         name: name,
-         decode: decode,
          encode: encode == null ? null : (value) => encode(value as V),
        );
 }

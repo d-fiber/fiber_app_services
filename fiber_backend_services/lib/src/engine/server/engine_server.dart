@@ -71,7 +71,7 @@ final class EngineServer {
 
   /// Whether the reference of this isolate was given back, after which the
   /// server may be freed.
-  var _freed = false;
+  var _isFreed = false;
 
   EngineServer._({required this._server, required this._logger, required this.port, required this._worker});
 
@@ -173,7 +173,7 @@ final class EngineServer {
   /// Throws a [StateError] once [shutdown] finished: a worker attached to
   /// a freed server would be the first to touch freed memory.
   int get address {
-    if (_freed) throw StateError('the server is shut down');
+    if (_isFreed) throw StateError('the server is shut down');
     return _server.address;
   }
 
@@ -183,7 +183,7 @@ final class EngineServer {
   /// Throws a [StateError] once [shutdown] finished, since the server may
   /// be freed by then.
   String metrics() {
-    if (_freed) throw StateError('the server is shut down');
+    if (_isFreed) throw StateError('the server is shut down');
     final length = calloc<IntPtr>();
     try {
       final data = engineServerMetrics(_server, length);
@@ -222,7 +222,7 @@ final class EngineServer {
     _worker.close();
     engineWorkerDetach(_server, 0);
     _logger?.close();
-    _freed = true;
+    _isFreed = true;
     engineServerFree(_server);
   }
 }

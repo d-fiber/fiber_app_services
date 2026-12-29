@@ -117,7 +117,7 @@ final class AccountPasskeys {
   /// at most.
   Future<List<Passkey>> get() => passkeyTable
       .where((o) => o.accountId.eq(_accountId))
-      .order((o) => o.createdAt, descending: true)
+      .order((o) => o.createdAt, isDescending: true)
       .limit(PasskeyStore.perAccount)
       .get();
 

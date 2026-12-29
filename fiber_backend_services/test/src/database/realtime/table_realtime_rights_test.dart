@@ -60,7 +60,7 @@ void main() {
         return orderTable.where(filter).one();
       },
       columns: OrderWhere.new,
-      perCaller: true,
+      isPerCaller: true,
     );
     await TableRealtime.initialize([realtime]);
     addTearDown(TableRealtime.dispose);

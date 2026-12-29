@@ -101,7 +101,7 @@ final class AuditEntry {
   final String? actor;
 
   /// Whether the change ran past the owner filter, proved by a `System`.
-  final bool bySystem;
+  final bool isBySystem;
 
   /// The row before the change, its secret columns left out; null for an
   /// insert.
@@ -115,11 +115,11 @@ final class AuditEntry {
   final DateTime at;
 
   /// The change [operation], made by [actor] or past the owner filter when
-  /// [bySystem], from [before] to [after], at [at].
+  /// [isBySystem], from [before] to [after], at [at].
   const AuditEntry({
     required this.operation,
     required this.actor,
-    required this.bySystem,
+    required this.isBySystem,
     required this.before,
     required this.after,
     required this.at,

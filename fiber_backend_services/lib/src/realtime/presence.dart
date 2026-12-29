@@ -78,15 +78,16 @@ final class Presence {
   /// Whether the client may replace [state] by a `track` frame, a state it
   /// chose itself: off unless the route says so, since every socket on the
   /// topic sees it.
-  final bool tracks;
+  final bool isTracking;
 
   /// The presence on [topic] under [key], with [state], which the client
-  /// may replace when [tracks].
+  /// may replace when [isTracking].
   ///
   /// Throws an [ArgumentError] when [key] is not letters, digits, `_`, `.`,
   /// `@` and `-`, up to 128 characters, and what [encodeState] throws for
   /// [state].
-  Presence({required this.topic, required this.key, Object? state, this.tracks = false}) : state = encodeState(state) {
+  Presence({required this.topic, required this.key, Object? state, this.isTracking = false})
+    : state = encodeState(state) {
     if (!Topic.isKey(key)) {
       throw ArgumentError.value(
         key,

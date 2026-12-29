@@ -76,7 +76,7 @@ abstract final class Redaction {
   /// Redaction.isSensitiveKey('cache_key_count'); // false
   /// ```
   static bool isSensitiveKey(String key) {
-    if (_verdicts[key] case final verdict?) return verdict;
+    if (_verdicts[key] case final isVerdict?) return isVerdict;
     final verdict = kit.isSensitiveKey(key);
     if (_verdicts.length < _verdictLimit) _verdicts[key] = verdict;
     return verdict;

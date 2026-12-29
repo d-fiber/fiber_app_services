@@ -144,7 +144,7 @@ final class AdmissionVerify extends AdmissionOutcome {
 /// [address], the proof of the [caller] its route allows and the [rule]
 /// of the route, decided whole by the engine.
 ///
-/// [identified] says whether a middleware already proved the caller, and
+/// [isIdentified] says whether a middleware already proved the caller, and
 /// [account] the account it proved. A service proves itself when
 /// [presented] is the internal [secret]. A webhook is admitted twice:
 /// the first call answers [AdmissionVerify], and the second carries, in
@@ -164,7 +164,7 @@ final class AdmissionVerify extends AdmissionOutcome {
 Future<AdmissionOutcome> admit({
   required RateCounter counter,
   required AdmittedCaller caller,
-  required bool identified,
+  required bool isIdentified,
   AdmissionStage stage = AdmissionStage.start,
   String? address,
   String? account,
@@ -177,7 +177,7 @@ Future<AdmissionOutcome> admit({
       ..u64(counter.handle)
       ..u8(caller.index)
       ..u8(stage.index)
-      ..u8(identified ? 1 : 0)
+      ..u8(isIdentified ? 1 : 0)
       ..optionalText(address)
       ..optionalText(account)
       ..optionalText(secret)

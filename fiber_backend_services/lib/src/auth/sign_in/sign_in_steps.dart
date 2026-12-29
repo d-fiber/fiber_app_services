@@ -124,8 +124,8 @@ Future<SignInResult?> runSignIn({
 /// [role] as the steps of a sign-in depend on it.
 kit.SignInRole signInRole(AuthClient role) => kit.SignInRole(
   name: role.name,
-  isMfaRequired: role.requiresMfa,
-  isChallengingNewDevices: role.challengesNewDevices,
+  isMfaRequired: role.isMfaRequired,
+  isChallengingNewDevices: role.isNewDeviceChallenged,
   isCodeSendable: AuthCapability.runtime.messages.canSend(TokenPurpose.signIn),
 );
 

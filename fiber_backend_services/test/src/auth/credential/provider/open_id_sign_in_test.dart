@@ -90,9 +90,9 @@ void main() {
     final subject = 'staff-${Identifier.next()}';
     final email = freshEmail();
     final first = await signIn(role: staff, subject: subject, email: email);
-    expect((first as SignedIn).created, isTrue);
+    expect((first as SignedIn).isCreated, isTrue);
     final again = await signIn(role: staff, subject: subject, email: email);
-    expect((again as SignedIn).created, false);
+    expect((again as SignedIn).isCreated, false);
     expect(again.session.accountId, first.session.accountId);
     final credential = await credentialTable.where((o) => o.accountId.eq(first.session.accountId)).one();
     expect(credential?.provider, 'openid:keycloak');

@@ -75,7 +75,7 @@ EverythingDraft _sample() => EverythingDraft(
   list: const [1, 'two', null],
   document: const Address(street: 'Main', zip: '75001'),
   spot: const PgPoint(x: 1.5, y: -2),
-  span: const PgRange(lower: 1, upper: 10, upperInclusive: true),
+  span: const PgRange(lower: 1, upper: 10, isUpperInclusive: true),
   window: PgRange(lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500), upper: null),
   days: PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),
   mood: Mood.busy,
@@ -212,7 +212,7 @@ void main() {
       expect(read.day, DateTime.utc(2030, 1, 2));
       expect(read.price, Decimal.parse('0.0001'));
       expect(read.note, 'moved');
-      final sorted = await table.all.order((o) => o.createdAt, descending: true).get();
+      final sorted = await table.all.order((o) => o.createdAt, isDescending: true).get();
       expect(sorted, hasLength(1));
     },
   );

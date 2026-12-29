@@ -52,7 +52,7 @@ void main() {
   });
 
   Future<_Made> madeWithApp({
-    bool proven = false,
+    bool isProven = false,
   }) async {
     final email = freshEmail();
     final device = freshDevice();
@@ -63,7 +63,7 @@ void main() {
         device: device,
       ),
     ) as SignedIn).session;
-    if (proven) {
+    if (isProven) {
       await accountTable.where((o) => o.id.eq(session.accountId)).update((o) => o.emailVerifiedAt(Clock.now()));
     }
     final caller = AuthenticatedCaller(
@@ -156,7 +156,7 @@ void main() {
   );
 
   test('keeps what an account with a proven address holds', () async {
-    final made = await madeWithApp(proven: true);
+    final made = await madeWithApp(isProven: true);
     final email = made.email;
     final session = made.session;
     expect(await resetByOwner(email), isA<Changed>());

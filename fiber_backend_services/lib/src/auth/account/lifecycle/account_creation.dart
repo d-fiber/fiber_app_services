@@ -114,7 +114,7 @@ Future<SignInResult> createAccount({
         }
       }
       await role.signedUp(account: account, fields: fields);
-      if (role.requiresMfa) return null;
+      if (role.isMfaRequired) return null;
       final trust = await runtime.devices.trust(accountId: account.id, proof: device);
       final trusted = trust.device;
       final token = trust.token;
@@ -128,7 +128,7 @@ Future<SignInResult> createAccount({
     final callbacks = AuthCapability.callbacks;
     await callbacks.tell(callbacks: callbacks.created, accountId: account.id, role: role.name, method: method);
     if (session == null) return (await secondFactorGate(role: role, account: account, device: device, method: method))!;
-    return SignedIn(session: session, created: true);
+    return SignedIn(session: session, isCreated: true);
   } on _AddressTaken {
     return const SignInRefused(reason: SignInRefusal.unavailable);
   }

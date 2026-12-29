@@ -232,7 +232,7 @@ final class Logger {
     final trace = TraceContext.current;
     _sink(
       logLine(
-        json: _format == LogFormat.json,
+        isJson: _format == LogFormat.json,
         severity: level.severity,
         time: Clock.now(),
         scope: scope,

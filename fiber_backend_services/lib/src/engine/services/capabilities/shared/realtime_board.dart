@@ -354,10 +354,11 @@ final class PresenceBoardHandle {
     final kind = reader.u8();
     final number = reader.u32();
     final zone = _calls[number];
-    if (zone == null)
+    if (zone == null) {
       return Future.value(
         _failed(number: number, error: StateError('The call $number of the board ended.'), stackTrace: null),
       );
+    }
     return zone.run(() => _serveTask(kind: kind, number: number, reader: reader));
   }
 

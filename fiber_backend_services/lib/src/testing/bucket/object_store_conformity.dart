@@ -39,14 +39,14 @@ import 'package:test/test.dart';
 /// Registers the tests every [ObjectStore] must pass, against the store
 /// [create] builds.
 ///
-/// [overHttp] fetches public and signed addresses with an HTTP client, as a
-/// browser would; [enforcesAccess] also checks that a private object is not
+/// [isOverHttp] fetches public and signed addresses with an HTTP client, as a
+/// browser would; [isAccessEnforced] also checks that a private object is not
 /// served at a public address and that a signed address stops working once
 /// expired, which an emulator may not enforce.
 ///
 /// A store that implements [ResumableObjectStore] also closes an upload
 /// with its last part, sent twice, reads it back by ranges, and abandons
-/// an upload, twice; another store skips those two tests. [takesPartsAgain]
+/// an upload, twice; another store skips those two tests. [isPartRetaken]
 /// also sends a part before the last twice, which the emulator of Cloud
 /// Storage gets wrong: it appends the part again instead of reading its
 /// range, where Cloud Storage itself drops the bytes it holds.
@@ -57,9 +57,9 @@ import 'package:test/test.dart';
 void objectStoreConformity({
   required String description,
   required FutureOr<ObjectStore> Function() create,
-  bool overHttp = false,
-  bool enforcesAccess = false,
-  bool takesPartsAgain = true,
+  bool isOverHttp = false,
+  bool isAccessEnforced = false,
+  bool isPartRetaken = true,
 }) => group('$description keeps the promises of ObjectStore:', () {
   late ObjectStore store;
   late String key;
@@ -76,7 +76,7 @@ void objectStoreConformity({
   });
 
   Future<void> put({required Visibility visibility, Uint8List? content}) =>
-      store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', inline: true);
+      store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', isInline: true);
 
   test('reads back byte for byte what it wrote', () async {
     await put(visibility: Visibility.private);
@@ -111,7 +111,7 @@ void objectStoreConformity({
       List.generate(part + 1000, (i) => i * 7 % 251),
     );
     final handle = await resumable.openResumable(key);
-    for (var round = 0; round < (takesPartsAgain ? 2 : 1); round++) {
+    for (var round = 0; round < (isPartRetaken ? 2 : 1); round++) {
       await resumable.sendResumable(
         key: key,
         handle: handle,
@@ -174,7 +174,7 @@ void objectStoreConformity({
     expect(await store.key(key, visibility: Visibility.public).get(), isNull);
   });
 
-  if (overHttp) {
+  if (isOverHttp) {
     test('serves a public object without a token, with its type', () async {
       await put(visibility: Visibility.public);
       final fetched = await _fetch(store.publicUrl(key));
@@ -193,7 +193,7 @@ void objectStoreConformity({
     });
   }
 
-  if (overHttp && enforcesAccess) {
+  if (isOverHttp && isAccessEnforced) {
     test('does not serve a private object at a public address', () async {
       await put(visibility: Visibility.private);
       final publicAddress = store.publicUrl(key);

@@ -41,7 +41,7 @@ import 'package:meta/meta.dart';
 ///
 /// It holds the last try (its occurrence, number, status, start, end, duration
 /// and the type of its error), the last success, which a later failure does not
-/// erase, the pause, and [overdue]. It lives in Valkey, written by whichever
+/// erase, the pause, and [isOverdue]. It lives in Valkey, written by whichever
 /// instance ran the try, and is lost with Valkey when the server changes target:
 /// it is there to observe the crons, not to decide anything.
 ///
@@ -74,7 +74,7 @@ final class CronState {
 
   /// Whether the cron is paused across the fleet by `CronCapability.pause`, its
   /// occurrences skipped until `CronCapability.resume`.
-  final bool paused;
+  final bool isPaused;
 
   /// Whether the occurrence after the last try recorded should have started
   /// more than two minutes ago (`ScheduledCron.lateAfter`): no instance ran it,
@@ -83,7 +83,7 @@ final class CronState {
   /// It is the signal a monitor looks for: what did not happen calls no
   /// callback, so it can only be read. It is false while the cron is paused, and
   /// before any try is recorded, when nothing says whether one is late.
-  final bool overdue;
+  final bool isOverdue;
 
   /// The occurrence the last try ran, in UTC, or null when none is recorded.
   final DateTime? lastOccurrence;
@@ -121,8 +121,8 @@ final class CronState {
   const CronState({
     required this.name,
     required this.next,
-    this.paused = false,
-    this.overdue = false,
+    this.isPaused = false,
+    this.isOverdue = false,
     this.lastOccurrence,
     this.lastAttempt,
     this.lastStatus,
@@ -143,8 +143,8 @@ final class CronState {
   Map<String, Object?> toJson() => {
     'name': name,
     'next': next.toIso8601String(),
-    'paused': paused,
-    'overdue': overdue,
+    'paused': isPaused,
+    'overdue': isOverdue,
     'last_occurrence': lastOccurrence?.toIso8601String(),
     'last_attempt': lastAttempt,
     'last_status': lastStatus?.name,

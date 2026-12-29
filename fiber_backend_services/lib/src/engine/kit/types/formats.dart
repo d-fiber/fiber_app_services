@@ -127,7 +127,7 @@ RefusalAnswer refusalAnswer({required String kind, required String message, Stri
   return RefusalAnswer(status: answer.u32(), body: answer.text(), retryAfter: answer.optionalText());
 }
 
-/// The line `engine_kit` writes for a log entry, as JSON when [json] is
+/// The line `engine_kit` writes for a log entry, as JSON when [isJson] is
 /// true and as text otherwise.
 ///
 /// The fields keep their order. A value is written by its type: `null`,
@@ -142,7 +142,7 @@ RefusalAnswer refusalAnswer({required String kind, required String message, Stri
 /// // {"severity":"INFO","time":"2026-01-01T00:00:00.000Z","scope":"app","message":"saved"}
 /// ```
 String logLine({
-  required bool json,
+  required bool isJson,
   required String severity,
   required DateTime time,
   required String scope,
@@ -157,7 +157,7 @@ String logLine({
   op: _Op.logLine,
   write: (arguments) {
     arguments
-      ..u8(json ? 1 : 0)
+      ..u8(isJson ? 1 : 0)
       ..text(severity)
       ..i64(time.microsecondsSinceEpoch)
       ..text(scope)
@@ -187,10 +187,10 @@ void _writeValue({required KitWriter arguments, required Object? value}) {
   switch (value) {
     case null:
       arguments.u8(0);
-    case final bool flag:
+    case final bool isFlag:
       arguments
         ..u8(1)
-        ..u8(flag ? 1 : 0);
+        ..u8(isFlag ? 1 : 0);
     case final int number:
       arguments
         ..u8(2)

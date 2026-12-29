@@ -200,7 +200,7 @@ void main() {
       settings: const EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         metricsPrefix: 'scribe',
       ),
       routes: const [
@@ -222,7 +222,7 @@ void main() {
       settings: const EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         metricsPrefix: 'scribe',
       ),
       routes: const [

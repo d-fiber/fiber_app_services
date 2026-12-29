@@ -74,7 +74,7 @@ void main() {
 
   setUp(() async {
     final url = _testUrl();
-    standby = await PostgresRelay.start(host: url.host, port: url.port, readOnly: true);
+    standby = await PostgresRelay.start(host: url.host, port: url.port, isReadOnly: true);
   });
 
   tearDown(() async {

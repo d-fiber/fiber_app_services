@@ -85,16 +85,16 @@ final class ColumnSchema {
 
   /// Whether the column is part of the primary key; a key column is
   /// `NOT NULL` by the key, so [definition] does not write it twice.
-  final bool primary;
+  final bool isPrimary;
 
   /// Whether two rows may not hold the same value, a `UNIQUE` constraint
   /// whose index also serves the reads filtered on the column.
-  final bool unique;
+  final bool isUnique;
 
   /// Whether the column leads an index of its own, which
   /// `TableSchema.createSql` creates unless a key or another index already
   /// leads it.
-  final bool indexed;
+  final bool isIndexed;
 
   /// The SQL default, such as `now()` or `'draft'`, or null for none.
   final String? defaultSql;
@@ -118,7 +118,7 @@ final class ColumnSchema {
 
   /// Whether the value is stored encrypted, which needs the keys of
   /// `DATABASE_ENCRYPTION_KEYS`.
-  final bool encrypted;
+  final bool isEncrypted;
 
   /// The callers besides the owner, or the members of the group, who read
   /// this column, as a grant of every row; null when every caller who
@@ -131,7 +131,7 @@ final class ColumnSchema {
 
   /// Whether the value is a secret, such as the hash of a password, which
   /// no export of the row carries.
-  final bool secret;
+  final bool isSecret;
 
   /// The column [name] of [sqlType], named [catalogType] by Postgres.
   ///
@@ -143,17 +143,17 @@ final class ColumnSchema {
     required this.sqlType,
     required this.catalogType,
     required this.notNull,
-    this.primary = false,
-    this.unique = false,
-    this.indexed = false,
+    this.isPrimary = false,
+    this.isUnique = false,
+    this.isIndexed = false,
     this.defaultSql,
     this.references,
     this.check,
     this.generated,
     this.identity,
     this.collation,
-    this.encrypted = false,
-    this.secret = false,
+    this.isEncrypted = false,
+    this.isSecret = false,
     this.readers,
     this.searchIndex,
   });

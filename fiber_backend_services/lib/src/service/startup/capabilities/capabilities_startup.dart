@@ -102,11 +102,11 @@ abstract final class CapabilitiesStartup {
       isMailOn: environment.get<String?>('MAIL_URL') != null,
       isSmsOn: environment.get<String?>('SMS_URL') != null,
       isBucketOn: environment.get<String?>('BUCKET_URL') != null,
-      hasRoles: project.roles.isNotEmpty,
-      hasQueues: project.queues.isNotEmpty,
-      hasCrons: project.crons.isNotEmpty,
-      hasModels: project.registerModels != null,
-      hasMigrations: project.registerMigrations != null,
+      isRoleDeclared: project.roles.isNotEmpty,
+      isQueueDeclared: project.queues.isNotEmpty,
+      isCronDeclared: project.crons.isNotEmpty,
+      isModelDeclared: project.registerModels != null,
+      isMigrationDeclared: project.registerMigrations != null,
     );
     for (final step in steps) {
       switch (step) {

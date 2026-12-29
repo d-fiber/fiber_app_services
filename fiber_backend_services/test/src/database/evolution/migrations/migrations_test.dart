@@ -125,7 +125,7 @@ void main() {
 
       final migration = Migrations.read(folder).single;
 
-      expect(migration.transactional, isTrue);
+      expect(migration.isTransactional, isTrue);
       expect(
         migration.sql,
         'CREATE TABLE todos ();\n;\nCREATE TABLE comments ()\n-- last line',
@@ -153,8 +153,8 @@ void main() {
 
       final migrations = Migrations.read(folder);
 
-      expect(migrations.first.transactional, isTrue);
-      expect(migrations.last.transactional, isFalse);
+      expect(migrations.first.isTransactional, isTrue);
+      expect(migrations.last.isTransactional, isFalse);
     });
 
     test('leaves out the names that start with a dot', () async {

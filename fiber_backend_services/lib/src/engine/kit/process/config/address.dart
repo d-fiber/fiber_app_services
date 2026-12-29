@@ -78,10 +78,10 @@ final class DatabaseHost {
   final int port;
 
   /// Whether [name] is the path of a Unix socket.
-  final bool socket;
+  final bool isSocket;
 
-  /// A host of [name] on [port], a Unix socket when [socket].
-  const DatabaseHost({required this.name, required this.port, required this.socket});
+  /// A host of [name] on [port], a Unix socket when [isSocket].
+  const DatabaseHost({required this.name, required this.port, required this.isSocket});
 }
 
 /// The settings of a database address, `DATABASE_URL` or one of its
@@ -134,7 +134,7 @@ final class DatabaseAddress {
   final String? schema;
 
   /// Whether the address is a pooler in transaction mode.
-  final bool transactionPooler;
+  final bool isTransactionPooler;
 
   /// The statement that sets up a session when its connection opens: the
   /// timeouts, the time zone UTC and the schema; null behind a
@@ -159,7 +159,7 @@ final class DatabaseAddress {
           (host) => DatabaseHost(
             name: host['host']! as String,
             port: host['port']! as int,
-            socket: host['socket']! as bool,
+            isSocket: host['socket']! as bool,
           ),
         ),
       ),
@@ -178,7 +178,7 @@ final class DatabaseAddress {
       connectTimeout = _milliseconds(json['connect_timeout_ms']),
       slowQuery = _milliseconds(json['slow_query_ms']),
       schema = json['schema'] as String?,
-      transactionPooler = json['transaction_pooler']! as bool,
+      isTransactionPooler = json['transaction_pooler']! as bool,
       onOpen = json['on_open'] as String?,
       localSettings = _settings(json['local_settings']),
       hostsLabel = json['hosts_label']! as String,
@@ -214,7 +214,7 @@ final class DatabaseSetting {
 
 /// The settings of the database address [raw], read from [variable].
 ///
-/// [certificateAuthority] says whether `DATABASE_CA_CERT` is set, which
+/// [isCertificateAuthority] says whether `DATABASE_CA_CERT` is set, which
 /// only `sslmode=verify-full` honours, and [sharedBy] how many isolates of
 /// the process each open a pool on the address, among which `pool` is
 /// divided, rounded up and two at least each.
@@ -231,7 +231,7 @@ final class DatabaseSetting {
 DatabaseAddress readDatabaseAddress(
   String raw, {
   String variable = 'DATABASE_URL',
-  bool certificateAuthority = false,
+  bool isCertificateAuthority = false,
   int sharedBy = 1,
 }) => DatabaseAddress._(
   _read(
@@ -239,7 +239,7 @@ DatabaseAddress readDatabaseAddress(
     write: (arguments) => arguments
       ..text(raw)
       ..text(variable)
-      ..u8(certificateAuthority ? 1 : 0)
+      ..u8(isCertificateAuthority ? 1 : 0)
       ..u32(sharedBy),
   ),
 );
@@ -267,7 +267,7 @@ final class DatabaseAddresses {
 /// address that names Postgres itself. A [direct] or [read] that is null
 /// or empty is not set.
 ///
-/// [certificateAuthority] and [sharedBy] apply to each address as
+/// [isCertificateAuthority] and [sharedBy] apply to each address as
 /// [readDatabaseAddress] reads them.
 ///
 /// Throws the [AddressRefusal] of the first address refused, the main one,
@@ -284,7 +284,7 @@ DatabaseAddresses readDatabaseAddresses(
   String main, {
   String? direct,
   String? read,
-  bool certificateAuthority = false,
+  bool isCertificateAuthority = false,
   int sharedBy = 1,
 }) {
   final answer = kitCall(
@@ -293,7 +293,7 @@ DatabaseAddresses readDatabaseAddresses(
       ..text(main)
       ..optionalText(direct)
       ..optionalText(read)
-      ..u8(certificateAuthority ? 1 : 0)
+      ..u8(isCertificateAuthority ? 1 : 0)
       ..u32(sharedBy),
   );
   final kind = answer.u8();
@@ -320,11 +320,11 @@ DatabaseAddresses readDatabaseAddresses(
 /// ```
 enum SmtpSecurity {
   /// TLS from the first byte, on port 465 by default.
-  implicitTls(defaultPort: 465, tlsFromStart: true),
+  implicitTls(defaultPort: 465, isTlsFromStart: true),
 
   /// Plain at first, then TLS through `STARTTLS`, which must be offered; on
   /// port 587 by default.
-  startTls(defaultPort: 587, upgradesWithStartTls: true),
+  startTls(defaultPort: 587, isStartTlsUpgraded: true),
 
   /// Plain all the way, refused for any host but this machine or a name
   /// without a dot, such as a service of a compose file; on port 587 by
@@ -335,19 +335,19 @@ enum SmtpSecurity {
   final int defaultPort;
 
   /// Whether the connection speaks TLS from its first byte.
-  final bool tlsFromStart;
+  final bool isTlsFromStart;
 
   /// Whether the connection turns to TLS through `STARTTLS` after the
   /// greeting, and gives up when the server does not offer it.
-  final bool upgradesWithStartTls;
+  final bool isStartTlsUpgraded;
 
   /// A security on [defaultPort], in TLS from the first byte when
-  /// [tlsFromStart], turned to TLS after the greeting when
-  /// [upgradesWithStartTls].
+  /// [isTlsFromStart], turned to TLS after the greeting when
+  /// [isStartTlsUpgraded].
   const SmtpSecurity({
     required this.defaultPort,
-    this.tlsFromStart = false,
-    this.upgradesWithStartTls = false,
+    this.isTlsFromStart = false,
+    this.isStartTlsUpgraded = false,
   });
 }
 
@@ -606,7 +606,7 @@ final class ValkeyQueueAddress extends QueueAddress {
 /// Google Cloud Pub/Sub.
 final class PubSubAddress extends QueueAddress {
   /// Whether a missing topic is created.
-  final bool create;
+  final bool isCreating;
 
   /// The Google Cloud project that holds the topics.
   final String project;
@@ -618,7 +618,7 @@ final class PubSubAddress extends QueueAddress {
   const PubSubAddress._({
     required this.project,
     required this.emulator,
-    required this.create,
+    required this.isCreating,
     required super.prefix,
   });
 }
@@ -626,7 +626,7 @@ final class PubSubAddress extends QueueAddress {
 /// Amazon SQS.
 final class SqsAddress extends QueueAddress {
   /// Whether a missing queue is created.
-  final bool create;
+  final bool isCreating;
 
   /// The region of the queues, such as `eu-west-3`.
   final String region;
@@ -638,7 +638,7 @@ final class SqsAddress extends QueueAddress {
   const SqsAddress._({
     required this.region,
     required this.endpoint,
-    required this.create,
+    required this.isCreating,
     required super.prefix,
   });
 }
@@ -659,19 +659,19 @@ QueueAddress readQueueAddress(String raw) {
     return ValkeyQueueAddress(valkey: valkey, prefix: valkey.prefix);
   }
   final json = _read(op: _Op.queue, write: (arguments) => arguments.text(raw));
-  final create = json['create']! as bool;
+  final isCreating = json['create']! as bool;
   final prefix = json['prefix']! as String;
   return switch (json['kind']) {
     'pubsub' => PubSubAddress._(
       project: json['project']! as String,
       emulator: json['emulator'] as String?,
-      create: create,
+      isCreating: isCreating,
       prefix: prefix,
     ),
     _ => SqsAddress._(
       region: json['region']! as String,
       endpoint: Uri.parse(json['endpoint']! as String),
-      create: create,
+      isCreating: isCreating,
       prefix: prefix,
     ),
   };

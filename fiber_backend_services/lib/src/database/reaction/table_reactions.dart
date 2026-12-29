@@ -57,7 +57,7 @@ final class TableReactions<T> {
   final List<FutureOr<void> Function(RowChange<T> change)> _followers = [];
 
   /// Whether the reactions were installed, after which none is added.
-  bool _sealed = false;
+  bool _isSealed = false;
 
   /// The reactions of the table [table], whose rows [read] reads.
   TableReactions({required this.table, required this.read});
@@ -124,7 +124,7 @@ final class TableReactions<T> {
 
   /// Refuses any reaction or follower added from now on, which Postgres
   /// would not record.
-  void seal() => _sealed = true;
+  void seal() => _isSealed = true;
 
   /// Runs the reaction to [operation] and every follower, together, for the
   /// change numbered [id], made at [at], to the row [before] and [after] as
@@ -179,7 +179,7 @@ final class TableReactions<T> {
 
   /// Throws a [StateError] once the reactions are installed.
   void _checkInitialized() {
-    if (_sealed) {
+    if (_isSealed) {
       throw StateError(
         'The reactions on $table are installed: declare them before '
         'Postgres.migrate.',

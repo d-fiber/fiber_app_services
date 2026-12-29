@@ -64,7 +64,7 @@ final class EngineWorker {
 
   /// Whether this worker was closed, after which the server it points to
   /// may be freed, so no call on it reaches the engine.
-  var _closed = false;
+  var _isClosed = false;
 
   EngineWorker._({required this._server, required this._onRequest, required this._onError});
 
@@ -108,7 +108,7 @@ final class EngineWorker {
   /// Throws a [StateError] once [close] was called, since the server may
   /// be freed by then.
   String metrics() {
-    if (_closed) throw StateError('the worker is closed');
+    if (_isClosed) throw StateError('the worker is closed');
     final length = calloc<IntPtr>();
     try {
       final data = engineServerMetrics(_server, length);
@@ -132,8 +132,8 @@ final class EngineWorker {
   /// reaching the engine, since the reference this worker held may have
   /// been the last one to the server. A second call does nothing.
   void close() {
-    if (_closed) return;
-    _closed = true;
+    if (_isClosed) return;
+    _isClosed = true;
     engineWorkerDetach(_server, _number);
     _port.close();
     for (final request in _requests.values.toList()) {
@@ -164,7 +164,7 @@ final class EngineWorker {
   /// Takes the events waiting for this worker when [kind], posted by the
   /// engine, says some wait.
   void _receive(Object? kind) {
-    if (kind == _Event.wake && !_closed) _drain(server: _server, worker: _number, handle: _handle, onError: _onError);
+    if (kind == _Event.wake && !_isClosed) _drain(server: _server, worker: _number, handle: _handle, onError: _onError);
   }
 
   /// Handles the event of [kind] about the request [id], with [bytes],

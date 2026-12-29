@@ -38,7 +38,7 @@ CountedRule _rule({int limit = 2, bool failOpen = true, Duration window = const 
   penalty: const Duration(seconds: 3),
   maxPenalty: const Duration(minutes: 1),
   strikeMemory: const Duration(hours: 1),
-  failOpen: failOpen,
+  isFailOpen: failOpen,
 );
 
 void main() {

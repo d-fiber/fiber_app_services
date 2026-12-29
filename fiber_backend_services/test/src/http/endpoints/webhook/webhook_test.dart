@@ -147,7 +147,7 @@ final class _Valve {
   final ServerSocket _server;
   final Uri _target;
   final _sockets = <Socket>[];
-  bool passing = true;
+  bool isPassing = true;
 
   _Valve({required this._server, required this._target});
 
@@ -166,7 +166,7 @@ final class _Valve {
   );
 
   void shut() {
-    passing = false;
+    isPassing = false;
     for (final socket in _sockets) {
       socket.destroy();
     }
@@ -174,7 +174,7 @@ final class _Valve {
   }
 
   Future<void> _accept(Socket client) async {
-    if (!passing) {
+    if (!isPassing) {
       client.destroy();
       return;
     }

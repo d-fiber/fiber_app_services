@@ -122,7 +122,7 @@ final class IdTokenVerifier {
         subject: verdict.subject,
         clientId: verdict.clientId,
         email: verdict.email,
-        emailVerified: verdict.emailVerified,
+        isEmailVerified: verdict.isEmailVerified,
       ),
       _ => null,
     };

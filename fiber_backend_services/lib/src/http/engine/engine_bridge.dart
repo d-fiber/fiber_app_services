@@ -110,18 +110,18 @@ final class _EngineSource extends _RequestSource {
   /// the head: such a request is taken to carry one, and reading it gives
   /// what came, nothing when nothing did.
   @override
-  bool get carriesBody {
+  bool get isBodyCarried {
     if (_replaced case final body?) return (body.contentLength ?? 1) > 0;
     final head = exchange.head;
     final length = contentLength;
-    return head.bodyStreams ||
+    return head.isBodyStreamed ||
         (length != null && length > 0) ||
         _headers.containsKey('transfer-encoding') ||
         (length == null && head.version == 'HTTP/2');
   }
 
   @override
-  bool get bodyTaken => _replaced?._taken ?? _shared.taken;
+  bool get isBodyTaken => _replaced?._isTaken ?? _shared.isTaken;
 
   @override
   Stream<List<int>> read() => _replaced?.read() ?? _shared.read();
@@ -163,7 +163,7 @@ final class _EngineSource extends _RequestSource {
   /// `localhost` when the request named none, and its path and query as
   /// the client sent them, percent-encoded.
   static Uri _uriOf(engine.RequestHead head) {
-    final scheme = head.https ? 'https' : 'http';
+    final scheme = head.isHttps ? 'https' : 'http';
     final host = head.host ?? 'localhost';
     final query = head.query;
     return Uri.parse(
@@ -179,7 +179,7 @@ final class _EngineBody {
   final engine.EngineRequest _exchange;
 
   /// Whether [read] handed this body out.
-  bool taken = false;
+  bool isTaken = false;
 
   /// The body of [_exchange], not read yet.
   _EngineBody(this._exchange);
@@ -191,13 +191,13 @@ final class _EngineBody {
   ///
   /// Throws a [StateError] when it was handed out already.
   Stream<List<int>> read() {
-    if (taken) {
+    if (isTaken) {
       throw StateError(
         "The 'read' method can only be called once on a request or a "
         'response.',
       );
     }
-    taken = true;
+    isTaken = true;
     return _refused(null);
   }
 
@@ -210,19 +210,19 @@ final class _EngineBody {
   /// [Refusal] of [maxBytes] when it is tighter than the bound of the
   /// engine route, which then stands otherwise.
   Stream<List<int>>? bounded({required int maxBytes, required Duration timeout}) {
-    if (taken) return null;
+    if (isTaken) return null;
     final bound = _exchange.bound(maxBytes: maxBytes, timeout: timeout);
     switch (bound) {
       case engine.BodyBound.unknown:
         return null;
       case engine.BodyBound.tooLarge:
-        taken = true;
+        isTaken = true;
         return Stream.error(_tooLarge(maxBytes));
       case engine.BodyBound.tightened:
-        taken = true;
+        isTaken = true;
         return _refused(maxBytes);
       case engine.BodyBound.kept:
-        taken = true;
+        isTaken = true;
         return _refused(null);
     }
   }
@@ -372,7 +372,7 @@ Future<void> _answerOnEngine({
     exchange.respond(status, headers: headers, body: bytes);
     return;
   }
-  if (body._taken) {
+  if (body._isTaken) {
     final kept = response._keptText;
     if (kept == null) {
       _serveLog.error(message: 'a response body was read before it was sent');

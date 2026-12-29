@@ -36,7 +36,7 @@ const _route = CountedRule(
   penalty: Duration(seconds: 90),
   maxPenalty: Duration(minutes: 15),
   strikeMemory: Duration(hours: 1),
-  failOpen: true,
+  isFailOpen: true,
 );
 
 void main() {
@@ -46,7 +46,7 @@ void main() {
     Future<AdmissionOutcome> call() => admit(
       counter: counter,
       caller: AdmittedCaller.service,
-      identified: false,
+      isIdentified: false,
       address: '203.0.113.7',
       secret: 's3cret',
       presented: 's3cret',
@@ -75,7 +75,7 @@ void main() {
     Future<AdmissionOutcome> call() => admit(
       counter: counter,
       caller: AdmittedCaller.service,
-      identified: false,
+      isIdentified: false,
       address: '203.0.113.7',
       secret: 's3cret',
       presented: 'wrong',
@@ -108,17 +108,17 @@ void main() {
     final counter = RateCounter.memory();
 
     // Act
-    final first = await admit(counter: counter, caller: AdmittedCaller.webhook, identified: false);
+    final first = await admit(counter: counter, caller: AdmittedCaller.webhook, isIdentified: false);
     final verified = await admit(
       counter: counter,
       caller: AdmittedCaller.webhook,
-      identified: false,
+      isIdentified: false,
       stage: AdmissionStage.verified,
     );
     final refused = await admit(
       counter: counter,
       caller: AdmittedCaller.webhook,
-      identified: false,
+      isIdentified: false,
       stage: AdmissionStage.refused,
     );
 

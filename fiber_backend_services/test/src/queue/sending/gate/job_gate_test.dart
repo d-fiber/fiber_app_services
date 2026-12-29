@@ -282,7 +282,7 @@ void main() {
         'SELECT count(*)::int AS n FROM $table',
       )).single.get(const Column<int>('n'));
       final queue = notes('unique-later')..unique((job) => job.text, within: const Duration(hours: 2));
-      await QueueCapability.initializeWith(broker: broker, queues: [queue], durable: true);
+      await QueueCapability.initializeWith(broker: broker, queues: [queue], isDurable: true);
       await Postgres.migrate();
       await Postgres.transaction(
         () => queue.push(

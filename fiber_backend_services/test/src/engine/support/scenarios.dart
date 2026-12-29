@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/engine/engine.dart';
 
 /// The settings of a scenario server: the loopback, a free port, no
 /// access record.
-const _local = EngineSettings(address: '127.0.0.1', port: 0, accessLog: false);
+const _local = EngineSettings(address: '127.0.0.1', port: 0, isAccessLogged: false);
 
 /// Runs the scenario the first of [arguments] names.
 Future<void> main(List<String> arguments) async {

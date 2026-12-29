@@ -152,14 +152,15 @@ List<String> _headerValues(Object value) => switch (value) {
 /// ```
 _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
   final length = body.contentLength;
-  final sameEncoding = _namesEncodingOf(headers: headers, body: body);
-  if (sameEncoding) {
-    if (length == null || _findHeader(headers: headers, name: 'content-length') == '$length')
+  final isSameEncoding = _namesEncodingOf(headers: headers, body: body);
+  if (isSameEncoding) {
+    if (length == null || _findHeader(headers: headers, name: 'content-length') == '$length') {
       return _Headers.of(headers);
+    }
     if (length == 0 && (headers == null || headers.isEmpty)) return _Headers._zeroLength;
   }
   final framed = headers == null ? CaseInsensitiveMap<List<String>>() : CaseInsensitiveMap<List<String>>.from(headers);
-  if (!sameEncoding) {
+  if (!isSameEncoding) {
     final charset = body.encoding!.name;
     final type = framed['content-type'];
     framed['content-type'] = [
@@ -171,8 +172,8 @@ _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
         ).change(parameters: {'charset': charset}).toString(),
     ];
   }
-  final explicitZero = length == 0 && _findHeader(headers: headers, name: 'content-length') != null;
-  if (length != null && !explicitZero) {
+  final isExplicitZero = length == 0 && _findHeader(headers: headers, name: 'content-length') != null;
+  if (length != null && !isExplicitZero) {
     final coding = framed['transfer-encoding'];
     if (coding == null || _joinedValues(coding).toLowerCase() == 'identity') {
       framed['content-length'] = ['$length'];

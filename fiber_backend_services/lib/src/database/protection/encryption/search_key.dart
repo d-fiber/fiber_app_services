@@ -59,7 +59,7 @@ abstract final class SearchKey {
   static SearchIndexKey? _key;
 
   /// Whether a key is set.
-  static bool get configured => _key != null;
+  static bool get isConfigured => _key != null;
 
   /// Takes the key in [spec], or none when it is null or empty.
   ///

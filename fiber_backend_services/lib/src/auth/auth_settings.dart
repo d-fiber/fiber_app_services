@@ -170,8 +170,8 @@ final class AuthSettings {
         expected: 'the secret SESSION_SECRET replaces, other than both current secrets',
       );
     }
-    final mails = environment.get<String?>('MAIL_URL') != null;
-    final appUrl = mails ? environment.get<Uri>('PUBLIC_URL') : environment.get<Uri?>('PUBLIC_URL');
+    final isMailing = environment.get<String?>('MAIL_URL') != null;
+    final appUrl = isMailing ? environment.get<Uri>('PUBLIC_URL') : environment.get<Uri?>('PUBLIC_URL');
     final domain = passkeyDomainOf(environment, appUrl);
     final rpId = domain.rpId;
     final origins = domain.origins;

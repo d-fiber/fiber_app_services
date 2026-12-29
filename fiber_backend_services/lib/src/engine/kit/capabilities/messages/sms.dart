@@ -368,8 +368,9 @@ final class SmsDelivery {
     final said = rule.said;
     if (said == null) return _go(rule.next);
     _then = rule.next;
-    if (!said.isStatus && said.reason == 0)
+    if (!said.isStatus && said.reason == 0) {
       return SmsDeliveryLog(message: said.message, level: said.level, fields: _fields);
+    }
     final fields = {..._fields};
     if (said.isStatus) fields['status'] = answer._status;
     final reason = answer._text ?? '';

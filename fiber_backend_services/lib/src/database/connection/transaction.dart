@@ -88,13 +88,13 @@ final class ZoneTransaction {
   ZoneTransaction._({required this._transaction, required this._frame, required this._committed});
 
   /// Whether the transaction runs `SERIALIZABLE`.
-  bool get serializable => _transaction.isSerializable;
+  bool get isSerializable => _transaction.isSerializable;
 
   /// The transaction of the current zone, or null outside any.
   static ZoneTransaction? get current => Zone.current[_key] as ZoneTransaction?;
 
   /// Runs [body] in a transaction on a connection of [pool], with
-  /// [settings] set for it, `SERIALIZABLE` when [serializable], and answers
+  /// [settings] set for it, `SERIALIZABLE` when [isSerializable], and answers
   /// what [body] answers.
   ///
   /// The transaction commits when [body] returns and rolls back when it
@@ -107,12 +107,12 @@ final class ZoneTransaction {
     DatabasePool pool,
     Future<T> Function() body, {
     List<PostgresSetting> settings = const [],
-    bool serializable = false,
+    bool isSerializable = false,
   }) async {
     final transaction = await PostgresTransaction.begin(
       pool: pool.engine,
       settings: settings,
-      isSerializable: serializable,
+      isSerializable: isSerializable,
     );
     final zone = ZoneTransaction._(transaction: transaction, frame: PostgresTransaction.root, committed: {});
     late T value;
@@ -162,13 +162,13 @@ final class ZoneTransaction {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool describe = false,
+    bool isDescribed = false,
   }) => pool.engine.once(
     sql: sql,
     settings: settings,
     parameters: parameters,
     types: types,
-    describe: describe,
+    isDescribed: isDescribed,
   );
 
   /// Runs [callback] once the outermost transaction this one belongs to
@@ -220,7 +220,7 @@ final class ZoneTransaction {
   /// from those in force, which saves a round trip on every statement
   /// after the first of a scope.
   ///
-  /// [trusted] says whether the statement leaves the settings as they
+  /// [isTrusted] says whether the statement leaves the settings as they
   /// were: raw SQL may set them itself, so after it the next statement sets
   /// its own again.
   ///
@@ -234,21 +234,21 @@ final class ZoneTransaction {
     String sql, {
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
-    bool trusted = true,
+    bool isTrusted = true,
   }) => _transaction.execute(
     _frame,
     sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
     settings: settings,
     isGuarded: Zone.current[_guardKey] == true,
-    isTrusted: trusted,
+    isTrusted: isTrusted,
   );
 
   /// Runs [body] in a transaction nested in this one, under a savepoint,
@@ -302,17 +302,17 @@ final class _FrameSession implements DatabaseSession {
     required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
-    bool simple = false,
-    bool describe = false,
+    bool isSimple = false,
+    bool isDescribed = false,
     Duration? timeout,
   }) => _transaction.statement(
     null,
     sql,
     parameters: parameters,
     types: types,
-    simple: simple,
-    describe: describe,
+    isSimple: isSimple,
+    isDescribed: isDescribed,
     timeout: timeout,
-    trusted: false,
+    isTrusted: false,
   );
 }

@@ -224,7 +224,7 @@ void main() {
       final all = orderTable.unscoped(testSystem).all;
       final top = await all
           .order((o) => o.ownerId)
-          .order(column: (o) => o.total, descending: true)
+          .order(column: (o) => o.total, isDescending: true)
           .distinctOn((o) => o.ownerId)
           .get();
       expect(

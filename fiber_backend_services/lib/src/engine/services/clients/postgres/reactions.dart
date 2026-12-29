@@ -376,8 +376,8 @@ final class PostgresReactions {
     if (task.u8() == 1) {
       final tables = task.texts();
       return [
-        for (final followed in stillFollowed(tables))
-          if (followed) 1 else 0,
+        for (final isFollowed in stillFollowed(tables))
+          if (isFollowed) 1 else 0,
       ];
     }
     final change = PostgresChange(

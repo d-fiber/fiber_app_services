@@ -258,14 +258,14 @@ final class PostgresRangeReading {
   final bool isEmpty;
 
   /// Whether the lower bound belongs to the range, as written.
-  final bool lowerInclusive;
+  final bool isLowerInclusive;
 
   /// Whether the upper bound belongs to the range, as written.
-  final bool upperInclusive;
+  final bool isUpperInclusive;
 
   PostgresRangeReading._({required this._answer, required this._text, required this.isEmpty})
-    : lowerInclusive = !isEmpty && _answer.boolean(),
-      upperInclusive = !isEmpty && _answer.boolean();
+    : isLowerInclusive = !isEmpty && _answer.boolean(),
+      isUpperInclusive = !isEmpty && _answer.boolean();
 
   /// The lower bound in UTC, or null for an open side.
   ///

@@ -128,7 +128,7 @@ final class Migrator {
                   (migration) => PostgresMigration(
                     name: migration.name,
                     sql: migration.sql,
-                    isTransactional: migration.transactional,
+                    isTransactional: migration.isTransactional,
                   ),
                 )
                 .toList(),

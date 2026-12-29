@@ -56,19 +56,19 @@ void main() {
 
   test('keeps a pause across a restart on an empty cache', () async {
     final nightly = everyMinute(name: 'nightly', work: () async {});
-    await CronCapability.initialize(crons: [nightly], durable: true);
+    await CronCapability.initialize(crons: [nightly], isDurable: true);
     await CronCapability.pause(nightly);
     forgetTheCache();
-    await CronCapability.initialize(crons: [nightly], durable: true);
-    expect((await CronCapability.states()).single.paused, isTrue);
+    await CronCapability.initialize(crons: [nightly], isDurable: true);
+    expect((await CronCapability.states()).single.isPaused, isTrue);
     await CronCapability.resume(nightly);
-    expect((await CronCapability.states()).single.paused, isFalse);
+    expect((await CronCapability.states()).single.isPaused, isFalse);
   });
 
   test('skips the occurrences of a cron paused before the restart', () async {
     var runs = 0;
     final paused = everyMinute(name: 'held', work: () async => runs++);
-    await CronCapability.initialize(crons: [paused], durable: true);
+    await CronCapability.initialize(crons: [paused], isDurable: true);
     await CronCapability.pause(paused);
     forgetTheCache();
     final scheduler = await Scheduler.initialize(
@@ -89,7 +89,7 @@ void main() {
         if (fail) throw StateError('down');
       },
     );
-    await CronCapability.initialize(crons: [cron], durable: true);
+    await CronCapability.initialize(crons: [cron], isDurable: true);
     final scheduler = await Scheduler.initialize(crons: [cron]);
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
@@ -111,11 +111,11 @@ void main() {
     () async {
       final seen = everyMinute(name: 'seen', work: () async {});
       final fresh = everyMinute(name: 'fresh', work: () async {});
-      await CronCapability.initialize(crons: [fresh, seen], durable: true);
+      await CronCapability.initialize(crons: [fresh, seen], isDurable: true);
       await CronCapability.pause(seen);
       final states = await CronCapability.states();
       expect(states.map((state) => state.name).toList(), ['fresh', 'seen']);
-      expect(states.map((state) => state.paused).toList(), [false, true]);
+      expect(states.map((state) => state.isPaused).toList(), [false, true]);
       expect(states.first.lastStatus, isNull);
     },
   );

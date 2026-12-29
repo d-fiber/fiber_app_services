@@ -73,7 +73,7 @@ void main() {
       client: http,
       region: 'eu-west-3',
       service: 's3',
-      s3: true,
+      isS3: true,
     );
     final store = ObjectStoreHandle.s3(
       api: s3,
@@ -88,13 +88,13 @@ void main() {
       key: 'a.txt',
       bytes: utf8.encode('hello'),
       now: now,
-      private: true,
+      isPrivate: true,
       contentType: 'text/plain',
-      inline: true,
+      isInline: true,
     );
-    final read = await store.get(key: 'a.txt', now: now, private: true);
-    final missing = await store.get(key: 'b.txt', now: now, private: true);
-    final page = await store.listAfter(after: '', now: now, private: true, limit: 10);
+    final read = await store.get(key: 'a.txt', now: now, isPrivate: true);
+    final missing = await store.get(key: 'b.txt', now: now, isPrivate: true);
+    final page = await store.listAfter(after: '', now: now, isPrivate: true, limit: 10);
     final signed = await store.signedUrl(
       key: 'a.txt',
       now: now,
@@ -170,7 +170,7 @@ void main() {
       client: http,
     );
     final store = ObjectStoreHandle.s3(
-      api: AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 's3', s3: true),
+      api: AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 's3', isS3: true),
       region: 'eu-west-3',
       endpoint: 'http://127.0.0.1:${server.port}',
       public: 'pub',
@@ -181,9 +181,9 @@ void main() {
     final handle = await store.openResumable(
       key: '.uploads/k',
       now: now,
-      private: true,
+      isPrivate: true,
       contentType: 'application/octet-stream',
-      inline: false,
+      isInline: false,
     );
     var offset = 0;
     var number = 1;
@@ -193,7 +193,7 @@ void main() {
         handle: handle,
         part: utf8.encode(text),
         now: now,
-        private: true,
+        isPrivate: true,
         number: number++,
         offset: offset,
         total: 5,
@@ -204,11 +204,11 @@ void main() {
     final range = await store.getRange(
       key: '.uploads/k',
       now: now,
-      private: true,
+      isPrivate: true,
       start: 1,
       end: 4,
     );
-    await store.abortResumable(key: '.uploads/k', handle: handle, now: now, private: true);
+    await store.abortResumable(key: '.uploads/k', handle: handle, now: now, isPrivate: true);
 
     expect(handle, 'up-1');
     expect(utf8.decode(object!), 'hello');

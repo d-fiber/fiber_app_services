@@ -209,7 +209,7 @@ Handler _upgrader({
         message: 'WebSocket upgrade refused: invalid origin "$origin".',
       );
     }
-    if (!exchange.head.opensWebSocket) return _badRequest('a header misses or is not what RFC 6455 asks.');
+    if (!exchange.head.isWebSocketOpened) return _badRequest('a header misses or is not what RFC 6455 asks.');
     final protocol = webSocketProtocol(
       requested: headers['sec-websocket-protocol'],
       preferred: preferred,

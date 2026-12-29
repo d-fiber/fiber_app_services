@@ -35,7 +35,7 @@ part of '../runtime.dart';
 /// It is the server of a test or of a server written by hand; the server
 /// of a project starts the engine itself, with a table of its routes
 /// (`ScribeServer`). [address] is an [InternetAddress] or a host name, as
-/// for [HttpServer.bind], and [shared] lets several processes listen on
+/// for [HttpServer.bind], and [isShared] lets several processes listen on
 /// the same port (`SO_REUSEPORT`).
 ///
 /// The engine answers what reaches no handler, each with the JSON body of
@@ -73,7 +73,7 @@ Future<HttpServer> serve(
   required Object address,
   required int port,
   String? poweredByHeader,
-  bool shared = false,
+  bool isShared = false,
   int maxConcurrentRequests = defaultMaxConcurrentRequests,
 }) async {
   if (maxConcurrentRequests < 1 || maxConcurrentRequests > _engineMaxRequests) {
@@ -88,14 +88,14 @@ Future<HttpServer> serve(
     settings: engine.EngineSettings(
       address: bound.address,
       port: port,
-      reusePort: shared,
+      isPortReused: isShared,
       maxConcurrentRequests: maxConcurrentRequests,
       trustedProxyHops: Environment.lookup<int>('TRUSTED_PROXY_HOPS'),
       poweredBy: poweredByHeader,
-      fallback: true,
+      isFallback: true,
       fallbackMaxBodyBytes: Request.defaultMaxBodyBytes,
       fallbackBodyTimeout: Request.defaultBodyTimeout,
-      accessLog: false,
+      isAccessLogged: false,
       metricsPrefix: 'scribe',
     ),
     dispatch: EngineDispatch(handlers: const [], fallback: handler),

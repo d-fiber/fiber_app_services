@@ -42,7 +42,7 @@ import 'package:meta/meta.dart';
 /// since both reach the same handle of Rust.
 ///
 /// The SHA-256 of each part is computed only for a store that signs it
-/// ([signsParts]), S3; Cloud Storage authenticates the call by its token
+/// ([isPartSigned]), S3; Cloud Storage authenticates the call by its token
 /// and would throw away a hash of 8 MiB, about 4 ms of work.
 ///
 /// ```dart
@@ -55,16 +55,16 @@ mixin ServiceResumable implements ResumableObjectStore {
 
   /// Whether the store signs the SHA-256 of each part it receives.
   @protected
-  bool get signsParts;
+  bool get isPartSigned;
 
   @override
   Future<String> openResumable(String key) => cloudCall(
     () => serviceStore.openResumable(
       key: key,
       now: Clock.now(),
-      private: true,
+      isPrivate: true,
       contentType: 'application/octet-stream',
-      inline: false,
+      isInline: false,
     ),
   );
 
@@ -77,14 +77,14 @@ mixin ServiceResumable implements ResumableObjectStore {
     required int offset,
     required int total,
   }) async {
-    final sha256 = signsParts ? await sha256Hex(part) : '';
+    final sha256 = isPartSigned ? await sha256Hex(part) : '';
     await cloudCall(
       () => serviceStore.sendResumable(
         key: key,
         handle: handle,
         part: part,
         now: Clock.now(),
-        private: true,
+        isPrivate: true,
         number: number,
         offset: offset,
         total: total,
@@ -99,7 +99,7 @@ mixin ServiceResumable implements ResumableObjectStore {
       key: key,
       handle: handle,
       now: Clock.now(),
-      private: true,
+      isPrivate: true,
     ),
   );
 
@@ -116,7 +116,7 @@ mixin ServiceResumable implements ResumableObjectStore {
     () => serviceStore.getRange(
       key: key,
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
       start: start,
       end: end,
     ),

@@ -203,9 +203,9 @@ final class PendingUploads {
     )) {
       case UploadRefused(:final refusal):
         throw _refusalOf(refusal);
-      case UploadHeld(:final last):
+      case UploadHeld(isLast: final last):
         return last ? UploadComplete(upload) : UploadPartial(upload.received);
-      case UploadAppend(part: final number, :final last):
+      case UploadAppend(part: final number, isLast: final last):
         await _store.sendResumable(
           key: _stagingKeyOf(upload),
           handle: upload.handle,

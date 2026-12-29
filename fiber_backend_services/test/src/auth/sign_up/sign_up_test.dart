@@ -36,8 +36,8 @@ import '../support/auth_harness.dart';
 void main() {
   final user = testRole(name: 'user');
   final admin = testRole(name: 'admin');
-  final failing = testRole(name: 'failing', failSignUp: true);
-  final verified = testRole(name: 'verified', verifiedEmail: true);
+  final failing = testRole(name: 'failing', isSignUpFailing: true);
+  final verified = testRole(name: 'verified', isEmailVerified: true);
 
   setUp(() => openAuth([user, admin, failing, verified]));
   tearDown(closeAuth);
@@ -54,7 +54,7 @@ void main() {
         ),
       );
       final signedIn = result as SignedIn;
-      expect(signedIn.created, isTrue);
+      expect(signedIn.isCreated, isTrue);
       expect(
         signUpCallers.last,
         isA<AuthenticatedCaller>()
@@ -299,7 +299,7 @@ void main() {
             device: device,
           ),
         );
-        expect((created as SignedIn).created, isTrue);
+        expect((created as SignedIn).isCreated, isTrue);
         expect(signUpFields.last, {'first_name': 'Ada'});
         final account = await accountTable.key(created.session.accountId).get();
         expect(account?.emailVerifiedAt, isNotNull);

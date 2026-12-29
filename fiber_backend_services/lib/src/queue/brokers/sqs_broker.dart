@@ -70,7 +70,7 @@ final class SqsBroker implements Broker {
         endpoint: url.endpoint,
         region: url.region,
         prefix: url.prefix,
-        create: url.create,
+        isCreating: url.isCreating,
       );
 
   /// A broker of the queues [url] names, signing with [credentials] and

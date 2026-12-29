@@ -42,7 +42,7 @@ void main() {
       sql: 'CREATE TABLE notes (body text NOT NULL)',
     );
     await DatabaseCapability.transaction(() async {
-      expect(DatabaseCapability.inTransaction, isTrue);
+      expect(DatabaseCapability.isInTransaction, isTrue);
       await DatabaseCapability.unscopedSql(
         system: _system,
         sql: r'INSERT INTO notes VALUES ($1)',
@@ -70,7 +70,7 @@ void main() {
         'kept',
       ],
     );
-    expect(DatabaseCapability.inTransaction, isFalse);
+    expect(DatabaseCapability.isInTransaction, isFalse);
   });
 
   test(

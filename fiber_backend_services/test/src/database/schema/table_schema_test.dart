@@ -30,7 +30,7 @@
 import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:test/test.dart';
 
-TableSchema _accounts({bool audited = true}) => TableSchema(
+TableSchema _accounts({bool isAudited = true}) => TableSchema(
   name: 'accounts',
   columns: const [
     ColumnSchema(
@@ -38,7 +38,7 @@ TableSchema _accounts({bool audited = true}) => TableSchema(
       sqlType: 'uuid',
       catalogType: 'uuid',
       notNull: true,
-      primary: true,
+      isPrimary: true,
     ),
     ColumnSchema(
       name: 'email',
@@ -51,10 +51,10 @@ TableSchema _accounts({bool audited = true}) => TableSchema(
       sqlType: 'text',
       catalogType: 'text',
       notNull: true,
-      secret: true,
+      isSecret: true,
     ),
   ],
-  audited: audited,
+  isAudited: isAudited,
 );
 
 const _id = ColumnSchema(
@@ -62,7 +62,7 @@ const _id = ColumnSchema(
   sqlType: 'uuid',
   catalogType: 'uuid',
   notNull: true,
-  primary: true,
+  isPrimary: true,
 );
 
 const _ownerId = ColumnSchema(
@@ -80,7 +80,7 @@ const _teamMembers = MembershipSchema(
   memberType: 'uuid',
 );
 
-TableSchema _expiring(bool nullable) => TableSchema(
+TableSchema _expiring(bool isNullable) => TableSchema(
   name: 'teams',
   columns: [
     _id,
@@ -88,7 +88,7 @@ TableSchema _expiring(bool nullable) => TableSchema(
       name: 'deleted_at',
       sqlType: 'timestamptz',
       catalogType: 'timestamp with time zone',
-      notNull: !nullable,
+      notNull: !isNullable,
     ),
   ],
   expiry: const ExpirySchema(column: 'deleted_at', after: Duration(days: 30)),
@@ -107,7 +107,7 @@ void main() {
 
   test('creates the history trigger only for an audited table', () {
     expect(_accounts().createSql, contains('accounts_audit'));
-    expect(_accounts(audited: false).createSql, isNot(contains('audit')));
+    expect(_accounts(isAudited: false).createSql, isNot(contains('audit')));
   });
 
   test('bounds the index name of a long table and column to 63 bytes', () {
@@ -129,10 +129,10 @@ void main() {
           sqlType: 'uuid',
           catalogType: 'uuid',
           notNull: true,
-          primary: true,
+          isPrimary: true,
         ),
       ],
-      view: const ViewSchema(sql: 'SELECT 1', materialized: true),
+      view: const ViewSchema(sql: 'SELECT 1', isMaterialized: true),
     ).createSql;
     expect(
       sql,
@@ -163,7 +163,7 @@ void main() {
   test(
     'compares the member in the type of its column in the policy',
     () => expect(
-      _teamMembers.reachSql(write: false),
+      _teamMembers.reachSql(isWriting: false),
       '"team_id" IN (SELECT "team_id" FROM "team_members" WHERE '
       "\"account_id\" = nullif(current_setting('fiber.owner', true), '')::uuid)",
     ),

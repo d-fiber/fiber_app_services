@@ -105,15 +105,16 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   ObjectStoreHandle get serviceStore => _store;
 
   @override
-  bool get signsParts => true;
+  bool get isPartSigned => true;
 
   Future<void> _write({
     required String key,
     required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
-  }) => _put(key: key, bytes: bytes, sha256: null, visibility: visibility, contentType: contentType, inline: inline);
+    required bool isInline,
+  }) =>
+      _put(key: key, bytes: bytes, sha256: null, visibility: visibility, contentType: contentType, isInline: isInline);
 
   @override
   Future<void> putHashed(
@@ -122,14 +123,21 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     required String sha256,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
-  }) => _put(key: key, bytes: bytes, sha256: sha256, visibility: visibility, contentType: contentType, inline: inline);
+    required bool isInline,
+  }) => _put(
+    key: key,
+    bytes: bytes,
+    sha256: sha256,
+    visibility: visibility,
+    contentType: contentType,
+    isInline: isInline,
+  );
 
   Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
       key: key,
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
     ),
   );
 
@@ -138,7 +146,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
         () => _store.get(
           key: key,
           now: Clock.now(),
-          private: visibility == Visibility.private,
+          isPrivate: visibility == Visibility.private,
           maxBytes: maxBytes,
         ),
       );
@@ -149,7 +157,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     () => _store.remove(
       keys: keys.toList(),
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
     ),
   );
 
@@ -158,15 +166,15 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     String key, {
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) async => ServicePartUpload(
     await cloudCall(
       () => _store.openUpload(
         key,
         now: Clock.now(),
-        private: visibility == Visibility.private,
+        isPrivate: visibility == Visibility.private,
         contentType: contentType,
-        inline: inline,
+        isInline: isInline,
       ),
     ),
   );
@@ -182,7 +190,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
       () => _store.listAfter(
         after: after,
         now: Clock.now(),
-        private: visibility == Visibility.private,
+        isPrivate: visibility == Visibility.private,
         limit: limit,
       ),
     );
@@ -210,15 +218,15 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     required String? sha256,
     required Visibility visibility,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => cloudCall(
     () => _store.put(
       key: key,
       bytes: bytes,
       now: Clock.now(),
-      private: visibility == Visibility.private,
+      isPrivate: visibility == Visibility.private,
       contentType: contentType,
-      inline: inline,
+      isInline: isInline,
       sha256: sha256,
     ),
   );
@@ -226,8 +234,8 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
     get: () => _read(key: key, visibility: visibility),
-    save: (bytes, {required contentType, required inline}) =>
-        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    save: (bytes, {required contentType, required isInline}) =>
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, isInline: isInline),
     getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
     getRange: (start, end) => rangeOf(key: key, visibility: visibility, start: start, end: end),
   );

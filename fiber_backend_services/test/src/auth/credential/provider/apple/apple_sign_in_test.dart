@@ -128,7 +128,7 @@ void main() {
   test('trades the code with a client secret the project key signs', () async {
     final subject = freshSubject();
     final result = await signIn(subject: subject, code: 'code-1');
-    expect((result as SignedIn).created, isTrue);
+    expect((result as SignedIn).isCreated, isTrue);
     final form = apple.callsTo('token').single;
     expect(form['client_id'], _client);
     expect(form['code'], 'code-1');

@@ -250,7 +250,14 @@ final indexedObjectTable =
       schema: const TableSchema(
         name: '__storage_objects__',
         columns: [
-          ColumnSchema(name: 'key', sqlType: 'text', catalogType: 'text', notNull: true, primary: true, collation: 'C'),
+          ColumnSchema(
+            name: 'key',
+            sqlType: 'text',
+            catalogType: 'text',
+            notNull: true,
+            isPrimary: true,
+            collation: 'C',
+          ),
           ColumnSchema(
             name: 'visibility',
             sqlType: 'text',
@@ -579,7 +586,14 @@ final pendingUploadTable =
       schema: const TableSchema(
         name: '__storage_uploads__',
         columns: [
-          ColumnSchema(name: 'id', sqlType: 'text', catalogType: 'text', notNull: true, primary: true, collation: 'C'),
+          ColumnSchema(
+            name: 'id',
+            sqlType: 'text',
+            catalogType: 'text',
+            notNull: true,
+            isPrimary: true,
+            collation: 'C',
+          ),
           ColumnSchema(name: 'path', sqlType: 'text', catalogType: 'text', notNull: true),
           ColumnSchema(name: 'account', sqlType: 'text', catalogType: 'text', notNull: false),
           ColumnSchema(name: 'handle', sqlType: 'text', catalogType: 'text', notNull: true),
@@ -655,7 +669,7 @@ abstract final class Database {
   static Future<T> serializable<T>(Future<T> Function() body) => DatabaseCapability.serializable(body);
 
   /// Whether the current zone runs inside a transaction.
-  static bool get inTransaction => DatabaseCapability.inTransaction;
+  static bool get inTransaction => DatabaseCapability.isInTransaction;
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>

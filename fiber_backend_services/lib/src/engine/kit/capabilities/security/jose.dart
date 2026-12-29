@@ -127,14 +127,14 @@ final class VerifiedIdToken extends IdTokenVerdict {
   final String? email;
 
   /// Whether the provider says it verified [email].
-  final bool emailVerified;
+  final bool isEmailVerified;
 
   /// The verdict of a token naming [subject], issued for [clientId].
   const VerifiedIdToken({
     required this.subject,
     required this.clientId,
     required this.email,
-    required this.emailVerified,
+    required this.isEmailVerified,
   });
 }
 
@@ -209,7 +209,7 @@ IdTokenVerdict _readVerdict(KitReader reader) => switch (reader.u8()) {
     subject: reader.text(),
     clientId: reader.text(),
     email: reader.optionalText(),
-    emailVerified: reader.boolean(),
+    isEmailVerified: reader.boolean(),
   ),
   2 => UnknownIdTokenKey(reader.text()),
   _ => const RefusedIdToken(),

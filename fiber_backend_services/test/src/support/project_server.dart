@@ -60,8 +60,8 @@ final class _Isolate extends Get<void> {
 final class _Slow extends Get<void> {
   @override
   Future<Result<int>> call(RequestContext<void> context) async {
-    final first = Isolate.current.debugName == 'main';
-    await Future<void>.delayed(Duration(seconds: first ? 1 : 2));
+    final isFirst = Isolate.current.debugName == 'main';
+    await Future<void>.delayed(Duration(seconds: isFirst ? 1 : 2));
     return Ok(value: _isolate);
   }
 }
@@ -114,8 +114,8 @@ final class _Database extends Get<void> {
     return Ok(
       value: {
         'replica': replica.single.toColumnMap()['name'],
-        'encryption': ColumnKeys.configured,
-        'search': SearchKey.configured,
+        'encryption': ColumnKeys.isConfigured,
+        'search': SearchKey.isConfigured,
       },
     );
   }
@@ -133,13 +133,13 @@ final class _Auth extends Get<void> {
 }
 
 final class _App extends ScribeServer {
-  final bool declaresQueue;
-  final bool declaresRole;
+  final bool isQueueDeclared;
+  final bool isRoleDeclared;
   final String? migrationOwner;
 
   const _App({
-    required this.declaresQueue,
-    required this.declaresRole,
+    required this.isQueueDeclared,
+    required this.isRoleDeclared,
     this.migrationOwner,
   });
 
@@ -149,8 +149,8 @@ final class _App extends ScribeServer {
     disposeServices: () async {},
     isolates: isolates,
     capabilities: ProjectCapabilities(
-      queues: [if (declaresQueue) _ping],
-      roles: [if (declaresRole) _member],
+      queues: [if (isQueueDeclared) _ping],
+      roles: [if (isRoleDeclared) _member],
       registerModels: registerModels,
       registerMigrations: _registerMigrations,
     ),
@@ -187,8 +187,8 @@ final class _App extends ScribeServer {
 Future<void> main(List<String> arguments) {
   final migrate = arguments.indexOf('--migrate');
   final app = _App(
-    declaresQueue: arguments.contains('--queue'),
-    declaresRole: arguments.contains('--role'),
+    isQueueDeclared: arguments.contains('--queue'),
+    isRoleDeclared: arguments.contains('--role'),
     migrationOwner: migrate < 0 ? null : arguments[migrate + 1],
   );
   return app.run(const ProductionMode());
