@@ -1,0 +1,140 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+/// The request, the response, and what takes one to the other.
+///
+/// A request and a response hold what they carry in representations of
+/// scribe's own, private, so a project writes its routes against scribe
+/// alone: the engine of scribe serves them, and only the boundary
+/// with it (`engine/serve.dart`, `engine/engine_bridge.dart`,
+/// `engine/engine_serve.dart`) touches it. The parts share those private
+/// fields, which is why they form a single library: a router rewrites the
+/// path of a request, the engine boundary fills a response, and neither is
+/// something a route should do. What reads only the public members of a
+/// request and a response, such as `routing/cascade.dart`, is a library of
+/// its own.
+library;
+
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:http_parser/http_parser.dart';
+import 'package:meta/meta.dart';
+
+import '../../backend.dart';
+import '../engine/engine.dart' as engine;
+import '../engine/engine.dart' show HeaderField, RoutePaths, routePatternNames;
+import '../engine/kit.dart'
+    show
+        AccessEntry,
+        FramedPresence,
+        TraceSpan,
+        accessEntry,
+        conditionalRead,
+        errorFrame,
+        gapFrame,
+        notModifiedHeaders,
+        openFrame,
+        presenceJoinFrame,
+        presenceLeaveFrame,
+        presenceStateFrame,
+        readSince,
+        readTrackFrame,
+        refusalAnswer,
+        replyFrame,
+        sha256Hex,
+        uploadChunkBytes,
+        uploadMaxFileBytes;
+import '../engine/services.dart'
+    show
+        AdmissionOutcome,
+        AdmissionPass,
+        AdmissionRefused,
+        AdmissionRethrow,
+        AdmissionStage,
+        AdmissionUnauthenticated,
+        AdmissionVerify,
+        AdmittedCaller,
+        IdempotencyConflict,
+        IdempotencyInvalid,
+        IdempotencyKeyed,
+        IdempotencyKeys,
+        IdempotencyReplayed,
+        IdempotencyRun,
+        IdempotencyUnkeyed,
+        UnprovenQuotaStep,
+        WebhookDeliveries,
+        WebhookDeliveryClaim,
+        admit,
+        unprovenQuota;
+import 'endpoints/allowed_caller.dart';
+import 'endpoints/webhook/webhook_signature.dart';
+import 'messages/forms.dart';
+import 'messages/method.dart';
+import 'routing/pipeline.dart';
+import 'web_socket/route_socket.dart';
+import 'web_socket/upgrade.dart';
+
+part 'context/context.dart';
+part 'context/context_state.dart';
+part 'context/decoded_context.dart';
+part 'endpoints/admission.dart';
+part 'endpoints/body_decoding.dart';
+part 'endpoints/endpoint.dart';
+part 'endpoints/endpoints.dart';
+part 'endpoints/idempotency.dart';
+part 'endpoints/internal.dart';
+part 'endpoints/methods.dart';
+part 'endpoints/pagination.dart';
+part 'endpoints/subscription/realtime_session.dart';
+part 'endpoints/subscription/subscription.dart';
+part 'endpoints/upload/upload.dart';
+part 'endpoints/webhook/delivery_ledger.dart';
+part 'endpoints/webhook/webhook.dart';
+part 'engine/engine_bridge.dart';
+part 'engine/engine_serve.dart';
+part 'engine/serve.dart';
+part 'messages/body.dart';
+part 'messages/headers.dart';
+part 'messages/json_shape.dart';
+part 'messages/message.dart';
+part 'messages/request.dart';
+part 'messages/request_source.dart';
+part 'messages/response.dart';
+part 'messages/result.dart';
+part 'middleware/access_log.dart';
+part 'routing/route_table.dart';
+
+/// The parameters of a request no router matched, shared so reading them
+/// allocates nothing.
+final _emptyParams = UnmodifiableMapView(<String, String>{});

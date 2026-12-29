@@ -1,0 +1,7 @@
+{
+  "file": "libengine_ffi.dylib",
+  "sha256": "cdf45382c42b07c46e033734f0c254271daf3dc76f539ac6a6aa71a9f11960ca",
+  "bytes": 11095896,
+  "triple": "aarch64-apple-darwin",
+  "source": "e804e3b91b1baf9dc977bb7e8308b7aa2ed9025b"
+}

@@ -1,0 +1,477 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'dart:typed_data';
+
+import '../../../kit/call/call.dart';
+import '../../../kit/call/codec.dart';
+import '../../call/mailbox.dart';
+import '../../clients/cloud/signed_calls.dart';
+import '../../clients/http/cloud_http_client.dart';
+
+/// The operations of `engine_services` this file calls.
+abstract final class _Op {
+  /// `BUCKET_S3`.
+  static const int s3 = 0x10C0;
+
+  /// `BUCKET_GCS`.
+  static const int gcs = 0x10C1;
+
+  /// `BUCKET_PUBLIC_URL`.
+  static const int publicUrl = 0x10C2;
+
+  /// `BUCKET_PUT`.
+  static const int put = 0x10C3;
+
+  /// `BUCKET_GET`.
+  static const int get = 0x10C4;
+
+  /// `BUCKET_REMOVE`.
+  static const int remove = 0x10C5;
+
+  /// `BUCKET_LIST`.
+  static const int list = 0x10C6;
+
+  /// `BUCKET_SIGNED_URL`.
+  static const int signedUrl = 0x10C7;
+
+  /// `BUCKET_UPLOAD_OPEN`.
+  static const int uploadOpen = 0x10C8;
+
+  /// `BUCKET_UPLOAD_SEND`.
+  static const int uploadSend = 0x10C9;
+
+  /// `BUCKET_UPLOAD_COMPLETE`.
+  static const int uploadComplete = 0x10CA;
+
+  /// `BUCKET_UPLOAD_ABORT`.
+  static const int uploadAbort = 0x10CB;
+
+  /// `BUCKET_GET_RANGE`.
+  static const int getRange = 0x10CC;
+
+  /// `BUCKET_RESUMABLE_OPEN`.
+  static const int resumableOpen = 0x10CD;
+
+  /// `BUCKET_RESUMABLE_SEND`.
+  static const int resumableSend = 0x10CE;
+
+  /// `BUCKET_RESUMABLE_ABORT`.
+  static const int resumableAbort = 0x10CF;
+}
+
+/// A page of the objects of a bucket: each key and when its object last
+/// changed, and whether no object follows the last.
+///
+/// ```dart
+/// final page = await store.listAfter('', now: now, private: true, limit: 1000);
+/// for (final object in page.objects) print(object.key);
+/// if (!page.isComplete) await store.listAfter(page.objects.last.key, ...);
+/// ```
+final class ObjectPage {
+  /// The [objects] of one page, the last page when [isComplete].
+  const ObjectPage(this.objects, {required this.isComplete});
+
+  /// The objects, in the order of their keys.
+  final List<ObjectEntry> objects;
+
+  /// Whether no object follows the last of [objects].
+  final bool isComplete;
+}
+
+/// An object a page lists: its [key] and when it last changed.
+///
+/// ```dart
+/// final old = page.objects.where((object) => object.changed.isBefore(cutoff));
+/// ```
+final class ObjectEntry {
+  /// The object of [key], last changed at [changed].
+  const ObjectEntry(this.key, {required this.changed});
+
+  /// The key of the object.
+  final String key;
+
+  /// When the object last changed, in UTC.
+  final DateTime changed;
+}
+
+/// The object store of a bucket, run in Rust by `fiber_scribe_core/services`: S3
+/// or Cloud Storage, its public and private buckets, written once for every
+/// language.
+///
+/// Every call carries the time the host gives, so that its tests drive the
+/// clock of a signature. A failure throws as the signed calls do: a
+/// [CloudHttpFailure], or a [CloudConfigurationInvalid] for a signed
+/// address whose validity is under a second or over seven days.
+///
+/// ```dart
+/// final store = ObjectStoreHandle.s3(s3, region: 'eu-west-3', public: 'pub', private: 'priv');
+/// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', inline: true);
+/// ```
+final class ObjectStoreHandle {
+  /// The store of S3 over [api], in [region], at [endpoint] for a store
+  /// that speaks its API.
+  ObjectStoreHandle.s3(
+    AwsSignedApi api, {
+    required String region,
+    required String public,
+    required String private,
+    String? endpoint,
+  }) : _handle = kitCall(
+         _Op.s3,
+         (arguments) => arguments
+           ..u64(api.handle)
+           ..text(region)
+           ..optionalText(endpoint)
+           ..text(public)
+           ..text(private),
+       ).u64() {
+    kitHandles.attach(this, _handle);
+  }
+
+  /// The store of Cloud Storage over [api], at [emulator] when it is not
+  /// Google.
+  ObjectStoreHandle.gcs(
+    GoogleSignedApi api, {
+    required String public,
+    required String private,
+    String? emulator,
+  }) : _handle = kitCall(
+         _Op.gcs,
+         (arguments) => arguments
+           ..u64(api.handle)
+           ..optionalText(emulator)
+           ..text(public)
+           ..text(private),
+       ).u64() {
+    kitHandles.attach(this, _handle);
+  }
+
+  /// The number of the store in Rust.
+  final int _handle;
+
+  /// The address where anyone reads the public object [key].
+  Uri publicUrl(String key) => Uri.parse(
+    kitCall(
+      _Op.publicUrl,
+      (arguments) => arguments
+        ..u64(_handle)
+        ..text(key),
+    ).text(),
+  );
+
+  /// Stores [bytes] under [key], with [contentType], shown in a browser
+  /// when [inline]; S3 signs over [sha256] when it is given.
+  Future<void> put(
+    String key,
+    List<int> bytes, {
+    required DateTime now,
+    required bool private,
+    required String contentType,
+    required bool inline,
+    String? sha256,
+  }) => _call(_Op.put, now, (arguments) {
+    arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..text(contentType)
+      ..u8(inline ? 1 : 0)
+      ..bytes(bytes)
+      ..optionalText(sha256);
+  }, (_) {});
+
+  /// The bytes of [key], at most [maxBytes] when given, or null when there
+  /// is no such object.
+  Future<Uint8List?> get(
+    String key, {
+    required DateTime now,
+    required bool private,
+    int? maxBytes,
+  }) => _call(
+    _Op.get,
+    now,
+    (arguments) {
+      arguments
+        ..u8(private ? 1 : 0)
+        ..text(key)
+        ..u8(maxBytes == null ? 0 : 1);
+      if (maxBytes != null) arguments.u64(maxBytes);
+    },
+    (answer) => answer.boolean() ? answer.bytes() : null,
+  );
+
+  /// Removes each of [keys]; a key already gone is no failure.
+  Future<void> remove(
+    List<String> keys, {
+    required DateTime now,
+    required bool private,
+  }) => _call(
+    _Op.remove,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..texts(keys),
+    (_) {},
+  );
+
+  /// The objects whose keys follow [after], at most [limit], 1 to 1000.
+  Future<ObjectPage> listAfter(
+    String after, {
+    required DateTime now,
+    required bool private,
+    required int limit,
+  }) => _call(
+    _Op.list,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(after)
+      ..u32(limit),
+    (answer) {
+      final objects = [
+        for (var index = answer.u32(); index > 0; index--)
+          ObjectEntry(
+            answer.text(),
+            changed: DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true),
+          ),
+      ];
+      return ObjectPage(objects, isComplete: answer.boolean());
+    },
+  );
+
+  /// The address that lets anyone read the private object [key] for
+  /// [validity].
+  Future<Uri> signedUrl(
+    String key, {
+    required DateTime now,
+    required Duration validity,
+  }) => _call(
+    _Op.signedUrl,
+    now,
+    (arguments) => arguments
+      ..text(key)
+      ..i64(validity.inMilliseconds),
+    (answer) => Uri.parse(answer.text()),
+  );
+
+  /// Opens an upload in parts of [key].
+  Future<PartUploadHandle> openUpload(
+    String key, {
+    required DateTime now,
+    required bool private,
+    required String contentType,
+    required bool inline,
+  }) => _call(
+    _Op.uploadOpen,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..text(contentType)
+      ..u8(inline ? 1 : 0),
+    (answer) => PartUploadHandle._(answer.u64()),
+  );
+
+  /// The bytes of [key] from [start] up to [end] excluded, 16 MiB at
+  /// most, or null when there is no such object; fewer when the object
+  /// ends sooner.
+  Future<Uint8List?> getRange(
+    String key, {
+    required DateTime now,
+    required bool private,
+    required int start,
+    required int end,
+  }) => _call(
+    _Op.getRange,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..u64(start)
+      ..u64(end),
+    (answer) => answer.boolean() ? answer.bytes() : null,
+  );
+
+  /// Opens an upload of [key] that any process resumes by the handle this
+  /// answers: the identifier of an upload in parts of S3, or the path and
+  /// query of a session of Cloud Storage.
+  Future<String> openResumable(
+    String key, {
+    required DateTime now,
+    required bool private,
+    required String contentType,
+    required bool inline,
+  }) => _call(
+    _Op.resumableOpen,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..text(contentType)
+      ..u8(inline ? 1 : 0),
+    (answer) => answer.text(),
+  );
+
+  /// Sends [part], the part numbered [number] from 1 that starts at
+  /// [offset] of a file of [total] bytes, to the upload [handle] of [key];
+  /// the part that ends the file closes the object.
+  ///
+  /// A part sent again after its answer was lost is no failure. Throws a
+  /// [StateError] when the store no longer knows the upload, or holds parts
+  /// that do not add up to [total].
+  Future<void> sendResumable(
+    String key,
+    String handle,
+    List<int> part, {
+    required DateTime now,
+    required bool private,
+    required int number,
+    required int offset,
+    required int total,
+    required String sha256,
+  }) => _call(
+    _Op.resumableSend,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..text(handle)
+      ..u32(number)
+      ..u64(offset)
+      ..u64(total)
+      ..bytes(part)
+      ..text(sha256),
+    (_) {},
+  );
+
+  /// Abandons the upload [handle] of [key]; one the store no longer knows
+  /// is no failure.
+  Future<void> abortResumable(
+    String key,
+    String handle, {
+    required DateTime now,
+    required bool private,
+  }) => _call(
+    _Op.resumableAbort,
+    now,
+    (arguments) => arguments
+      ..u8(private ? 1 : 0)
+      ..text(key)
+      ..text(handle),
+    (_) {},
+  );
+
+  /// The value [read] reads from the answer of [op] on this store at [now].
+  Future<T> _call<T>(
+    int op,
+    DateTime now,
+    void Function(KitWriter arguments) write,
+    T Function(KitReader answer) read,
+  ) => _ask(op, (arguments) {
+    arguments
+      ..u64(_handle)
+      ..i64(now.millisecondsSinceEpoch);
+    write(arguments);
+  }, read);
+}
+
+/// An upload in parts, opened by [ObjectStoreHandle.openUpload]: its parts
+/// sent in order, then the last, which closes the object.
+final class PartUploadHandle {
+  /// The upload numbered [_handle] in Rust.
+  PartUploadHandle._(this._handle) {
+    kitHandles.attach(this, _handle);
+  }
+
+  /// The number of the upload in Rust.
+  final int _handle;
+
+  /// Sends the next [part], hashed [sha256].
+  Future<void> send(
+    List<int> part, {
+    required String sha256,
+    required DateTime now,
+  }) => _part(_Op.uploadSend, part, sha256, now);
+
+  /// Sends the last [part], hashed [sha256], and closes the object.
+  Future<void> complete(
+    List<int> part, {
+    required String sha256,
+    required DateTime now,
+  }) => _part(_Op.uploadComplete, part, sha256, now);
+
+  /// Abandons the upload.
+  Future<void> abort({required DateTime now}) => _ask(
+    _Op.uploadAbort,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..i64(now.millisecondsSinceEpoch),
+    (_) {},
+  );
+
+  /// Sends [part] by [op].
+  Future<void> _part(int op, List<int> part, String sha256, DateTime now) => _ask(
+    op,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..i64(now.millisecondsSinceEpoch)
+      ..bytes(part)
+      ..text(sha256),
+    (_) {},
+  );
+}
+
+/// The value [read] reads from the answer of [op], or the failure it names.
+Future<T> _ask<T>(
+  int op,
+  void Function(KitWriter arguments) write,
+  T Function(KitReader answer) read,
+) async {
+  final answer = await ServiceMailbox.call(op, write);
+  final code = answer.u8();
+  if (code == 0) {
+    final value = read(answer);
+    answer.end();
+    return value;
+  }
+  switch (code) {
+    case 1:
+      throw CloudHttpRefused(answer.u32(), answer.text());
+    case 2:
+      throw CloudHttpUnavailable(answer.text());
+    case 4:
+      throw CloudHttpTimedOut(answer.text());
+    case 5:
+      throw CloudConfigurationMissing(answer.text());
+    case 6:
+      throw CloudConfigurationInvalid(answer.text(), answer.text());
+    default:
+      throw StateError(answer.text());
+  }
+}

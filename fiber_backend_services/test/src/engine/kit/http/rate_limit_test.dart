@@ -1,0 +1,185 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:test/test.dart';
+
+const RateRule k = RateRule(
+  limit: 3,
+  window: Duration(seconds: 10),
+  penalty: Duration(milliseconds: 100),
+  maxPenalty: Duration(seconds: 1),
+  strikeMemory: Duration(seconds: 30),
+);
+
+const RateRule c = RateRule(
+  limit: 7,
+  window: Duration(seconds: 1),
+  penalty: Duration(milliseconds: 3),
+  maxPenalty: Duration(days: 1),
+  strikeMemory: Duration(days: 1),
+);
+
+/// One call of the limiter at [now] and what it answered, [expected].
+final class Decided {
+  const Decided(this.now, {required this.operation, required this.rule, required this.key, required this.expected});
+
+  final int now;
+
+  final String operation;
+
+  final RateRule rule;
+
+  final String key;
+
+  final String expected;
+}
+
+const List<Decided> decidedInDart = [
+  Decided(1000, operation: 'peek', rule: k, key: 'k:x', expected: 'A3'),
+  Decided(1000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(1001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(2000, operation: 'peek', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(2500, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(3000, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(3000, operation: 'peek', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(50000, operation: 'hit', rule: k, key: 'k:x', expected: 'L53000'),
+  Decided(150000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(150001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(3500000, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(3500001, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(3500002, operation: 'hit', rule: k, key: 'k:x', expected: 'L200000'),
+  Decided(3500003, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
+  Decided(3500004, operation: 'hit', rule: k, key: 'k:x', expected: 'L199998'),
+  Decided(3500005, operation: 'hit', rule: k, key: 'k:x', expected: 'L199997'),
+  Decided(3500006, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
+  Decided(3500007, operation: 'peek', rule: k, key: 'k:x', expected: 'L199995'),
+  Decided(3900000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(3900001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(5000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(5000001, operation: 'peek', rule: k, key: 'k:x', expected: 'L2233333'),
+  Decided(40000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(40000001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(40000002, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(40000003, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(40000004, operation: 'peek', rule: k, key: 'k:y', expected: 'A3'),
+  Decided(40000005, operation: 'refund', rule: k, key: 'k:y', expected: 'R'),
+  Decided(41000000, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41000037, operation: 'hit', rule: c, key: 'c:z', expected: 'A5'),
+  Decided(41000074, operation: 'hit', rule: c, key: 'c:z', expected: 'A4'),
+  Decided(41000111, operation: 'hit', rule: c, key: 'c:z', expected: 'A3'),
+  Decided(41000148, operation: 'hit', rule: c, key: 'c:z', expected: 'A2'),
+  Decided(41000185, operation: 'hit', rule: c, key: 'c:z', expected: 'A1'),
+  Decided(41000222, operation: 'hit', rule: c, key: 'c:z', expected: 'A0'),
+  Decided(41000259, operation: 'hit', rule: c, key: 'c:z', expected: 'L3000'),
+  Decided(41000296, operation: 'hit', rule: c, key: 'c:z', expected: 'L2963'),
+  Decided(41000333, operation: 'hit', rule: c, key: 'c:z', expected: 'L2926'),
+  Decided(41000370, operation: 'hit', rule: c, key: 'c:z', expected: 'L2889'),
+  Decided(41000407, operation: 'hit', rule: c, key: 'c:z', expected: 'L2852'),
+  Decided(41000500, operation: 'peek', rule: c, key: 'c:z', expected: 'L2759'),
+  Decided(41000600, operation: 'hit', rule: c, key: 'c:z', expected: 'L2659'),
+  Decided(41143457, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41286314, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41429171, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41572028, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41714885, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(41857742, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(42000599, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(42143456, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(43000000, operation: 'refund', rule: c, key: 'c:z', expected: 'R'),
+  Decided(43000000, operation: 'peek', rule: c, key: 'c:z', expected: 'A7'),
+  Decided(43000001, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+];
+
+String written(RateVerdict verdict) => switch (verdict) {
+  RateAllowed(:final remaining) => 'A$remaining',
+  RateLimited(:final retryAfter) => 'L${retryAfter.inMicroseconds}',
+};
+
+void main() {
+  test('decides as the local limiter of scribe decided in pure Dart', () {
+    final buckets = RateBuckets(10000);
+    for (final decided in decidedInDart) {
+      final now = decided.now;
+      final operation = decided.operation;
+      final rule = decided.rule;
+      final key = decided.key;
+      final String answer;
+      switch (operation) {
+        case 'hit':
+          answer = written(buckets.hit(key, rule, now));
+        case 'peek':
+          answer = written(buckets.peek(key, rule, now));
+        default:
+          buckets.refund(key, rule, now);
+          answer = 'R';
+      }
+      expect(answer, decided.expected, reason: '$operation of $key at $now');
+    }
+  });
+
+  test('forgets the least recently counted bucket, and every one on clear', () {
+    const one = RateRule(
+      limit: 1,
+      window: Duration(seconds: 10),
+      penalty: Duration(seconds: 1),
+      maxPenalty: Duration(seconds: 1),
+      strikeMemory: Duration(seconds: 1),
+    );
+    final buckets = RateBuckets(2)
+      ..hit('a', one, 0)
+      ..hit('b', one, 0)
+      ..hit('c', one, 0);
+    expect(written(buckets.peek('a', one, 1)), 'A1');
+    expect(buckets.peek('c', one, 1), isA<RateLimited>());
+    buckets.clear();
+    expect(written(buckets.peek('c', one, 1)), 'A1');
+  });
+
+  test('refuses buckets without capacity and a limit without calls', () {
+    expect(
+      () => RateBuckets(0),
+      throwsA(
+        isA<KitFailure>().having(
+          (failure) => failure.kind,
+          'kind',
+          KitFailureKind.invalid,
+        ),
+      ),
+    );
+    const none = RateRule(
+      limit: 0,
+      window: Duration(seconds: 1),
+      penalty: Duration(seconds: 1),
+      maxPenalty: Duration(seconds: 1),
+      strikeMemory: Duration(seconds: 1),
+    );
+    expect(() => RateBuckets(1).hit('x', none, 0), throwsA(isA<KitFailure>()));
+  });
+}
