@@ -74,6 +74,11 @@ abstract base class PermissionPart {
 
   /// The status, read when the services start and again each time the app
   /// comes back to the foreground, after a request and after the settings.
+  ///
+  /// The start does not wait for the first read, so that it does not hold
+  /// the first frame back: until it lands, the status is
+  /// [PermissionStatus.notDetermined], and the stream gives the status read
+  /// as soon as it is. A [request] waits for it.
   Observable<PermissionStatus> get status => _status.observable();
 
   /// Whether the app should explain why it needs the permission before it

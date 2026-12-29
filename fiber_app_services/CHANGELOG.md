@@ -1,3 +1,9 @@
+## Unreleased
+
+### Breaking changes
+
+* The start of the services no longer waits for the statuses of the permissions they use (#111). On Android, that first call on the platform channel waits for the main thread, still busy showing the activity, and delayed the first frame by about 40 ms on an emulator. A `status` is `PermissionStatus.notDetermined` until its first read lands, and its stream then gives the status read. A `request()` waits for the read of its permission. A failed read is written to the logs instead of failing the start. Migration: a service that reads `status.value` once in its `initialize()` follows `status.stream` instead.
+
 ## 12.0.1
 
 * `Services.reset()` ends what a service follows on `daemon` from its `initialize()`: the streams of the parts and events it listens to, and its `Daemon.follow`. A device change in the next test no longer reaches the instance of the test before (#107).
