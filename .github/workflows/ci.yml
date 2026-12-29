@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  PACKAGES: fiber_app_services fiber_backend_services
+  PACKAGES: app backend
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -28,19 +28,19 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: fiber_app_services
+      - working-directory: app
         run: flutter pub get
-      - working-directory: fiber_app_services/example/services
+      - working-directory: app/example/services
         run: flutter pub get
-      - working-directory: fiber_backend_services
+      - working-directory: backend
         run: dart pub get
-      - working-directory: fiber_backend_services/example/services
+      - working-directory: backend/example/services
         run: dart pub get
       - run: dart format --page-width 120 --set-exit-if-changed $PACKAGES
-      - run: bash .github/scripts/analyze.sh fiber_app_services
-      - run: bash .github/scripts/analyze.sh fiber_backend_services
-      - run: bash .github/scripts/check_headers.sh fiber_backend_services
-      - run: bash .github/scripts/check_prebuilt.sh fiber_backend_services
+      - run: bash .github/scripts/analyze.sh app
+      - run: bash .github/scripts/analyze.sh backend
+      - run: bash .github/scripts/check_headers.sh backend
+      - run: bash .github/scripts/check_prebuilt.sh backend
 
   test:
     name: Test fiber_app_services (Flutter ${{ matrix.version || matrix.channel }})
@@ -57,7 +57,7 @@ jobs:
             version: "3.47.0"
     defaults:
       run:
-        working-directory: fiber_app_services
+        working-directory: app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -67,11 +67,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: flutter test
-      - working-directory: fiber_app_services/example/services
+      - working-directory: app/example/services
         run: flutter pub get
-      - working-directory: fiber_app_services/example/services
+      - working-directory: app/example/services
         run: flutter test
 
   backend:
@@ -85,7 +85,7 @@ jobs:
         sdk: ["3.13.0", stable, beta]
     defaults:
       run:
-        working-directory: fiber_backend_services
+        working-directory: backend
     env:
       MINIMUM_COVERAGE: "90"
       DATABASE_TEST_URL: postgres://backend_app:backend@localhost:55432/backend?sslmode=disable
@@ -105,7 +105,7 @@ jobs:
           sdk: ${{ matrix.sdk }}
       - run: docker compose -f tool/dev/compose.yaml up -d --wait
       - run: dart pub get
-      - working-directory: fiber_backend_services/example/services
+      - working-directory: backend/example/services
         run: dart pub get
       - if: matrix.sdk != 'stable'
         run: dart test
@@ -115,7 +115,7 @@ jobs:
         run: awk '/^SF:/ { skip = ($0 ~ /\/gen\// || $0 ~ /\.g\.dart$/) } !skip' coverage/lcov.info > coverage/handwritten.info
       - if: matrix.sdk == 'stable'
         run: bash ../.github/scripts/check_coverage.sh coverage/handwritten.info "$MINIMUM_COVERAGE"
-      - working-directory: fiber_backend_services/example/services
+      - working-directory: backend/example/services
         run: dart test
 
   downgrade:
@@ -128,9 +128,9 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: fiber_app_services
+      - working-directory: app
         run: flutter pub downgrade
-      - working-directory: fiber_app_services
+      - working-directory: app
         run: dart analyze --fatal-infos lib
 
   coverage:
@@ -139,7 +139,7 @@ jobs:
     timeout-minutes: 45
     defaults:
       run:
-        working-directory: fiber_app_services
+        working-directory: app
     env:
       MINIMUM_COVERAGE: "95"
     steps:
@@ -166,7 +166,7 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub global activate pana
-      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" fiber_app_services
+      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" app
 
   docs:
     name: API documentation of fiber_app_services
@@ -174,7 +174,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: fiber_app_services
+        working-directory: app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -190,7 +190,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: fiber_app_services
+        working-directory: app
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
@@ -248,11 +248,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: fiber_app_services
+      - working-directory: app
         run: flutter pub get
-      - working-directory: fiber_backend_services
+      - working-directory: backend
         run: dart pub get
-      - working-directory: fiber_backend_services/example/services
+      - working-directory: backend/example/services
         run: dart pub get
       - uses: google/osv-scanner-action/osv-scanner-action@b063649de1d90608953d3544d68935524358a428
         with:
@@ -273,11 +273,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: flutter build linux --release
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: flutter build linux --release --target integration_test/native_crash_app.dart
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: |
           dbus-run-session -- bash -euo pipefail -c '
             printf "\n" | gnome-keyring-daemon --unlock --components=secrets > /dev/null
@@ -299,11 +299,11 @@ jobs:
         with:
           channel: stable
           cache: true
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: flutter build windows --release
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: flutter build windows --release --target integration_test/native_crash_app.dart
-      - working-directory: fiber_app_services/example
+      - working-directory: app/example
         run: bash ../../.github/scripts/check_native_crash.sh build/windows/x64/runner/Release/daemon_example.exe access EXCEPTION_ACCESS_VIOLATION
 
   ci-passed:

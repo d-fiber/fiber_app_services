@@ -9,8 +9,12 @@ version_of() {
   sed -n 's/^version:[[:space:]]*\([^[:space:]]*\).*/\1/p' | head -n 1
 }
 
+name_in() {
+  sed -n 's/^name:[[:space:]]*\([^[:space:]]*\).*/\1/p' | head -n 1
+}
+
 name_of() {
-  sed -n 's/^name:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$1/pubspec.yaml" | head -n 1
+  name_in < "$1/pubspec.yaml"
 }
 
 has_base=true
@@ -33,9 +37,12 @@ for folder in "${packages[@]}"; do
   fi
 
   previous=""
-  if git cat-file -e "$base_ref:$folder/pubspec.yaml" 2>/dev/null; then
-    previous="$(git show "$base_ref:$folder/pubspec.yaml" | version_of)"
-  fi
+  for pubspec in $(git ls-tree -r --name-only "$base_ref" | grep -E '^[^/]+/pubspec\.yaml$'); do
+    if [[ "$(git show "$base_ref:$pubspec" | name_in)" == "$name" ]]; then
+      previous="$(git show "$base_ref:$pubspec" | version_of)"
+      break
+    fi
+  done
 
   if [[ "$current" == "$previous" ]]; then
     echo "$name: version unchanged ($current), nothing to release."

@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/d-fiber/fiber_services/tree/main/fiber_app_services/example">Example</a> |
-  <a href="https://github.com/d-fiber/fiber_services/blob/main/fiber_app_services/CHANGELOG.md">Changelog</a> |
+  <a href="https://github.com/d-fiber/fiber_services/tree/main/app/example">Example</a> |
+  <a href="https://github.com/d-fiber/fiber_services/blob/main/app/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/d-fiber/fiber_app">fiber_app</a>
 </p>
 
@@ -73,8 +73,8 @@ A service sets itself up in `initialize()`, which the services run once, in orde
 
 ## Documentation
 
-- [Example](https://github.com/d-fiber/fiber_services/tree/main/fiber_app_services/example) for three small services, a few preferences, the device, a few jobs and a page of preferences.
-- [Changelog](https://github.com/d-fiber/fiber_services/blob/main/fiber_app_services/CHANGELOG.md) for everything the package offers and the changes of each version.
+- [Example](https://github.com/d-fiber/fiber_services/tree/main/app/example) for three small services, a few preferences, the device, a few jobs and a page of preferences.
+- [Changelog](https://github.com/d-fiber/fiber_services/blob/main/app/CHANGELOG.md) for everything the package offers and the changes of each version.
 
 ## License
 

@@ -13,8 +13,8 @@ This repository holds the packages that turn your `@Service` classes into servic
 
 | Package | What it is for |
 | --- | --- |
-| [fiber_app_services](fiber_app_services) | The services side of a Fiber app: services built from their classes, typed preferences, a persistent job queue and the device. |
-| [fiber_backend_services](fiber_backend_services) | The server of a scribe project: the routes, the services and the capabilities they read, served by the compiled engine it carries. Taken by git, at a tag. |
+| [fiber_app_services](app) | The services side of a Fiber app: services built from their classes, typed preferences, a persistent job queue and the device. |
+| [fiber_backend_services](backend) | The server of a scribe project: the routes, the services and the capabilities they read, served by the compiled engine it carries. Taken by git, at a tag. |
 
 Each package has its own `pubspec.yaml`, `CHANGELOG.md` and tags, named `<package>-v<version>`, such as `fiber_services-v12.0.1`.
 

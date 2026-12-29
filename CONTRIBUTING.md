@@ -8,22 +8,24 @@ Do not report a vulnerability here. `SECURITY.md` explains how to report it priv
 
 Work lands on `main` through a pull request, merged by squash. The title of the pull request follows Conventional Commits, such as `fix: keep a NaN found in a set`, in 72 characters at most. Each commit follows the same rule. A breaking change is marked with a `!`, such as `feat!: ...`.
 
+Each package lives in a folder named after its side, while its `pubspec.yaml` keeps the full name: `app/` holds `fiber_app_services` and `backend/` holds `fiber_backend_services`. The scripts and workflows find a package from the name in its `pubspec.yaml`, never from its folder.
+
 To release a package, bump the version in its `pubspec.yaml` and put a section for that version at the top of its `CHANGELOG.md`.
 
-- `fiber_app_services`: once the change is on `main`, the workflow tags `fiber_app_services-v<version>` and publishes it on pub.dev.
-- `fiber_backend_services`: the package is not on pub.dev (`publish_to: none`). Its tag, `fiber_backend_services-v<version>`, is pushed by hand.
+- `fiber_app_services` (`app/`): once the change is on `main`, the workflow tags `fiber_app_services-v<version>` and publishes it on pub.dev.
+- `fiber_backend_services` (`backend/`): the package is not on pub.dev (`publish_to: none`). Its tag, `fiber_backend_services-v<version>`, is pushed by hand.
 
 ## The license header
 
-Every Dart file of `fiber_backend_services` starts with the license header of Fiber, copied verbatim from `.github/header.txt` and followed by an empty line. Run `bash .github/scripts/check_headers.sh fiber_backend_services` to check it. YAML and JSON files carry no comment.
+Every Dart file of `fiber_backend_services` starts with the license header of Fiber, copied verbatim from `.github/header.txt` and followed by an empty line. Run `bash .github/scripts/check_headers.sh backend` to check it. YAML and JSON files carry no comment.
 
 ## Analysis
 
 Run `bash .github/scripts/analyze.sh <package>`. Do not run a bare `dart analyze` at the root of a package. A run over several roots, such as a package with a nested example, can drop the diagnostics of the analyzer plugins and still pass (d-fiber/fiber_lint#94). The script avoids this by running one `dart analyze --fatal-infos` per folder and per nested package.
 
-## fiber_backend_services
+## fiber_backend_services (backend/)
 
-Some of the tests reach Postgres, Valkey, an SMTP server, S3, Cloud Storage, SQS and Pub/Sub. To start them, run `docker compose -f tool/dev/compose.yaml up -d --wait` in `fiber_backend_services`. The workflow `ci.yml` starts the same stack. The tests read the addresses from these variables:
+Some of the tests reach Postgres, Valkey, an SMTP server, S3, Cloud Storage, SQS and Pub/Sub. To start them, run `docker compose -f tool/dev/compose.yaml up -d --wait` in `backend/`. The workflow `ci.yml` starts the same stack. The tests read the addresses from these variables:
 
 ```sh
 export DATABASE_TEST_URL='postgres://backend_app:backend@localhost:55432/backend?sslmode=disable'
@@ -39,14 +41,14 @@ export MAILPIT_TEST_URL='http://127.0.0.1:59426'
 Then run the checks from the root of the repository:
 
 ```sh
-(cd fiber_backend_services && dart pub get)
-(cd fiber_backend_services/example/services && dart pub get)
-dart format --page-width 120 --set-exit-if-changed fiber_backend_services
-bash .github/scripts/analyze.sh fiber_backend_services
-bash .github/scripts/check_headers.sh fiber_backend_services
-bash .github/scripts/check_prebuilt.sh fiber_backend_services
-(cd fiber_backend_services && dart test)
-(cd fiber_backend_services/example/services && dart test)
+(cd backend && dart pub get)
+(cd backend/example/services && dart pub get)
+dart format --page-width 120 --set-exit-if-changed backend
+bash .github/scripts/analyze.sh backend
+bash .github/scripts/check_headers.sh backend
+bash .github/scripts/check_prebuilt.sh backend
+(cd backend && dart test)
+(cd backend/example/services && dart test)
 ```
 
 `dart_test.yaml` runs the tests of the package one suite at a time, each compiled from source by the VM (`compilers: [source]`). The default compiler keeps one incremental compiler for every suite, and it reuses the binding of the engine compiled for an earlier suite without the variants that a later suite needs to pass typed data to a leaf call, so that suite fails with `No top-level method '#engineRespond#PTT'`. Each suite reads `.dart_tool/native_assets.yaml` when it starts, and every `dart run` or `dart test` in the package points that file at a copy of the engine it deletes when it exits. So run one `dart test` at a time in the package, and a test that needs a program of its own builds it with `buildExecutable` (`test/src/support/executable.dart`) rather than starting `dart run`.
@@ -61,7 +63,7 @@ The workflow measures the tests of the package and fails below its minimum, `MIN
 To measure it locally:
 
 ```sh
-cd fiber_backend_services
+cd backend
 dart test --coverage-path=coverage/lcov.info --coverage-package=fiber_backend_services
 awk '/^SF:/ { skip = ($0 ~ /\/gen\// || $0 ~ /\.g\.dart$/) } !skip' coverage/lcov.info > coverage/handwritten.info
 bash ../.github/scripts/check_coverage.sh coverage/handwritten.info 90
