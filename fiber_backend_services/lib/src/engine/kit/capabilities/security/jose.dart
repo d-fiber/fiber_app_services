@@ -94,6 +94,9 @@ abstract final class _Op {
 /// verifyIdToken(token, nonce: nonce, keys: keys, ...);
 /// ```
 final class ProviderKeys {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The keys the key set [json] lists; a document of another shape gives
   /// no key.
   factory ProviderKeys.parse(String json) => ProviderKeys._(
@@ -104,9 +107,6 @@ final class ProviderKeys {
   ProviderKeys._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the keys in the kit.
-  final int _handle;
 }
 
 /// What [verifyIdToken] found in an identity token.
@@ -117,14 +117,6 @@ sealed class IdTokenVerdict {
 
 /// A token that proves the identity it names.
 final class VerifiedIdToken extends IdTokenVerdict {
-  /// The verdict of a token naming [subject], issued for [clientId].
-  const VerifiedIdToken({
-    required this.subject,
-    required this.clientId,
-    required this.email,
-    required this.emailVerified,
-  });
-
   /// The identifier of the person at the provider, 1 to 255 characters.
   final String subject;
 
@@ -136,6 +128,14 @@ final class VerifiedIdToken extends IdTokenVerdict {
 
   /// Whether the provider says it verified [email].
   final bool emailVerified;
+
+  /// The verdict of a token naming [subject], issued for [clientId].
+  const VerifiedIdToken({
+    required this.subject,
+    required this.clientId,
+    required this.email,
+    required this.emailVerified,
+  });
 }
 
 /// A token that proves nothing; the reason is not given.
@@ -147,11 +147,11 @@ final class RefusedIdToken extends IdTokenVerdict {
 /// A token signed by a key the given keys do not hold: the host fetches the
 /// keys again, within its own bounds, and verifies once more.
 final class UnknownIdTokenKey extends IdTokenVerdict {
-  /// The verdict of a token naming the key [keyId].
-  const UnknownIdTokenKey(this.keyId);
-
   /// The identifier of the key the token names.
   final String keyId;
+
+  /// The verdict of a token naming the key [keyId].
+  const UnknownIdTokenKey(this.keyId);
 }
 
 /// What the identity token [token], given with the [nonce] of its sign-in,
@@ -223,6 +223,9 @@ IdTokenVerdict _readVerdict(KitReader reader) => switch (reader.u8()) {
 /// final signature = key.sign(utf8.encode('$header.$claims')); // 64 bytes
 /// ```
 final class Es256Signer {
+  /// The handle of the key in the kit.
+  final int _handle;
+
   /// The key in [pem], an unencrypted PKCS #8 key on P-256, with or without
   /// its `BEGIN PRIVATE KEY` lines, its line breaks real or written `\n`.
   ///
@@ -237,9 +240,6 @@ final class Es256Signer {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the key in the kit.
-  final int _handle;
-
   /// The signature of [message], `r` then `s`, 32 bytes each.
   Uint8List sign(List<int> message) => kitCall(
     _Op.es256Sign,
@@ -251,15 +251,6 @@ final class Es256Signer {
 
 /// What an access token says.
 final class AccessTokenClaims {
-  /// The claims of a token for [subject] of [role], through [session],
-  /// valid until [expiresAt].
-  const AccessTokenClaims({
-    required this.subject,
-    required this.role,
-    required this.session,
-    required this.expiresAt,
-  });
-
   /// The account the token speaks for.
   final String subject;
 
@@ -271,6 +262,15 @@ final class AccessTokenClaims {
 
   /// When the token stops being accepted, to the second, in UTC.
   final DateTime expiresAt;
+
+  /// The claims of a token for [subject] of [role], through [session],
+  /// valid until [expiresAt].
+  const AccessTokenClaims({
+    required this.subject,
+    required this.role,
+    required this.session,
+    required this.expiresAt,
+  });
 }
 
 /// The keys of the access tokens, JSON Web Tokens signed with HMAC-SHA256
@@ -286,6 +286,9 @@ final class AccessTokenClaims {
 /// keys.verify(token, now: DateTime.now())?.subject;
 /// ```
 final class AccessTokenKeys {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The keys of [current], and of [previous] when a secret rotates out.
   AccessTokenKeys(String current, {String? previous})
     : _handle = kitCall(
@@ -296,9 +299,6 @@ final class AccessTokenKeys {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the keys in the kit.
-  final int _handle;
 
   /// The token of [claims], signed with the current key.
   String sign(AccessTokenClaims claims) => kitCall(
@@ -347,6 +347,24 @@ final class AccessTokenKeys {
 /// keycloak.discovery; // https://sso.example.com/realms/staff/.well-known/openid-configuration
 /// ```
 final class ProviderProfile {
+  /// The name stored with the credential: `google`, `apple`, or `openid:`
+  /// then the name the role gave.
+  final String name;
+
+  /// Where the provider publishes its keys, or null when its discovery
+  /// document names it.
+  final String? keys;
+
+  /// The discovery document that names the keys and the algorithms, or
+  /// null for a provider whose keys are fixed.
+  final String? discovery;
+
+  /// The issuers a token of this provider names.
+  final List<String> issuers;
+
+  /// The algorithms its tokens may be signed with.
+  final List<String> algorithms;
+
   /// The provider [name], whose tokens name one of [issuers] and are signed
   /// with one of [algorithms] by the keys at [keys], or by the keys its
   /// [discovery] document names.
@@ -385,24 +403,6 @@ final class ProviderProfile {
       algorithms: reader.texts(),
     );
   }
-
-  /// The name stored with the credential: `google`, `apple`, or `openid:`
-  /// then the name the role gave.
-  final String name;
-
-  /// Where the provider publishes its keys, or null when its discovery
-  /// document names it.
-  final String? keys;
-
-  /// The discovery document that names the keys and the algorithms, or
-  /// null for a provider whose keys are fixed.
-  final String? discovery;
-
-  /// The issuers a token of this provider names.
-  final List<String> issuers;
-
-  /// The algorithms its tokens may be signed with.
-  final List<String> algorithms;
 }
 
 /// What a host does next for the keys of a [KeyCache].
@@ -428,28 +428,28 @@ final class KeySkipStep extends KeyStep {
 /// Fail as a provider out of reach with [message]: a fetch failed less
 /// than a minute ago, or the discovery document cannot be used.
 final class KeyUnavailableStep extends KeyStep {
-  /// The step failing with [message], after [reason] is written to the
-  /// journal when the discovery document was refused.
-  const KeyUnavailableStep(this.message, {this.reason});
-
   /// The message of the failure.
   final String message;
 
   /// Why the discovery document cannot be used, or null when the step
   /// comes from a failed fetch.
   final String? reason;
+
+  /// The step failing with [message], after [reason] is written to the
+  /// journal when the discovery document was refused.
+  const KeyUnavailableStep(this.message, {this.reason});
 }
 
 /// Fetch [uri] with a GET, then hand the answer to [KeyCache.settle].
 final class KeyFetchStep extends KeyStep {
-  /// The step fetching [uri], [what] naming it in a failure.
-  const KeyFetchStep(this.uri, {required this.what});
-
   /// The address to fetch.
   final String uri;
 
   /// What it is: `keys` or `discovery document`.
   final String what;
+
+  /// The step fetching [uri], [what] naming it in a failure.
+  const KeyFetchStep(this.uri, {required this.what});
 }
 
 /// Throw the failure of the fetch.
@@ -482,6 +482,9 @@ final class KeyReadyStep extends KeyStep {
 /// }
 /// ```
 final class KeyCache {
+  /// The handle of the cache in the kit.
+  final int _handle;
+
   /// The cache of the provider [profile], holding no key yet.
   ///
   /// Throws a [KitFailure] when [profile] names neither keys nor a
@@ -498,9 +501,6 @@ final class KeyCache {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the cache in the kit.
-  final int _handle;
 
   /// What [token] proves for the sign-in of [nonce], for a project whose
   /// client identifiers are [audiences], at [now] with [skew] of
@@ -609,6 +609,12 @@ String? appleGrantSubject(String idToken, {required String clientId}) => kitCall
 
 /// The variables that set the OpenID Connect provider a role names.
 final class OpenIdVariables {
+  /// The variable of the issuer.
+  final String issuer;
+
+  /// The variable of the client identifiers.
+  final String clientIds;
+
   /// The variables [issuer] and [clientIds].
   const OpenIdVariables({required this.issuer, required this.clientIds});
 
@@ -623,12 +629,6 @@ final class OpenIdVariables {
     final reader = kitCall(_Op.openIdVariables, (arguments) => arguments.text(name));
     return OpenIdVariables(issuer: reader.text(), clientIds: reader.text());
   }
-
-  /// The variable of the issuer.
-  final String issuer;
-
-  /// The variable of the client identifiers.
-  final String clientIds;
 }
 
 /// Whether [issuer] can be the issuer of an OpenID Connect provider: an

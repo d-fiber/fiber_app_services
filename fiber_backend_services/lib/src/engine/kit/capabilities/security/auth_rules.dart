@@ -39,9 +39,8 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of the rules of `auth`.
 abstract final class _Op {
@@ -63,26 +62,29 @@ abstract final class _Op {
 
 /// The key of the limiter [name] of [role], [name] being the name of its
 /// entries in the policy table, or null for a name `auth` does not use.
-String? authLimitKey(String name, {required String role}) => kitCall(_Op.limitKey, (arguments) {
-  arguments
+String? authLimitKey(String name, {required String role}) => kitCall(
+  _Op.limitKey,
+  (arguments) => arguments
     ..text(name)
-    ..text(role);
-}).optionalText();
+    ..text(role),
+).optionalText();
 
 /// The bucket of the account [address] names, by its SHA-256, so that the
 /// address never reaches the limiter.
-String authTargetBucket(String address) => kitCall(_Op.bucket, (arguments) {
-  arguments
+String authTargetBucket(String address) => kitCall(
+  _Op.bucket,
+  (arguments) => arguments
     ..u8(0)
-    ..text(address);
-}).text();
+    ..text(address),
+).text();
 
 /// The bucket of the account [account].
-String authAccountBucket(String account) => kitCall(_Op.bucket, (arguments) {
-  arguments
+String authAccountBucket(String account) => kitCall(
+  _Op.bucket,
+  (arguments) => arguments
     ..u8(1)
-    ..text(account);
-}).text();
+    ..text(account),
+).text();
 
 /// The page of the application that spends a token of [purpose], or null
 /// for a token sent as a code.
@@ -92,25 +94,26 @@ String? authLinkPage(String purpose) => kitCall(_Op.linkPage, (arguments) => arg
 /// of the application.
 @immutable
 final class AuthLink {
-  /// The link to [path], carrying its token in [fragment].
-  const AuthLink(this.path, {required this.fragment});
-
   /// The path of the page, under the path of the application.
   final String path;
 
   /// The fragment, `token=` and the secret.
   final String fragment;
+
+  /// The link to [path], carrying its token in [fragment].
+  const AuthLink(this.path, {required this.fragment});
 }
 
 /// The link of [purpose] that carries [secret], under [basePath], the path
 /// of the address of the application, or null for a token sent as a code.
 AuthLink? authLink(String purpose, {required String basePath, required String secret}) {
-  final answer = kitCall(_Op.link, (arguments) {
-    arguments
+  final answer = kitCall(
+    _Op.link,
+    (arguments) => arguments
       ..text(purpose)
       ..text(basePath)
-      ..text(secret);
-  });
+      ..text(secret),
+  );
   return answer.boolean() ? AuthLink(answer.text(), fragment: answer.text()) : null;
 }
 

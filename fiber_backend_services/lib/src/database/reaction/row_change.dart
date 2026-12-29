@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:meta/meta.dart';
 
 /// A change of one row of a table, as a reaction receives it: a row
 /// created, updated or deleted.
@@ -50,15 +49,15 @@ import 'package:fiber_backend_services/src/types/scope/system.dart';
 /// ```
 @immutable
 sealed class RowChange<T> {
-  /// The change numbered [id], made at [at].
-  const RowChange({required this.id, required this.at});
-
   /// The number Postgres gave the change, unique and increasing with time,
   /// which a reaction keys on to do its work once.
   final int id;
 
   /// When the transaction that made the change started, in UTC.
   final DateTime at;
+
+  /// The change numbered [id], made at [at].
+  const RowChange({required this.id, required this.at});
 
   /// The proof that the reaction serves no account, which lets it read and
   /// write an owned table past its owner filter, journaled as
@@ -72,16 +71,22 @@ sealed class RowChange<T> {
 
 /// A row inserted into a table.
 final class CreatedRow<T> extends RowChange<T> {
-  /// The row [row], inserted by the change numbered [id] at [at].
-  const CreatedRow({required super.id, required super.at, required this.row});
-
   /// The row as it was inserted, read as the model of its table.
   final T row;
+
+  /// The row [row], inserted by the change numbered [id] at [at].
+  const CreatedRow({required super.id, required super.at, required this.row});
 }
 
 /// A row of a table updated, at least one of its columns taking another
 /// value.
 final class UpdatedRow<T> extends RowChange<T> {
+  /// The row before the update.
+  final T before;
+
+  /// The row after the update.
+  final T after;
+
   /// The row as it was [before] and is [after] the change numbered [id].
   const UpdatedRow({
     required super.id,
@@ -89,12 +94,6 @@ final class UpdatedRow<T> extends RowChange<T> {
     required this.before,
     required this.after,
   });
-
-  /// The row before the update.
-  final T before;
-
-  /// The row after the update.
-  final T after;
 
   /// Whether the update changed the value [field] reads from the row.
   ///
@@ -127,9 +126,9 @@ final class UpdatedRow<T> extends RowChange<T> {
 
 /// A row deleted from a table.
 final class DeletedRow<T> extends RowChange<T> {
-  /// The row [row], deleted by the change numbered [id] at [at].
-  const DeletedRow({required super.id, required super.at, required this.row});
-
   /// The row as it was when it was deleted, read as the model of its table.
   final T row;
+
+  /// The row [row], deleted by the change numbered [id] at [at].
+  const DeletedRow({required super.id, required super.at, required this.row});
 }

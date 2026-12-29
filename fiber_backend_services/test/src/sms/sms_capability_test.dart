@@ -38,11 +38,10 @@ import 'package:fiber_backend_services/testing.dart';
 import '../support/clients.dart';
 
 final class _Sender implements SmsSender {
-  _Sender(this.failure);
-
   final CloudException? failure;
-
   final List<SmsMessage> sent = [];
+
+  _Sender(this.failure);
 
   @override
   Future<void> send(SmsMessage message) async {
@@ -106,12 +105,13 @@ void main() {
     expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
   });
 
-  test('waits for a provider less than the queue waits for a message', () {
-    expect(
+  test(
+    'waits for a provider less than the queue waits for a message',
+    () => expect(
       SmsCapability.limit,
       lessThan(SmsCapability.queue.processingTimeout),
-    );
-  });
+    ),
+  );
 
   test('catches the messages of a test, the number normalised', () async {
     final outbox = SmsCapability.fake();
@@ -138,12 +138,13 @@ void main() {
     }
   });
 
-  test('refuses to send before it is open', () async {
-    await expectLater(
+  test(
+    'refuses to send before it is open',
+    () => expectLater(
       SmsCapability.send(to: '+33612345678', text: 'Hello'),
       throwsA(isA<NotInitializedError>()),
-    );
-  });
+    ),
+  );
 
   test('delivers through the provider, and drops a refusal for good', () async {
     final sender = _Sender(null);
@@ -219,8 +220,9 @@ void main() {
     },
   );
 
-  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () async {
-    await expectLater(
+  test(
+    'refuses to open without DATABASE_ENCRYPTION_KEYS',
+    () => expectLater(
       () => SmsCapability.initialize('brevo://k@?sender=Scribe'),
       throwsA(
         isA<ConfigurationError>().having(
@@ -229,8 +231,8 @@ void main() {
           contains('DATABASE_ENCRYPTION_KEYS is required'),
         ),
       ),
-    );
-  });
+    ),
+  );
 
   group('through the queue', () {
     late MemoryBroker broker;
@@ -315,19 +317,19 @@ void main() {
     });
   });
 
-  test('refuses a prefix of SMS_ALLOW that is not a number', () async {
-    await expectLater(
+  test(
+    'refuses a prefix of SMS_ALLOW that is not a number',
+    () => expectLater(
       () => SmsCapability.initialize('brevo://k@?sender=Scribe', allow: ['33']),
       throwsA(isA<ConfigurationError>()),
-    );
-  });
+    ),
+  );
 }
 
 /// An SMS refused: its number and its text.
 final class _Refused {
-  const _Refused(this.to, {required this.text});
-
   final String to;
-
   final String text;
+
+  const _Refused(this.to, {required this.text});
 }

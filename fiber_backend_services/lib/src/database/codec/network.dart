@@ -29,9 +29,8 @@
 
 import 'dart:io';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' show readMacAddress;
+import 'package:meta/meta.dart';
 
 /// A network of a `cidr` column: an address and the count of its leading
 /// bits that name the network.
@@ -56,6 +55,12 @@ import 'package:fiber_backend_services/src/engine/kit.dart' show readMacAddress;
 /// than answer as a refusal.
 @immutable
 final class PgCidr {
+  /// The first address of the network.
+  final InternetAddress address;
+
+  /// How many leading bits of [address] name the network.
+  final int prefix;
+
   /// The network of [address] whose first [prefix] bits name it.
   ///
   /// Throws an [ArgumentError] for a prefix past the bits of the address,
@@ -82,12 +87,6 @@ final class PgCidr {
     if (prefix == null) throw FormatException('Not a prefix', text);
     return PgCidr(address, prefix);
   }
-
-  /// The first address of the network.
-  final InternetAddress address;
-
-  /// How many leading bits of [address] name the network.
-  final int prefix;
 
   @override
   bool operator ==(Object other) =>

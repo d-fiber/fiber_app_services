@@ -30,10 +30,10 @@
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show RateCounter;
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 import 'package:fiber_backend_services/src/rate_limit/drivers/counted.dart';
 import 'package:fiber_backend_services/src/rate_limit/drivers/rate_limit_driver.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 
 /// Counts calls against limits in Valkey, shared by every instance.
 ///
@@ -77,6 +77,9 @@ import 'package:fiber_backend_services/src/rate_limit/drivers/rate_limit_driver.
 /// if (decision case Limited(:final retryAfter)) print(retryAfter);
 /// ```
 final class ValkeyRateLimiter implements RateLimitDriver {
+  @override
+  final RateCounter counter;
+
   /// A limiter that counts on the given Valkey client, under the `prefix`
   /// of its address.
   ValkeyRateLimiter(ValkeyClient client) : counter = RateCounter.valkey(client, onEvent: logRateEvent);
@@ -87,9 +90,6 @@ final class ValkeyRateLimiter implements RateLimitDriver {
   /// How long Valkey is left alone after a failure, before one call tries it
   /// again.
   static Duration get outagePause => Policy.duration('rate_limit.outage_pause_ms');
-
-  @override
-  final RateCounter counter;
 
   /// Counts one call of [bucket] against [limit], and says whether it
   /// passes.

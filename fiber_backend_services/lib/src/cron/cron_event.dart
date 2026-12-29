@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// Why an occurrence of a cron did not run, as the callbacks of
 /// `CronCapability.onSkipped` hear it.
@@ -90,6 +89,29 @@ enum CronSkip {
 /// ```
 @immutable
 final class CronEvent extends JsonModel {
+  /// The name of the cron.
+  final String cron;
+
+  /// The occurrence, in UTC, as `CronRun.occurrence` names it.
+  final DateTime occurrence;
+
+  /// The number of the try within its occurrence, starting at one.
+  final int attempt;
+
+  /// How the try ended, [CronStatus.running] when it starts, null when it was
+  /// skipped.
+  final CronStatus? status;
+
+  /// How long the try ran, null until it ends.
+  final Duration? duration;
+
+  /// The type of what the try threw, such as `StateError`, null unless it
+  /// failed.
+  final String? error;
+
+  /// Why the occurrence did not run, null unless it was skipped.
+  final CronSkip? skip;
+
   /// An event about the [attempt]th try of [occurrence] of [cron].
   const CronEvent({
     required this.cron,
@@ -117,29 +139,6 @@ final class CronEvent extends JsonModel {
       skip: skip == null ? null : CronSkip.values.byName(skip),
     );
   }
-
-  /// The name of the cron.
-  final String cron;
-
-  /// The occurrence, in UTC, as `CronRun.occurrence` names it.
-  final DateTime occurrence;
-
-  /// The number of the try within its occurrence, starting at one.
-  final int attempt;
-
-  /// How the try ended, [CronStatus.running] when it starts, null when it was
-  /// skipped.
-  final CronStatus? status;
-
-  /// How long the try ran, null until it ends.
-  final Duration? duration;
-
-  /// The type of what the try threw, such as `StateError`, null unless it
-  /// failed.
-  final String? error;
-
-  /// Why the occurrence did not run, null unless it was skipped.
-  final CronSkip? skip;
 
   /// This event as JSON, with snake_case keys, which [CronEvent.fromJson] reads
   /// back.

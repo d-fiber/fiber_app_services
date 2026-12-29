@@ -55,7 +55,7 @@ Future<void> _putStray(String key, Visibility visibility) =>
 Future<List<String>> _keysIn(Visibility visibility) async {
   final store = BucketCapability.store as CheckedObjectStore;
   final listing = await store.listAfter(visibility, '', 1000);
-  return [for (final object in listing.objects) object.key];
+  return listing.objects.map((object) => object.key).toList();
 }
 
 void _reconciliation(
@@ -64,231 +64,229 @@ void _reconciliation(
   required Future<void> Function(String address) create,
   required Future<void> Function(String address) drop,
   required bool signsWithTheClock,
-}) {
-  group(name, () {
-    late String url;
+}) => group(name, () {
+  late String url;
 
-    setUpAll(() async {
-      url = address();
-      await create(url);
-    });
-    tearDownAll(() => drop(url));
+  setUpAll(() async {
+    url = address();
+    await create(url);
+  });
+  tearDownAll(() => drop(url));
 
-    setUp(() async {
-      await TestDatabase.initialize();
-      await BucketCapability.initialize(url);
-      await Postgres.migrate();
-    });
-    tearDown(() async {
-      for (final visibility in Visibility.values) {
-        await BucketCapability.store.keys(await _keysIn(visibility), visibility: visibility).delete();
-      }
-      await BucketCapability.reset();
-      await TestDatabase.dispose();
-      Migrations.reset();
-    });
+  setUp(() async {
+    await TestDatabase.initialize();
+    await BucketCapability.initialize(url);
+    await Postgres.migrate();
+  });
+  tearDown(() async {
+    for (final visibility in Visibility.values) {
+      await BucketCapability.store.keys(await _keysIn(visibility), visibility: visibility).delete();
+    }
+    await BucketCapability.reset();
+    await TestDatabase.dispose();
+    Migrations.reset();
+  });
 
-    test('reports an object no row knows once older than the grace, and '
-        'keeps every object in its bucket', () async {
-      await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-      await _putStray('contracts/stray', Visibility.private);
-      await _putStray('contracts/kept', Visibility.public);
+  test('reports an object no row knows once older than the grace, and '
+      'keeps every object in its bucket', () async {
+    await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
+    await _putStray('contracts/stray', Visibility.private);
+    await _putStray('contracts/kept', Visibility.public);
 
-      final young = await BucketCapability.reconcile(Visibility.private);
-      expect(young.orphans, isEmpty);
+    final young = await BucketCapability.reconcile(Visibility.private);
+    expect(young.orphans, isEmpty);
 
-      final private = await BucketCapability.reconcile(
-        Visibility.private,
-        grace: _now,
-      );
-      final public = await BucketCapability.reconcile(
-        Visibility.public,
-        grace: _now,
-      );
+    final private = await BucketCapability.reconcile(
+      Visibility.private,
+      grace: _now,
+    );
+    final public = await BucketCapability.reconcile(
+      Visibility.public,
+      grace: _now,
+    );
 
-      expect(private.orphans, ['contracts/stray']);
-      expect(private.next, isNull);
-      expect(public.orphans, ['contracts/kept']);
-      expect(await _keysIn(Visibility.private), [
-        'contracts/kept',
-        'contracts/stray',
-      ]);
-      expect(await _keysIn(Visibility.public), ['contracts/kept']);
-      expect(await _contracts().read(['kept']), _pdf);
-    });
+    expect(private.orphans, ['contracts/stray']);
+    expect(private.next, isNull);
+    expect(public.orphans, ['contracts/kept']);
+    expect(await _keysIn(Visibility.private), [
+      'contracts/kept',
+      'contracts/stray',
+    ]);
+    expect(await _keysIn(Visibility.public), ['contracts/kept']);
+    expect(await _contracts().read(['kept']), _pdf);
+  });
 
-    test('removes the orphans it is given, except a key indexed in this '
-        'bucket since', () async {
-      await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-      await _putStray('contracts/stray', Visibility.private);
-      await _putStray('contracts/late', Visibility.private);
-      await _putStray('contracts/kept', Visibility.public);
-      final private = await BucketCapability.reconcile(
-        Visibility.private,
-        grace: _now,
-      );
-      await _contracts().upload(_pdf, ['late'], filename: 'c.pdf');
+  test('removes the orphans it is given, except a key indexed in this '
+      'bucket since', () async {
+    await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
+    await _putStray('contracts/stray', Visibility.private);
+    await _putStray('contracts/late', Visibility.private);
+    await _putStray('contracts/kept', Visibility.public);
+    final private = await BucketCapability.reconcile(
+      Visibility.private,
+      grace: _now,
+    );
+    await _contracts().upload(_pdf, ['late'], filename: 'c.pdf');
 
-      final removed = await BucketCapability.removeOrphans(
-        Visibility.private,
-        private.orphans,
-      );
-      final removedPublic = await BucketCapability.removeOrphans(
-        Visibility.public,
-        ['contracts/kept'],
-      );
+    final removed = await BucketCapability.removeOrphans(
+      Visibility.private,
+      private.orphans,
+    );
+    final removedPublic = await BucketCapability.removeOrphans(
+      Visibility.public,
+      ['contracts/kept'],
+    );
 
-      expect(private.orphans, ['contracts/late', 'contracts/stray']);
-      expect(removed, ['contracts/stray']);
-      expect(removedPublic, ['contracts/kept']);
-      expect(await _keysIn(Visibility.private), [
-        'contracts/kept',
-        'contracts/late',
-      ]);
-      expect(await _keysIn(Visibility.public), isEmpty);
-    });
+    expect(private.orphans, ['contracts/late', 'contracts/stray']);
+    expect(removed, ['contracts/stray']);
+    expect(removedPublic, ['contracts/kept']);
+    expect(await _keysIn(Visibility.private), [
+      'contracts/kept',
+      'contracts/late',
+    ]);
+    expect(await _keysIn(Visibility.public), isEmpty);
+  });
 
-    test('keeps the file an upload in parts left, even when it is given '
-        'as an orphan', () async {
-      await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-      await _putStray('.uploads/0123abcd', Visibility.private);
+  test('keeps the file an upload in parts left, even when it is given '
+      'as an orphan', () async {
+    await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
+    await _putStray('.uploads/0123abcd', Visibility.private);
 
-      final removed = await BucketCapability.removeOrphans(
-        Visibility.private,
-        ['.uploads/0123abcd'],
-      );
+    final removed = await BucketCapability.removeOrphans(
+      Visibility.private,
+      ['.uploads/0123abcd'],
+    );
 
-      final kept = await BucketCapability.store.key('.uploads/0123abcd', visibility: Visibility.private).get();
-      await BucketCapability.store.keys([
-        '.uploads/0123abcd',
-      ], visibility: Visibility.private).delete();
+    final kept = await BucketCapability.store.key('.uploads/0123abcd', visibility: Visibility.private).get();
+    await BucketCapability.store.keys([
+      '.uploads/0123abcd',
+    ], visibility: Visibility.private).delete();
 
-      expect(removed, isEmpty);
-      expect(kept, isNotNull, reason: 'the file of the upload stays');
-    });
+    expect(removed, isEmpty);
+    expect(kept, isNotNull, reason: 'the file of the upload stays');
+  });
 
-    test('removes no orphan while the whole index is empty', () async {
-      await _putStray('contracts/stray', Visibility.private);
+  test('removes no orphan while the whole index is empty', () async {
+    await _putStray('contracts/stray', Visibility.private);
 
-      final removed = await BucketCapability.removeOrphans(
-        Visibility.private,
-        ['contracts/stray'],
-      );
+    final removed = await BucketCapability.removeOrphans(
+      Visibility.private,
+      ['contracts/stray'],
+    );
 
-      expect(removed, isEmpty);
-      expect(await _keysIn(Visibility.private), ['contracts/stray']);
-    });
+    expect(removed, isEmpty);
+    expect(await _keysIn(Visibility.private), ['contracts/stray']);
+  });
 
-    test('reports a row whose object is gone, and keeps the row', () async {
-      await _contracts().upload(_pdf, ['lost'], filename: 'c.pdf');
-      await _contracts().upload(_pdf, ['here'], filename: 'c.pdf');
-      await BucketCapability.store.keys([
-        'contracts/lost',
-      ], visibility: Visibility.private).delete();
+  test('reports a row whose object is gone, and keeps the row', () async {
+    await _contracts().upload(_pdf, ['lost'], filename: 'c.pdf');
+    await _contracts().upload(_pdf, ['here'], filename: 'c.pdf');
+    await BucketCapability.store.keys([
+      'contracts/lost',
+    ], visibility: Visibility.private).delete();
 
-      final step = await BucketCapability.reconcile(
-        Visibility.private,
-        grace: _now,
-      );
+    final step = await BucketCapability.reconcile(
+      Visibility.private,
+      grace: _now,
+    );
 
-      expect(step.missing, ['contracts/lost']);
-      expect(step.orphans, isEmpty);
-      expect(await _contracts().key(['lost']).get(), isNotNull);
-    });
+    expect(step.missing, ['contracts/lost']);
+    expect(step.orphans, isEmpty);
+    expect(await _contracts().key(['lost']).get(), isNotNull);
+  });
 
-    test('walks a bucket in bounded steps that chain to its end', () async {
-      await _contracts().upload(_pdf, ['a'], filename: 'c.pdf');
-      for (final id in ['b', 'c', 'd', 'e']) {
-        await _putStray('contracts/$id', Visibility.private);
-      }
-
-      final orphans = <String>[];
-      final stops = <String?>[];
-      var after = '';
-      do {
-        final step = await BucketCapability.reconcile(
-          Visibility.private,
-          after: after,
-          limit: 2,
-          grace: _now,
-        );
-        orphans.addAll(step.orphans);
-        stops.add(step.next);
-        after = step.next ?? '';
-      } while (after.isNotEmpty);
-
-      expect(orphans, [
-        'contracts/b',
-        'contracts/c',
-        'contracts/d',
-        'contracts/e',
-      ]);
-      expect(stops, ['contracts/b', 'contracts/d', null]);
-      expect(await _keysIn(Visibility.private), hasLength(5));
-    });
-
-    if (!signsWithTheClock) {
-      test(
-        'reconciles both buckets from where its last run stopped, as its '
-        'cron',
-        () async {
-          await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-          await _putStray('contracts/a', Visibility.private);
-          await _putStray('contracts/z', Visibility.private);
-          await _putStray('contracts/p', Visibility.public);
-          final clock = FixedClock(
-            DateTime.now().toUtc().add(const Duration(hours: 2)),
-          );
-          Clock.use(clock.now);
-          final cache = MemoryCacheStore();
-          CacheStore.use(cache);
-          await CronCapability.initialize(crons: [BucketCapability.reconciliation]);
-          addTearDown(() async {
-            await CronCapability.dispose();
-            CronCapability.reset();
-            CacheStore.use(null);
-            Clock.reset();
-          });
-          await cache.key('bucket:reconcile:private').save('contracts/m', ttl: const Duration(minutes: 1));
-
-          expect(
-            await CronCapability.trigger(BucketCapability.reconciliation),
-            isTrue,
-          );
-
-          expect(await _keysIn(Visibility.private), [
-            'contracts/a',
-            'contracts/kept',
-            'contracts/z',
-          ]);
-          expect(await _keysIn(Visibility.public), ['contracts/p']);
-          expect(await cache.key('bucket:reconcile:private').get(), '');
-          expect(await cache.key('bucket:reconcile:public').get(), '');
-        },
-      );
+  test('walks a bucket in bounded steps that chain to its end', () async {
+    await _contracts().upload(_pdf, ['a'], filename: 'c.pdf');
+    for (final id in ['b', 'c', 'd', 'e']) {
+      await _putStray('contracts/$id', Visibility.private);
     }
 
-    test('runs twice at once without failing, and reports the same '
-        'orphans', () async {
-      await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-      for (var index = 0; index < 6; index++) {
-        await _putStray('contracts/stray$index', Visibility.private);
-      }
+    final orphans = <String>[];
+    final stops = <String?>[];
+    var after = '';
+    do {
+      final step = await BucketCapability.reconcile(
+        Visibility.private,
+        after: after,
+        limit: 2,
+        grace: _now,
+      );
+      orphans.addAll(step.orphans);
+      stops.add(step.next);
+      after = step.next ?? '';
+    } while (after.isNotEmpty);
 
-      final steps = await Future.wait([
-        for (var run = 0; run < 2; run++)
-          BucketCapability.reconcile(
-            Visibility.private,
-            grace: _now,
-          ),
-      ]);
-
-      expect(steps.first.orphans, hasLength(6));
-      expect(steps.last.orphans, steps.first.orphans);
-      expect(await _keysIn(Visibility.private), hasLength(7));
-    });
+    expect(orphans, [
+      'contracts/b',
+      'contracts/c',
+      'contracts/d',
+      'contracts/e',
+    ]);
+    expect(stops, ['contracts/b', 'contracts/d', null]);
+    expect(await _keysIn(Visibility.private), hasLength(5));
   });
-}
+
+  if (!signsWithTheClock) {
+    test(
+      'reconciles both buckets from where its last run stopped, as its '
+      'cron',
+      () async {
+        await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
+        await _putStray('contracts/a', Visibility.private);
+        await _putStray('contracts/z', Visibility.private);
+        await _putStray('contracts/p', Visibility.public);
+        final clock = FixedClock(
+          DateTime.now().toUtc().add(const Duration(hours: 2)),
+        );
+        Clock.use(clock.now);
+        final cache = MemoryCacheStore();
+        CacheStore.use(cache);
+        await CronCapability.initialize(crons: [BucketCapability.reconciliation]);
+        addTearDown(() async {
+          await CronCapability.dispose();
+          CronCapability.reset();
+          CacheStore.use(null);
+          Clock.reset();
+        });
+        await cache.key('bucket:reconcile:private').save('contracts/m', ttl: const Duration(minutes: 1));
+
+        expect(
+          await CronCapability.trigger(BucketCapability.reconciliation),
+          isTrue,
+        );
+
+        expect(await _keysIn(Visibility.private), [
+          'contracts/a',
+          'contracts/kept',
+          'contracts/z',
+        ]);
+        expect(await _keysIn(Visibility.public), ['contracts/p']);
+        expect(await cache.key('bucket:reconcile:private').get(), '');
+        expect(await cache.key('bucket:reconcile:public').get(), '');
+      },
+    );
+  }
+
+  test('runs twice at once without failing, and reports the same '
+      'orphans', () async {
+    await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
+    for (var index = 0; index < 6; index++) {
+      await _putStray('contracts/stray$index', Visibility.private);
+    }
+
+    final steps = await Future.wait([
+      for (var run = 0; run < 2; run++)
+        BucketCapability.reconcile(
+          Visibility.private,
+          grace: _now,
+        ),
+    ]);
+
+    expect(steps.first.orphans, hasLength(6));
+    expect(steps.last.orphans, steps.first.orphans);
+    expect(await _keysIn(Visibility.private), hasLength(7));
+  });
+});
 
 void main() {
   _reconciliation(

@@ -31,7 +31,12 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
+import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
+import 'package:fiber_backend_services/src/bucket/object_store.dart';
+import 'package:fiber_backend_services/src/bucket/visibility.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         UploadAppend,
@@ -44,14 +49,9 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         uploadSessionOf,
         uploadStagingPrefix,
         uploadStartRefusal;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
-import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
-import 'package:fiber_backend_services/src/bucket/object_store.dart';
-import 'package:fiber_backend_services/src/bucket/visibility.dart';
 
 /// The journal of the uploads sent in parts.
 const Logger _log = Logger('bucket:uploads');
@@ -88,6 +88,9 @@ String get stagingPrefix => uploadStagingPrefix;
 /// final outcome = await uploads.receive(upload, offset: 0, part: firstPart);
 /// ```
 final class PendingUploads {
+  /// The store the parts go to.
+  final ResumableObjectStore _store;
+
   /// The uploads whose parts wait in [_store].
   PendingUploads(this._store);
 
@@ -112,9 +115,6 @@ final class PendingUploads {
   /// with a server that starts uploads, few enough that a start stays
   /// quick.
   static int get _sweptPerStart => Policy.count('uploads.swept_per_start');
-
-  /// The store the parts go to.
-  final ResumableObjectStore _store;
 
   /// Checks the [name] and the [size] of an upload, so that a route's own
   /// check only ever sees a name that is one file and a size it can take.
@@ -318,11 +318,11 @@ final class PendingUploads {
 
 /// The upload a token names, as [PendingUploads.key] selects it.
 final class PendingUploadKey {
-  /// The upload [_token] names.
-  const PendingUploadKey._(this._token);
-
   /// The token the client sent back.
   final String _token;
+
+  /// The upload [_token] names.
+  const PendingUploadKey._(this._token);
 
   /// The upload, sent to [path] by [account].
   ///
@@ -336,15 +336,15 @@ final class PendingUploadKey {
 /// An upload [PendingUploads.start] opened: the token its client sends with
 /// every part, and when it expires unless a part arrives.
 final class StartedUpload {
-  /// The upload of [token], expiring at [expiresAt].
-  const StartedUpload(this.token, {required this.expiresAt});
-
   /// The bearer of the upload, 43 characters of base64url, which only its
   /// client knows.
   final String token;
 
   /// When the upload is swept unless a part arrives first.
   final DateTime expiresAt;
+
+  /// The upload of [token], expiring at [expiresAt].
+  const StartedUpload(this.token, {required this.expiresAt});
 }
 
 /// What an upload holds after a part.
@@ -355,18 +355,18 @@ sealed class UploadProgress {
 
 /// The upload still waits for parts; it holds [received] bytes.
 final class UploadPartial extends UploadProgress {
-  /// An upload that holds [received] bytes.
-  const UploadPartial(this.received);
-
   /// How many bytes the store holds, where the next part starts.
   final int received;
+
+  /// An upload that holds [received] bytes.
+  const UploadPartial(this.received);
 }
 
 /// The last part arrived and closed the file of [upload].
 final class UploadComplete extends UploadProgress {
-  /// The upload [upload], whole.
-  const UploadComplete(this.upload);
-
   /// The row of the upload, its name, its size and its data.
   final PendingUpload upload;
+
+  /// The upload [upload], whole.
+  const UploadComplete(this.upload);
 }

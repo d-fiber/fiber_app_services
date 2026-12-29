@@ -42,10 +42,10 @@ abstract interface class InvoiceService {
 /// The invoices, named `invoices`, which receive their services by name.
 @Service(name: 'invoices')
 final class InvoiceServiceImpl extends ServiceImpl implements InvoiceService {
-  InvoiceServiceImpl({required this._payments, required this._greeting});
-
   final PaymentService _payments;
   final GreetingService _greeting;
+
+  InvoiceServiceImpl({required this._payments, required this._greeting});
 
   @override
   String issue(int cents) => '${_greeting.greet('client')} ${_payments.pay(cents)}';

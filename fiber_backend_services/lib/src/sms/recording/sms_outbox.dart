@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/sms_client.dart';
+import 'package:meta/meta.dart';
 
 /// The SMS a test sent, caught before the queue, each with the template
 /// and the data it was sent with.
@@ -66,9 +65,7 @@ final class SmsOutbox {
   ];
 
   /// Every message sent, by a template or by `auth`, oldest first.
-  List<SmsMessage> get messages => [
-    for (final caught in _sent) caught.message,
-  ];
+  List<SmsMessage> get messages => _sent.map((caught) => caught.message).toList();
 
   /// Whether no message was sent.
   bool get isEmpty => _sent.isEmpty;
@@ -90,9 +87,6 @@ final class SmsOutbox {
 /// made.
 @immutable
 final class SentSms<T> {
-  /// The [message] [template] made of [data].
-  const SentSms(this.template, this.data, this.message);
-
   /// The template that sent it.
   final SmsClient<T> template;
 
@@ -101,6 +95,9 @@ final class SentSms<T> {
 
   /// The message as it would have entered the queue.
   final SmsMessage message;
+
+  /// The [message] [template] made of [data].
+  const SentSms(this.template, this.data, this.message);
 
   /// Its number, in the form E.164.
   String get to => message.to;
@@ -112,9 +109,6 @@ final class SentSms<T> {
 /// A message an [SmsOutbox] caught, with the template that sent it and
 /// its data, or neither for a code of `auth`.
 final class _Caught {
-  /// The [message] [sender] made of [data].
-  const _Caught(this.sender, {required this.data, required this.message});
-
   /// The template that sent it, null for a code of `auth`.
   final SmsClient<Object?>? sender;
 
@@ -123,4 +117,7 @@ final class _Caught {
 
   /// The message.
   final SmsMessage message;
+
+  /// The [message] [sender] made of [data].
+  const _Caught(this.sender, {required this.data, required this.message});
 }

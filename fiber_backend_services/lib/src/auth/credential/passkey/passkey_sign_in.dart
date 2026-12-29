@@ -29,13 +29,12 @@
 
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The options a passkey of [role] needs to sign in from [device]
 /// ([PasskeyChallenge]), with a challenge of five minutes held by the

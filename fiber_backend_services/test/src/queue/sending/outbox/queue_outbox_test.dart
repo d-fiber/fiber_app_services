@@ -57,10 +57,10 @@ final class _Rollback implements Exception {
 }
 
 final class _SlowBroker implements Broker {
-  _SlowBroker(this.inner, this.pause);
-
   final MemoryBroker inner;
   final Duration pause;
+
+  _SlowBroker(this.inner, this.pause);
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -73,10 +73,10 @@ final class _SlowBroker implements Broker {
 }
 
 final class _RefusingBroker implements Broker {
-  _RefusingBroker(this.inner, {this.refuseDead = false});
-
   final MemoryBroker inner;
   final bool refuseDead;
+
+  _RefusingBroker(this.inner, {this.refuseDead = false});
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -96,13 +96,14 @@ Future<List<List<Object>>> _outboxFailures() async {
     _system,
     'SELECT failures, retry_at > now() AS held FROM __queue_outbox__',
   );
-  return [
-    for (final row in rows)
-      [
-        row.get(const Column<int>('failures')),
-        row.get(const Column<bool>('held')),
-      ],
-  ];
+  return rows
+      .map(
+        (row) => [
+          row.get(const Column<int>('failures')),
+          row.get(const Column<bool>('held')),
+        ],
+      )
+      .toList();
 }
 
 void main() async {
@@ -117,9 +118,7 @@ void main() async {
     await Valkey.initialize(valkeyTestUrl());
     await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
     broker = MemoryBroker();
-    receipts = textQueue('receipts', (message) async {
-      handled.add(message.data.text);
-    });
+    receipts = textQueue('receipts', (message) async => handled.add(message.data.text));
     await QueueCapability.initializeWith(broker, queues: [receipts]);
     await Postgres.migrate();
   });
@@ -244,9 +243,7 @@ void main() async {
             ),
           ),
       ];
-      final counts = await Future.wait([
-        for (final relay in relays) relay.relay(),
-      ]);
+      final counts = await Future.wait(relays.map((relay) => relay.relay()).toList());
       expect(counts.fold<int>(0, (sum, count) => sum + count), 250);
       expect(broker.bodies('receipts'), hasLength(250));
       expect(await _outboxRows(), 0);

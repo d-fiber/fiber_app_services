@@ -28,10 +28,9 @@
 // in legal action.
 
 import 'package:decimal/decimal.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show PostgresRangeKind, readPostgresRange;
 import 'package:fiber_backend_services/src/database/codec/json_codec.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show PostgresRangeKind, readPostgresRange;
+import 'package:meta/meta.dart';
 
 /// A value of a range column: the values from [lower] to [upper].
 ///
@@ -58,6 +57,21 @@ import 'package:fiber_backend_services/src/database/codec/json_codec.dart';
 /// ```
 @immutable
 final class PgRange<T extends Object> {
+  /// The lower bound, or null when the range has none.
+  final T? lower;
+
+  /// The upper bound, or null when the range has none.
+  final T? upper;
+
+  /// Whether [lower] belongs to the range.
+  final bool lowerInclusive;
+
+  /// Whether [upper] belongs to the range.
+  final bool upperInclusive;
+
+  /// Whether the range holds no value.
+  final bool isEmpty;
+
   /// The values from [lower] to [upper], a null bound leaving that side
   /// open; [lower] included and [upper] excluded unless said otherwise.
   ///
@@ -74,21 +88,6 @@ final class PgRange<T extends Object> {
 
   /// The range that holds no value.
   const PgRange.empty() : lower = null, upper = null, lowerInclusive = false, upperInclusive = false, isEmpty = true;
-
-  /// The lower bound, or null when the range has none.
-  final T? lower;
-
-  /// The upper bound, or null when the range has none.
-  final T? upper;
-
-  /// Whether [lower] belongs to the range.
-  final bool lowerInclusive;
-
-  /// Whether [upper] belongs to the range.
-  final bool upperInclusive;
-
-  /// Whether the range holds no value.
-  final bool isEmpty;
 
   @override
   bool operator ==(Object other) =>

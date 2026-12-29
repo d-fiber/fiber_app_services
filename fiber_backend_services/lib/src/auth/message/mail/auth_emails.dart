@@ -34,9 +34,9 @@ library;
 
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
-import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_mail.dart';
+import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
 
 /// The email of a sign-in code, which confirms a sign-in from a device not
 /// trusted yet, named `auth-sign-in-code`.
@@ -45,7 +45,7 @@ import 'package:fiber_backend_services/src/auth/message/mail/auth_mail.dart';
 /// signInCodeEmail.name; // auth-sign-in-code
 /// ```
 final SmtpClient<AuthMail> signInCodeEmail = SmtpClientBuilder<AuthMail>('auth-sign-in-code')
-  ..subject((mail) => 'Your sign-in code')
+  ..subject((_) => 'Your sign-in code')
   ..text(
     (mail) =>
         'Your sign-in code is ${mail.secret}. It expires in '
@@ -65,7 +65,7 @@ final SmtpClient<AuthMail> signInCodeEmail = SmtpClientBuilder<AuthMail>('auth-s
 /// The email of a password reset, which carries the link that sets a new
 /// password, named `auth-password-reset`.
 final SmtpClient<AuthMail> passwordResetEmail = SmtpClientBuilder<AuthMail>('auth-password-reset')
-  ..subject((mail) => 'Reset your password')
+  ..subject((_) => 'Reset your password')
   ..text(
     (mail) =>
         'Open this link to choose a new password. It expires in '
@@ -83,7 +83,7 @@ final SmtpClient<AuthMail> passwordResetEmail = SmtpClientBuilder<AuthMail>('aut
 /// The email that proves an address, which carries the link that proves
 /// it, named `auth-email-verification`.
 final SmtpClient<AuthMail> emailVerificationEmail = SmtpClientBuilder<AuthMail>('auth-email-verification')
-  ..subject((mail) => 'Confirm your email')
+  ..subject((_) => 'Confirm your email')
   ..text((mail) => 'Open this link to confirm your email.\n\n${mail.link}')
   ..html(
     (mail) =>
@@ -94,7 +94,7 @@ final SmtpClient<AuthMail> emailVerificationEmail = SmtpClientBuilder<AuthMail>(
 /// The email of the code that proves the address of a sign-up before its
 /// account is created, named `auth-sign-up-code`.
 final SmtpClient<AuthMail> signUpCodeEmail = SmtpClientBuilder<AuthMail>('auth-sign-up-code')
-  ..subject((mail) => 'Confirm your email')
+  ..subject((_) => 'Confirm your email')
   ..text(
     (mail) =>
         'Your confirmation code is ${mail.secret}. It expires in '
@@ -112,7 +112,7 @@ final SmtpClient<AuthMail> signUpCodeEmail = SmtpClientBuilder<AuthMail>('auth-s
 /// The email of the code that signs in to an account without a password,
 /// named `auth-email-code`.
 final SmtpClient<AuthMail> emailCodeEmail = SmtpClientBuilder<AuthMail>('auth-email-code')
-  ..subject((mail) => 'Your sign-in code')
+  ..subject((_) => 'Your sign-in code')
   ..text(
     (mail) =>
         'Your sign-in code is ${mail.secret}. It expires in '
@@ -132,7 +132,7 @@ final SmtpClient<AuthMail> emailCodeEmail = SmtpClientBuilder<AuthMail>('auth-em
 /// The email of the code that proves the owner of a session again before
 /// a sensitive change, named `auth-reauthentication-code`.
 final SmtpClient<AuthMail> reauthenticationCodeEmail = SmtpClientBuilder<AuthMail>('auth-reauthentication-code')
-  ..subject((mail) => 'Confirm it is you')
+  ..subject((_) => 'Confirm it is you')
   ..text(
     (mail) =>
         'Your confirmation code is ${mail.secret}. It expires in '
@@ -152,7 +152,7 @@ final SmtpClient<AuthMail> reauthenticationCodeEmail = SmtpClientBuilder<AuthMai
 /// The email of the code that proves a new address before it replaces the
 /// old one, named `auth-email-change-code`.
 final SmtpClient<AuthMail> emailChangeCodeEmail = SmtpClientBuilder<AuthMail>('auth-email-change-code')
-  ..subject((mail) => 'Confirm your new email')
+  ..subject((_) => 'Confirm your new email')
   ..text(
     (mail) =>
         'Your confirmation code is ${mail.secret}. It expires in '

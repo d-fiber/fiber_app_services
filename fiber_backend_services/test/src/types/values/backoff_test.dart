@@ -63,10 +63,11 @@ void main() {
     }
   });
 
-  test('spreads a wait of zero to zero', () {
-    expect(
+  test(
+    'spreads a wait of zero to zero',
+    () => expect(
       const Backoff(Duration.zero, max: Duration.zero).spreadAfter(4),
       Duration.zero,
-    );
-  });
+    ),
+  );
 }

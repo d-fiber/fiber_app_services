@@ -51,9 +51,9 @@ enum Visibility {
   /// out once it has checked the caller's right, and never cached.
   private(cacheControl: 'private, no-store');
 
-  /// A visibility whose objects are served with [cacheControl].
-  const Visibility({required this.cacheControl});
-
   /// The `Cache-Control` an object of this visibility is written with.
   final String cacheControl;
+
+  /// A visibility whose objects are served with [cacheControl].
+  const Visibility({required this.cacheControl});
 }

@@ -97,12 +97,12 @@ final class UnchangedFile extends StrippedFile {}
 
 /// A file without the metadata a camera or an editor wrote in it.
 final class CleanedFile extends StrippedFile {
-  /// A file whose cleaned content is [bytes].
-  CleanedFile(this.bytes);
-
   /// The bytes of the file without its metadata, the same picture byte for
   /// byte.
   final Uint8List bytes;
+
+  /// A file whose cleaned content is [bytes].
+  CleanedFile(this.bytes);
 }
 
 /// A file whose structure cannot be read to its end where metadata may
@@ -180,20 +180,20 @@ sealed class MetadataPart {}
 
 /// The bytes of the cleaned file a call made ready, possibly none.
 final class CleanedPart extends MetadataPart {
-  /// The part [bytes].
-  CleanedPart(this.bytes);
-
   /// The next bytes of the cleaned file, a view of the answer of the kit.
   final Uint8List bytes;
+
+  /// The part [bytes].
+  CleanedPart(this.bytes);
 }
 
 /// The refusal of the file, after which the stream refuses every call.
 final class RefusedPart extends MetadataPart {
-  /// The refusal for [refusal].
-  RefusedPart(this.refusal);
-
   /// Why the file was refused.
   final MetadataRefusal refusal;
+
+  /// The refusal for [refusal].
+  RefusedPart(this.refusal);
 }
 
 /// The removal of the metadata of a file that arrives in chunks, such as
@@ -225,6 +225,12 @@ final class RefusedPart extends MetadataPart {
 /// }
 /// ```
 final class MetadataStream {
+  /// The handle of the stream in the kit.
+  final int _handle;
+
+  /// Whether the stream was released.
+  bool _closed = false;
+
   /// A stream that holds at most [limit] bytes at once.
   factory MetadataStream({required int limit}) => MetadataStream._(
     kitCall(_Op.streamOpen, (arguments) => arguments.u64(limit)).u64(),
@@ -234,12 +240,6 @@ final class MetadataStream {
   MetadataStream._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the stream in the kit.
-  final int _handle;
-
-  /// Whether the stream was released.
-  bool _closed = false;
 
   /// The bytes of the cleaned file [chunk], the next bytes of the file,
   /// makes ready.

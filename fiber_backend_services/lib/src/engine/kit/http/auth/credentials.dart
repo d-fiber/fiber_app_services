@@ -108,14 +108,14 @@ BasicAuthorization? readBasicCredentials(
 /// credentials?.username; // ada
 /// ```
 final class BasicAuthorization {
-  /// The [username] and its [password].
-  const BasicAuthorization(this.username, {required this.password});
-
   /// The username, everything before the first colon.
   final String username;
 
   /// The password, everything after the first colon, colons included.
   final String password;
+
+  /// The [username] and its [password].
+  const BasicAuthorization(this.username, {required this.password});
 }
 
 /// The bearer token a request sends, or null when it sends none.

@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -50,14 +49,14 @@ abstract final class _Op {
 /// ```
 @immutable
 final class KeyTemplateParts {
-  /// The [segments] and [parameters] of a template.
-  const KeyTemplateParts(this.segments, this.parameters);
-
   /// The segments, literal or `{parameter}`.
   final List<String> segments;
 
   /// The names of the parameters.
   final List<String> parameters;
+
+  /// The [segments] and [parameters] of a template.
+  const KeyTemplateParts(this.segments, this.parameters);
 }
 
 /// The template of keys [source], under the segments [parent] of the

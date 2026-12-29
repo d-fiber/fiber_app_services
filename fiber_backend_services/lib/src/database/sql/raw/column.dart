@@ -58,11 +58,11 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class Column<T> {
-  /// The column named [name] in the result.
-  const Column(this.name);
-
   /// The name of the column in the result.
   final String name;
+
+  /// The column named [name] in the result.
+  const Column(this.name);
 
   @override
   bool operator ==(Object other) => other is Column && other.name == name;

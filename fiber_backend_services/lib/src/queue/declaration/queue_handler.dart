@@ -74,11 +74,11 @@ sealed class QueueHandler<T> {
 
 /// A handler that runs one job at a time.
 final class EachHandler<T> extends QueueHandler<T> {
-  /// A handler running [handle] on each message.
-  const EachHandler(this.handle);
-
   /// The code of the project, run on one message.
   final Future<void> Function(QueueMessage<T> message) handle;
+
+  /// A handler running [handle] on each message.
+  const EachHandler(this.handle);
 
   @override
   int get size => 1;
@@ -96,9 +96,6 @@ final class EachHandler<T> extends QueueHandler<T> {
 /// A handler that runs several jobs together, acknowledged or retried
 /// together.
 final class BatchHandler<T> extends QueueHandler<T> {
-  /// A handler running [handle] on batches of up to [size] messages.
-  const BatchHandler(this.handle, {this.size = maxSize});
-
   /// The largest batch SQS hands out at once, and the default [size].
   static const int maxSize = 10;
 
@@ -109,6 +106,9 @@ final class BatchHandler<T> extends QueueHandler<T> {
   /// `QueueClient.batchSize` chooses before the queue is open.
   @override
   final int size;
+
+  /// A handler running [handle] on batches of up to [size] messages.
+  const BatchHandler(this.handle, {this.size = maxSize});
 
   @override
   int get defaultConcurrency => 1;

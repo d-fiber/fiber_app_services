@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/pending_sign_up.dart' as pending;
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The ways to create an account of one role.
 ///
@@ -49,15 +48,15 @@ import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
 /// );
 /// ```
 final class SignUp {
-  /// The ways to create accounts of [role].
-  SignUp(this.role);
-
   /// The most bytes the fields of a sign-up that waits for its code take
   /// once written as JSON, since they wait in the database.
   static const int maxPendingFields = pending.maxPendingFields;
 
   /// The role these ways create.
   final AuthClient role;
+
+  /// The ways to create accounts of [role].
+  SignUp(this.role);
 
   /// Creates an account with [email] and [password], writes the rows of
   /// the project with [fields], trusts [device], and opens a session; or,

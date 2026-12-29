@@ -55,6 +55,12 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 /// final timeout = env.get<int>('PAYMENTS_TIMEOUT_SECONDS', fallback: 10);
 /// ```
 final class Environment {
+  /// The environment the generated server set, or null before.
+  static Environment? _current;
+
+  /// The variables, by name, as they were given.
+  final Map<String, String> _variables;
+
   /// An environment that reads [variables], for tests and tools.
   Environment(Map<String, String> variables) : _variables = Map.unmodifiable(variables);
 
@@ -81,9 +87,6 @@ final class Environment {
     Map<String, String> file, {
     Map<String, String> sealed = const {},
   }) => Environment({...sealed, ...file, ...Platform.environment});
-
-  /// The environment the generated server set, or null before.
-  static Environment? _current;
 
   /// The environment of the running server, which the generated server
   /// sets before the services are initialized.
@@ -113,9 +116,6 @@ final class Environment {
   /// final hops = Environment.lookup<int>('TRUSTED_PROXY_HOPS') ?? 0;
   /// ```
   static T? lookup<T extends Object>(String name) => _current?.get<T?>(name);
-
-  /// The variables, by name, as they were given.
-  final Map<String, String> _variables;
 
   /// The value of [name] read as a [T], or [fallback] when the variable is
   /// unset or blank.
@@ -187,14 +187,14 @@ const List<_VariableReader<Object>> _readers = [
 /// reader.parse('PORT', '8080'); // 8080
 /// ```
 final class _VariableReader<X extends Object> {
-  /// The reader of an [X] with [parse].
-  const _VariableReader(this.parse);
-
   /// The value of a variable, given with its name, read as an [X].
   ///
   /// Throws a [ConfigurationError] naming the variable when the value does
   /// not read as an [X].
   final X Function(String name, String raw) parse;
+
+  /// The reader of an [X] with [parse].
+  const _VariableReader(this.parse);
 
   /// Whether [T] is [X] or `X?`.
   bool reads<T>() => T == X || T == _typeOf<X?>();

@@ -90,11 +90,12 @@ void main() {
       expect(availableProcessors(cpuMaxPath: cpuMax.path), 1);
     });
 
-    test('counts the processors of the machine without a cgroup file', () {
-      expect(
+    test(
+      'counts the processors of the machine without a cgroup file',
+      () => expect(
         availableProcessors(cpuMaxPath: '/nonexistent/cpu.max'),
         Platform.numberOfProcessors,
-      );
-    });
+      ),
+    );
   });
 }

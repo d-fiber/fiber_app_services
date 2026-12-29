@@ -253,9 +253,7 @@ void main() {
     });
   });
 
-  test('renders the page scribe rendered in pure Dart', () {
-    expect(renderPrometheus(families), renderedInDart);
-  });
+  test('renders the page scribe rendered in pure Dart', () => expect(renderPrometheus(families), renderedInDart));
 
   test('refuses a series without its numbers or its values', () {
     expect(

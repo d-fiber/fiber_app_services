@@ -29,16 +29,15 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/apple/apple_signing.dart';
 import 'package:fiber_backend_services/src/auth/crypto/sealed_box.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/apple/apple_signing.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:meta/meta.dart';
 
 /// The journal of `auth`, which names a revocation Apple did not confirm.
 const Logger _log = Logger('auth');
@@ -47,9 +46,6 @@ const Logger _log = Logger('auth');
 /// issued for and the refresh token that revokes their authorization.
 @immutable
 final class AppleGrant {
-  /// The grant of [refreshToken] for the person [subject].
-  const AppleGrant(this.subject, this.refreshToken);
-
   /// The identifier of the person at Apple, the `sub` of the identity
   /// token that came with the grant.
   final String subject;
@@ -57,6 +53,9 @@ final class AppleGrant {
   /// The refresh token, which the server keeps sealed to revoke the
   /// authorization when the account is deleted.
   final String refreshToken;
+
+  /// The grant of [refreshToken] for the person [subject].
+  const AppleGrant(this.subject, this.refreshToken);
 }
 
 /// The calls a server makes to Apple about a person's tokens, trading the
@@ -83,6 +82,19 @@ final class AppleGrant {
 /// final revoked = await apple.revokeSealed(accountId, sealed);
 /// ```
 final class AppleTokens {
+  /// The key and identifiers that sign the client secrets.
+  final AppleSigning signing;
+
+  /// The seal of the refresh tokens.
+  final SealedBox _box;
+
+  /// The address under which `token` and `revoke` are served, ending in a
+  /// slash.
+  final Uri _base;
+
+  /// The client that calls Apple.
+  final CloudClient _client;
+
   AppleTokens._(this.signing, this._box, this._base, this._client);
 
   /// The calls signed with [signing], sent under [base], Apple's own by
@@ -98,19 +110,6 @@ final class AppleTokens {
     base ?? Uri.https('appleid.apple.com', '/auth/'),
     client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
   );
-
-  /// The key and identifiers that sign the client secrets.
-  final AppleSigning signing;
-
-  /// The seal of the refresh tokens.
-  final SealedBox _box;
-
-  /// The address under which `token` and `revoke` are served, ending in a
-  /// slash.
-  final Uri _base;
-
-  /// The client that calls Apple.
-  final CloudClient _client;
 
   /// The grant Apple gives for the authorization [code] it issued to
   /// [clientId], or null when Apple refuses the code: unknown, already

@@ -53,13 +53,13 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class ViewSchema {
-  /// The view of [sql], materialized when [materialized], plain by default.
-  const ViewSchema(this.sql, {this.materialized = false});
-
   /// The query of the view, a `SELECT` without its final semicolon.
   final String sql;
 
   /// Whether the rows are held by Postgres and computed again only by a
   /// refresh, rather than at each read.
   final bool materialized;
+
+  /// The view of [sql], materialized when [materialized], plain by default.
+  const ViewSchema(this.sql, {this.materialized = false});
 }

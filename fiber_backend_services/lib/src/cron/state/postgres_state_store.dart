@@ -29,13 +29,13 @@
 
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/database/database.dart';
-import 'package:fiber_backend_services/src/database/sql/raw/column.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/cron/run/cron_try.dart';
 import 'package:fiber_backend_services/src/cron/run/outcome.dart';
 import 'package:fiber_backend_services/src/cron/state/state_store.dart';
 import 'package:fiber_backend_services/src/cron/state/stored_state.dart';
+import 'package:fiber_backend_services/src/database/database.dart';
+import 'package:fiber_backend_services/src/database/sql/raw/column.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The state of the crons in `__cron_state__`, one row per cron, so that
 /// it leaves with the data.
@@ -63,14 +63,6 @@ import 'package:fiber_backend_services/src/cron/state/stored_state.dart';
 /// await StateStore.current.pause('nightly-report');
 /// ```
 final class PostgresStateStore implements StateStore {
-  /// The store of the state in Postgres, which holds nothing itself.
-  const PostgresStateStore();
-
-  /// The name of the cron a row is about.
-  /// The statements of `__cron_state__`, written by the kit of the
-  /// engine.
-  static kit.CronStateStatements get _statements => kit.cronStateTexts.statements;
-
   static const Column<String> _name = Column('name');
 
   /// Whether the cron of a row is paused.
@@ -81,6 +73,14 @@ final class PostgresStateStore implements StateStore {
 
   /// The last success of a row, or null when none is recorded.
   static const Column<DateTime?> _lastSuccess = Column('last_success');
+
+  /// The store of the state in Postgres, which holds nothing itself.
+  const PostgresStateStore();
+
+  /// The name of the cron a row is about.
+  /// The statements of `__cron_state__`, written by the kit of the
+  /// engine.
+  static kit.CronStateStatements get _statements => kit.cronStateTexts.statements;
 
   @override
   Future<void> started(CronTry attempt, DateTime at) => Postgres.internalSql(
@@ -113,17 +113,20 @@ final class PostgresStateStore implements StateStore {
   Future<List<StoredState>> _read(List<String> names) async {
     final rows = await Postgres.internalSql(_statements.read, [jsonEncode(names)]);
     final byName = {for (final row in rows) row.get(_name): row};
-    return StateStore.decodedAll([
-      for (final name in names)
-        switch (byName[name]) {
-          final row? => KeptState(
-            name,
-            lastTry: row.get(_lastTry),
-            lastSuccess: row.get(_lastSuccess)?.toUtc().toIso8601String(),
-            isPaused: row.get(_paused),
-          ),
-          null => KeptState(name, lastTry: null, lastSuccess: null, isPaused: false),
-        },
-    ]);
+    return StateStore.decodedAll(
+      names
+          .map(
+            (name) => switch (byName[name]) {
+              final row? => KeptState(
+                name,
+                lastTry: row.get(_lastTry),
+                lastSuccess: row.get(_lastSuccess)?.toUtc().toIso8601String(),
+                isPaused: row.get(_paused),
+              ),
+              null => KeptState(name, lastTry: null, lastSuccess: null, isPaused: false),
+            },
+          )
+          .toList(),
+    );
   }
 }

@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:test/test.dart';
-
 import 'package:fiber_backend_services/server.dart';
+import 'package:test/test.dart';
 
 /// Expects the body of [result], decoded as JSON, to equal [body];
 /// [result] is a [Response] or any other [Result].
@@ -37,9 +36,8 @@ import 'package:fiber_backend_services/server.dart';
 /// ```dart
 /// expectJsonBody(await TodoGet().call(context, null), body: {'id': 42});
 /// ```
-void expectJsonBody(Result result, {required Object? body}) {
-  expect(result.toResponse().json(), completion(equals(body)));
-}
+void expectJsonBody(Result result, {required Object? body}) =>
+    expect(result.toResponse().json(), completion(equals(body)));
 
 /// Expects the body of [result], as text, to equal [body]; [result] is a
 /// [Response] or any other [Result].
@@ -47,6 +45,4 @@ void expectJsonBody(Result result, {required Object? body}) {
 /// ```dart
 /// expectBody(response, body: 'Welcome to scribe!');
 /// ```
-void expectBody(Result result, {required String body}) {
-  expect(result.toResponse().body(), completion(equals(body)));
-}
+void expectBody(Result result, {required String body}) => expect(result.toResponse().body(), completion(equals(body)));

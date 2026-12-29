@@ -27,23 +27,22 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/queue/queue_client.dart';
-import 'package:fiber_backend_services/src/support/job_seal.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/environment/policy.dart';
+import 'package:fiber_backend_services/src/queue/queue_client.dart';
 import 'package:fiber_backend_services/src/sms/address/phone_number.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/recording/sms_outbox.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_url.dart';
+import 'package:fiber_backend_services/src/support/job_seal.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The journal of the SMS, whose lines carry the scope `sms` and never a
 /// text nor a whole number.
@@ -82,29 +81,9 @@ abstract final class SmsCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether the SMS is initialized, now and as it changes: `false`
-  /// before [initialize] completes and after [dispose].
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _SmsState _state = _SmsState();
-
-  /// The longest one message may take to reach its provider, twenty-five
-  /// seconds, under the thirty seconds the queue gives it.
-  ///
-  /// Past the thirty seconds, the queue counts the try as failed and sends
-  /// the message again while the first call may still be under way. The
-  /// drivers bound each call well within this limit, the time OVHcloud
-  /// reads before its first message included; a provider that still holds
-  /// a call past it is reported as a `CloudTimeout`, which the queue tries
-  /// again.
-  static Duration get limit => Policy.duration('sms.limit_ms');
-
-  /// How long the mark of a message the provider took is kept, a day, far
-  /// longer than a queue takes to deliver a message again after an
-  /// instance died.
-  static Duration get sentLifetime => Policy.duration('sms.sent_lifetime_ms');
 
   /// The queue the messages wait in, consumed by every instance.
   ///
@@ -128,6 +107,26 @@ abstract final class SmsCapability {
       ..backoff(Policy.duration('sms.first_retry_ms'), max: Policy.duration('sms.max_retry_ms'))
       ..timeout(Policy.duration('sms.timeout_ms')),
   );
+
+  /// Whether the SMS is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// The longest one message may take to reach its provider, twenty-five
+  /// seconds, under the thirty seconds the queue gives it.
+  ///
+  /// Past the thirty seconds, the queue counts the try as failed and sends
+  /// the message again while the first call may still be under way. The
+  /// drivers bound each call well within this limit, the time OVHcloud
+  /// reads before its first message included; a provider that still holds
+  /// a call past it is reported as a `CloudTimeout`, which the queue tries
+  /// again.
+  static Duration get limit => Policy.duration('sms.limit_ms');
+
+  /// How long the mark of a message the provider took is kept, a day, far
+  /// longer than a queue takes to deliver a message again after an
+  /// instance died.
+  static Duration get sentLifetime => Policy.duration('sms.sent_lifetime_ms');
 
   /// [queue], once [SmsMessage] is registered with `Models`.
   static QueueClient<SmsMessage> _registered(

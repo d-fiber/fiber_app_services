@@ -34,22 +34,21 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError;
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show isRealtimeEvent, realtimeReplayLimit, realtimeRoute;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/refusal.dart';
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
 import 'package:fiber_backend_services/src/realtime/presence_board.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 import 'package:fiber_backend_services/src/realtime/topic.dart';
 import 'package:fiber_backend_services/src/realtime/transport/memory_transport.dart';
 import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
 import 'package:fiber_backend_services/src/realtime/transport/valkey_transport.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError;
+import 'package:meta/meta.dart';
 
 /// The logger of the bus, whose lines carry the scope `realtime`.
 const Logger _log = Logger('realtime');
@@ -85,6 +84,49 @@ typedef TopicView = Future<RealtimeEvent?> Function(
 /// RealtimeBus.current = await RealtimeBus.initializeMemory(); // in a test
 /// ```
 final class RealtimeBus {
+  /// The bus [current] answers, null before [initialize].
+  static RealtimeBus? _current;
+
+  /// The presences the sockets of this instance hold, and the changes of
+  /// who is on each topic.
+  ///
+  /// The server of this package (`server.dart`) reads it; a project does not.
+  late final PresenceBoard presence;
+
+  /// The largest event, once encoded, 64 KiB: a realtime event says what
+  /// changed, and the client reads anything larger from a route.
+  static const maxEventBytes = 64 * 1024;
+
+  /// The connection to the other instances.
+  late final RealtimeTransport _transport;
+
+  /// The streams of the clients of this instance, by the topic they
+  /// follow.
+  final _listeners = <String, Set<StreamController<RealtimeEvent>>>{};
+
+  /// How long each family keeps its events for a replay, by name, for the
+  /// families that keep them.
+  static final Map<String, Duration> _keeps = {};
+
+  /// The most events one family keeps, ten thousand: past it, the oldest
+  /// go first, and a replay from before them tells its client to read the
+  /// state again.
+  static const int maxKept = 10000;
+
+  /// The most events one replay hands a socket, a thousand: a client
+  /// further behind reads the state again, which costs less than catching
+  /// up event by event.
+  static const int replayLimit = 1000;
+
+  /// How each family of topics shows an event to one caller, by name, for
+  /// the families whose events depend on who follows them.
+  static final Map<String, TopicView> _views = {};
+
+  /// What each family of topics waits for before a socket that follows it
+  /// opens, by name: for the topics of a table sent in realtime, that its
+  /// changes are captured.
+  static final Map<String, Future<void> Function()> _preparations = {};
+
   RealtimeBus._();
 
   /// The bus that sends through the transport [connect] builds, which
@@ -146,15 +188,6 @@ final class RealtimeBus {
 
   static set current(RealtimeBus bus) => _current = bus;
 
-  /// The bus [current] answers, null before [initialize].
-  static RealtimeBus? _current;
-
-  /// The presences the sockets of this instance hold, and the changes of
-  /// who is on each topic.
-  ///
-  /// The server of this package (`server.dart`) reads it; a project does not.
-  late final PresenceBoard presence;
-
   /// Closes the bus of this process when one was built, which ends every
   /// stream and closes the sockets of `Subscription` routes with 4503; does
   /// nothing when none was, without building one.
@@ -180,17 +213,6 @@ final class RealtimeBus {
       );
     }
   }
-
-  /// The largest event, once encoded, 64 KiB: a realtime event says what
-  /// changed, and the client reads anything larger from a route.
-  static const maxEventBytes = 64 * 1024;
-
-  /// The connection to the other instances.
-  late final RealtimeTransport _transport;
-
-  /// The streams of the clients of this instance, by the topic they
-  /// follow.
-  final _listeners = <String, Set<StreamController<RealtimeEvent>>>{};
 
   /// How many topics the clients of this instance follow, for the tests
   /// that check a client which left stopped following.
@@ -243,20 +265,6 @@ final class RealtimeBus {
     return _transport.publish(topic.id, payload);
   }
 
-  /// How long each family keeps its events for a replay, by name, for the
-  /// families that keep them.
-  static final Map<String, Duration> _keeps = {};
-
-  /// The most events one family keeps, ten thousand: past it, the oldest
-  /// go first, and a replay from before them tells its client to read the
-  /// state again.
-  static const int maxKept = 10000;
-
-  /// The most events one replay hands a socket, a thousand: a client
-  /// further behind reads the state again, which costs less than catching
-  /// up event by event.
-  static const int replayLimit = 1000;
-
   /// Makes the family [name] keep its events [keep] long, at most
   /// [maxKept], so that a client that connects again receives those it
   /// missed.
@@ -307,10 +315,6 @@ final class RealtimeBus {
     await _transport.markGap(family, keep: maxKept);
   }
 
-  /// How each family of topics shows an event to one caller, by name, for
-  /// the families whose events depend on who follows them.
-  static final Map<String, TopicView> _views = {};
-
   /// Makes [view] how a socket shows an event of a topic named [name] to
   /// its caller, replacing the one registered before.
   ///
@@ -327,11 +331,6 @@ final class RealtimeBus {
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
   static TopicView? viewOf(String topicId) => _views[topicId.split(':').first];
-
-  /// What each family of topics waits for before a socket that follows it
-  /// opens, by name: for the topics of a table sent in realtime, that its
-  /// changes are captured.
-  static final Map<String, Future<void> Function()> _preparations = {};
 
   /// Makes [prepare] what a socket that follows a topic named [name]
   /// waits for before it opens, replacing the one registered before.
@@ -354,11 +353,11 @@ final class RealtimeBus {
   /// such as the database being out of reach.
   Future<void> prepare(Iterable<Topic> topics) async {
     final preparations = [
-      for (final name in {for (final topic in topics) topic.name}) ?_preparations[name],
+      for (final name in topics.map((topic) => topic.name).toSet()) ?_preparations[name],
     ];
     if (preparations.isEmpty) return;
     try {
-      await Future.wait([for (final prepare in preparations) prepare()]);
+      await Future.wait(preparations.map((prepare) => prepare()).toList());
     } on Refusal {
       rethrow;
     } on Object catch (error) {
@@ -402,7 +401,7 @@ final class RealtimeBus {
   /// bus.events([Topic('todo', '7')]).listen((event) => print(event.data));
   /// ```
   Stream<RealtimeEvent> events(Iterable<Topic> topics) {
-    final ids = {for (final topic in topics) topic.id};
+    final ids = topics.map((topic) => topic.id).toSet();
     late final StreamController<RealtimeEvent> controller;
     controller = StreamController<RealtimeEvent>(
       onListen: () {
@@ -425,7 +424,7 @@ final class RealtimeBus {
   Future<void> dispose() async {
     presence.dispose();
     await _transport.dispose();
-    await Future.wait([for (final c in _takeListeners()) c.close()]);
+    await Future.wait(_takeListeners().map((c) => c.close()).toList());
   }
 
   /// Ends every stream of [events], leaving the transport open, once the

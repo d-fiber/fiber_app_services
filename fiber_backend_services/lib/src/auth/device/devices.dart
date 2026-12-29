@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 
 /// The journal of `auth`, which names a device token that did not match.
 const Logger _log = Logger('auth');
@@ -47,11 +47,11 @@ sealed class DeviceStanding {
 
 /// A device this account trusts, whose token matched.
 final class TrustedDevice extends DeviceStanding {
-  /// The standing of [device].
-  const TrustedDevice(this.device);
-
   /// The trusted device, as stored.
   final Device device;
+
+  /// The standing of [device].
+  const TrustedDevice(this.device);
 }
 
 /// A device this account never trusted, or whose trust ran out.
@@ -175,12 +175,12 @@ final class Devices {
 
 /// A device just trusted, and the new token to hand to its client.
 final class DeviceTrust {
-  /// The [device] trusted, whose client holds [token].
-  const DeviceTrust(this.device, {required this.token});
-
   /// The device, as written.
   final Device device;
 
   /// The token to hand to the client, never stored.
   final String token;
+
+  /// The [device] trusted, whose client holds [token].
+  const DeviceTrust(this.device, {required this.token});
 }

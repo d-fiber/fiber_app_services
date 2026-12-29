@@ -27,13 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/table/field/field.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' show SetupCapability;
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/database/realtime/table_realtime.dart';
+import 'package:fiber_backend_services/src/database/table/field/field.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show SetupCapability;
 import 'package:fiber_backend_services/src/service/startup/capabilities/auth_setup.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/bucket_setup.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
@@ -43,6 +40,8 @@ import 'package:fiber_backend_services/src/service/startup/capabilities/mail_set
 import 'package:fiber_backend_services/src/service/startup/capabilities/queue_setup.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/sms_setup.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/valkey_setup.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// Every capability of a server, one for each [SetupCapability] and at
 /// its index: Valkey, the database with the [realtimes] of the project,
@@ -62,16 +61,19 @@ import 'package:fiber_backend_services/src/service/startup/capabilities/valkey_s
 List<Capability> serverCapabilities({
   List<AuthClient> roles = const [],
   List<TableRealtime<JsonModel, Where<Object?>>> realtimes = const [],
-}) => List.unmodifiable(<Capability>[
-  for (final capability in SetupCapability.values)
-    switch (capability) {
-      SetupCapability.valkey => const ValkeySetup(),
-      SetupCapability.database => DatabaseSetup(realtimes: realtimes),
-      SetupCapability.mail => const MailSetup(),
-      SetupCapability.sms => const SmsSetup(),
-      SetupCapability.bucket => const BucketSetup(),
-      SetupCapability.auth => AuthSetup(roles: roles),
-      SetupCapability.queue => const QueueSetup(),
-      SetupCapability.cron => const CronSetup(),
-    },
-]);
+}) => List.unmodifiable(
+  SetupCapability.values
+      .map(
+        (capability) => switch (capability) {
+          SetupCapability.valkey => const ValkeySetup(),
+          SetupCapability.database => DatabaseSetup(realtimes: realtimes),
+          SetupCapability.mail => const MailSetup(),
+          SetupCapability.sms => const SmsSetup(),
+          SetupCapability.bucket => const BucketSetup(),
+          SetupCapability.auth => AuthSetup(roles: roles),
+          SetupCapability.queue => const QueueSetup(),
+          SetupCapability.cron => const CronSetup(),
+        },
+      )
+      .toList(),
+);

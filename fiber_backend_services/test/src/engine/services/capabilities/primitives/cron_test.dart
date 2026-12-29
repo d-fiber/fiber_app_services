@@ -36,8 +36,6 @@ import 'package:test/test.dart';
 final DateTime _nine = DateTime.utc(2026, 10, 1, 9);
 
 final class _Host implements CronHost {
-  _Host(this.clock);
-
   DateTime clock;
   final Map<String, String> locks = {};
   final List<String> heard = [];
@@ -45,6 +43,8 @@ final class _Host implements CronHost {
   final List<int> works = [];
   final Set<String> refused = {};
   Error? failure;
+
+  _Host(this.clock);
 
   @override
   DateTime now() => clock;

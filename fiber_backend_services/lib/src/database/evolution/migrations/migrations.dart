@@ -29,11 +29,10 @@
 
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show TableSchema;
 import 'package:fiber_backend_services/src/database/errors/migration_error.dart';
 import 'package:fiber_backend_services/src/database/evolution/migrations/migration.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show TableSchema;
+import 'package:path/path.dart' as p;
 
 /// The migrations the project declares, by owner, and the owners of the
 /// tables of scribe that a capability uses.
@@ -239,9 +238,7 @@ abstract final class Migrations {
   ///
   /// A test that opens a package twice calls it between the two, since a
   /// second [register] of the same owner throws.
-  static void reset() {
-    _state = _Registered();
-  }
+  static void reset() => _state = _Registered();
 }
 
 /// What [Migrations] holds between calls: the migrations of each owner,

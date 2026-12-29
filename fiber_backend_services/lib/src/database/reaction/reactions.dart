@@ -29,9 +29,12 @@
 
 import 'dart:async';
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/connection/transaction.dart';
+import 'package:fiber_backend_services/src/database/initialized_pools.dart';
+import 'package:fiber_backend_services/src/database/reaction/change_backlog.dart';
+import 'package:fiber_backend_services/src/database/reaction/row_operation.dart';
+import 'package:fiber_backend_services/src/database/reaction/table_reactions.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show TableSchema, reactionParents, reactionRetryDelay;
 import 'package:fiber_backend_services/src/engine/services.dart'
     show
@@ -44,14 +47,10 @@ import 'package:fiber_backend_services/src/engine/services.dart'
         PostgresReactionTable,
         PostgresReactions,
         PostgresRowOperation;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
-import 'package:fiber_backend_services/src/database/connection/transaction.dart';
-import 'package:fiber_backend_services/src/database/initialized_pools.dart';
-import 'package:fiber_backend_services/src/database/reaction/change_backlog.dart';
-import 'package:fiber_backend_services/src/database/reaction/row_operation.dart';
-import 'package:fiber_backend_services/src/database/reaction/table_reactions.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The reactions of the server to the changes of its tables, and the
 /// delivery that runs them from the outbox.
@@ -244,9 +243,7 @@ abstract final class Reactions {
   /// ```
   @internal
   static void written(String? table) {
-    if (_state.wakers.isEmpty || (table != null && !_state.wakers.contains(table))) {
-      return;
-    }
+    if (_state.wakers.isEmpty || (table != null && !_state.wakers.contains(table))) return;
     final transaction = ZoneTransaction.current;
     if (transaction == null) {
       wake();
@@ -258,9 +255,7 @@ abstract final class Reactions {
   /// Takes the next turn of the delivery now, or right after the one
   /// running; does nothing while the delivery is stopped.
   @internal
-  static void wake() {
-    _initialized?.wake();
-  }
+  static void wake() => _initialized?.wake();
 
   /// Makes the capture of [table] copy every change once the returned
   /// future completes, and keeps it so while [stillFollowed] says a client
@@ -400,9 +395,8 @@ abstract final class Reactions {
 
   /// Whether a client of this instance still follows each of [tables],
   /// held for a table whose follow this instance did not start.
-  static List<bool> _stillFollowed(List<String> tables) => [
-    for (final table in tables) _state.followers[table]?.stillFollowed() ?? true,
-  ];
+  static List<bool> _stillFollowed(List<String> tables) =>
+      tables.map((table) => _state.followers[table]?.stillFollowed() ?? true).toList();
 
   /// Logs [event] as the engine asked, or closes the followers of a table
   /// whose follow lapsed.
@@ -429,9 +423,8 @@ abstract final class Reactions {
   }
 
   /// [operations] as the engine names them.
-  static Set<PostgresRowOperation> _engineOperations(Set<RowOperation> operations) => {
-    for (final operation in operations) PostgresRowOperation.values[operation.index],
-  };
+  static Set<PostgresRowOperation> _engineOperations(Set<RowOperation> operations) =>
+      operations.map((operation) => PostgresRowOperation.values[operation.index]).toSet();
 }
 
 /// What [Reactions] holds between calls: the reactions declared, the
@@ -466,12 +459,12 @@ final class _ReactionState {
 
 /// The clients of this instance that follow a table.
 final class _Followers {
-  /// The followers [stillFollowed] counts, [onLapse] closes.
-  const _Followers(this.stillFollowed, this.onLapse);
-
   /// Whether a client of this instance still follows the table.
   final bool Function() stillFollowed;
 
   /// What closes the sockets of the followers once the lease ended.
   final void Function() onLapse;
+
+  /// The followers [stillFollowed] counts, [onLapse] closes.
+  const _Followers(this.stillFollowed, this.onLapse);
 }

@@ -48,9 +48,6 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:http_parser/http_parser.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/backend.dart';
 import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 import 'package:fiber_backend_services/src/engine/engine.dart' show HeaderField, RoutePaths, routePatternNames;
@@ -104,6 +101,8 @@ import 'package:fiber_backend_services/src/http/messages/method.dart';
 import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
 import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:meta/meta.dart';
 
 part 'context/context.dart';
 part 'context/context_state.dart';

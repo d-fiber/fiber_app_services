@@ -58,6 +58,17 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// };
 /// ```
 final class TraceContext {
+  /// The longest `tracestate` carried on, 512 characters, the length the
+  /// W3C Trace Context lets a vendor cut a longer one at.
+  static const int maxTracestateLength = 512;
+
+  /// The key the trace is stored under in its zone, private so that no one
+  /// else can set it.
+  static final Object _key = Object();
+
+  /// The span the kit opened, which holds the identifiers.
+  final TraceSpan _span;
+
   /// The trace of the span [_span] of this server.
   TraceContext._(this._span);
 
@@ -107,17 +118,6 @@ final class TraceContext {
     final span = TraceSpan.continuing(traceparent, tracestate);
     return span == null ? null : TraceContext._(span);
   }
-
-  /// The longest `tracestate` carried on, 512 characters, the length the
-  /// W3C Trace Context lets a vendor cut a longer one at.
-  static const int maxTracestateLength = 512;
-
-  /// The key the trace is stored under in its zone, private so that no one
-  /// else can set it.
-  static final Object _key = Object();
-
-  /// The span the kit opened, which holds the identifiers.
-  final TraceSpan _span;
 
   /// The identifier of the trace, 32 lower-case hexadecimal characters,
   /// shared by every server the request crosses.

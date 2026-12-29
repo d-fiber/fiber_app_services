@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// The key of the blind indexes of the searchable encrypted columns, read
 /// from `DATABASE_SEARCH_KEY`, 32 bytes in base64.

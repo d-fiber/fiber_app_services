@@ -30,11 +30,10 @@
 import 'dart:typed_data';
 
 import 'package:fiber_backend_services/src/engine/kit.dart' hide MailAddress;
-
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// [email], whose sender is set, as the kit and the SMTP mailer of
 /// the engine take it, its `Date` saying [at], or now.
@@ -64,8 +63,8 @@ import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
 MimeEmail mimeEmail(Email email, {DateTime? at}) => MimeEmail(
   id: email.id,
   from: _address(email.from!),
-  to: [for (final address in email.to) _address(address)],
-  cc: [for (final address in email.cc) _address(address)],
+  to: email.to.map(_address).toList(),
+  cc: email.cc.map(_address).toList(),
   replyTo: email.replyTo == null ? null : _address(email.replyTo!),
   subject: email.subject,
   sentAt: at ?? Clock.now(),
@@ -74,9 +73,7 @@ MimeEmail mimeEmail(Email email, {DateTime? at}) => MimeEmail(
   unsubscribe: email.unsubscribe?.toString(),
   text: email.text,
   html: email.html,
-  attachments: [
-    for (final file in email.attachments.map(_read)) MimeAttachment(file.filename, file.contentType),
-  ],
+  attachments: email.attachments.map(_read).map((file) => MimeAttachment(file.filename, file.contentType)).toList(),
 );
 
 /// The bytes of each attachment of [email], in their order, which the
@@ -84,9 +81,7 @@ MimeEmail mimeEmail(Email email, {DateTime? at}) => MimeEmail(
 ///
 /// Throws a [StateError] for a stored file whose bytes were not read, which
 /// the delivery always does before the mailer.
-List<Uint8List> mimeFiles(Email email) => [
-  for (final attachment in email.attachments) _read(attachment).bytes,
-];
+List<Uint8List> mimeFiles(Email email) => email.attachments.map((attachment) => _read(attachment).bytes).toList();
 
 /// [attachment] with its bytes.
 ///

@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
+import 'package:meta/meta.dart';
 
 /// What a transport tells the bus that built it: each event that arrives,
 /// with its topic id, its payload and its place among the events its family
@@ -47,10 +46,6 @@ import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 /// ));
 /// ```
 final class TransportListener {
-  /// The listener that hands each event to [onMessage], each change of
-  /// presence to [onPresence], and each gap to [onGap].
-  const TransportListener({required this.onMessage, required this.onPresence, required this.onGap});
-
   /// Takes an event: its topic, its payload, and its place for an event its
   /// family keeps, null otherwise.
   final void Function(String topicId, String payload, String? id) onMessage;
@@ -61,6 +56,10 @@ final class TransportListener {
   /// Takes a gap: messages may have been lost, so every follower reads the
   /// state again.
   final void Function() onGap;
+
+  /// The listener that hands each event to [onMessage], each change of
+  /// presence to [onPresence], and each gap to [onGap].
+  const TransportListener({required this.onMessage, required this.onPresence, required this.onGap});
 }
 
 /// The events a family kept after a place, oldest first, and whether they
@@ -72,14 +71,14 @@ final class TransportListener {
 /// if (!kept.isComplete) await client.readAgain();
 /// ```
 final class KeptEvents {
-  /// The kept [events], every one published since when [isComplete].
-  const KeptEvents(this.events, {required this.isComplete});
-
   /// The events, oldest first.
   final List<RealtimeEvent> events;
 
   /// Whether [events] are every event published since the place asked.
   final bool isComplete;
+
+  /// The kept [events], every one published since when [isComplete].
+  const KeptEvents(this.events, {required this.isComplete});
 }
 
 /// How a realtime bus reaches the other instances: Valkey in production,

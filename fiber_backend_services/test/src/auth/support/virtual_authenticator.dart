@@ -41,9 +41,7 @@ List<int> encodeCbor(Object? value) {
   List<int> head(int major, int argument) {
     if (argument < 24) return [major << 5 | argument];
     if (argument < 0x100) return [major << 5 | 24, argument];
-    if (argument < 0x10000) {
-      return [major << 5 | 25, argument >> 8, argument & 0xff];
-    }
+    if (argument < 0x10000) return [major << 5 | 25, argument >> 8, argument & 0xff];
     return [
       major << 5 | 26,
       for (var shift = 24; shift >= 0; shift -= 8) (argument >> shift) & 0xff,
@@ -79,13 +77,6 @@ List<int> encodeCbor(Object? value) {
 /// An authenticator in memory, which makes passkeys on P-256 and signs as
 /// a browser would hand them over, for tests that cannot touch a real one.
 final class VirtualAuthenticator {
-  /// An authenticator whose browser serves [origin], making passkeys for
-  /// [rpId].
-  VirtualAuthenticator({
-    this.origin = 'https://app.example.com',
-    this.rpId = 'app.example.com',
-  });
-
   /// The origin the browser writes into the client data.
   String origin;
 
@@ -103,6 +94,13 @@ final class VirtualAuthenticator {
 
   /// The user handle of the last passkey made.
   late List<int> _userHandle;
+
+  /// An authenticator whose browser serves [origin], making passkeys for
+  /// [rpId].
+  VirtualAuthenticator({
+    this.origin = 'https://app.example.com',
+    this.rpId = 'app.example.com',
+  });
 
   /// The answer of `navigator.credentials.create` to [options], as
   /// `PublicKeyCredential.toJSON()` writes it.

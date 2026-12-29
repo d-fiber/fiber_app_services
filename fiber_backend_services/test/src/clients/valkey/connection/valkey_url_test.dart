@@ -63,9 +63,10 @@ void main() {
       '134744072': false,
       '0x08080808': false,
     }.entries) {
-      test('${trusted ? 'follows' : 'refuses'} $host', () {
-        expect(named.trusts(ValkeyNode(host, port: 6379)), trusted);
-      });
+      test(
+        '${trusted ? 'follows' : 'refuses'} $host',
+        () => expect(named.trusts(ValkeyNode(host, port: 6379)), trusted),
+      );
     }
 
     test('takes no top-level domain for the domain of a name', () {
@@ -121,18 +122,17 @@ void main() {
   });
 
   group('ValkeyUrl.parse sharedBy', () {
-    test('keeps the whole pool for one isolate', () {
-      expect(ValkeyUrl.parse('valkey://valkey?pool=8').pool, 8);
-    });
+    test('keeps the whole pool for one isolate', () => expect(ValkeyUrl.parse('valkey://valkey?pool=8').pool, 8));
 
     test('divides the pool among isolates, rounding up', () {
       expect(ValkeyUrl.parse('valkey://valkey?pool=8', sharedBy: 3).pool, 3);
       expect(ValkeyUrl.parse('valkey://valkey?pool=8', sharedBy: 4).pool, 2);
     });
 
-    test('keeps at least one connection per isolate', () {
-      expect(ValkeyUrl.parse('valkey://valkey', sharedBy: 16).pool, 1);
-    });
+    test(
+      'keeps at least one connection per isolate',
+      () => expect(ValkeyUrl.parse('valkey://valkey', sharedBy: 16).pool, 1),
+    );
   });
 
   group('ValkeyUrl.parse +sentinel', () {
@@ -166,22 +166,24 @@ void main() {
       }
     });
 
-    test('requires the name of the master', () {
-      expect(
+    test(
+      'requires the name of the master',
+      () => expect(
         () => ValkeyUrl.parse('valkey+sentinel://s1,s2'),
         _refusedNaming('master'),
-      );
-    });
+      ),
+    );
 
-    test('refuses a password in clear text when a Sentinel is outside', () {
-      expect(
+    test(
+      'refuses a password in clear text when a Sentinel is outside',
+      () => expect(
         () => ValkeyUrl.parse(
           'valkey+sentinel://s1,sentinel.example.com?master=m'
           '&sentinel_password=secret',
         ),
         _refusedNaming('valkeys://'),
-      );
-    });
+      ),
+    );
 
     test('derives the address of the master and of each Sentinel', () {
       final url = ValkeyUrl.parse(
@@ -222,10 +224,11 @@ void main() {
     },
   );
 
-  test('ValkeyUrl.parse refuses several hosts on a single server', () {
-    expect(
+  test(
+    'ValkeyUrl.parse refuses several hosts on a single server',
+    () => expect(
       () => ValkeyUrl.parse('valkey://a,b'),
       _refusedNaming('+sentinel or +cluster'),
-    );
-  });
+    ),
+  );
 }

@@ -27,12 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/engine/services.dart' show QueueBuried, QueueParked, QueueSettlement;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/support/job_seal.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/declaration/job_retry.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
@@ -40,6 +37,8 @@ import 'package:fiber_backend_services/src/queue/job/job_id.dart';
 import 'package:fiber_backend_services/src/queue/job/job_interruption.dart';
 import 'package:fiber_backend_services/src/queue/job/queue_message.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/support/job_seal.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
 
 /// The logger of the queue package, whose lines carry `queue` as their
 /// subject.
@@ -70,15 +69,15 @@ const Logger _log = Logger('queue');
 /// final settlement = judge.failed(message!, error, stackTrace);
 /// ```
 final class JobJudge<T extends JsonModel> {
-  /// The rules of [queue], whose retry policy is read once the queue is
-  /// sealed.
-  JobJudge(this.queue) : _retry = queue.retryPolicy;
-
   /// The queue whose messages are judged.
   final QueueClient<T> queue;
 
   /// How a failed job of [queue] is tried again.
   final JobRetry _retry;
+
+  /// The rules of [queue], whose retry policy is read once the queue is
+  /// sealed.
+  JobJudge(this.queue) : _retry = queue.retryPolicy;
 
   /// The message [delivery] carries, or `null` when it is not a job of this
   /// queue: not an envelope, or data its model refuses.
@@ -246,14 +245,14 @@ final class JobJudge<T extends JsonModel> {
 /// A settlement and whether the queue waits with it, as `JobJudge` reads
 /// a verdict of the engine.
 final class _Ended {
-  /// The [settlement], the queue waiting with it when [isHoldingQueue].
-  const _Ended(this.settlement, {required this.isHoldingQueue});
-
   /// How the job is settled.
   final QueueSettlement settlement;
 
   /// Whether the queue receives nothing more until the parking is over.
   final bool isHoldingQueue;
+
+  /// The [settlement], the queue waiting with it when [isHoldingQueue].
+  const _Ended(this.settlement, {required this.isHoldingQueue});
 }
 
 /// A job its rate limit holds back: how it is settled, and whether the
@@ -268,14 +267,14 @@ final class _Ended {
 /// }
 /// ```
 final class Throttle {
-  /// The holding back of a job settled by [parking], the whole queue
-  /// waiting with it when [holdsQueue].
-  const Throttle(this.parking, {required this.holdsQueue});
-
   /// The parking of the job at the same attempt, for the wait until the
   /// limit comes back.
   final QueueParked parking;
 
   /// Whether the queue receives nothing more until [parking] is over.
   final bool holdsQueue;
+
+  /// The holding back of a job settled by [parking], the whole queue
+  /// waiting with it when [holdsQueue].
+  const Throttle(this.parking, {required this.holdsQueue});
 }

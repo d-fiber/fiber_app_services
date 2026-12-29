@@ -27,17 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/session/token/access_token.dart';
+import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart';
+import 'package:fiber_backend_services/src/auth/session/token/session_tokens.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/session/token/access_token.dart';
-import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart';
-import 'package:fiber_backend_services/src/auth/session/token/session_tokens.dart';
 
 /// The journal of `auth`, which names a session closed because one of its
 /// old refresh tokens came back.
@@ -71,6 +71,13 @@ const Logger _log = Logger('auth');
 /// await sessions.refresh(tokens.refreshToken, (id) async => 'user');
 /// ```
 final class Sessions {
+  /// The keys that sign access tokens and chain refresh secrets.
+  final SessionKeys keys;
+
+  /// The sessions this instance found alive, kept by the kit, which starts
+  /// over once it holds more than `sessions.max_alive` of them.
+  final kit.SessionsAlive _alive = kit.SessionsAlive();
+
   /// Sessions signed and chained with [keys].
   Sessions(this.keys);
 
@@ -109,13 +116,6 @@ final class Sessions {
   /// change that hands the account to someone else asks for a proof of the
   /// last minutes, a sign-in or a reauthentication.
   static Duration get recentProof => Policy.duration('sessions.recent_proof_ms');
-
-  /// The keys that sign access tokens and chain refresh secrets.
-  final SessionKeys keys;
-
-  /// The sessions this instance found alive, kept by the kit, which starts
-  /// over once it holds more than `sessions.max_alive` of them.
-  final kit.SessionsAlive _alive = kit.SessionsAlive();
 
   /// Opens a session for [accountId] of [role], on [deviceId] when known.
   ///
@@ -243,9 +243,8 @@ final class Sessions {
   }
 
   /// Records that the owner of the session [id] proved who they are now.
-  Future<void> reauthenticated(SessionId id) async {
-    await sessionTable.where((o) => o.id.eq(id)).update((o) => o.authenticatedAt(Clock.now()));
-  }
+  Future<void> reauthenticated(SessionId id) =>
+      sessionTable.where((o) => o.id.eq(id)).update((o) => o.authenticatedAt(Clock.now()));
 
   /// Removes the session [id]; its access tokens stop being accepted within
   /// [checkLifetime] on every instance.
@@ -294,9 +293,7 @@ final class Sessions {
   /// account. Identifiers that are not ones scribe writes remove nothing,
   /// without a query.
   Future<void> revokeDevice(AccountId accountId, DeviceId deviceId) async {
-    if (!Identifier.isValid(accountId) || !Identifier.isValid(deviceId)) {
-      return;
-    }
+    if (!Identifier.isValid(accountId) || !Identifier.isValid(deviceId)) return;
     _alive.all.forget();
     await sessionTable.where((o) => o.accountId.eq(accountId)..deviceId.eq(deviceId)).delete();
   }
@@ -354,14 +351,14 @@ final class Sessions {
 
 /// The sessions of one account, as [Sessions.account] selects them.
 final class AccountSessions {
-  /// The sessions of `accountId` among `sessions`.
-  const AccountSessions._(this._sessions, {required this._accountId});
-
   /// The sessions of every account.
   final Sessions _sessions;
 
   /// The account the sessions belong to.
   final AccountId _accountId;
+
+  /// The sessions of `accountId` among `sessions`.
+  const AccountSessions._(this._sessions, {required this._accountId});
 
   /// Removes every session of the account, but [keep] when given.
   ///

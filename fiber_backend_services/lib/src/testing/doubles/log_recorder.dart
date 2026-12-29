@@ -52,9 +52,7 @@ final class LogRecorder {
   /// The lines written so far, decoded from JSON.
   ///
   /// Only meaningful when the logger writes [LogFormat.json].
-  List<Map<String, Object?>> get entries => [
-    for (final line in _lines) jsonDecode(line) as Map<String, Object?>,
-  ];
+  List<Map<String, Object?>> get entries => _lines.map((line) => jsonDecode(line) as Map<String, Object?>).toList();
 
   /// Records [line]; pass this method as the logger's sink.
   void call(String line) => _lines.add(line);

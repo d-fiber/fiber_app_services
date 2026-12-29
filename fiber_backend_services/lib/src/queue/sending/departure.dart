@@ -54,15 +54,6 @@ import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
 /// await departure.send('receipts', [OutgoingJob(id, body, gate)], Duration.zero);
 /// ```
 final class Departure {
-  /// The way out to [broker], parking delayed jobs in [delayed], with the
-  /// keys of the gates named by [keys].
-  Departure(this.broker, this.delayed, this.keys)
-    : _departure = QueueDeparture(
-        _hostOf(broker, delayed),
-        isDurable: delayed is PostgresDelayedJobs,
-        prefix: keys.prefix,
-      );
-
   /// The broker a job is published to.
   final Broker broker;
 
@@ -76,6 +67,15 @@ final class Departure {
   /// The plan of the engine and the I/O of the services for the jobs of a
   /// push.
   final QueueDeparture _departure;
+
+  /// The way out to [broker], parking delayed jobs in [delayed], with the
+  /// keys of the gates named by [keys].
+  Departure(this.broker, this.delayed, this.keys)
+    : _departure = QueueDeparture(
+        _hostOf(broker, delayed),
+        isDurable: delayed is PostgresDelayedJobs,
+        prefix: keys.prefix,
+      );
 
   /// A host publishing to [broker], parking in the sorted set of [delayed]
   /// when it waits in Valkey, and running the statements of the delayed
@@ -97,5 +97,5 @@ final class Departure {
   /// A group in which a job fails throws the failure that came first, once
   /// the group is over, and the groups after it do not leave.
   Future<void> send(String queue, List<OutgoingJob> jobs, Duration delay) =>
-      _departure.send(queue, [for (final job in jobs) job.departing], delay: delay);
+      _departure.send(queue, jobs.map((job) => job.departing).toList(), delay: delay);
 }

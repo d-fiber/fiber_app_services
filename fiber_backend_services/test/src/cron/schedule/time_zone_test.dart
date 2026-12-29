@@ -38,7 +38,7 @@ void main() {
 
   test('names every zone of the database, and nothing else', () {
     final database = tz.timeZoneDatabase.locations.keys.where((name) => name.contains('/')).toSet();
-    final constants = {for (final zone in TimeZone.values) zone.name}..remove('UTC');
+    final constants = TimeZone.values.map((zone) => zone.name).toSet()..remove('UTC');
     expect(
       constants.difference(database),
       isEmpty,
@@ -54,7 +54,7 @@ void main() {
   test('names only zones the kit computes with', () {
     final kit = timeZones().names.toSet();
     expect(
-      {for (final zone in TimeZone.values) zone.name}.difference(kit),
+      TimeZone.values.map((zone) => zone.name).toSet().difference(kit),
       isEmpty,
       reason: 'the kit embeds another release than timezone',
     );
@@ -73,9 +73,7 @@ void main() {
       );
       for (var year = 2026; year <= 2037; year++) {
         for (var month = 1; month <= 12; month++) {
-          if (zone == TimeZone.americaHavana && _cubaStaysOnSummerTime(year, month)) {
-            continue;
-          }
+          if (zone == TimeZone.americaHavana && _cubaStaysOnSummerTime(year, month)) continue;
           final expected = tz.TZDateTime(location, year, month, 1, 12).toUtc();
           expect(
             noon.next(expected.subtract(const Duration(minutes: 1))),

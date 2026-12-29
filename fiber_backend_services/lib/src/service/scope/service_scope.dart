@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled;
 import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
 import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
 import 'package:fiber_backend_services/src/service/scope/release.dart';
 import 'package:fiber_backend_services/src/service/scope/service_slot.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// The services of a project, one [ServiceSlot] each, for the code
 /// `scribe generate` writes.

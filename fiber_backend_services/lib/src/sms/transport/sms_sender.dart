@@ -68,11 +68,11 @@ abstract interface class SmsSender {
 /// }
 /// ```
 final class SmsSenderRefused implements Exception {
-  /// A refusal for [reason].
-  const SmsSenderRefused(this.reason);
-
   /// Why the sender was refused, in a sentence.
   final String reason;
+
+  /// A refusal for [reason].
+  const SmsSenderRefused(this.reason);
 
   @override
   String toString() => 'SmsSenderRefused: $reason';

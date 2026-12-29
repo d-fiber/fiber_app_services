@@ -33,6 +33,12 @@ import 'dart:io';
 /// A local HTTP server answering every request with a given function, and
 /// keeping the requests it received.
 final class FakeEndpoint {
+  /// The server bound to the loopback interface.
+  final HttpServer _server;
+
+  /// The requests received so far, in order.
+  final List<HttpRequest> requests;
+
   /// The endpoint of [_server], which records into [requests]; [start]
   /// builds one.
   FakeEndpoint._(this._server, this.requests);
@@ -64,12 +70,6 @@ final class FakeEndpoint {
     return FakeEndpoint._(server, requests);
   }
 
-  /// The server bound to the loopback interface.
-  final HttpServer _server;
-
-  /// The requests received so far, in order.
-  final List<HttpRequest> requests;
-
   /// The address of this server, followed by [path].
   Uri uri(String path) => Uri.parse('http://127.0.0.1:${_server.port}$path');
 
@@ -82,13 +82,13 @@ final class FakeEndpoint {
 
 /// The status and the body a [FakeEndpoint] answers a request with.
 final class FakeAnswer {
-  /// The answer of [status], with [body]: nothing when null, a string as
-  /// is, and any other value as JSON.
-  const FakeAnswer(this.status, {this.body});
-
   /// The status code.
   final int status;
 
   /// The body.
   final Object? body;
+
+  /// The answer of [status], with [body]: nothing when null, a string as
+  /// is, and any other value as JSON.
+  const FakeAnswer(this.status, {this.body});
 }

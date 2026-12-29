@@ -155,11 +155,11 @@ abstract interface class NotReadableYet implements Exception {}
 
 /// The reader of one model type [M].
 final class _Reader<M extends JsonModel> {
-  /// The reader that calls [_fromJson].
-  const _Reader(this._fromJson);
-
   /// The constructor that reads an [M].
   final M Function(Map<String, Object?> json) _fromJson;
+
+  /// The reader that calls [_fromJson].
+  const _Reader(this._fromJson);
 
   /// Whether [T] is [M] or `M?`.
   bool reads<T>() {
@@ -200,11 +200,11 @@ final class _Reader<M extends JsonModel> {
 /// model lives elsewhere, or a server was built by hand without
 /// [Models.register].
 final class UnregisteredModelError extends Error {
-  /// The error for [type].
-  UnregisteredModelError(this.type);
-
   /// The type that has no reader.
   final Type type;
+
+  /// The error for [type].
+  UnregisteredModelError(this.type);
 
   @override
   String toString() =>

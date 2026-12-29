@@ -65,6 +65,9 @@ enum TargetSession {
   /// A standby when one of the hosts is, any server otherwise.
   preferStandby('prefer-standby');
 
+  /// The name of this kind in an address, as libpq writes it.
+  final String name;
+
   /// A kind written [name] in an address.
   const TargetSession(this.name);
 
@@ -84,7 +87,4 @@ enum TargetSession {
       'standby or prefer-standby',
     );
   }
-
-  /// The name of this kind in an address, as libpq writes it.
-  final String name;
 }

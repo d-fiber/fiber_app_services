@@ -145,20 +145,21 @@ void main() {
     },
   );
 
-  test('reports a recipient the server refuses as refused for good', () async {
-    expect(
+  test(
+    'reports a recipient the server refuses as refused for good',
+    () async => expect(
       () async => (await _mailer(
         smtpTestUrl(),
       )).send(_email('Refused', to: 'eve@refused.test')),
       throwsA(
         isA<MailRefused>().having(
-          (refusal) => [for (final to in refusal.recipients) to.email],
+          (refusal) => refusal.recipients.map((to) => to.email).toList(),
           'the recipient refused',
           ['eve@refused.test'],
         ),
       ),
-    );
-  });
+    ),
+  );
 
   test(
     'refuses the certificate Mailpit draws itself unless told to accept any',
@@ -182,12 +183,13 @@ void main() {
     },
   );
 
-  test('reports a server it cannot reach as unavailable', () async {
-    expect(
+  test(
+    'reports a server it cannot reach as unavailable',
+    () async => expect(
       () async => (await _mailer('smtp://127.0.0.1:1?tls=none')).send(_email('Nowhere')),
       throwsA(isA<MailUnavailable>()),
-    );
-  });
+    ),
+  );
 
   test('sends nothing to a server that does not offer STARTTLS', () async {
     final server = await FakeSmtpServer.start();

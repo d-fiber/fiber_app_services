@@ -56,6 +56,9 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class Jitter {
+  /// The longest delay, exclusive.
+  final Duration max;
+
   /// A delay of at most [max].
   ///
   /// Throws an [ArgumentError] for a [max] that is not positive.
@@ -64,7 +67,4 @@ final class Jitter {
       throw ArgumentError.value(max, 'max', 'must be positive');
     }
   }
-
-  /// The longest delay, exclusive.
-  final Duration max;
 }

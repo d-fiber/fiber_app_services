@@ -147,13 +147,11 @@ final class _Ignores extends Post<void> {
 late HttpServer _server;
 
 final class _Exchange {
-  const _Exchange(this.text, {required this.isClosed, required this.elapsed});
-
   final String text;
-
   final bool isClosed;
-
   final Duration elapsed;
+
+  const _Exchange(this.text, {required this.isClosed, required this.elapsed});
 }
 
 String _head(
@@ -274,9 +272,10 @@ void main() {
 
   group('the size of a body a route reads itself', () {
     for (final path in ['/reads-text', '/reads-bytes']) {
-      test('$path refuses with 413 a declared length over the bound', () async {
-        expect(await _post(path, body: utf8.encode('x' * 2000)), 413);
-      });
+      test(
+        '$path refuses with 413 a declared length over the bound',
+        () async => expect(await _post(path, body: utf8.encode('x' * 2000)), 413),
+      );
 
       test('$path stops a chunked body over the bound', () async {
         final status = await _post(
@@ -288,9 +287,10 @@ void main() {
         expect(status, anyOf(413, -1));
       });
 
-      test('$path reads a body within the bound', () async {
-        expect(await _post(path, body: utf8.encode('x' * 1000)), 200);
-      });
+      test(
+        '$path reads a body within the bound',
+        () async => expect(await _post(path, body: utf8.encode('x' * 1000)), 200),
+      );
     }
 
     test('refuses a multipart form over the bound', () async {
@@ -359,9 +359,7 @@ void main() {
 
     test(
       'answers 401 without reading the body of an unsigned request',
-      () async {
-        expect(await _post('/hook', body: utf8.encode('x' * 5000)), 401);
-      },
+      () async => expect(await _post('/hook', body: utf8.encode('x' * 5000)), 401),
     );
 
     test('caps the body of a signed request', () async {

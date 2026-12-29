@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/cache/cache_capability.dart';
 import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
-import 'package:fiber_backend_services/src/cache/cache_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:meta/meta.dart';
 
 /// Valkey, with the rate limiter and the cache built on it: what every
 /// server initializes first, since the others lean on it.

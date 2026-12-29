@@ -31,9 +31,6 @@ part of '../wire.dart';
 
 /// A reader of bytes from the engine, which refuses to read past them.
 final class _Reader {
-  /// A reader at the start of [_bytes].
-  _Reader(this._bytes) : _data = ByteData.sublistView(_bytes);
-
   /// The bytes.
   final Uint8List _bytes;
 
@@ -42,6 +39,9 @@ final class _Reader {
 
   /// Where the next read starts.
   var _at = 0;
+
+  /// A reader at the start of [_bytes].
+  _Reader(this._bytes) : _data = ByteData.sublistView(_bytes);
 
   /// The request the bytes hold, every byte read.
   DecodedRequest request() {

@@ -309,9 +309,7 @@ void main() {
     expect(_contains(cleaned, ascii.encode('48.8566')), isFalse);
   });
 
-  test('a PNG without metadata comes out byte for byte', () {
-    expect(stripMetadata(FileType.png, plainPng), plainPng);
-  });
+  test('a PNG without metadata comes out byte for byte', () => expect(stripMetadata(FileType.png, plainPng), plainPng));
 
   test('a WebP loses its XMP and keeps only the orientation of its EXIF, '
       'with the size of its container written again', () {
@@ -379,9 +377,10 @@ void main() {
     expect(FileType.heic.matches(cleaned), isTrue);
   });
 
-  test('an HEIC whose EXIF item has no place is refused', () {
-    expect(stripMetadata(FileType.heic, _heic(exifLocated: false)), isNull);
-  });
+  test(
+    'an HEIC whose EXIF item has no place is refused',
+    () => expect(stripMetadata(FileType.heic, _heic(exifLocated: false)), isNull),
+  );
 
   test('an HEIC without a meta box is refused', () {
     final bare = isoBox('ftyp', [...ascii.encode('heic'), 0, 0, 0, 0]);
@@ -518,10 +517,11 @@ void main() {
     );
   });
 
-  test('a photo uploaded as binary is cleaned like a photo', () async {
-    expect(
+  test(
+    'a photo uploaded as binary is cleaned like a photo',
+    () async => expect(
       await withoutMetadata(FileType.binary, _cameraJpeg()),
       stripMetadata(FileType.jpeg, _cameraJpeg()),
-    );
-  });
+    ),
+  );
 }

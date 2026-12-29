@@ -54,6 +54,12 @@ final _key = RegExp(r'^[A-Za-z0-9_.@-]{1,128}$');
 /// ```
 @immutable
 base class Topic {
+  /// What the topic is about, such as `todo`.
+  final String name;
+
+  /// What narrows it, such as `7`, or null for the whole [name].
+  final String? key;
+
   /// The topic [name], narrowed to [key] when given.
   ///
   /// Throws an [ArgumentError] when [name] is not lower-case letters,
@@ -109,12 +115,6 @@ base class Topic {
   /// dashes, up to 64 characters.
   @internal
   static bool isName(String name) => _name.hasMatch(name);
-
-  /// What the topic is about, such as `todo`.
-  final String name;
-
-  /// What narrows it, such as `7`, or null for the whole [name].
-  final String? key;
 
   /// The name and the key joined by a colon, or the name alone: the event
   /// name a client receives.

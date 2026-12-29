@@ -30,11 +30,10 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:fiber_observable/fiber_observable.dart';
-
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
 import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// A real Postgres for tests, in a schema of its own, dropped afterwards.
 ///
@@ -63,6 +62,10 @@ abstract final class TestDatabase {
 
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// The schema that holds the extensions the models ask for, shared by
+  /// every test file.
+  static const String extensionSchema = 'fiber_test_extensions';
 
   /// Whether the schema of the test database exists, now and as it
   /// changes: `false` before [initialize] completes and after [dispose].
@@ -109,10 +112,6 @@ abstract final class TestDatabase {
     _schema = schema;
     _isInitialized.set(true);
   }
-
-  /// The schema that holds the extensions the models ask for, shared by
-  /// every test file.
-  static const String extensionSchema = 'fiber_test_extensions';
 
   /// Installs `btree_gist`, which an exclusion rule asks for, in
   /// [extensionSchema] when the database does not have it yet.

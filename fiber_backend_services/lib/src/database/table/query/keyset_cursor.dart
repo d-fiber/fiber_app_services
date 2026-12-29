@@ -38,7 +38,7 @@ part of 'query.dart';
 String _encodeCursor(
   Map<String, Object?> row,
   List<String> columns,
-) => keysetCursor([for (final name in columns) row[name]]);
+) => keysetCursor(columns.map((name) => row[name]).toList());
 
 /// The refusal of a cursor that this query did not give.
 const Refusal _forgedCursor = Refusal.invalid(

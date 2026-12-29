@@ -52,9 +52,6 @@ abstract base class _TableAccess<
   U extends Updates<U>,
   D extends Object
 > {
-  /// The access of [table], past the owner filter when [system] is given.
-  _TableAccess(this.table, this.system);
-
   /// The table this session reads and writes.
   final TableClient<T, K, W, U, D> table;
 
@@ -63,6 +60,15 @@ abstract base class _TableAccess<
   /// follows it.
   @internal
   final System? system;
+
+  /// The refusal of a statement whose values hold NUL, which no column
+  /// stores, so that no condition could match it.
+  static const Refusal _nulText = Refusal.invalid(
+    'a text holds the character U+0000, which no column stores',
+  );
+
+  /// The access of [table], past the owner filter when [system] is given.
+  _TableAccess(this.table, this.system);
 
   /// Every row this session lets the caller reach.
   AllRows<T, K, W, U, D> get all;
@@ -176,12 +182,6 @@ abstract base class _TableAccess<
       throw unreadableValueRefusal;
     }
   }
-
-  /// The refusal of a statement whose values hold NUL, which no column
-  /// stores, so that no condition could match it.
-  static const Refusal _nulText = Refusal.invalid(
-    'a text holds the character U+0000, which no column stores',
-  );
 
   /// Runs [sql] with [parameters] on the pool, or under the settings of
   /// the row-level security, as the kit decided in [run].

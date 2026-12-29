@@ -27,16 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
-import 'package:fiber_backend_services/src/database/table/table.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/cron/cron_client.dart';
-import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
-import 'package:fiber_backend_services/src/cache/cache_store.dart';
 import 'package:fiber_backend_services/src/bucket/bucket_url.dart';
 import 'package:fiber_backend_services/src/bucket/drivers/gcs_object_store.dart';
 import 'package:fiber_backend_services/src/bucket/drivers/s3_object_store.dart';
@@ -45,6 +35,15 @@ import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/bucket/reconciliation.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/cron/cron_client.dart';
+import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
+import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
+import 'package:fiber_backend_services/src/database/table/table.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The journal of `storage`, which names where public objects are read
 /// from.
@@ -78,13 +77,28 @@ abstract final class BucketCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether the bucket is initialized, now and as it changes: `false`
-  /// before [initialize] completes and after [dispose].
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _BucketState _state = _BucketState();
+
+  /// The periodic task that walks both buckets against the index, one
+  /// slice of each every five minutes, named `bucket-reconcile`.
+  ///
+  /// None of it is needed to serve a file; it counts, in the journal, the
+  /// bytes no row knows, which would be billed and, in the public bucket,
+  /// served forever, and the rows whose file is gone, and removes nothing
+  /// ([reconcile]). Where each walk stands is kept in the cache store,
+  /// under `bucket:reconcile:public` and `bucket:reconcile:private`, since
+  /// every instance may run the next slice; a lost position only starts
+  /// the walk over. A slice of a thousand objects every five minutes walks
+  /// 288 000 objects of each bucket a day.
+  static final CronClient reconciliation = CronClientBuilder('bucket-reconcile')
+    ..schedule(Schedule.every(const Duration(minutes: 5)))
+    ..run((_) => _reconcileBoth());
+
+  /// Whether the bucket is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// The index of the stored files, one row per object, which scribe
   /// declares and migrates with the storage.
@@ -259,21 +273,6 @@ abstract final class BucketCapability {
     RangeError.checkValueInInterval(keys.length, 0, 1000, 'keys');
     return removeOrphanKeys(store, bucket, keys);
   }
-
-  /// The periodic task that walks both buckets against the index, one
-  /// slice of each every five minutes, named `bucket-reconcile`.
-  ///
-  /// None of it is needed to serve a file; it counts, in the journal, the
-  /// bytes no row knows, which would be billed and, in the public bucket,
-  /// served forever, and the rows whose file is gone, and removes nothing
-  /// ([reconcile]). Where each walk stands is kept in the cache store,
-  /// under `bucket:reconcile:public` and `bucket:reconcile:private`, since
-  /// every instance may run the next slice; a lost position only starts
-  /// the walk over. A slice of a thousand objects every five minutes walks
-  /// 288 000 objects of each bucket a day.
-  static final CronClient reconciliation = CronClientBuilder('bucket-reconcile')
-    ..schedule(Schedule.every(const Duration(minutes: 5)))
-    ..run((_) => _reconcileBoth());
 
   /// Closes the store; nothing before [initialize].
   ///

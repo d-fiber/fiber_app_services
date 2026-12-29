@@ -44,9 +44,8 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of the second factors.
 abstract final class _Op {
@@ -69,10 +68,6 @@ abstract final class _Op {
 /// The app of an account as its row holds it.
 @immutable
 final class MfaApp {
-  /// An app whose secret is [sealed], if any, that a first code confirmed
-  /// when [isConfirmed], and whose last step accepted is [lastStep].
-  const MfaApp({required this.sealed, required this.isConfirmed, required this.lastStep});
-
   /// The secret as the row keeps it, sealed for its account.
   final String? sealed;
 
@@ -81,15 +76,15 @@ final class MfaApp {
 
   /// The last step accepted, 0 before any.
   final int lastStep;
+
+  /// An app whose secret is [sealed], if any, that a first code confirmed
+  /// when [isConfirmed], and whose last step accepted is [lastStep].
+  const MfaApp({required this.sealed, required this.isConfirmed, required this.lastStep});
 }
 
 /// A new app: what its row keeps and what its owner is shown.
 @immutable
 final class NewMfaApp {
-  /// The app whose secret is [sealed] for its row, [secret] in base32 for
-  /// its owner, and [uri] for a QR code.
-  const NewMfaApp({required this.sealed, required this.secret, required this.uri});
-
   /// The secret sealed for the account.
   final String sealed;
 
@@ -98,32 +93,36 @@ final class NewMfaApp {
 
   /// The `otpauth://` address its QR code carries.
   final String uri;
+
+  /// The app whose secret is [sealed] for its row, [secret] in base32 for
+  /// its owner, and [uri] for a QR code.
+  const NewMfaApp({required this.sealed, required this.secret, required this.uri});
 }
 
 /// A recovery code drawn, as its owner reads it and as its row keeps it.
 @immutable
 final class MfaRecoveryCode {
-  /// The [code] its owner reads, whose row keeps [digest].
-  const MfaRecoveryCode(this.code, {required this.digest});
-
   /// The code, written `ABCDE-FGHIJ`.
   final String code;
 
   /// The digest its row keeps.
   final String digest;
+
+  /// The [code] its owner reads, whose row keeps [digest].
+  const MfaRecoveryCode(this.code, {required this.digest});
 }
 
 /// The second factors of a server, keyed with its token secret: a key
 /// derived from it seals the secrets of the apps, and it keys the digests
 /// of the recovery codes.
 final class MfaFactors {
+  /// The handle of the factors in the kit.
+  final int _handle;
+
   /// The factors of the token secret [tokenSecret].
   MfaFactors(String tokenSecret) : _handle = kitCall(_Op.factors, (arguments) => arguments.text(tokenSecret)).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the factors in the kit.
-  final int _handle;
 
   /// A new app for [account], named in the app by its [email], or else its
   /// [phone], or else its identifier, at [issuer], with a secret of the

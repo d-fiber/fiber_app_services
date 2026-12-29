@@ -45,9 +45,8 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of the devices.
 abstract final class _Op {
@@ -74,25 +73,21 @@ enum DeviceStanding {
 /// A device as its row keeps it.
 @immutable
 final class StoredDevice {
-  /// The device whose token has the SHA-256 [tokenHash], trusted until
-  /// [trustedUntil].
-  const StoredDevice(this.tokenHash, {required this.trustedUntil});
-
   /// The SHA-256 of its token, in lower-case hexadecimal.
   final String tokenHash;
 
   /// Until when it is trusted.
   final DateTime trustedUntil;
+
+  /// The device whose token has the SHA-256 [tokenHash], trusted until
+  /// [trustedUntil].
+  const StoredDevice(this.tokenHash, {required this.trustedUntil});
 }
 
 /// A new trust: the token for the client, the digest for the row, and the
 /// end of the trust.
 @immutable
 final class DeviceTrust {
-  /// The trust whose token is [token], of SHA-256 [tokenHash], until
-  /// [trustedUntil].
-  const DeviceTrust(this.token, {required this.tokenHash, required this.trustedUntil});
-
   /// The token to hand to the client, never stored.
   final String token;
 
@@ -101,6 +96,10 @@ final class DeviceTrust {
 
   /// Until when the device is trusted.
   final DateTime trustedUntil;
+
+  /// The trust whose token is [token], of SHA-256 [tokenHash], until
+  /// [trustedUntil].
+  const DeviceTrust(this.token, {required this.tokenHash, required this.trustedUntil});
 }
 
 /// How the device [stored], or null when the account does not know it,

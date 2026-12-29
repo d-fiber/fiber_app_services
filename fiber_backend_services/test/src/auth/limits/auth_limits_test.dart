@@ -256,11 +256,9 @@ void main() {
 
 /// An account a test made: email, device, caller.
 final class _SignedUp {
-  const _SignedUp(this.email, {required this.device, required this.caller});
-
   final String email;
-
   final DeviceProof device;
-
   final AuthenticatedCaller caller;
+
+  const _SignedUp(this.email, {required this.device, required this.caller});
 }

@@ -54,11 +54,11 @@ final JobSeal _olderSeal = JobSeal.parse(
 );
 
 final class _Secret extends JsonModel {
+  final String text;
+
   const _Secret(this.text);
 
   _Secret.fromJson(Map<String, Object?> json) : text = _olderSeal.openJson(json, 'secrets')['text']! as String;
-
-  final String text;
 
   @override
   Map<String, Object?> toJson() => _newerSeal.sealJson({'text': text}, 'secrets');
@@ -72,9 +72,9 @@ final class _Unprintable implements Exception {
 }
 
 final class _ImpatientBroker implements Broker {
-  _ImpatientBroker(this.inner);
-
   final MemoryBroker inner;
+
+  _ImpatientBroker(this.inner);
 
   @override
   Future<List<ReceivedMessage>> receive(
@@ -113,10 +113,10 @@ final class _ImpatientBroker implements Broker {
 }
 
 final class _AckLosingBroker implements Broker {
-  _AckLosingBroker(this.inner);
-
   final MemoryBroker inner;
   int losses = 1;
+
+  _AckLosingBroker(this.inner);
 
   @override
   Future<void> acknowledge(String queue, ReceivedMessage message) async {
@@ -156,9 +156,9 @@ final class _AckLosingBroker implements Broker {
 }
 
 final class _ClosedBroker implements Broker {
-  _ClosedBroker(this.inner);
-
   final MemoryBroker inner;
+
+  _ClosedBroker(this.inner);
 
   @override
   Future<void> acknowledge(String queue, ReceivedMessage message) async =>
@@ -189,11 +189,11 @@ final class _ClosedBroker implements Broker {
 }
 
 final class _GatedBroker implements Broker {
-  _GatedBroker(this.inner);
-
   final MemoryBroker inner;
   final Completer<void> asked = Completer();
   final Completer<void> gate = Completer();
+
+  _GatedBroker(this.inner);
 
   @override
   Future<List<ReceivedMessage>> receive(
@@ -281,8 +281,8 @@ void main() {
       await open([queue]);
       await queue.push(const Note('job'));
       await drainUntil(() => attempts.length == 3);
-      expect([for (final message in attempts) message.attempt], [1, 2, 3]);
-      expect({for (final message in attempts) message.id}, hasLength(1));
+      expect(attempts.map((message) => message.attempt).toList(), [1, 2, 3]);
+      expect(attempts.map((message) => message.id).toSet(), hasLength(1));
       expect(broker.bodies('flaky-jobs'), isEmpty);
       expect(broker.bodies('flaky-jobs-dead'), isEmpty);
     },
@@ -290,7 +290,7 @@ void main() {
 
   test('moves a job out of attempts to the dead-letter queue', () async {
     var runs = 0;
-    final queue = textQueue('doomed-jobs', (message) async {
+    final queue = textQueue('doomed-jobs', (_) async {
       runs++;
       throw StateError('always');
     }, maxRetries: 1);
@@ -309,7 +309,7 @@ void main() {
     'moves a message it cannot read to the dead-letter queue at once',
     () async {
       var runs = 0;
-      final queue = textQueue('strict-jobs', (message) async => runs++);
+      final queue = textQueue('strict-jobs', (_) async => runs++);
       await open([queue]);
       await broker.publish('strict-jobs', 'not an envelope');
       await QueueCapability.drain();
@@ -385,7 +385,7 @@ void main() {
     () async {
       Models.register<_Secret>(_Secret.fromJson);
       var runs = 0;
-      final queue = QueueClientBuilder<_Secret>('secrets')..handle((message) async => runs++);
+      final queue = QueueClientBuilder<_Secret>('secrets')..handle((_) async => runs++);
       await open([queue]);
       await queue.push(const _Secret('code 1234'));
       await QueueCapability.drain();
@@ -434,7 +434,7 @@ void main() {
       final batches = <List<int>>[];
       final queue = QueueClientBuilder<Note>('invoice-batches')
         ..handleBatch((messages) async {
-          batches.add([for (final message in messages) message.attempt]);
+          batches.add(messages.map((message) => message.attempt).toList());
           if (batches.length == 1) throw StateError('first batch fails');
         })
         ..batchSize(3)
@@ -459,7 +459,7 @@ void main() {
     'moves a discarded job to the dead-letter queue without a retry',
     () async {
       var runs = 0;
-      final queue = textQueue('declined-charges', (message) async {
+      final queue = textQueue('declined-charges', (_) async {
         runs++;
         throw const JobDiscarded('card declined');
       });
@@ -493,7 +493,7 @@ void main() {
           const Duration(milliseconds: 1),
           max: const Duration(milliseconds: 2),
         )
-        ..retryWhen((error, attempt) => throw StateError('wait broken'));
+        ..retryWhen((_, _) => throw StateError('wait broken'));
       await open([queue]);
       await queue.push(const Note('again'));
       await drainUntil(() => attempts.length >= 2);
@@ -510,7 +510,7 @@ void main() {
     'buries a job out of attempts whose error cannot be printed',
     () async {
       final queue = QueueClientBuilder<Note>('unprintable-errors')
-        ..handle((message) async => throw const _Unprintable())
+        ..handle((_) async => throw const _Unprintable())
         ..retries(0);
       await open([queue]);
       await queue.push(const Note('stuck'));
@@ -539,21 +539,19 @@ void main() {
     expect(broker.bodies('throttled-calls-dead'), isEmpty);
   });
 
-  test('refuses a snooze that is not positive', () {
-    expect(() => JobSnoozed(Duration.zero), throwsArgumentError);
-  });
+  test('refuses a snooze that is not positive', () => expect(() => JobSnoozed(Duration.zero), throwsArgumentError));
 
   test(
     'waits what retryWhen chose for the error that failed the job',
     () async {
       var runs = 0;
       final queue = QueueClientBuilder<Note>('patient-jobs')
-        ..handle((message) async {
+        ..handle((_) async {
           runs++;
           throw TimeoutException('provider slow');
         })
         ..retryWhen(
-          (error, attempt) => error is TimeoutException ? const Duration(hours: 1) : null,
+          (error, _) => error is TimeoutException ? const Duration(hours: 1) : null,
         );
       await open([queue]);
       await queue.push(const Note('job'));
@@ -656,7 +654,7 @@ void main() {
   test('keeps a job hidden from other instances while it runs', () async {
     const lease = Duration(milliseconds: 300);
     final release = Completer<void>();
-    final queue = textQueue('long-jobs', (message) => release.future);
+    final queue = textQueue('long-jobs', (_) => release.future);
     await open([queue]);
     final worker = await Worker.initialize<Note>(
       queue,
@@ -685,9 +683,7 @@ void main() {
     await Valkey.client.command(['DEL', 'rl:queue:limited-sms:all']);
     final attempts = <int>[];
     final queue = QueueClientBuilder<Note>('limited-sms')
-      ..handle((message) async {
-        attempts.add(message.attempt);
-      })
+      ..handle((message) async => attempts.add(message.attempt))
       ..rateLimit(2, per: const Duration(seconds: 30));
     await open([queue]);
     for (var index = 0; index < 5; index++) {
@@ -713,7 +709,7 @@ void main() {
         () => Valkey.client.command(['DEL', 'rl:queue:backlog-sms:all']),
       );
       final queue = QueueClientBuilder<Note>('backlog-sms')
-        ..handle((message) async {})
+        ..handle((_) async {})
         ..concurrency(1)
         ..rateLimit(1, per: const Duration(minutes: 1));
       await open([queue]);
@@ -736,10 +732,10 @@ void main() {
     'parks a job at the same attempt when the rate limit cannot be read',
     () async {
       addTearDown(() => RateLimiter.port = null);
-      RateLimiter.port = (limit, key) async => throw const FormatException('rate limiter down');
+      RateLimiter.port = (_, _) async => throw const FormatException('rate limiter down');
       var runs = 0;
       final queue = QueueClientBuilder<Note>('blind-sms')
-        ..handle((message) async => runs++)
+        ..handle((_) async => runs++)
         ..retries(0)
         ..rateLimit(2, per: const Duration(seconds: 30));
       await open([queue]);
@@ -764,9 +760,7 @@ void main() {
     }
     final seen = <String>[];
     final queue = QueueClientBuilder<Note>('bucket-sms')
-      ..handle((message) async {
-        seen.add(message.data.text);
-      })
+      ..handle((message) async => seen.add(message.data.text))
       ..rateLimit(1, per: const Duration(seconds: 30), by: (job) => job.text);
     await open([queue]);
     for (final text in ['a', 'a', 'b']) {
@@ -780,7 +774,7 @@ void main() {
   });
 
   test('refuses a setting written once the queue is open', () async {
-    final queue = QueueClientBuilder<Note>('opened-jobs')..handle((message) async {});
+    final queue = QueueClientBuilder<Note>('opened-jobs')..handle((_) async {});
     await open([queue]);
     expect(() => queue.retries(2), throwsStateError);
   });
@@ -790,7 +784,7 @@ void main() {
     var peak = 0;
     final release = Completer<void>();
     final queue = QueueClientBuilder<Note>('bounded-jobs')
-      ..handle((message) async {
+      ..handle((_) async {
         running++;
         peak = running > peak ? running : peak;
         await release.future;
@@ -811,7 +805,7 @@ void main() {
     final release = Completer<void>();
     var runs = 0;
     final queue = QueueClientBuilder<Note>('full-jobs')
-      ..handle((message) async {
+      ..handle((_) async {
         runs++;
         await release.future;
       })
@@ -839,31 +833,33 @@ void main() {
     await worker.settled();
   });
 
-  test('refuses two queues under one name', () {
-    expect(
+  test(
+    'refuses two queues under one name',
+    () => expect(
       () => open([
         textQueue('twin-jobs', (_) async {}),
         textQueue('twin-jobs', (_) async {}),
       ]),
       throwsA(isA<DuplicateDeclarationError>()),
-    );
-  });
+    ),
+  );
 
-  test('refuses a queue whose model is not registered', () {
-    expect(
+  test(
+    'refuses a queue whose model is not registered',
+    () => expect(
       () => open([
         QueueClientBuilder<_Unregistered>('unknown-jobs')..handle((_) async {}),
       ]),
       throwsA(isA<UnregisteredModelError>()),
-    );
-  });
+    ),
+  );
 
   test('logs an Error the broker throws as an error, and goes on', () async {
     final log = LogRecorder();
     Logger.configure(sink: log.call);
     addTearDown(Logger.reset);
     final closed = _ClosedBroker(broker);
-    final queue = textQueue('closed-jobs', (message) async {});
+    final queue = textQueue('closed-jobs', (_) async {});
     await QueueCapability.initializeWith(closed, queues: [queue]);
     await Postgres.migrate();
     final worker = await Worker.initialize<Note>(
@@ -886,7 +882,7 @@ void main() {
   test('hands back a message received while stopping with the deliveries it had', () async {
     final gated = _GatedBroker(broker);
     var runs = 0;
-    final queue = textQueue('handed-jobs', (message) async => runs++);
+    final queue = textQueue('handed-jobs', (_) async => runs++);
     await QueueCapability.initializeWith(gated, queues: [queue]);
     await Postgres.migrate();
     await broker.publish('handed-jobs', const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode());

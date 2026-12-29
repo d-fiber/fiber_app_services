@@ -27,22 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
+import 'package:meta/meta.dart';
 
 /// A person a provider vouches for.
 @immutable
 final class VerifiedIdentity {
-  /// The person [subject] at [provider].
-  const VerifiedIdentity({
-    required this.provider,
-    required this.subject,
-    required this.clientId,
-    required this.emailVerified,
-    this.email,
-  });
-
   /// The provider that vouches.
   final IdentityProvider provider;
 
@@ -60,4 +50,13 @@ final class VerifiedIdentity {
 
   /// Whether the provider says the person owns [email].
   final bool emailVerified;
+
+  /// The person [subject] at [provider].
+  const VerifiedIdentity({
+    required this.provider,
+    required this.subject,
+    required this.clientId,
+    required this.emailVerified,
+    this.email,
+  });
 }

@@ -31,8 +31,8 @@ import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/testing.dart';
 
-import '../../support/clients.dart';
 import '../../queue/support/environment.dart';
+import '../../support/clients.dart';
 
 void main() {
   late ValkeyClient client;
@@ -43,12 +43,13 @@ void main() {
 
   tearDown(() => client.dispose());
 
-  group('ValkeyCacheStore', () {
-    cacheStoreConformity(
+  group(
+    'ValkeyCacheStore',
+    () => cacheStoreConformity(
       () => ValkeyCacheStore(client),
       elapse: Future<void>.delayed,
-    );
-  });
+    ),
+  );
 
   group('ValkeyCacheStore with a prefix', () {
     cacheStoreConformity(

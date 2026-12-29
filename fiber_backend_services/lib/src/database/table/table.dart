@@ -29,12 +29,6 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show TableAccess, TableSchema;
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:fiber_backend_services/src/database/reaction/reactions.dart';
 import 'package:fiber_backend_services/src/database/reaction/row_change.dart';
 import 'package:fiber_backend_services/src/database/reaction/table_reactions.dart';
@@ -44,6 +38,11 @@ import 'package:fiber_backend_services/src/database/table/query/query.dart';
 import 'package:fiber_backend_services/src/database/table/session/table_session.dart';
 import 'package:fiber_backend_services/src/database/table/updates.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show TableAccess, TableSchema;
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:meta/meta.dart';
 
 /// A table, written by the generator of `scribe_cli` from a declared
 /// table, whose rows are read and written as its model.
@@ -111,6 +110,47 @@ final class TableClient<
   U extends Updates<U>,
   D extends Object
 > {
+  /// The table as its model declares it, which `Postgres.verify` compares
+  /// with the database.
+  final TableSchema schema;
+
+  /// The function that reads a row of this table from the JSON Postgres
+  /// writes.
+  final T Function(Map<String, Object?> json) read;
+
+  /// The function that writes a draft as the row JSON
+  /// `jsonb_populate_record` reads: every column the draft holds, its
+  /// secrets included, and none of those the database fills.
+  final Map<String, Object?> Function(D value) write;
+
+  /// A new set of the typed columns of this table.
+  final W Function() columns;
+
+  /// A new, empty set of the values an update of this table sets.
+  final U Function() updates;
+
+  /// The columns of the primary key, in order: one, or several for a key
+  /// of several columns, such as the two references of a join table.
+  final List<String> keyColumns;
+
+  /// The function that reads the value of each of [keyColumns] from a key,
+  /// for a key of several columns; null for a key of one column, which is
+  /// its own value.
+  final List<Object?> Function(K key)? _keyValues;
+
+  /// The column holding the account a row belongs to, or `null` when the
+  /// rows belong to no one in particular.
+  final String? owner;
+
+  /// The columns read as text rather than as a JSON number, so that a
+  /// `numeric` keeps every digit, read once from the schema.
+  late final List<String> textColumns = schema.textColumns;
+
+  /// The owner filter of this table and the statements of its writes, as
+  /// the kit decides them, built at the first statement.
+  @internal
+  late final TableAccess access = TableAccess(schema, owner: owner, keys: keyColumns);
+
   /// The table of [schema], whose rows [read] reads and [write] writes,
   /// whose typed columns [columns] builds and whose updates [updates]
   /// builds, keyed by the column [key], or by the columns [keys] whose
@@ -147,49 +187,8 @@ final class TableClient<
     if (announcer != null) _reactions.follow(announcer);
   }
 
-  /// The table as its model declares it, which `Postgres.verify` compares
-  /// with the database.
-  final TableSchema schema;
-
-  /// The function that reads a row of this table from the JSON Postgres
-  /// writes.
-  final T Function(Map<String, Object?> json) read;
-
-  /// The function that writes a draft as the row JSON
-  /// `jsonb_populate_record` reads: every column the draft holds, its
-  /// secrets included, and none of those the database fills.
-  final Map<String, Object?> Function(D value) write;
-
-  /// A new set of the typed columns of this table.
-  final W Function() columns;
-
-  /// A new, empty set of the values an update of this table sets.
-  final U Function() updates;
-
-  /// The columns of the primary key, in order: one, or several for a key
-  /// of several columns, such as the two references of a join table.
-  final List<String> keyColumns;
-
-  /// The function that reads the value of each of [keyColumns] from a key,
-  /// for a key of several columns; null for a key of one column, which is
-  /// its own value.
-  final List<Object?> Function(K key)? _keyValues;
-
   /// The value of each of [keyColumns] for the key [key], in order.
   List<Object?> keyValues(K key) => _keyValues?.call(key) ?? [key];
-
-  /// The column holding the account a row belongs to, or `null` when the
-  /// rows belong to no one in particular.
-  final String? owner;
-
-  /// The columns read as text rather than as a JSON number, so that a
-  /// `numeric` keeps every digit, read once from the schema.
-  late final List<String> textColumns = schema.textColumns;
-
-  /// The owner filter of this table and the statements of its writes, as
-  /// the kit decides them, built at the first statement.
-  @internal
-  late final TableAccess access = TableAccess(schema, owner: owner, keys: keyColumns);
 
   /// The queries of this table without the owner filter, which the
   /// generated `unscoped(system)` of the table answers.

@@ -29,16 +29,16 @@
 
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/bucket/bucket_url.dart';
+import 'package:fiber_backend_services/src/bucket/drivers/service_part_upload.dart';
+import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart';
+import 'package:fiber_backend_services/src/bucket/object_store.dart';
+import 'package:fiber_backend_services/src/bucket/visibility.dart';
 import 'package:fiber_backend_services/src/clients/cloud/aws/aws_api.dart';
 import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show AwsSignedApi, ObjectStoreHandle;
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/bucket/bucket_url.dart';
-import 'package:fiber_backend_services/src/bucket/object_store.dart';
-import 'package:fiber_backend_services/src/bucket/visibility.dart';
-import 'package:fiber_backend_services/src/bucket/drivers/service_part_upload.dart';
-import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart';
 
 /// An [ObjectStore] on the S3 API: SeaweedFS on the VPS, S3 on AWS.
 ///
@@ -58,6 +58,12 @@ import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart
 /// await store.key('users/42/avatar', visibility: Visibility.public).get();
 /// ```
 final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, ResumableObjectStore {
+  /// The signed calls to S3, which [dispose] releases.
+  final AwsApi _api;
+
+  /// The store in Rust.
+  final ObjectStoreHandle _store;
+
   /// The store of [url] over [_api], whose client in Rust is [engine].
   S3ObjectStore._(S3BucketUrl url, this._api, AwsSignedApi engine)
     : _store = ObjectStoreHandle.s3(
@@ -94,12 +100,6 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     );
     return S3ObjectStore._(url, api, api.engine);
   }
-
-  /// The signed calls to S3, which [dispose] releases.
-  final AwsApi _api;
-
-  /// The store in Rust.
-  final ObjectStoreHandle _store;
 
   @override
   ObjectStoreHandle get serviceStore => _store;
@@ -189,9 +189,10 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
         limit: limit,
       ),
     );
-    return ObjectListing([
-      for (final object in page.objects) ListedObject(object.key, object.changed),
-    ], isComplete: page.isComplete);
+    return ObjectListing(
+      page.objects.map((object) => ListedObject(object.key, object.changed)).toList(),
+      isComplete: page.isComplete,
+    );
   }
 
   @override
@@ -203,9 +204,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   );
 
   @override
-  Future<void> dispose() async {
-    _api.dispose();
-  }
+  Future<void> dispose() async => _api.dispose();
 
   /// Stores [bytes] under [key], signed over [sha256] when it is given.
   Future<void> _put(

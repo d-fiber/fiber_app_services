@@ -59,10 +59,6 @@ part of 'query.dart';
 ///     ));
 /// ```
 final class Selection<W extends Where<W>> {
-  /// A selection over the typed columns [_columns] builds, whose values
-  /// come from [_source].
-  Selection._(this._columns, this._source);
-
   /// A new set of the typed columns of the table, which each read names
   /// its column from.
   final W Function() _columns;
@@ -73,6 +69,10 @@ final class Selection<W extends Where<W>> {
 
   /// The aggregates asked so far by this run of the function, in order.
   final List<_Aggregate> _asked = [];
+
+  /// A selection over the typed columns [_columns] builds, whose values
+  /// come from [_source].
+  Selection._(this._columns, this._source);
 
   /// The value of the column [column] names.
   ///
@@ -210,6 +210,13 @@ final class Selection<W extends Where<W>> {
 /// _Aggregate.sum('total').asText().asked.kind; // QueryAggregateKind.sumText
 /// ```
 final class _Aggregate {
+  /// What the kit computes.
+  final QueryAggregate asked;
+
+  /// The aggregate in words, such as `sum of total`, for the message of a
+  /// [StateError].
+  final String label;
+
   /// The aggregate [asked], named [label] in an error.
   const _Aggregate(this.asked, this.label);
 
@@ -222,13 +229,6 @@ final class _Aggregate {
 
   /// The sum of the column [column], zero over no row rather than null.
   _Aggregate.sum(String column) : this(QueryAggregate(QueryAggregateKind.sum, column), 'sum of $column');
-
-  /// What the kit computes.
-  final QueryAggregate asked;
-
-  /// The aggregate in words, such as `sum of total`, for the message of a
-  /// [StateError].
-  final String label;
 
   /// This sum read as text, so that it keeps every digit, which the driver
   /// would round through a floating point or overflow.

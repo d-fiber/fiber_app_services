@@ -143,8 +143,9 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   ) => statement.then(
     (statement) => WriteFailure.capture(
       _session.table.schema.name,
-      () async =>
-          statement == null ? <T>[] : [for (final row in await _session.executeCompiled(statement)) _session.read(row)],
+      () async => statement == null
+          ? <T>[]
+          : (await _session.executeCompiled(statement)).map((row) => _session.read(row)).toList(),
     ),
   );
 

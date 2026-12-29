@@ -44,10 +44,6 @@ import 'package:fiber_backend_services/src/types/scope/caller.dart';
 /// log.info('served', fields: {'caller': '${scope?.caller}'});
 /// ```
 final class RequestScope {
-  /// A scope for the request [requestId], coming from [ip], sent by the
-  /// client that calls itself [userAgent].
-  RequestScope({required this.requestId, this.ip, this.userAgent});
-
   /// The key the scope is stored under in its zone, private so that no one
   /// else can set it.
   static final Object _key = Object();
@@ -70,6 +66,10 @@ final class RequestScope {
 
   /// What the request spent, by name.
   final Map<String, num> _tallies = {};
+
+  /// A scope for the request [requestId], coming from [ip], sent by the
+  /// client that calls itself [userAgent].
+  RequestScope({required this.requestId, this.ip, this.userAgent});
 
   /// Who is making the request, [Caller.anonymous] until [identify] runs.
   Caller get caller => _caller ?? Caller.anonymous;

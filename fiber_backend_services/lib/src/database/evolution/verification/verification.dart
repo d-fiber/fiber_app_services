@@ -47,6 +47,11 @@
 /// ```
 library;
 
+import 'package:fiber_backend_services/src/database/connection/database_session.dart';
+import 'package:fiber_backend_services/src/database/evolution/schema_difference.dart';
+import 'package:fiber_backend_services/src/database/protection/encryption/column_keys.dart';
+import 'package:fiber_backend_services/src/database/protection/encryption/search_key.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         SchemaVerification,
@@ -57,12 +62,6 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         VerificationRun,
         VerificationStatement;
 import 'package:fiber_backend_services/src/engine/services.dart';
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/database/connection/database_session.dart';
-import 'package:fiber_backend_services/src/database/protection/encryption/column_keys.dart';
-import 'package:fiber_backend_services/src/database/protection/encryption/search_key.dart';
-import 'package:fiber_backend_services/src/database/evolution/schema_difference.dart';
 
 /// The logger of the verification, whose lines carry the scope
 /// `database:verify`.
@@ -98,13 +97,14 @@ Future<List<SchemaDifference>> differencesOf(
   for (final warning in done.warnings) {
     _log.warning(warning.message, fields: warning.fields);
   }
-  return [
-    for (final difference in done.differences)
-      switch (difference.sql) {
-        final sql? => SchemaDifference(difference.what, sql),
-        null => SchemaDifference.note(difference.what),
-      },
-  ];
+  return done.differences
+      .map(
+        (difference) => switch (difference.sql) {
+          final sql? => SchemaDifference(difference.what, sql),
+          null => SchemaDifference.note(difference.what),
+        },
+      )
+      .toList();
 }
 
 /// The rows of each statement of [group], run on [pool], in a transaction
@@ -137,11 +137,11 @@ Future<VerificationAnswer> _answer(
 
 /// The connection of a group, seen as a session.
 final class _Lent implements DatabaseSession {
-  /// The session of [_lease].
-  _Lent(this._lease);
-
   /// The connection lent to the group.
   final PostgresLease _lease;
+
+  /// The session of [_lease].
+  _Lent(this._lease);
 
   @override
   Future<PostgresAnswer> execute(
@@ -183,9 +183,7 @@ Future<List<List<String?>>> _run(
   final answer = await session.execute(
     statement.sql,
     parameters: statement.parameters,
-    types: [for (final _ in statement.parameters) PostgresTypes.text],
+    types: statement.parameters.map((_) => PostgresTypes.text).toList(),
   );
-  return [
-    for (final row in answer) [for (final cell in row) cell as String?],
-  ];
+  return answer.map((row) => row.map((cell) => cell as String?).toList()).toList();
 }

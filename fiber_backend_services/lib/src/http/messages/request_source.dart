@@ -107,6 +107,18 @@ sealed class _RequestSource {
 /// test that builds a request it could not have received learns it at
 /// once.
 final class _MemorySource extends _RequestSource {
+  @override
+  final String method;
+  @override
+  final Uri requestedUri;
+
+  /// The headers of this request, its length among them when its body
+  /// knows it.
+  final _Headers _headers;
+
+  /// The body of this request.
+  final _Body _body;
+
   /// The request sent with [method] to [requestedUri], with [headers] and
   /// [body], a text encoded with [encoding], bytes or a stream.
   ///
@@ -135,19 +147,6 @@ final class _MemorySource extends _RequestSource {
     required this._headers,
     required this._body,
   });
-
-  @override
-  final String method;
-
-  @override
-  final Uri requestedUri;
-
-  /// The headers of this request, its length among them when its body
-  /// knows it.
-  final _Headers _headers;
-
-  /// The body of this request.
-  final _Body _body;
 
   @override
   Map<String, String> get headers => _headers.single;

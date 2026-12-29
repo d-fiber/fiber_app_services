@@ -77,6 +77,10 @@ part of '../../runtime.dart';
 /// }
 /// ```
 abstract class Webhook<T> extends _BodyEndpoint<T> {
+  /// How long a delivery stays taken while [call] handles it, five
+  /// minutes: a server that stops in the middle gives it back that late.
+  static const handlingFor = Duration(minutes: 5);
+
   /// A webhook endpoint.
   const Webhook();
 
@@ -95,10 +99,6 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
   /// overrides it, which covers the retries of the senders that follow
   /// Standard Webhooks.
   Duration get rememberFor => const Duration(days: 7);
-
-  /// How long a delivery stays taken while [call] handles it, five
-  /// minutes: a server that stops in the middle gives it back that late.
-  static const handlingFor = Duration(minutes: 5);
 
   /// Answers the request of [context] once per delivery: a delivery
   /// already handled gets a `200` without [call], one being handled a

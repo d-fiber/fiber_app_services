@@ -48,20 +48,6 @@ part of '../runtime.dart';
 /// request.headers['cookie']; // a=1; b=2, whatever the version of HTTP
 /// ```
 final class _EngineSource extends _RequestSource {
-  /// The source of [exchange], its headers read once from its head.
-  _EngineSource(this.exchange)
-    : _headers = _headersOf(exchange.head.headers),
-      _shared = _EngineBody(exchange),
-      _replaced = null;
-
-  /// A copy of a source of [exchange] with [_headers] and [_replaced].
-  _EngineSource._(
-    this.exchange, {
-    required this._headers,
-    required this._shared,
-    required this._replaced,
-  });
-
   /// The request the engine handed over.
   final engine.EngineRequest exchange;
 
@@ -84,6 +70,20 @@ final class _EngineSource extends _RequestSource {
     InternetAddress.tryParse(exchange.head.peerIp) ?? InternetAddress.anyIPv4,
     remotePort: exchange.head.peerPort,
   );
+
+  /// The source of [exchange], its headers read once from its head.
+  _EngineSource(this.exchange)
+    : _headers = _headersOf(exchange.head.headers),
+      _shared = _EngineBody(exchange),
+      _replaced = null;
+
+  /// A copy of a source of [exchange] with [_headers] and [_replaced].
+  _EngineSource._(
+    this.exchange, {
+    required this._headers,
+    required this._shared,
+    required this._replaced,
+  });
 
   @override
   String get method => exchange.head.method;
@@ -175,14 +175,14 @@ final class _EngineSource extends _RequestSource {
 /// The body of an [engine.EngineRequest], read once whatever copy of its
 /// source asks.
 final class _EngineBody {
-  /// The body of [_exchange], not read yet.
-  _EngineBody(this._exchange);
-
   /// The request whose body this is.
   final engine.EngineRequest _exchange;
 
   /// Whether [read] handed this body out.
   bool taken = false;
+
+  /// The body of [_exchange], not read yet.
+  _EngineBody(this._exchange);
 
   /// The body, as its bytes arrive, a failure of the engine to deliver it
   /// turned into the [Refusal] scribe answers it with: 413 for a body over
@@ -257,14 +257,13 @@ final class _EngineBody {
 /// The engine does not say which port it listens on per request, so
 /// [localPort] is zero.
 final class _EngineConnection implements HttpConnectionInfo {
-  /// The connection of the peer at [remoteAddress] and [remotePort].
-  _EngineConnection(this.remoteAddress, {required this.remotePort});
-
   @override
   final InternetAddress remoteAddress;
-
   @override
   final int remotePort;
+
+  /// The connection of the peer at [remoteAddress] and [remotePort].
+  _EngineConnection(this.remoteAddress, {required this.remotePort});
 
   @override
   int get localPort => 0;
@@ -295,14 +294,14 @@ TraceSpan? engineTraceOf(Request request) => switch (request._source) {
 /// ```
 @internal
 final class EngineIdentity {
-  /// The [requestId] and [clientIp] of one request.
-  const EngineIdentity(this.requestId, {required this.clientIp});
-
   /// The identifier the engine writes in `x-request-id` on the answer.
   final String requestId;
 
   /// The client address, read behind `TRUSTED_PROXY_HOPS`.
   final String clientIp;
+
+  /// The [requestId] and [clientIp] of one request.
+  const EngineIdentity(this.requestId, {required this.clientIp});
 }
 
 /// The identifier and the client address the engine gave [request], or

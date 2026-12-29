@@ -30,12 +30,12 @@
 import 'package:fiber_backend_services/src/clients/cloud/google/google_api.dart';
 import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
-import 'package:fiber_backend_services/src/engine/services.dart' show QueueBrokerHandle;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show QueueBrokerHandle;
 import 'package:fiber_backend_services/src/queue/addressing/queue_url.dart';
-import 'package:fiber_backend_services/src/queue/declaration/queue_name.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/queue/declaration/queue_name.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The logger of the package, for the warning on a subscription without
 /// a dead-letter policy.
@@ -71,6 +71,15 @@ const Logger _log = Logger('queue');
 /// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class PubSubBroker implements Broker {
+  /// The calls to Pub/Sub, which [dispose] releases.
+  final GoogleApi _api;
+
+  /// What every topic and subscription name starts with.
+  final String _prefix;
+
+  /// The broker in Rust, which speaks the REST API of Pub/Sub.
+  final QueueBrokerHandle _broker;
+
   /// The broker of [url] over [_api].
   PubSubBroker._(PubSubQueueUrl url, this._api)
     : _prefix = url.prefix,
@@ -98,15 +107,6 @@ final class PubSubBroker implements Broker {
       client: client,
     ),
   );
-
-  /// The calls to Pub/Sub, which [dispose] releases.
-  final GoogleApi _api;
-
-  /// What every topic and subscription name starts with.
-  final String _prefix;
-
-  /// The broker in Rust, which speaks the REST API of Pub/Sub.
-  final QueueBrokerHandle _broker;
 
   /// Declares [queue]: a subscription that exists is kept, and a warning
   /// is logged when a queue that has dead letters lacks the policy that
@@ -146,22 +146,24 @@ final class PubSubBroker implements Broker {
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) async => [
-    for (final message in await cloudCall(
-      () => _broker.receive(
-        queue,
-        now: Clock.now(),
-        max: max,
-        visibility: visibility,
-        wait: wait,
-      ),
-    ))
-      ReceivedMessage(
-        body: message.body,
-        redeliveries: message.redeliveries,
-        receipt: message.receipt,
-      ),
-  ];
+  }) async =>
+      (await cloudCall(
+            () => _broker.receive(
+              queue,
+              now: Clock.now(),
+              max: max,
+              visibility: visibility,
+              wait: wait,
+            ),
+          ))
+          .map(
+            (message) => ReceivedMessage(
+              body: message.body,
+              redeliveries: message.redeliveries,
+              receipt: message.receipt,
+            ),
+          )
+          .toList();
 
   @override
   Future<void> extend(
@@ -188,7 +190,5 @@ final class PubSubBroker implements Broker {
   Future<int?> waiting(String queue) async => null;
 
   @override
-  Future<void> dispose() async {
-    _api.dispose();
-  }
+  Future<void> dispose() async => _api.dispose();
 }

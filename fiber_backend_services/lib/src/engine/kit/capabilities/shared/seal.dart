@@ -89,6 +89,9 @@ abstract final class _Op {
 /// cipher.decrypt(stored, 'patients.id'); // DecryptedColumn('1 85 05')
 /// ```
 final class ColumnCipher {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The keys of [spec], `id:base64,id:base64`, none when it is empty.
   ///
   /// Throws a [KitFailure] of kind setting whose message says what was
@@ -102,9 +105,6 @@ final class ColumnCipher {
   ColumnCipher._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the keys in the kit.
-  final int _handle;
 
   /// [value] encrypted for the column [context], or null when this cipher
   /// has no key.
@@ -142,11 +142,11 @@ sealed class ColumnValue {
 
 /// The value, decrypted.
 final class DecryptedColumn extends ColumnValue {
-  /// The finding of [value].
-  const DecryptedColumn(this.value);
-
   /// The decrypted value.
   final String value;
+
+  /// The finding of [value].
+  const DecryptedColumn(this.value);
 }
 
 /// A text that is not a value of the format, written without the keys.
@@ -157,11 +157,11 @@ final class NotEncryptedColumn extends ColumnValue {
 
 /// A value encrypted with a key the cipher does not hold.
 final class UnknownColumnKey extends ColumnValue {
-  /// The finding of the key [id].
-  const UnknownColumnKey(this.id);
-
   /// The identifier of the key the value names.
   final String id;
+
+  /// The finding of the key [id].
+  const UnknownColumnKey(this.id);
 }
 
 /// A value that does not open: altered, or written for another column.
@@ -182,13 +182,13 @@ final class AlteredColumn extends ColumnValue {
 /// key.index('ada@example.com', 'customers.email'); // the same text each time
 /// ```
 final class SearchIndexKey {
+  /// The handle of the key in the kit.
+  final int _handle;
+
   /// A key on [_handle].
   SearchIndexKey._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the key in the kit.
-  final int _handle;
 
   /// The key in [spec], 32 bytes in base64, or null when it is empty.
   ///
@@ -226,6 +226,9 @@ final class SearchIndexKey {
 /// seal.open(sealed, 'sms'); // OpenedJob('{"to":"+33612345678"}')
 /// ```
 final class JobCipher {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The seal of the keys of [spec].
   ///
   /// Throws a [KitFailure] of kind setting for the refusals of
@@ -241,9 +244,6 @@ final class JobCipher {
   JobCipher._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the keys in the kit.
-  final int _handle;
 
   /// [plain] sealed for [purpose], the name of the queue it waits in.
   String seal(String plain, String purpose) => kitCall(
@@ -279,11 +279,11 @@ sealed class JobOpening {
 
 /// The text the job holds.
 final class OpenedJob extends JobOpening {
-  /// The finding of [text].
-  const OpenedJob(this.text);
-
   /// The text sealed.
   final String text;
+
+  /// The finding of [text].
+  const OpenedJob(this.text);
 }
 
 /// A job sealed under a key this seal does not hold yet.
@@ -312,6 +312,9 @@ final class UnreadableJob extends JobOpening {
 /// box.open(sealed, 'account:$id'); // secret
 /// ```
 final class SecretBox {
+  /// The handle of the key in the kit.
+  final int _handle;
+
   /// A box keyed by [secret] for [purpose].
   SecretBox(String secret, String purpose)
     : _handle = kitCall(
@@ -322,9 +325,6 @@ final class SecretBox {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the key in the kit.
-  final int _handle;
 
   /// [plain] sealed for [context].
   String seal(List<int> plain, String context) => kitCall(

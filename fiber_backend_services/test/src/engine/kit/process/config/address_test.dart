@@ -45,7 +45,7 @@ void main() {
       sharedBy: 3,
     );
     expect(
-      [for (final host in address.hosts) '${host.name} ${host.port} ${host.socket}'],
+      address.hosts.map((host) => '${host.name} ${host.port} ${host.socket}').toList(),
       [
         'db1 5433 false',
         '10.0.0.2 5432 false',
@@ -207,7 +207,7 @@ void main() {
     );
     expect(pooled.onOpen, isNull);
     expect(
-      [for (final setting in pooled.localSettings) setting.name],
+      pooled.localSettings.map((setting) => setting.name).toList(),
       [
         'statement_timeout',
         'lock_timeout',

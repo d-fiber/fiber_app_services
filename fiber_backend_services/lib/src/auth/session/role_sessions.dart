@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// The open sessions of the accounts of one role, which a person lists to
 /// recognise their own and closes one by one.
@@ -50,11 +50,11 @@ import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 /// await Auth.user.sessions.revoke(AccountId(caller.id), sessions.last.id);
 /// ```
 final class RoleSessions {
-  /// The sessions of accounts of [role].
-  RoleSessions(this.role);
-
   /// The role whose sessions these are.
   final AuthClient role;
+
+  /// The sessions of accounts of [role].
+  RoleSessions(this.role);
 
   /// The sessions of [accountId], the most recently refreshed first, a
   /// hundred at most; none when the account is not of this role.

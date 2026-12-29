@@ -44,10 +44,10 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         AuthGateSettle,
         AuthGateSkip,
         isCrossSite;
+import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 import 'package:fiber_backend_services/src/http/middleware/trusted_origins.dart';
 import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
-import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 
 /// Whether a request must be authenticated, asked before reading its
 /// credentials.
@@ -83,14 +83,12 @@ Future<bool> _always(RequestContext context) async => true;
 Middleware basicAuthentication<T extends Object>({
   required Future<T?> Function(RequestContext context, String username, String password) authenticator,
   Applies applies = _always,
-}) {
-  return _authenticate<T, BasicCredentials>(
-    applies: applies,
-    read: BasicCredentials.of,
-    counting: AuthCounting.beforeCheck,
-    find: (context, credentials) => authenticator(context, credentials.username, credentials.password),
-  );
-}
+}) => _authenticate<T, BasicCredentials>(
+  applies: applies,
+  read: BasicCredentials.of,
+  counting: AuthCounting.beforeCheck,
+  find: (context, credentials) => authenticator(context, credentials.username, credentials.password),
+);
 
 /// A middleware that reads a Bearer token from the `Authorization` header
 /// and provides the user [authenticator] finds for it.
@@ -112,13 +110,11 @@ Middleware basicAuthentication<T extends Object>({
 Middleware bearerAuthentication<T extends Object>({
   required Future<T?> Function(RequestContext context, String token) authenticator,
   Applies applies = _always,
-}) {
-  return _authenticate<T, BearerToken>(
-    applies: applies,
-    read: BearerToken.of,
-    find: (context, bearer) => authenticator(context, bearer.token),
-  );
-}
+}) => _authenticate<T, BearerToken>(
+  applies: applies,
+  read: BearerToken.of,
+  find: (context, bearer) => authenticator(context, bearer.token),
+);
 
 /// A middleware that reads the cookies of the `Cookie` header and provides
 /// the user [authenticator] finds for them, refusing a request another
@@ -234,49 +230,48 @@ Middleware _authenticate<T extends Object, C extends Credentials>({
   required Future<T?> Function(RequestContext context, C credentials) find,
   Response? Function(Request request) screen = _admitted,
   AuthCounting counting = AuthCounting.afterFailure,
-}) {
-  return (handler) => (context) async {
-    final gate = AuthGate(counting);
-    final ip = RequestScope.current?.ip;
-    Response? refused;
-    C? credentials;
-    T? user;
-    var answer = const AuthGateAnswer.nothing();
-    while (true) {
-      switch (gate.next(answer)) {
-        case AuthGateApplies():
-          answer = AuthGateAnswer.of(isYes: await applies(context));
-        case AuthGateScreen():
-          refused = screen(context.request);
-          answer = AuthGateAnswer.of(isYes: refused != null);
-        case AuthGateRead():
-          credentials = read(context.request);
-          answer = AuthGateAnswer.of(isYes: credentials != null);
-        case AuthGateAdmit(:final isReserved):
-          refused = await (isReserved ? unprovenReservation(ip) : unprovenRefusal(ip));
-          answer = AuthGateAnswer.of(isYes: refused != null);
-        case AuthGateFind():
-          user = await find(context, credentials!);
-          answer = AuthGateAnswer.of(isYes: user != null);
-        case AuthGateSettle(:final isCharge):
-          await (isCharge ? UnprovenQuota.charge(ip) : UnprovenQuota.release(ip));
-          answer = const AuthGateAnswer.nothing();
-        case AuthGateSkip():
-          return handler(context);
-        case AuthGatePass():
-          final proven = user!;
-          if (proven is Caller) _identify(proven);
-          return handler(context.provide<T>(() => proven));
-        case AuthGateRefuse(:final refusal):
-          return switch (refusal) {
-            AuthGateRefusal.crossSite || AuthGateRefusal.quota => refused!,
-            AuthGateRefusal.unreadable => _unreadable(),
-            AuthGateRefusal.unknown => _unknown(),
-          };
+}) =>
+    (handler) => (context) async {
+      final gate = AuthGate(counting);
+      final ip = RequestScope.current?.ip;
+      Response? refused;
+      C? credentials;
+      T? user;
+      var answer = const AuthGateAnswer.nothing();
+      while (true) {
+        switch (gate.next(answer)) {
+          case AuthGateApplies():
+            answer = AuthGateAnswer.of(isYes: await applies(context));
+          case AuthGateScreen():
+            refused = screen(context.request);
+            answer = AuthGateAnswer.of(isYes: refused != null);
+          case AuthGateRead():
+            credentials = read(context.request);
+            answer = AuthGateAnswer.of(isYes: credentials != null);
+          case AuthGateAdmit(:final isReserved):
+            refused = await (isReserved ? unprovenReservation(ip) : unprovenRefusal(ip));
+            answer = AuthGateAnswer.of(isYes: refused != null);
+          case AuthGateFind():
+            user = await find(context, credentials!);
+            answer = AuthGateAnswer.of(isYes: user != null);
+          case AuthGateSettle(:final isCharge):
+            await (isCharge ? UnprovenQuota.charge(ip) : UnprovenQuota.release(ip));
+            answer = const AuthGateAnswer.nothing();
+          case AuthGateSkip():
+            return handler(context);
+          case AuthGatePass():
+            final proven = user!;
+            if (proven is Caller) _identify(proven);
+            return handler(context.provide<T>(() => proven));
+          case AuthGateRefuse(:final refusal):
+            return switch (refusal) {
+              AuthGateRefusal.crossSite || AuthGateRefusal.quota => refused!,
+              AuthGateRefusal.unreadable => _unreadable(),
+              AuthGateRefusal.unknown => _unknown(),
+            };
+        }
       }
-    }
-  };
-}
+    };
 
 /// The `screen` of an authentication that refuses no request before
 /// reading its credentials.

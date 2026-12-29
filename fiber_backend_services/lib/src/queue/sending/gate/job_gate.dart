@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/services.dart' show QueueJobGate, queueGateKeyRefusal;
+import 'package:meta/meta.dart';
 
 /// A rule a job passes when it leaves for the broker, and that may hold it
 /// back.
@@ -55,9 +54,6 @@ import 'package:fiber_backend_services/src/engine/services.dart' show QueueJobGa
 /// ```
 @immutable
 sealed class JobGate {
-  /// A gate on [key], holding it for [span], built by a subclass.
-  const JobGate(this.key, this.span);
-
   /// The longest key a project may give a gate, so that no job makes the
   /// keys of Valkey grow at will.
   static const int maxKeyLength = 200;
@@ -68,6 +64,9 @@ sealed class JobGate {
 
   /// How long the gate holds its key.
   final Duration span;
+
+  /// A gate on [key], holding it for [span], built by a subclass.
+  const JobGate(this.key, this.span);
 
   /// This gate as the engine applies it.
   QueueJobGate get engineGate;

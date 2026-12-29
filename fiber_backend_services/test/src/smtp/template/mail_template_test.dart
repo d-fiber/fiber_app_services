@@ -51,7 +51,7 @@ void main() {
   test('refuses to render without a subject or a text', () {
     expect(
       () => SmtpClientBuilder<String>('untitled')
-        ..text((name) => 'Hello')
+        ..text((_) => 'Hello')
         ..render('Ada', to: ada),
       throwsA(
         isA<StateError>().having(
@@ -63,7 +63,7 @@ void main() {
     );
     expect(
       () => SmtpClientBuilder<String>('empty')
-        ..subject((name) => 'Hello')
+        ..subject((_) => 'Hello')
         ..render('Ada', to: ada),
       throwsStateError,
     );
@@ -89,31 +89,33 @@ void main() {
     expect(welcome().render('Ada', to: ada).unsubscribe, isNull);
   });
 
-  test('refuses a second unsubscribe address', () {
-    expect(
+  test(
+    'refuses a second unsubscribe address',
+    () => expect(
       () => welcome()
-        ..unsubscribe((name) => Uri.parse('https://a.example/u'))
-        ..unsubscribe((name) => Uri.parse('https://a.example/v')),
+        ..unsubscribe((_) => Uri.parse('https://a.example/u'))
+        ..unsubscribe((_) => Uri.parse('https://a.example/v')),
       throwsA(isA<DuplicateDeclarationError>()),
-    );
-  });
+    ),
+  );
 
-  test('refuses a second subject', () {
-    expect(
-      () => welcome()..subject((name) => 'Again'),
+  test(
+    'refuses a second subject',
+    () => expect(
+      () => welcome()..subject((_) => 'Again'),
       throwsA(isA<DuplicateDeclarationError>()),
-    );
-  });
+    ),
+  );
 
   test('refuses a second HTML, or one written after a send', () {
     expect(
       () => welcome()
-        ..html((name) => '')
-        ..html((name) => ''),
+        ..html((_) => '')
+        ..html((_) => ''),
       throwsA(isA<DuplicateDeclarationError>()),
     );
     final used = welcome()..render('Ada', to: ada);
-    expect(() => used.html((name) => ''), throwsStateError);
+    expect(() => used.html((_) => ''), throwsStateError);
   });
 
   test('previews its sample without sealing itself', () {

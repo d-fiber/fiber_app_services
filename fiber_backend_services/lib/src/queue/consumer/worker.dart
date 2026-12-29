@@ -29,6 +29,7 @@
 
 import 'dart:async';
 
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show
         QueueAdmission,
@@ -38,17 +39,15 @@ import 'package:fiber_backend_services/src/engine/services.dart'
         QueueWorkerHandle,
         QueueWorkerHost,
         QueueWorkerLine;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/support/failure_log.dart';
-import 'package:fiber_backend_services/src/support/job_seal.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/queue/consumer/job_judge.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
 import 'package:fiber_backend_services/src/queue/job/queue_message.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
 import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.dart';
-import 'package:fiber_backend_services/src/queue/consumer/job_judge.dart';
+import 'package:fiber_backend_services/src/support/failure_log.dart';
+import 'package:fiber_backend_services/src/support/job_seal.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
 
 /// The logger of the queue package, whose lines carry `queue` as their
 /// subject.
@@ -91,31 +90,6 @@ const Logger _log = Logger('queue');
 /// worker.dispose();
 /// ```
 final class Worker<T extends JsonModel> {
-  /// A worker consuming [queue] from [broker], hiding the messages it holds
-  /// for [lease] at a time, once [initialize] gave it its handle.
-  Worker._(this.queue, this.broker, {required this.lease});
-
-  /// A worker consuming [queue] from [broker], parking in [delayed], and
-  /// hiding the messages it holds for [lease] at a time.
-  static Future<Worker<T>> initialize<T extends JsonModel>(
-    QueueClient<T> queue, {
-    required Broker broker,
-    required DelayedJobs delayed,
-    Duration lease = defaultLease,
-  }) async {
-    final worker = Worker<T>._(queue, broker, lease: lease);
-    worker._handle = await QueueWorkerHandle.initialize(
-      _Hands<T>(worker, delayed),
-      queue: queue.name,
-      concurrency: queue.maxConcurrency,
-      size: queue.handler.size,
-      lease: lease,
-      wait: wait,
-      timeout: queue.processingTimeout,
-    );
-    return worker;
-  }
-
   /// The queue consumed.
   final QueueClient<T> queue;
 
@@ -146,6 +120,31 @@ final class Worker<T extends JsonModel> {
 
   /// The trace of [_receiveError].
   StackTrace? _receiveTrace;
+
+  /// A worker consuming [queue] from [broker], hiding the messages it holds
+  /// for [lease] at a time, once [initialize] gave it its handle.
+  Worker._(this.queue, this.broker, {required this.lease});
+
+  /// A worker consuming [queue] from [broker], parking in [delayed], and
+  /// hiding the messages it holds for [lease] at a time.
+  static Future<Worker<T>> initialize<T extends JsonModel>(
+    QueueClient<T> queue, {
+    required Broker broker,
+    required DelayedJobs delayed,
+    Duration lease = defaultLease,
+  }) async {
+    final worker = Worker<T>._(queue, broker, lease: lease);
+    worker._handle = await QueueWorkerHandle.initialize(
+      _Hands<T>(worker, delayed),
+      queue: queue.name,
+      concurrency: queue.maxConcurrency,
+      size: queue.handler.size,
+      lease: lease,
+      wait: wait,
+      timeout: queue.processingTimeout,
+    );
+    return worker;
+  }
 
   /// Starts consuming.
   void start() => _handle.start();
@@ -187,21 +186,18 @@ final class Worker<T extends JsonModel> {
 /// A message the worker holds: as the broker delivered it, and as it was
 /// read once admitted to run.
 final class _Held<T extends JsonModel> {
-  /// The message [delivery].
-  _Held(this.delivery);
-
   /// As the broker delivered it.
   final ReceivedMessage delivery;
 
   /// As it was read, once admitted to run.
   QueueMessage<T>? message;
+
+  /// The message [delivery].
+  _Held(this.delivery);
 }
 
 /// What the engine asks of a [Worker].
 final class _Hands<T extends JsonModel> implements QueueWorkerHost {
-  /// The hands of [worker], parking in [delayed].
-  _Hands(this.worker, this.delayed) : _judge = JobJudge(worker.queue), _zone = Zone.current;
-
   /// The worker.
   final Worker<T> worker;
 
@@ -220,6 +216,9 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
 
   /// The number of the next message received.
   int _next = 0;
+
+  /// The hands of [worker], parking in [delayed].
+  _Hands(this.worker, this.delayed) : _judge = JobJudge(worker.queue), _zone = Zone.current;
 
   /// The queue consumed.
   QueueClient<T> get _queue => worker.queue;
@@ -283,9 +282,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
         .._receiveTrace = stackTrace;
       rethrow;
     }
-    return [
-      for (final delivery in deliveries) _hold(delivery),
-    ];
+    return deliveries.map(_hold).toList();
   }
 
   /// Holds [delivery] and answers its number.
@@ -353,7 +350,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   }
 
   /// The messages of [ids], admitted to run.
-  List<QueueMessage<T>> _messages(List<int> ids) => [for (final id in ids) _held[id]!.message!];
+  List<QueueMessage<T>> _messages(List<int> ids) => ids.map((id) => _held[id]!.message!).toList();
 
   @override
   Future<void> run(List<int> ids) => _inZone(() {
@@ -363,7 +360,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
 
   @override
   List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) => _zone.run(
-    () => [for (final message in _messages(ids)) _judge.failed(message, error, stackTrace)],
+    () => _messages(ids).map((message) => _judge.failed(message, error, stackTrace)).toList(),
   );
 
   /// The body a stopping worker publishes back for [message]: its envelope
@@ -387,32 +384,32 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
 
 /// What a step answered in the zone of the worker.
 final class _Kept {
-  /// The answer [value].
-  const _Kept(this.value);
-
   /// What the step answered.
   final Object? value;
+
+  /// The answer [value].
+  const _Kept(this.value);
 }
 
 /// What a step threw in the zone of the worker.
 final class _Thrown {
-  /// The [error] thrown, with its [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// What it threw.
   final Object error;
 
   /// Where.
   final StackTrace stackTrace;
+
+  /// The [error] thrown, with its [stackTrace].
+  const _Thrown(this.error, this.stackTrace);
 }
 
 /// A failure of the engine around a group, written with its text.
 final class _HostFault {
-  /// The failure of [text].
-  const _HostFault(this.text);
-
   /// What the engine said.
   final String text;
+
+  /// The failure of [text].
+  const _HostFault(this.text);
 
   @override
   String toString() => text;

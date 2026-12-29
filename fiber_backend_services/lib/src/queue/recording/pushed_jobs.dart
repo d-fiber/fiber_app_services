@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/queue/job/job_id.dart';
 import 'package:fiber_backend_services/src/queue/job/queue_message.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// The jobs pushed while `QueueCapability.fake` is on, kept instead of sent.
 ///
@@ -97,9 +96,6 @@ final class PushedJobs {
 /// ```
 @immutable
 final class PushedJob<T extends JsonModel> {
-  /// The job [id] holding [data], pushed to [queue] after [delay].
-  const PushedJob._(this.queue, this.id, this.data, this.delay);
-
   /// The queue the job was pushed to.
   final QueueClient<T> queue;
 
@@ -112,14 +108,15 @@ final class PushedJob<T extends JsonModel> {
   /// The delay the job was pushed with, or `null` for none.
   final Duration? delay;
 
+  /// The job [id] holding [data], pushed to [queue] after [delay].
+  const PushedJob._(this.queue, this.id, this.data, this.delay);
+
   /// Runs the handler of [queue] on this job, at its first attempt, as the
   /// consumer would.
   ///
   /// It throws what the handler throws. A batched queue runs it as a batch
   /// of one.
-  Future<void> run() {
-    return queue.handler.run([
-      QueueMessage<T>(id: id, data: data, attempt: 1),
-    ]);
-  }
+  Future<void> run() => queue.handler.run([
+    QueueMessage<T>(id: id, data: data, attempt: 1),
+  ]);
 }

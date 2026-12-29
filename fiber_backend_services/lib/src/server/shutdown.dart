@@ -35,12 +35,11 @@ library;
 import 'dart:async';
 import 'dart:io';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/backend.dart';
 import 'package:fiber_backend_services/registry.dart' show ServicesStartup;
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
+import 'package:meta/meta.dart';
 
 /// Waits for SIGTERM or SIGINT, then shuts [server] down without cutting
 /// what is in flight, and completes once it is down.
@@ -87,15 +86,17 @@ Future<void> shutDownOnSignal(
 @internal
 Future<void> signalled() async {
   final signalled = Completer<void>();
-  final subscriptions = [
-    for (final signal in [
-      ProcessSignal.sigint,
-      if (!Platform.isWindows) ProcessSignal.sigterm,
-    ])
-      signal.watch().listen((_) {
-        if (!signalled.isCompleted) signalled.complete();
-      }),
-  ];
+  final subscriptions =
+      [
+            ProcessSignal.sigint,
+            if (!Platform.isWindows) ProcessSignal.sigterm,
+          ]
+          .map(
+            (signal) => signal.watch().listen((_) {
+              if (!signalled.isCompleted) signalled.complete();
+            }),
+          )
+          .toList();
   await signalled.future;
   for (final subscription in subscriptions) {
     await subscription.cancel();

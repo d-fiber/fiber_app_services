@@ -29,13 +29,12 @@
 
 import 'dart:async';
 
-import 'package:fiber_backend_services/src/engine/kit.dart' show sqlStateVerdict;
-import 'package:fiber_backend_services/src/engine/services.dart';
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/database/connection/transaction.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show sqlStateVerdict;
+import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 
 /// The logger of the package, whose lines carry the scope `database`.
 const Logger _log = Logger('database');

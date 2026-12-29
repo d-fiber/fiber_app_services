@@ -54,12 +54,13 @@ void main() {
     expect(MailUrl.parse('smtp://smtp.example.com').credentials, isNull);
   });
 
-  test('takes the default port of its security', () {
-    expect(
-      [for (final security in SmtpSecurity.values) security.defaultPort],
+  test(
+    'takes the default port of its security',
+    () => expect(
+      SmtpSecurity.values.map((security) => security.defaultPort).toList(),
       [465, 587, 587],
-    );
-  });
+    ),
+  );
 
   test('allows a plain connection to this machine only', () {
     expect(

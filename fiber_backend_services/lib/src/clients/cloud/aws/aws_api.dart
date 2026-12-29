@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show AwsSignedApi;
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
-import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
+import 'package:meta/meta.dart';
 
 /// The HTTP API of one AWS service in one region, every call signed with
 /// Signature Version 4 and the current credentials.
@@ -56,6 +55,15 @@ import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chai
 /// );
 /// ```
 final class AwsApi {
+  /// Where the keys that sign each call come from.
+  final AwsCredentialChain _credentials;
+
+  /// The client that sends every call.
+  final CloudClient _client;
+
+  /// The API in Rust, which signs and sends each call.
+  final AwsSignedApi _api;
+
   /// The API of [service] in [region], with [_credentials], through
   /// [_client].
   AwsApi._(
@@ -98,15 +106,6 @@ final class AwsApi {
     client ?? await CloudClient.initialize(),
     s3: s3,
   );
-
-  /// Where the keys that sign each call come from.
-  final AwsCredentialChain _credentials;
-
-  /// The client that sends every call.
-  final CloudClient _client;
-
-  /// The API in Rust, which signs and sends each call.
-  final AwsSignedApi _api;
 
   /// The API in Rust, which the object store of S3 sends its calls
   /// through.

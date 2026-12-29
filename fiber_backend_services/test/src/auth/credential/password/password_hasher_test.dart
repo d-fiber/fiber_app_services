@@ -39,12 +39,13 @@ void main() {
     expect(await hasher.verify('correct horse batterz', hash), isFalse);
   });
 
-  test('salts each hash, so the same password hashes differently', () async {
-    expect(
+  test(
+    'salts each hash, so the same password hashes differently',
+    () async => expect(
       await hasher.hash('same password'),
       isNot(await hasher.hash('same password')),
-    );
-  });
+    ),
+  );
 
   test('writes the PHC string of Argon2id with its parameters', () async {
     final hash = await PasswordHasher().hash('a long enough password');

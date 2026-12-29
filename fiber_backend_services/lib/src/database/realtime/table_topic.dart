@@ -56,18 +56,18 @@ import 'package:fiber_backend_services/src/realtime/topic.dart';
 /// ];
 /// ```
 final class TableTopic<W extends Where<W>> extends Topic {
+  /// What gives a fresh [W] to write a condition on.
+  final W Function() _columns;
+
+  /// The condition the rows of this topic meet, or null for every row.
+  final Filter<W>? filter;
+
   /// The topic named [name], of the rows whose key is [key] when given,
   /// whose conditions are written on a fresh [W] from `columns`.
   TableTopic(super.name, super.key, {required this._columns}) : filter = null;
 
   /// The topic [of] narrowed by [filter].
   TableTopic._narrowed(TableTopic<W> of, this.filter) : _columns = of._columns, super(of.name, of.key);
-
-  /// What gives a fresh [W] to write a condition on.
-  final W Function() _columns;
-
-  /// The condition the rows of this topic meet, or null for every row.
-  final Filter<W>? filter;
 
   /// This topic, kept to the rows [filter] holds for as well as those of
   /// the condition before.

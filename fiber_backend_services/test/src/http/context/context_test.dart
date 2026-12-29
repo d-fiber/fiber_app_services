@@ -210,7 +210,7 @@ void main() {
       addTearDown(Logger.reset);
       final handler = const Pipeline()
           .addMiddleware(requestScope())
-          .addHandler((context) => throw StateError('password=hunter2'));
+          .addHandler((_) => throw StateError('password=hunter2'));
 
       final reply = await send(handler, method: 'GET', path: '/fails?token=abc123');
 
@@ -250,8 +250,9 @@ void main() {
     });
   });
 
-  group('TestRequestContext', () {
-    test('signs the route in as its caller, with the rules of a server', () {
+  group(
+    'TestRequestContext',
+    () => test('signs the route in as its caller, with the rules of a server', () {
       final admin = TestRequestContext(path: '/', caller: _admin).context;
       final anyone = TestRequestContext(path: '/?sort=title').context;
 
@@ -261,6 +262,6 @@ void main() {
       expect(anyone.caller, Caller.anonymous);
       expect(anyone.query('sort'), 'title');
       expect(anyone.requestId, 'test-request');
-    });
-  });
+    }),
+  );
 }

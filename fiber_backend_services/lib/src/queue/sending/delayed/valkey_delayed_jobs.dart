@@ -29,16 +29,15 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show QueueSendingHandle, ValkeyDelayedSet, ValkeyQueueKeys;
 import 'package:fiber_backend_services/src/queue/addressing/queue_keys.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
-import 'package:fiber_backend_services/src/queue/sending/host/sending_host.dart';
 import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.dart';
+import 'package:fiber_backend_services/src/queue/sending/host/sending_host.dart';
+import 'package:meta/meta.dart';
 
 /// The jobs waiting for their time in a sorted set of Valkey, for queues
 /// opened without a database.
@@ -74,6 +73,19 @@ import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.da
 /// await delayed.cancel(jobId);
 /// ```
 final class ValkeyDelayedJobs implements DelayedJobs {
+  /// The names of the sorted set, its index and the debounce pointers,
+  /// all in the slot of `keys.delayed` so that the scripts that touch them
+  /// together also run on a Valkey cluster.
+  final QueueKeys keys;
+
+  /// The delayed set in the Valkey this was made with, whose scripts, keys
+  /// and members the services of the engine write the same for every
+  /// language, one call per step.
+  final ValkeyDelayedSet _set;
+
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
+
   ValkeyDelayedJobs._(this._set, this._handle, {required this.keys});
 
   /// Parked jobs in [valkey] under [keys], published to [broker].
@@ -92,23 +104,10 @@ final class ValkeyDelayedJobs implements DelayedJobs {
     return ValkeyDelayedJobs._(set, handle, keys: keys);
   }
 
-  /// The names of the sorted set, its index and the debounce pointers,
-  /// all in the slot of `keys.delayed` so that the scripts that touch them
-  /// together also run on a Valkey cluster.
-  final QueueKeys keys;
-
-  /// The delayed set in the Valkey this was made with, whose scripts, keys
-  /// and members the services of the engine write the same for every
-  /// language, one call per step.
-  final ValkeyDelayedSet _set;
-
   /// The delayed set, which the host of a departure or of the outbox
   /// parks and debounces in.
   @internal
   ValkeyDelayedSet get set => _set;
-
-  /// The turns and the loop of the engine.
-  final QueueSendingHandle _handle;
 
   @override
   Future<void> park(String queue, String body, Duration delay) =>

@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:meta/meta.dart';
 
 /// An index a table declares, written by the generator of
 /// `scribe_cli` from its `indexes` or its `unique`.
@@ -56,10 +55,6 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/la
 /// ```
 @immutable
 final class IndexSchema {
-  /// The index of [columns], each ascending or descending, over the
-  /// rows that meet [where] when given, unique when [unique].
-  const IndexSchema(this.columns, {this.unique = false, this.where});
-
   /// The columns, in order, each with whether it is descending; never
   /// empty, since the first one is the column the index leads.
   final List<IndexColumn> columns;
@@ -71,6 +66,10 @@ final class IndexSchema {
   /// The SQL condition of the rows it holds, such as
   /// `"deleted_at" IS NULL`, or null for all.
   final String? where;
+
+  /// The index of [columns], each ascending or descending, over the
+  /// rows that meet [where] when given, unique when [unique].
+  const IndexSchema(this.columns, {this.unique = false, this.where});
 
   /// The name of the index on [table]: the table and its columns, cut to
   /// the 63 bytes of a Postgres name with a hash of the whole kept.
@@ -106,12 +105,12 @@ final class IndexSchema {
 /// ```
 @immutable
 final class IndexColumn {
-  /// The column [name], descending when [isDescending].
-  const IndexColumn(this.name, {this.isDescending = false});
-
   /// The name of the column.
   final String name;
 
   /// Whether the index sorts the column descending.
   final bool isDescending;
+
+  /// The column [name], descending when [isDescending].
+  const IndexColumn(this.name, {this.isDescending = false});
 }

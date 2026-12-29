@@ -44,9 +44,9 @@ final class _Default extends Get<void> {
 }
 
 final class _Tight extends Get<void> {
-  _Tight(this.key);
-
   final String key;
+
+  _Tight(this.key);
 
   @override
   RateLimit get rateLimit => RateLimit(key: key, limit: 2, window: const Duration(minutes: 1));

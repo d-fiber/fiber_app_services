@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
-import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_language.g.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:meta/meta.dart';
 
 /// An email to send: who to, what it says, in what forms, and what it carries.
 ///
@@ -62,6 +61,82 @@ import 'package:fiber_backend_services/src/smtp/message/mail_language.g.dart';
 /// ```
 @immutable
 final class Email extends JsonModel {
+  /// The shape of a tag, the name of a value of a `MailTag` enum, checked
+  /// again here since the tag goes into a header of the message and an
+  /// email read back from the queue did not pass through its template.
+  static final RegExp _tagShape = RegExp(r'^[A-Za-z0-9_-]{1,256}$');
+
+  /// The most recipients one email takes, the lowest limit among the
+  /// services it may go through.
+  static const int maxRecipients = 50;
+
+  /// The identifier of this email, a UUID version 7 given when it is
+  /// rendered and kept through the queue and its retries.
+  ///
+  /// It keys the marker that stops a retry from sending an email the
+  /// service already took, and makes the `Message-ID` of an SMTP message,
+  /// so that a duplicate that still gets through is recognisable.
+  final String id;
+
+  /// The recipients the `To` header names, empty only when [cc] or [bcc]
+  /// is not.
+  final List<MailAddress> to;
+
+  /// The recipients of a copy, which the `Cc` header names.
+  final List<MailAddress> cc;
+
+  /// The recipients of a blind copy, which only the envelope of the SMTP
+  /// session names: no header of the message carries them, so no other
+  /// recipient learns who they are.
+  final List<MailAddress> bcc;
+
+  /// Where a recipient stops receiving these emails, written in the
+  /// `List-Unsubscribe` header, or null for an email that is not sent in
+  /// bulk, such as a sign-in code.
+  ///
+  /// An `https` address also gets `List-Unsubscribe-Post:
+  /// List-Unsubscribe=One-Click` (RFC 8058): Gmail and Yahoo ask both of a
+  /// sender of bulk mail, and unsubscribe with one click by a `POST` to the
+  /// address, which the project serves without asking to confirm. A
+  /// `mailto` address gets the header alone.
+  final Uri? unsubscribe;
+
+  /// The subject, 1 to 200 characters on one line.
+  final String subject;
+
+  /// The message in plain text, never empty.
+  final String text;
+
+  /// The message in HTML, or null for text only.
+  final String? html;
+
+  /// The sender, or null for the default sender.
+  final MailAddress? from;
+
+  /// Where replies go, or null for the sender.
+  final MailAddress? replyTo;
+
+  /// The name of the template that rendered this email, or null for an
+  /// email built directly.
+  final String? template;
+
+  /// The name of the tag of that template, or null.
+  ///
+  /// Only the name travels: the tag is a value of an enum of the project,
+  /// which mail cannot build back.
+  final String? tag;
+
+  /// The files this email carries, with their bytes, in their order.
+  final List<MailAttachment> attachments;
+
+  /// The language this email is written in, which it says in its
+  /// `Content-Language`, or null when it uses the default words.
+  final MailLanguage? language;
+
+  /// The name of the queue an email waits in, the associated data of its
+  /// seal, so that the JSON of an SMS does not open as an email.
+  static const String _queue = 'mail';
+
   /// An email to [to], with copies to [cc] and blind copies to [bcc],
   /// about [subject], saying [text].
   ///
@@ -170,16 +245,14 @@ final class Email extends JsonModel {
       final String tag => MailLanguage.fromTag(tag),
       _ => null,
     },
-    attachments: [
-      for (final attachment in json['attachments'] as List<Object?>? ?? const [])
-        MailAttachment.fromJson(attachment! as Map<String, Object?>),
-    ],
+    attachments: (json['attachments'] as List<Object?>? ?? const [])
+        .map((attachment) => MailAttachment.fromJson(attachment! as Map<String, Object?>))
+        .toList(),
   );
 
   /// The addresses of the list [json] holds, none when it holds nothing.
-  static List<MailAddress> _addresses(Object? json) => [
-    for (final address in json as List<Object?>? ?? const []) MailAddress.parse(address! as String),
-  ];
+  static List<MailAddress> _addresses(Object? json) =>
+      (json as List<Object?>? ?? const []).map((address) => MailAddress.parse(address! as String)).toList();
 
   /// Whether [address] may go into the `List-Unsubscribe` header: `https`,
   /// which RFC 8058 asks for a click without confirmation, or `mailto`, in
@@ -195,82 +268,10 @@ final class Email extends JsonModel {
         !text.contains(RegExp('[<>]'));
   }
 
-  /// The shape of a tag, the name of a value of a `MailTag` enum, checked
-  /// again here since the tag goes into a header of the message and an
-  /// email read back from the queue did not pass through its template.
-  static final RegExp _tagShape = RegExp(r'^[A-Za-z0-9_-]{1,256}$');
-
-  /// The most recipients one email takes, the lowest limit among the
-  /// services it may go through.
-  static const int maxRecipients = 50;
-
-  /// The identifier of this email, a UUID version 7 given when it is
-  /// rendered and kept through the queue and its retries.
-  ///
-  /// It keys the marker that stops a retry from sending an email the
-  /// service already took, and makes the `Message-ID` of an SMTP message,
-  /// so that a duplicate that still gets through is recognisable.
-  final String id;
-
-  /// The recipients the `To` header names, empty only when [cc] or [bcc]
-  /// is not.
-  final List<MailAddress> to;
-
-  /// The recipients of a copy, which the `Cc` header names.
-  final List<MailAddress> cc;
-
-  /// The recipients of a blind copy, which only the envelope of the SMTP
-  /// session names: no header of the message carries them, so no other
-  /// recipient learns who they are.
-  final List<MailAddress> bcc;
-
   /// Every recipient, [to], [cc] and [bcc] in this order, 1 to
   /// [maxRecipients]: those the guards of the delivery check and the
   /// session names in `RCPT TO`.
   List<MailAddress> get recipients => [...to, ...cc, ...bcc];
-
-  /// Where a recipient stops receiving these emails, written in the
-  /// `List-Unsubscribe` header, or null for an email that is not sent in
-  /// bulk, such as a sign-in code.
-  ///
-  /// An `https` address also gets `List-Unsubscribe-Post:
-  /// List-Unsubscribe=One-Click` (RFC 8058): Gmail and Yahoo ask both of a
-  /// sender of bulk mail, and unsubscribe with one click by a `POST` to the
-  /// address, which the project serves without asking to confirm. A
-  /// `mailto` address gets the header alone.
-  final Uri? unsubscribe;
-
-  /// The subject, 1 to 200 characters on one line.
-  final String subject;
-
-  /// The message in plain text, never empty.
-  final String text;
-
-  /// The message in HTML, or null for text only.
-  final String? html;
-
-  /// The sender, or null for the default sender.
-  final MailAddress? from;
-
-  /// Where replies go, or null for the sender.
-  final MailAddress? replyTo;
-
-  /// The name of the template that rendered this email, or null for an
-  /// email built directly.
-  final String? template;
-
-  /// The name of the tag of that template, or null.
-  ///
-  /// Only the name travels: the tag is a value of an enum of the project,
-  /// which mail cannot build back.
-  final String? tag;
-
-  /// The files this email carries, with their bytes, in their order.
-  final List<MailAttachment> attachments;
-
-  /// The language this email is written in, which it says in its
-  /// `Content-Language`, or null when it uses the default words.
-  final MailLanguage? language;
 
   /// This email with [from] as its sender.
   Email sentBy(MailAddress from) => _copy(from: from);
@@ -316,10 +317,6 @@ final class Email extends JsonModel {
     attachments: attachments ?? this.attachments,
   );
 
-  /// The name of the queue an email waits in, the associated data of its
-  /// seal, so that the JSON of an SMS does not open as an email.
-  static const String _queue = 'mail';
-
   /// This email as the queue carries it, sealed by `SmtpCapability.seal`:
   /// `{"sealed": "<key>.<ciphertext>"}`, which says nothing of its
   /// recipients, its words or its files.
@@ -331,9 +328,9 @@ final class Email extends JsonModel {
   /// This email in clear, as [Email._read] reads it.
   Map<String, Object?> _plainJson() => {
     'id': id,
-    'to': [for (final address in to) '$address'],
-    if (cc.isNotEmpty) 'cc': [for (final address in cc) '$address'],
-    if (bcc.isNotEmpty) 'bcc': [for (final address in bcc) '$address'],
+    'to': to.map((address) => '$address').toList(),
+    if (cc.isNotEmpty) 'cc': cc.map((address) => '$address').toList(),
+    if (bcc.isNotEmpty) 'bcc': bcc.map((address) => '$address').toList(),
     if (unsubscribe != null) 'unsubscribe': '$unsubscribe',
     'subject': subject,
     'text': text,
@@ -343,9 +340,6 @@ final class Email extends JsonModel {
     if (template != null) 'template': template,
     if (tag != null) 'tag': tag,
     if (language != null) 'language': language!.tag,
-    if (attachments.isNotEmpty)
-      'attachments': [
-        for (final attachment in attachments) attachment.toJson(),
-      ],
+    if (attachments.isNotEmpty) 'attachments': attachments.map((attachment) => attachment.toJson()).toList(),
   };
 }

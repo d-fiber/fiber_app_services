@@ -40,12 +40,12 @@
 /// }
 /// ```
 sealed class ValkeyException implements Exception {
+  /// What went wrong.
+  final String message;
+
   /// A failure said by [message]; [ValkeyUnavailable] and
   /// [ValkeyCommandFailure] are the two.
   const ValkeyException(this.message);
-
-  /// What went wrong.
-  final String message;
 
   @override
   String toString() => 'ValkeyException: $message';

@@ -44,6 +44,10 @@ ValkeyUrl _onePool() => ValkeyUrl.parse(
 );
 
 final class _Gate {
+  final ServerSocket _server;
+  final Uri _target;
+  bool passing = false;
+
   _Gate(this._server, this._target);
 
   static Future<_Gate> open() async {
@@ -55,10 +59,6 @@ final class _Gate {
     gate._server.listen(gate._accept);
     return gate;
   }
-
-  final ServerSocket _server;
-  final Uri _target;
-  bool passing = false;
 
   String get url => _valkeyUrl.replaceFirst(
     '${_target.host}:${_target.port}',
@@ -150,8 +150,9 @@ void main() {
     );
   });
 
-  group('ValkeyClient on one connection', () {
-    test(
+  group(
+    'ValkeyClient on one connection',
+    () => test(
       'answers each of many commands sent in one turn with its reply',
       () async {
         final client = await ValkeyClient.initialize(_onePool());
@@ -165,8 +166,8 @@ void main() {
           for (var index = 0; index < 2000; index++) 'reply-$index',
         ]);
       },
-    );
-  });
+    ),
+  );
 
   group('ValkeyClient facing a hostile server', () {
     test(
@@ -237,7 +238,7 @@ void main() {
         final subscriber = ValkeySubscriber(
           ValkeyUrl.parse(gate.url),
           'scribe-test:*',
-          (channel, payload) {},
+          (_, _) {},
         );
         addTearDown(subscriber.close);
 
@@ -261,7 +262,7 @@ void main() {
       final subscriber = ValkeySubscriber(
         _onePool(),
         'scribe-test:*',
-        (channel, payload) {},
+        (_, _) {},
       );
       await subscriber.ready;
 

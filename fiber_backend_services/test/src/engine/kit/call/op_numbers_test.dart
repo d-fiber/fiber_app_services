@@ -56,22 +56,20 @@ List<String> dartOperations() {
 List<String> contractOperations() {
   final manifest = jsonDecode(File('native/ops.json').readAsStringSync()) as Map<String, Object?>;
   final operations = manifest['operations']! as List<Object?>;
-  return [
-    for (final operation in operations.cast<Map<String, Object?>>())
-      '${operation['name']} 0x${(operation['number']! as int).toRadixString(16)}',
-  ];
+  return operations
+      .cast<Map<String, Object?>>()
+      .map((operation) => '${operation['name']} 0x${(operation['number']! as int).toRadixString(16)}')
+      .toList();
 }
 
-void main() {
-  test(
-    'every operation number of the binding is the one the contract gives its name',
-    () {
-      final contract = contractOperations();
+void main() => test(
+  'every operation number of the binding is the one the contract gives its name',
+  () {
+    final contract = contractOperations();
 
-      final dart = dartOperations();
+    final dart = dartOperations();
 
-      expect(dart, hasLength(greaterThan(150)));
-      expect(dart.where((operation) => !contract.contains(operation)), isEmpty);
-    },
-  );
-}
+    expect(dart, hasLength(greaterThan(150)));
+    expect(dart.where((operation) => !contract.contains(operation)), isEmpty);
+  },
+);

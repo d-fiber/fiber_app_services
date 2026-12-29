@@ -48,17 +48,13 @@ const RateRule c = RateRule(
 
 /// One call of the limiter at [now] and what it answered, [expected].
 final class Decided {
-  const Decided(this.now, {required this.operation, required this.rule, required this.key, required this.expected});
-
   final int now;
-
   final String operation;
-
   final RateRule rule;
-
   final String key;
-
   final String expected;
+
+  const Decided(this.now, {required this.operation, required this.rule, required this.key, required this.expected});
 }
 
 const List<Decided> decidedInDart = [

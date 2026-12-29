@@ -27,18 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
-import 'package:fiber_backend_services/src/sms/sms_capability.dart';
-import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
-import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_mail.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
 import 'package:fiber_backend_services/src/auth/message/sms/auth_sms.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/sms/sms_capability.dart';
+import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
+import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 
 /// The messages `auth` sends: the emails that carry a code or a link, the
 /// SMS that carry a code, and the notices to the owner of an account.
@@ -58,12 +57,12 @@ import 'package:fiber_backend_services/src/auth/message/sms/auth_sms.dart';
 /// await messages.send(role, TokenPurpose.passwordReset, email: 'ada@example.com', secret: link);
 /// ```
 final class AuthMessages {
+  /// The address of the application whose pages spend the links.
+  final Uri? appUrl;
+
   /// The messages of an application served at [appUrl], or null when it
   /// has no address, in which case no link is sent.
   const AuthMessages(this.appUrl);
-
-  /// The address of the application whose pages spend the links.
-  final Uri? appUrl;
 
   /// Whether an email of [purpose] can reach the owner of an address: the
   /// mail is open, and a link has the address of the application.
@@ -143,9 +142,7 @@ final class AuthMessages {
     AuthNoticeKind kind,
   ) async {
     final email = account.email;
-    if (email == null || !SmtpCapability.sends || !role.sendsNotice(kind)) {
-      return false;
-    }
+    if (email == null || !SmtpCapability.sends || !role.sendsNotice(kind)) return false;
     final scope = RequestScope.current;
     await role
         .noticeOf(kind)

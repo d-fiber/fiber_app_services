@@ -66,11 +66,11 @@ enum OnChange {
   /// The change is refused at the end of the statement.
   noAction('NO ACTION');
 
-  /// A case written [sql] in the clause.
-  const OnChange(this.sql);
-
   /// The words of the clause in SQL.
   final String sql;
+
+  /// A case written [sql] in the clause.
+  const OnChange(this.sql);
 
   /// The clause that applies this case on [event], `DELETE` or `UPDATE`,
   /// with its leading space, or nothing for [noAction], which Postgres

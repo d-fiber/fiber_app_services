@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/sms/address/phone_number.dart';
 import 'package:fiber_backend_services/src/sms/sms_capability.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:meta/meta.dart';
 
 /// One SMS to send: a number, a text, and the template that wrote it.
 ///
@@ -48,6 +47,33 @@ import 'package:fiber_backend_services/src/sms/sms_capability.dart';
 /// ```
 @immutable
 final class SmsMessage implements JsonModel {
+  /// The most characters a text may have: five segments of GSM text, of
+  /// 153 characters each once a text is cut, ten of Unicode, of 67, far
+  /// more than a code needs and far less than the 1600 a provider takes,
+  /// so a text cannot run up a bill.
+  ///
+  /// Characters are counted in UTF-16 code units, as [String.length]
+  /// counts them and as a provider bills a Unicode text: `'🎉'` counts two.
+  static const int maxLength = 640;
+
+  /// The identifier of the message, in every log line of its delivery.
+  final String id;
+
+  /// The number it goes to, in the form E.164.
+  final String to;
+
+  /// The text, which may carry a secret such as a code, and is therefore
+  /// never written to a log.
+  final String text;
+
+  /// The name of the template that wrote it, or null for a code of
+  /// `auth`, which writes its own words.
+  final String? template;
+
+  /// The name of the queue a message waits in, the associated data of its
+  /// seal, so that the JSON of an email does not open as an SMS.
+  static const String _queue = 'sms';
+
   /// A message of [text] to [to], a number in the form E.164, written by
   /// [template] when given, named [id] or a new identifier.
   ///
@@ -84,33 +110,6 @@ final class SmsMessage implements JsonModel {
     text: json['text']! as String,
     template: json['template'] as String?,
   );
-
-  /// The most characters a text may have: five segments of GSM text, of
-  /// 153 characters each once a text is cut, ten of Unicode, of 67, far
-  /// more than a code needs and far less than the 1600 a provider takes,
-  /// so a text cannot run up a bill.
-  ///
-  /// Characters are counted in UTF-16 code units, as [String.length]
-  /// counts them and as a provider bills a Unicode text: `'🎉'` counts two.
-  static const int maxLength = 640;
-
-  /// The identifier of the message, in every log line of its delivery.
-  final String id;
-
-  /// The number it goes to, in the form E.164.
-  final String to;
-
-  /// The text, which may carry a secret such as a code, and is therefore
-  /// never written to a log.
-  final String text;
-
-  /// The name of the template that wrote it, or null for a code of
-  /// `auth`, which writes its own words.
-  final String? template;
-
-  /// The name of the queue a message waits in, the associated data of its
-  /// seal, so that the JSON of an email does not open as an SMS.
-  static const String _queue = 'sms';
 
   /// This message as the queue carries it, sealed by `SmsCapability.seal`:
   /// `{"sealed": "<key>.<ciphertext>"}`, which says nothing of its number

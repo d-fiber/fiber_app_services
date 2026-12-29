@@ -36,23 +36,21 @@ import 'package:test/test.dart';
 final DateTime _nine = DateTime.utc(2026, 10, 1, 9);
 
 final class _Refused implements Exception {
-  const _Refused(this.what);
-
   final String what;
+
+  const _Refused(this.what);
 
   @override
   String toString() => '$what refused';
 }
 
 final class _Value {
-  const _Value(this.n);
-
   final int n;
+
+  const _Value(this.n);
 }
 
 final class _Call implements CacheCall {
-  _Call(this.store, {this.value = 1, this.failure});
-
   final Map<String, String> store;
   final int value;
   final Error? failure;
@@ -60,6 +58,8 @@ final class _Call implements CacheCall {
   final List<String> lines = [];
   final List<Object?> zones = [];
   int computed = 0;
+
+  _Call(this.store, {this.value = 1, this.failure});
 
   void _check(String what) {
     if (refused.contains(what)) throw _Refused(what);
@@ -71,7 +71,7 @@ final class _Call implements CacheCall {
   @override
   Future<List<String?>> read(List<String> keys) async {
     _check('read');
-    return [for (final key in keys) store[key]];
+    return keys.map((key) => store[key]).toList();
   }
 
   @override
@@ -171,7 +171,7 @@ void main() {
       values: {'1': '{"n":1}'},
     );
 
-    expect([for (final look in looks) look.json], [null, null]);
+    expect(looks.map((look) => look.json).toList(), [null, null]);
     return writes.then((_) {
       final served = CacheHandle.look(
         now: _nine,
@@ -194,7 +194,7 @@ void main() {
       runZoned(() => _fill(second), zoneValues: {#request: 'second'}),
     ]);
 
-    expect([for (final value in values) (value as _Value).n], [7, 7]);
+    expect(values.map((value) => (value as _Value).n).toList(), [7, 7]);
     expect(identical(values[0], values[1]), isTrue);
     expect(first.computed + second.computed, 1);
     expect(first.zones, ['first']);

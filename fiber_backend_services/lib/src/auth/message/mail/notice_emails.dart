@@ -34,22 +34,22 @@ library;
 
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
 
 /// The notice to the owner of an address that someone tried to create an
 /// account with, named `auth-account-exists`.
 final SmtpClient<AuthNotice> accountExistsEmail = SmtpClientBuilder<AuthNotice>('auth-account-exists')
-  ..subject((notice) => 'You already have an account')
+  ..subject((_) => 'You already have an account')
   ..text(
-    (notice) =>
+    (_) =>
         'Someone tried to create an account with this address, which '
         'already has one.\n\n'
         'If it was you, sign in, or reset your password if you forgot '
         'it. If it was not, ignore this email: nothing changed.',
   )
   ..html(
-    (notice) =>
+    (_) =>
         '<p>Someone tried to create an account with this address, which '
         'already has one.</p>\n'
         '<p>If it was you, sign in, or reset your password if you forgot '
@@ -59,15 +59,15 @@ final SmtpClient<AuthNotice> accountExistsEmail = SmtpClientBuilder<AuthNotice>(
 /// The notice to the old address of an account whose email was replaced,
 /// named `auth-email-changed`.
 final SmtpClient<AuthNotice> emailChangedEmail = SmtpClientBuilder<AuthNotice>('auth-email-changed')
-  ..subject((notice) => 'Your email was changed')
+  ..subject((_) => 'Your email was changed')
   ..text(
-    (notice) =>
+    (_) =>
         'The email of your account was replaced by another address.\n\n'
         'If you did not do it, contact us at once: someone else may hold '
         'your account.',
   )
   ..html(
-    (notice) =>
+    (_) =>
         '<p>The email of your account was replaced by another '
         'address.</p>\n'
         '<p>If you did not do it, contact us at once: someone else may '
@@ -77,14 +77,14 @@ final SmtpClient<AuthNotice> emailChangedEmail = SmtpClientBuilder<AuthNotice>('
 /// The notice to the owner of an account whose phone was replaced, named
 /// `auth-phone-changed`.
 final SmtpClient<AuthNotice> phoneChangedEmail = SmtpClientBuilder<AuthNotice>('auth-phone-changed')
-  ..subject((notice) => 'Your phone number was changed')
+  ..subject((_) => 'Your phone number was changed')
   ..text(
-    (notice) =>
+    (_) =>
         'The phone number of your account was replaced.\n\n'
         'If you did not do it, change your password and contact us.',
   )
   ..html(
-    (notice) =>
+    (_) =>
         '<p>The phone number of your account was replaced.</p>\n'
         '<p>If you did not do it, change your password and contact '
         'us.</p>',
@@ -103,7 +103,7 @@ String _origin(AuthNotice notice) {
 /// The notice of a session opened on a device the account did not trust,
 /// named `auth-new-device`.
 final SmtpClient<AuthNotice> newDeviceEmail = SmtpClientBuilder<AuthNotice>('auth-new-device')
-  ..subject((notice) => 'New sign-in to your account')
+  ..subject((_) => 'New sign-in to your account')
   ..text(
     (notice) =>
         'Your account was just signed in to from a new device'
@@ -121,7 +121,7 @@ final SmtpClient<AuthNotice> newDeviceEmail = SmtpClientBuilder<AuthNotice>('aut
 
 /// The notice of a password replaced, named `auth-password-changed`.
 final SmtpClient<AuthNotice> passwordChangedEmail = SmtpClientBuilder<AuthNotice>('auth-password-changed')
-  ..subject((notice) => 'Your password was changed')
+  ..subject((_) => 'Your password was changed')
   ..text(
     (notice) =>
         'The password of your account was changed${_origin(notice)}.\n\n'
@@ -139,7 +139,7 @@ final SmtpClient<AuthNotice> passwordChangedEmail = SmtpClientBuilder<AuthNotice
 /// The notice of an authenticator app added to the account, named
 /// `auth-mfa-enabled`.
 final SmtpClient<AuthNotice> mfaEnabledEmail = SmtpClientBuilder<AuthNotice>('auth-mfa-enabled')
-  ..subject((notice) => 'Two-step sign-in is on')
+  ..subject((_) => 'Two-step sign-in is on')
   ..text(
     (notice) =>
         'An authenticator app now protects your account'
@@ -158,7 +158,7 @@ final SmtpClient<AuthNotice> mfaEnabledEmail = SmtpClientBuilder<AuthNotice>('au
 /// The notice of an authenticator app removed from the account, named
 /// `auth-mfa-disabled`.
 final SmtpClient<AuthNotice> mfaDisabledEmail = SmtpClientBuilder<AuthNotice>('auth-mfa-disabled')
-  ..subject((notice) => 'Two-step sign-in is off')
+  ..subject((_) => 'Two-step sign-in is off')
   ..text(
     (notice) =>
         'The authenticator app of your account was removed'
@@ -177,7 +177,7 @@ final SmtpClient<AuthNotice> mfaDisabledEmail = SmtpClientBuilder<AuthNotice>('a
 /// The notice of a recovery code spent to sign in, named
 /// `auth-recovery-code-used`.
 final SmtpClient<AuthNotice> recoveryCodeUsedEmail = SmtpClientBuilder<AuthNotice>('auth-recovery-code-used')
-  ..subject((notice) => 'A recovery code was used')
+  ..subject((_) => 'A recovery code was used')
   ..text(
     (notice) =>
         'A recovery code was just used to sign in to your account'
@@ -196,7 +196,7 @@ final SmtpClient<AuthNotice> recoveryCodeUsedEmail = SmtpClientBuilder<AuthNotic
 /// The notice of a passkey added to the account, named
 /// `auth-passkey-added`.
 final SmtpClient<AuthNotice> passkeyAddedEmail = SmtpClientBuilder<AuthNotice>('auth-passkey-added')
-  ..subject((notice) => 'A passkey was added to your account')
+  ..subject((_) => 'A passkey was added to your account')
   ..text(
     (notice) =>
         'A passkey was added to your account${_origin(notice)}.\n\n'
@@ -214,7 +214,7 @@ final SmtpClient<AuthNotice> passkeyAddedEmail = SmtpClientBuilder<AuthNotice>('
 /// The notice of a passkey removed from the account, named
 /// `auth-passkey-removed`.
 final SmtpClient<AuthNotice> passkeyRemovedEmail = SmtpClientBuilder<AuthNotice>('auth-passkey-removed')
-  ..subject((notice) => 'A passkey was removed from your account')
+  ..subject((_) => 'A passkey was removed from your account')
   ..text(
     (notice) =>
         'A passkey was removed from your account${_origin(notice)}.\n\n'

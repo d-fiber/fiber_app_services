@@ -83,16 +83,6 @@ String rateAddressBucket(String? address) => kitCall(
 /// );
 /// ```
 final class RateRule {
-  /// The rule of [limit] calls over [window], blocking for [penalty] up to
-  /// [maxPenalty], strikes remembered over [strikeMemory].
-  const RateRule({
-    required this.limit,
-    required this.window,
-    required this.penalty,
-    required this.maxPenalty,
-    required this.strikeMemory,
-  });
-
   /// How many calls may come in a burst, at least one.
   final int limit;
 
@@ -107,6 +97,16 @@ final class RateRule {
 
   /// How long a block counts against the next one, for the doubling.
   final Duration strikeMemory;
+
+  /// The rule of [limit] calls over [window], blocking for [penalty] up to
+  /// [maxPenalty], strikes remembered over [strikeMemory].
+  const RateRule({
+    required this.limit,
+    required this.window,
+    required this.penalty,
+    required this.maxPenalty,
+    required this.strikeMemory,
+  });
 }
 
 /// What [RateBuckets] answers for one call.
@@ -117,20 +117,20 @@ sealed class RateVerdict {
 
 /// A call inside its limit.
 final class RateAllowed extends RateVerdict {
-  /// A call leaving [remaining] calls in the burst.
-  const RateAllowed(this.remaining);
-
   /// How many calls the caller may still make in this burst.
   final int remaining;
+
+  /// A call leaving [remaining] calls in the burst.
+  const RateAllowed(this.remaining);
 }
 
 /// A call over its limit, or made while its bucket is blocked.
 final class RateLimited extends RateVerdict {
-  /// A call refused for [retryAfter].
-  const RateLimited(this.retryAfter);
-
   /// How long the caller waits before calling again.
   final Duration retryAfter;
+
+  /// A call refused for [retryAfter].
+  const RateLimited(this.retryAfter);
 }
 
 /// The buckets of the rate limits of this binding, counted in memory by
@@ -160,6 +160,12 @@ final class RateLimited extends RateVerdict {
 /// }
 /// ```
 final class RateBuckets {
+  /// The most buckets remembered at once.
+  final int capacity;
+
+  /// The handle of the buckets in the kit.
+  final int _handle;
+
   /// Buckets remembering at most [capacity], at least one.
   RateBuckets(this.capacity)
     : _handle = kitCall(
@@ -168,12 +174,6 @@ final class RateBuckets {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The most buckets remembered at once.
-  final int capacity;
-
-  /// The handle of the buckets in the kit.
-  final int _handle;
 
   /// Counts one call of the bucket [key] under [rule] at [nowMicros], and
   /// says whether it passes.

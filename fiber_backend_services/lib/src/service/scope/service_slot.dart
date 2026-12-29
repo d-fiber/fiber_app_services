@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
 import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
 import 'package:fiber_backend_services/src/service/scope/created_service.dart';
 import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// What a [ServiceSlot] calls once its service was created, so that its
 /// scope releases it before the services created earlier.
@@ -40,11 +39,6 @@ typedef ServiceCreated = void Function(ServiceSlot<Object> slot);
 /// The place of one service in a `ServiceScope`: empty, holding what creates
 /// it on its first read, or holding it.
 final class ServiceSlot<T extends Object> {
-  /// An empty slot, which tells [onCreated] once its service was created.
-  ///
-  /// Only `ServiceScope.slot` creates one.
-  ServiceSlot(ServiceCreated onCreated) : _onCreated = onCreated;
-
   /// Tells the scope that releases this service that it was created.
   final ServiceCreated _onCreated;
 
@@ -60,6 +54,11 @@ final class ServiceSlot<T extends Object> {
 
   /// Whether [_create] is running, so that a read during it is a cycle.
   bool _isCreating = false;
+
+  /// An empty slot, which tells [onCreated] once its service was created.
+  ///
+  /// Only `ServiceScope.slot` creates one.
+  ServiceSlot(ServiceCreated onCreated) : _onCreated = onCreated;
 
   /// The service, created now when it is lazy and never read.
   ///

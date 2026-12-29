@@ -29,14 +29,13 @@
 
 import 'dart:io';
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credentials.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show AwsCredentialChainHandle;
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credentials.dart';
+import 'package:meta/meta.dart';
 
 /// Finds the AWS credentials of this process, and renews them before they
 /// expire.
@@ -66,14 +65,6 @@ import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credentials.dar
 /// final isTemporary = credentials.sessionToken != null;
 /// ```
 final class AwsCredentialChain {
-  /// A chain over [environment] that calls through [_client].
-  AwsCredentialChain._(Map<String, String> environment, this._client)
-    : _chain = AwsCredentialChainHandle(environment, _client.engine);
-
-  /// A chain reading [environment], calling endpoints through [client].
-  static Future<AwsCredentialChain> initialize({Map<String, String>? environment, CloudClient? client}) async =>
-      AwsCredentialChain._(environment ?? Platform.environment, client ?? await CloudClient.initialize());
-
   /// How long before their expiration credentials are renewed.
   ///
   /// The endpoint hands out new credentials well before the old ones expire,
@@ -85,6 +76,14 @@ final class AwsCredentialChain {
 
   /// The chain in Rust.
   final AwsCredentialChainHandle _chain;
+
+  /// A chain over [environment] that calls through [_client].
+  AwsCredentialChain._(Map<String, String> environment, this._client)
+    : _chain = AwsCredentialChainHandle(environment, _client.engine);
+
+  /// A chain reading [environment], calling endpoints through [client].
+  static Future<AwsCredentialChain> initialize({Map<String, String>? environment, CloudClient? client}) async =>
+      AwsCredentialChain._(environment ?? Platform.environment, client ?? await CloudClient.initialize());
 
   /// The chain in Rust, which the signed calls of an `AwsApi` read their
   /// credentials from.

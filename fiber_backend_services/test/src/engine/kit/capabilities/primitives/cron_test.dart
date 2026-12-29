@@ -30,21 +30,19 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('names the five keys of a cron', () {
-    const keys = CronKeyNames('digest');
-    expect(
-      keys.occurrence(DateTime.fromMillisecondsSinceEpoch(1761000000000)),
-      'cron:lock:digest:1761000000000',
-    );
-    expect(
-      [keys.running, keys.lastTry, keys.lastSuccess, keys.paused],
-      [
-        'cron:running:digest',
-        'cron:state:digest',
-        'cron:success:digest',
-        'cron:paused:digest',
-      ],
-    );
-  });
-}
+void main() => test('names the five keys of a cron', () {
+  const keys = CronKeyNames('digest');
+  expect(
+    keys.occurrence(DateTime.fromMillisecondsSinceEpoch(1761000000000)),
+    'cron:lock:digest:1761000000000',
+  );
+  expect(
+    [keys.running, keys.lastTry, keys.lastSuccess, keys.paused],
+    [
+      'cron:running:digest',
+      'cron:state:digest',
+      'cron:success:digest',
+      'cron:paused:digest',
+    ],
+  );
+});

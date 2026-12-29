@@ -29,14 +29,10 @@
 
 import 'dart:async';
 
-import 'package:fiber_observable/fiber_observable.dart';
-
-import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
-import 'package:fiber_backend_services/src/engine/services.dart' show queueDrainNext;
+import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show queueDrainNext;
 import 'package:fiber_backend_services/src/queue/addressing/queue_keys.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/consumer/worker.dart';
@@ -47,6 +43,9 @@ import 'package:fiber_backend_services/src/queue/sending/delayed/valkey_delayed_
 import 'package:fiber_backend_services/src/queue/sending/departure.dart';
 import 'package:fiber_backend_services/src/queue/sending/outbox/queue_outbox.dart';
 import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// The logger of the queue package, whose lines carry `queue` as their
 /// subject.
@@ -75,6 +74,26 @@ const Logger _log = Logger('queue');
 /// await runtime.stop();
 /// ```
 final class QueueRuntime {
+  /// The broker the queues run on.
+  final Broker broker;
+
+  /// The jobs waiting for their delay or their retry, in Postgres or Valkey.
+  final DelayedJobs _delayed;
+
+  /// The queues given to [initialize], by name: what [send] and [cancel] check a
+  /// queue against, so that a queue the server did not open cannot be
+  /// pushed to.
+  final Map<String, QueueClient<JsonModel>> _queues;
+
+  /// The way out shared by [send], the outbox and the gates.
+  final Departure _departure;
+
+  /// The jobs pushed inside a transaction, waiting for it to commit.
+  final QueueOutbox _outbox;
+
+  /// One consumer per queue given to [initialize].
+  final List<Worker<JsonModel>> _workers;
+
   /// A runtime of `queues` on [broker], parking in `delayed`, whose jobs
   /// leave by `departure` through `outbox`, consumed by `workers`.
   QueueRuntime._({
@@ -145,26 +164,6 @@ final class QueueRuntime {
     );
   }
 
-  /// The broker the queues run on.
-  final Broker broker;
-
-  /// The jobs waiting for their delay or their retry, in Postgres or Valkey.
-  final DelayedJobs _delayed;
-
-  /// The queues given to [initialize], by name: what [send] and [cancel] check a
-  /// queue against, so that a queue the server did not open cannot be
-  /// pushed to.
-  final Map<String, QueueClient<JsonModel>> _queues;
-
-  /// The way out shared by [send], the outbox and the gates.
-  final Departure _departure;
-
-  /// The jobs pushed inside a transaction, waiting for it to commit.
-  final QueueOutbox _outbox;
-
-  /// One consumer per queue given to [initialize].
-  final List<Worker<JsonModel>> _workers;
-
   /// How many messages wait in each queue, `null` where the broker cannot
   /// tell.
   Future<Map<String, int?>> status() async => {
@@ -208,9 +207,7 @@ final class QueueRuntime {
     Duration delay,
   ) async {
     _requireInitialized(queue);
-    if (Postgres.inTransaction) {
-      return _outbox.write(queue.name, jobs, delay);
-    }
+    if (Postgres.inTransaction) return _outbox.write(queue.name, jobs, delay);
     await _departure.send(queue.name, jobs, delay);
   }
 
@@ -238,7 +235,7 @@ final class QueueRuntime {
   /// Stops the consumers, the delayed jobs and the outbox relay, waiting
   /// for the jobs that run, then closes the broker.
   Future<void> stop() async {
-    await Future.wait([for (final worker in _workers) worker.stop()]);
+    await Future.wait(_workers.map((worker) => worker.stop()).toList());
     for (final worker in _workers) {
       worker.dispose();
     }

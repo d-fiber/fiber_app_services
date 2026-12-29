@@ -37,10 +37,10 @@ import 'package:fiber_backend_services/src/cron/run/outcome.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 final class _Recorder implements CronObserver {
-  _Recorder(this.name, this.heard);
-
   final String name;
   final List<String> heard;
+
+  _Recorder(this.name, this.heard);
 
   @override
   Future<void> hear(CronNews news) async => heard.add(switch (news) {

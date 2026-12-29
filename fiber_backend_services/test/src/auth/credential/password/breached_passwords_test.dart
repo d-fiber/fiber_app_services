@@ -94,9 +94,10 @@ void main() {
     },
   );
 
-  test('reads a padded suffix, counted zero, as not leaked', () async {
-    expect(await signUp(careful, 'a padded suffix'), isA<SignedIn>());
-  });
+  test(
+    'reads a padded suffix, counted zero, as not leaked',
+    () async => expect(await signUp(careful, 'a padded suffix'), isA<SignedIn>()),
+  );
 
   test('asks nothing for a role that does not check', () async {
     expect(await signUp(user, _leaked), isA<SignedIn>());

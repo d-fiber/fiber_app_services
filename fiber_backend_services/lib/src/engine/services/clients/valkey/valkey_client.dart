@@ -29,13 +29,12 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
+import 'package:meta/meta.dart';
 
 /// The number of hash slots a cluster divides its keys among, 16384.
 const int valkeySlotCount = 16384;
@@ -69,6 +68,17 @@ const int valkeySlotCount = 16384;
 /// await client.dispose();
 /// ```
 final class ValkeyClient {
+  /// How many times a command to a cluster follows a `MOVED` or an `ASK`
+  /// before its error is thrown, 5.
+  static const int maxRedirects = 5;
+
+  /// Where the connections go.
+  final ValkeyUrl url;
+
+  /// The number of the client in Rust.
+  final int _handle;
+  bool _isDisposed = false;
+
   ValkeyClient._(this.url)
     : _handle = kitCall(
         _Op.client,
@@ -80,16 +90,6 @@ final class ValkeyClient {
   /// The client of [url], ready; no connection opens before the first
   /// command.
   static Future<ValkeyClient> initialize(ValkeyUrl url) async => ValkeyClient._(url);
-
-  /// How many times a command to a cluster follows a `MOVED` or an `ASK`
-  /// before its error is thrown, 5.
-  static const int maxRedirects = 5;
-
-  /// Where the connections go.
-  final ValkeyUrl url;
-
-  /// The number of the client in Rust.
-  final int _handle;
 
   /// The number of the client in Rust, which the operations of the
   /// services that run their own commands on this client, such as the
@@ -150,7 +150,6 @@ final class ValkeyClient {
 
   /// Whether [dispose] ran.
   bool get isDisposed => _isDisposed;
-  bool _isDisposed = false;
 
   /// Closes every connection; every command afterwards throws a
   /// [StateError]. Does nothing the second time.
@@ -235,13 +234,13 @@ _Outcome _readOutcome(KitReader answer) => switch (answer.u8()) {
 
 /// The outcome of one command: its reply, or what it failed with.
 final class _Outcome {
-  const _Outcome(this.reply, {this.failure});
-
   /// The reply, null when the command failed.
   final Object? reply;
 
   /// What the command failed with, or null when it answered.
   final Object? failure;
+
+  const _Outcome(this.reply, {this.failure});
 }
 
 /// Throws [failure], a failure [_readOutcome] read.

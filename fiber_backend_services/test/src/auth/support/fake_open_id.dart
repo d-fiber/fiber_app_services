@@ -73,18 +73,6 @@ String signEs256Token(
 /// A test changes what the document says with [issuer], [jwksUri] and
 /// [algorithms], and counts the fetches of each.
 final class FakeOpenId {
-  /// The provider served by [_server].
-  FakeOpenId._(this._server);
-
-  /// Starts the provider on a free port of the loopback interface.
-  static Future<FakeOpenId> start() async {
-    final provider = FakeOpenId._(
-      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-    );
-    provider._server.listen(provider._answer);
-    return provider;
-  }
-
   /// The server that answers the document and the keys.
   final HttpServer _server;
 
@@ -114,6 +102,18 @@ final class FakeOpenId {
 
   /// How many times the key set was fetched.
   int keyFetches = 0;
+
+  /// The provider served by [_server].
+  FakeOpenId._(this._server);
+
+  /// Starts the provider on a free port of the loopback interface.
+  static Future<FakeOpenId> start() async {
+    final provider = FakeOpenId._(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    );
+    provider._server.listen(provider._answer);
+    return provider;
+  }
 
   /// The issuer this provider really is.
   String get realIssuer => 'http://127.0.0.1:${_server.port}/realms/staff';

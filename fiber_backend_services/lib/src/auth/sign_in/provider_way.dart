@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// What a sign-in through a provider does at the steps the kit names for
 /// it: check the identity token, spend the nonce, trade Apple's code, read

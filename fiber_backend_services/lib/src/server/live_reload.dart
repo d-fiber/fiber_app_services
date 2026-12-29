@@ -67,12 +67,10 @@ const _settleTime = Duration(milliseconds: 500);
 ///   hotReload(() => serve(handler, address: InternetAddress.anyIPv6, port: 8080));
 /// }
 /// ```
-void hotReload(FutureOr<HttpServer> Function() initializer) {
-  reloadInPlace((running) async {
-    await running?.close(force: true);
-    return initializer();
-  });
-}
+void hotReload(FutureOr<HttpServer> Function() initializer) => reloadInPlace((running) async {
+  await running?.close(force: true);
+  return initializer();
+});
 
 /// Starts the server [restart] returns, and calls [restart] again on new code
 /// with the server running then each time a Dart file of the project
@@ -93,15 +91,10 @@ void hotReload(FutureOr<HttpServer> Function() initializer) {
 @internal
 void reloadInPlace(
   FutureOr<HttpServer> Function(HttpServer? running) restart,
-) {
-  unawaited(_HotReload(restart).start());
-}
+) => unawaited(_HotReload(restart).start());
 
 /// One hot-reloading server: the server running now, and what reloads it.
 final class _HotReload {
-  /// The reloading of the server [_restart] opens.
-  _HotReload(this._restart);
-
   /// What opens the server, or keeps the one it receives, on the code
   /// loaded at the time of the call.
   final FutureOr<HttpServer> Function(HttpServer? running) _restart;
@@ -120,6 +113,9 @@ final class _HotReload {
 
   /// Whether a change arrived while [_reloading] ran.
   var _changedWhileReloading = false;
+
+  /// The reloading of the server [_restart] opens.
+  _HotReload(this._restart);
 
   /// Connects to the VM service, starts the server and follows the changes
   /// of the project.

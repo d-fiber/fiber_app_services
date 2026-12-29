@@ -62,6 +62,23 @@ abstract final class _Op {
 /// ScheduleDays.lastBusinessDay;
 /// ```
 final class ScheduleDays {
+  /// Every day.
+  static const ScheduleDays everyDay = ScheduleDays._(0);
+
+  /// The last weekday of each month: the last day, or the Friday before it
+  /// when it falls on a weekend.
+  static const ScheduleDays lastBusinessDay = ScheduleDays._(7);
+
+  /// The kind of days, 0 to 7, as `SCHEDULE_CALENDAR` numbers them.
+  final int _kind;
+
+  /// The first number of this kind: the set of weekdays, the day, the
+  /// count of days or the rank; 0 when it has none.
+  final int _first;
+
+  /// The weekday of the nth weekday, 0 for the other kinds.
+  final int _second;
+
   /// The days of [_kind], numbered as `SCHEDULE_CALENDAR` reads them, with
   /// its numbers [_first] and [_second].
   const ScheduleDays._(this._kind, [this._first = 0, this._second = 0]);
@@ -90,23 +107,6 @@ final class ScheduleDays {
   /// the month: a Saturday moves back to Friday and a Sunday on to Monday,
   /// unless that leaves the month.
   const ScheduleDays.nearestBusinessDay(int day) : this._(6, day);
-
-  /// Every day.
-  static const ScheduleDays everyDay = ScheduleDays._(0);
-
-  /// The last weekday of each month: the last day, or the Friday before it
-  /// when it falls on a weekend.
-  static const ScheduleDays lastBusinessDay = ScheduleDays._(7);
-
-  /// The kind of days, 0 to 7, as `SCHEDULE_CALENDAR` numbers them.
-  final int _kind;
-
-  /// The first number of this kind: the set of weekdays, the day, the
-  /// count of days or the rank; 0 when it has none.
-  final int _first;
-
-  /// The weekday of the nth weekday, 0 for the other kinds.
-  final int _second;
 
   /// Writes these days as `SCHEDULE_CALENDAR` reads them.
   void _write(KitWriter arguments) {
@@ -145,6 +145,9 @@ final class ScheduleDays {
 /// digest.next(DateTime.utc(2026, 7)); // 2026-07-01 06:00 UTC
 /// ```
 final class CronSchedule {
+  /// The handle of the schedule in the kit.
+  final int _handle;
+
   /// Every [period], on the grid that starts at the Unix epoch.
   ///
   /// Throws a [KitFailure] of kind invalid unless [period] is a whole
@@ -197,9 +200,6 @@ final class CronSchedule {
   CronSchedule._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the schedule in the kit.
-  final int _handle;
 
   /// The handle of the schedule in the engine, which `CronDeclared.schedule`
   /// gives the scheduler of the crons.
@@ -281,14 +281,14 @@ TimeZones timeZones() {
 /// zones.release; // 2026f
 /// ```
 final class TimeZones {
-  /// The zones of the IANA database [release], by their [names].
-  const TimeZones(this.release, {required this.names});
-
   /// The release of the IANA database, such as `2026f`.
   final String release;
 
   /// Every name of the database, links included.
   final List<String> names;
+
+  /// The zones of the IANA database [release], by their [names].
+  const TimeZones(this.release, {required this.names});
 }
 
 /// A time of the day on the clock of a zone, from 00:00 to 23:59, at
@@ -298,12 +298,12 @@ final class TimeZones {
 /// const nine = CalendarTime(hour: 9, minute: 0);
 /// ```
 final class CalendarTime {
-  /// The time at [hour] and [minute].
-  const CalendarTime({required this.hour, required this.minute});
-
   /// The hour, 0 to 23.
   final int hour;
 
   /// The minute, 0 to 59.
   final int minute;
+
+  /// The time at [hour] and [minute].
+  const CalendarTime({required this.hour, required this.minute});
 }

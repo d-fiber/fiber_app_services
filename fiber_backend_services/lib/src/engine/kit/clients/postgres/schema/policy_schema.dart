@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:meta/meta.dart';
 
 /// Which callers a [PolicySchema] grants, the cases of an access of a
 /// declared table: `anyone`, `signedIn` or `{ role: name }`.
@@ -65,11 +64,11 @@ enum PolicyTest {
   /// The value is not null, `IS NOT NULL`.
   isNotNull('IS NOT NULL');
 
-  /// A test written [sql] after its column.
-  const PolicyTest(this.sql);
-
   /// The test in SQL, written after the column it tests.
   final String sql;
+
+  /// A test written [sql] after its column.
+  const PolicyTest(this.sql);
 }
 
 /// A grant of rows a table declares, written by the
@@ -104,17 +103,6 @@ enum PolicyTest {
 /// ```
 @immutable
 final class PolicySchema {
-  /// The rows meeting [test] on [column], or all of them when [column] is
-  /// null, granted to [grantee], of [role] for a role, to write as well
-  /// when [write].
-  const PolicySchema({
-    required this.write,
-    required this.grantee,
-    this.role,
-    this.column,
-    this.test,
-  });
-
   /// Whether the rows are granted to write as well as to read.
   final bool write;
 
@@ -129,6 +117,17 @@ final class PolicySchema {
 
   /// The test of [column], set with it and null without it.
   final PolicyTest? test;
+
+  /// The rows meeting [test] on [column], or all of them when [column] is
+  /// null, granted to [grantee], of [role] for a role, to write as well
+  /// when [write].
+  const PolicySchema({
+    required this.write,
+    required this.grantee,
+    this.role,
+    this.column,
+    this.test,
+  });
 
   /// Whether this grant reaches a caller signed in to an account of [role]
   /// when [signedIn], or one signed in to none.

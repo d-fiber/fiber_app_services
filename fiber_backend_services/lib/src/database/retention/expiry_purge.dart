@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show postgresExpiryPurgeSql, postgresHistoryPurgeSql;
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
 import 'package:fiber_backend_services/src/database/protection/owner/row_scope.dart';
 import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show postgresExpiryPurgeSql, postgresHistoryPurgeSql;
+import 'package:meta/meta.dart';
 
 /// Removes the rows past their `expires`, and the changes of the history
 /// past the `keep` of their `audited`, of every table registered with the

@@ -29,21 +29,20 @@
 
 import 'dart:async';
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/queue/addressing/queue_url.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/brokers/pubsub_broker.dart';
 import 'package:fiber_backend_services/src/queue/brokers/sqs_broker.dart';
 import 'package:fiber_backend_services/src/queue/brokers/valkey_broker.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/queue/recording/pushed_jobs.dart';
 import 'package:fiber_backend_services/src/queue/runtime/queue_runtime.dart';
 import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
-import 'package:fiber_backend_services/src/queue/recording/pushed_jobs.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The queues of the server: the broker they run on, the way out of their
 /// jobs, and their consumers.
@@ -81,15 +80,15 @@ abstract final class QueueCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether the queue runtime is initialized, now and as it changes: `false`
-  /// before [initialize] completes and after [dispose].
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
   /// The queues initialized on their broker, from [initialize] until [reset].
   static QueueRuntime? _runtime;
 
   /// The jobs [fake] keeps, or `null` when it is off.
   static PushedJobs? _pushed;
+
+  /// Whether the queue runtime is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// Initializes the broker at [url], for [queues].
   ///

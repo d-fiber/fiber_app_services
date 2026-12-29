@@ -78,11 +78,11 @@ enum WebhookDeliveryClaim {
 /// await deliveries.settle(key, status: 200, rememberFor: const Duration(days: 7));
 /// ```
 final class WebhookDeliveries {
-  /// The deliveries kept through [client].
-  const WebhookDeliveries(this.client);
-
   /// The client the commands run on.
   final ValkeyClient client;
+
+  /// The deliveries kept through [client].
+  const WebhookDeliveries(this.client);
 
   /// The key of the delivery that [signed] identifies, among those of the
   /// sender whose secret the variable [secret] holds, under the [prefix]

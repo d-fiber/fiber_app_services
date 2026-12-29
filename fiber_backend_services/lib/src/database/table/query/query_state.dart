@@ -32,21 +32,6 @@ part of 'query.dart';
 /// What a query holds, whatever its step.
 @immutable
 final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updates<U>> {
-  /// The state of a query on [session], with every row and no order until
-  /// a step says otherwise.
-  const _QueryState(
-    this.session, {
-    this.condition,
-    this.order = const [],
-    this.limit,
-    this.offset,
-    this.lock,
-    this.withDeleted = false,
-    this.fromReplica = false,
-    this.nulls = const {},
-    this.distinctOn = const [],
-  });
-
   /// The session the query runs on.
   final TableSession<T, Object, W, U, Object> session;
 
@@ -79,6 +64,21 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
 
   /// Whether the reads go to the replica.
   final bool fromReplica;
+
+  /// The state of a query on [session], with every row and no order until
+  /// a step says otherwise.
+  const _QueryState(
+    this.session, {
+    this.condition,
+    this.order = const [],
+    this.limit,
+    this.offset,
+    this.lock,
+    this.withDeleted = false,
+    this.fromReplica = false,
+    this.nulls = const {},
+    this.distinctOn = const [],
+  });
 
   /// This state, with each value given in place of its own.
   ///
@@ -147,12 +147,12 @@ enum RowLock {
 /// A column a query sorts its rows by, and whether descending.
 @immutable
 final class _Ordered {
-  /// The order by [column], descending when [isDescending].
-  const _Ordered(this.column, {required this.isDescending});
-
   /// The name of the column.
   final String column;
 
   /// Whether the rows come from the largest value of [column] down.
   final bool isDescending;
+
+  /// The order by [column], descending when [isDescending].
+  const _Ordered(this.column, {required this.isDescending});
 }

@@ -27,18 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/cron/cron_client.dart';
-import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
 import 'package:fiber_backend_services/src/auth/account/account_callbacks.dart';
 import 'package:fiber_backend_services/src/auth/account/account_event.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
@@ -52,6 +40,17 @@ import 'package:fiber_backend_services/src/auth/credential/password/password_has
 import 'package:fiber_backend_services/src/auth/runtime/auth_runtime.dart';
 import 'package:fiber_backend_services/src/auth/session/token/session_tokens.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/cron/cron_client.dart';
+import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
+import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The journal of `auth`, which names the roles initialized and what a sweep
 /// removed.
@@ -95,12 +94,6 @@ abstract final class AuthCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether `auth` is initialized, now and as it changes: `false`
-  /// before [initialize] completes and after [dispose], so that the server
-  /// puts its authentication around the routes only when it is `true`: a
-  /// project that declares no role never initializes `auth`.
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
   /// What [initialize] built, or null before it runs and after [reset].
   static AuthRuntime? _runtime;
 
@@ -124,6 +117,22 @@ abstract final class AuthCapability {
   /// [onAccountDeleted] and [onRoleChanged], kept across a new [initialize] and
   /// forgotten by [reset].
   static final AccountCallbacks _callbacks = AccountCallbacks();
+
+  /// The periodic task that removes expired tokens, sessions and bans,
+  /// every hour, named `auth-sweep`.
+  ///
+  /// None of it is needed for correctness, since an expired row is refused
+  /// on its date; it keeps the tables from growing. `Services.initialize()`
+  /// adds it to the crons of the project once `auth` is initialized.
+  static final CronClient sweep = CronClientBuilder('auth-sweep')
+    ..schedule(Schedule.every(const Duration(hours: 1)))
+    ..run((_) => _sweep());
+
+  /// Whether `auth` is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose], so that the server
+  /// puts its authentication around the routes only when it is `true`: a
+  /// project that declares no role never initializes `auth`.
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// Initializes `auth` with [settings], for [roles], hashing passwords with
   /// [hasher], those of OWASP by default.
@@ -202,16 +211,6 @@ abstract final class AuthCapability {
     ],
   );
 
-  /// The periodic task that removes expired tokens, sessions and bans,
-  /// every hour, named `auth-sweep`.
-  ///
-  /// None of it is needed for correctness, since an expired row is refused
-  /// on its date; it keeps the tables from growing. `Services.initialize()`
-  /// adds it to the crons of the project once `auth` is initialized.
-  static final CronClient sweep = CronClientBuilder('auth-sweep')
-    ..schedule(Schedule.every(const Duration(hours: 1)))
-    ..run((_) => _sweep());
-
   /// The caller the access token [token] proves, or null when it proves
   /// nothing.
   ///
@@ -247,9 +246,7 @@ abstract final class AuthCapability {
     final runtime = AuthCapability.runtime;
     return runtime.sessions.refresh(refreshToken, (accountId) async {
       final account = await accountTable.key(accountId).get();
-      if (account == null || !runtime.roles.containsKey(account.role)) {
-        return null;
-      }
+      if (account == null || !runtime.roles.containsKey(account.role)) return null;
       final ban = await banTable.key(accountId).get();
       return ban != null && banHoldsNow(ban) ? null : account.role;
     });

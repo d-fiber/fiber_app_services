@@ -134,8 +134,9 @@ void main() {
     }
   });
 
-  test('refuses to read its keys from an environment without them', () {
-    expect(
+  test(
+    'refuses to read its keys from an environment without them',
+    () => expect(
       JobSeal.fromEnvironment,
       throwsA(
         isA<ConfigurationError>().having(
@@ -144,6 +145,6 @@ void main() {
           contains('DATABASE_ENCRYPTION_KEYS is required'),
         ),
       ),
-    );
-  });
+    ),
+  );
 }

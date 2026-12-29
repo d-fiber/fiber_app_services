@@ -32,14 +32,14 @@ import 'package:fiber_backend_services/types.dart';
 
 /// A job that carries one line of text.
 final class Note extends JsonModel {
+  /// The line of text.
+  final String text;
+
   /// A note of [text].
   const Note(this.text);
 
   /// The note [toJson] wrote.
   Note.fromJson(Map<String, Object?> json) : text = json['text']! as String;
-
-  /// The line of text.
-  final String text;
 
   @override
   Map<String, Object?> toJson() => {'text': text};

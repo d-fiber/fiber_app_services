@@ -44,13 +44,11 @@ const local = EngineSettings(address: '127.0.0.1', port: 0, accessLog: false);
 /// The answer of a request `send` made: its status, its headers, several
 /// values joined by commas, and its body as text.
 final class Sent {
-  const Sent(this.status, {required this.headers, required this.body});
-
   final int status;
-
   final Map<String, String> headers;
-
   final String body;
+
+  const Sent(this.status, {required this.headers, required this.body});
 }
 
 /// Sends [method] on [path] to [server], with [headers] and [body], and

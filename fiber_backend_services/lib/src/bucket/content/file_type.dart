@@ -199,9 +199,9 @@ enum FileType {
 
 /// The entries the kit declares, in the order of [FileType.values], read
 /// once.
-final List<kit.BucketFileType> _entries = [
-  for (final type in FileType.values) kit.bucketFileTypes.firstWhere((entry) => entry.name == type.name),
-];
+final List<kit.BucketFileType> _entries = FileType.values
+    .map((type) => kit.bucketFileTypes.firstWhere((entry) => entry.name == type.name))
+    .toList();
 
 /// The types that claim each extension, built once from the table of the
 /// kit, so that [FileType.forName] looks an extension up once.

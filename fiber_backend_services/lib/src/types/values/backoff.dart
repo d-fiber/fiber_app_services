@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// A wait that doubles after each failure in a row, from a first wait up to a
 /// longest one.
@@ -60,17 +59,17 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```
 @immutable
 final class Backoff {
-  /// A wait of [first] after one failure, doubling up to [max].
-  ///
-  /// Each caller checks its own bounds: a [max] shorter than [first] makes
-  /// every wait [max].
-  const Backoff(this.first, {required this.max});
-
   /// The wait after the first failure in a row.
   final Duration first;
 
   /// The longest wait, whatever the number of failures.
   final Duration max;
+
+  /// A wait of [first] after one failure, doubling up to [max].
+  ///
+  /// Each caller checks its own bounds: a [max] shorter than [first] makes
+  /// every wait [max].
+  const Backoff(this.first, {required this.max});
 
   /// The wait after [failures] failures in a row: [first] doubled
   /// `failures - 1` times, up to [max].

@@ -57,59 +57,47 @@ final class Changed extends AccountChange {
 /// A code went to the new address, or to the owner, and the change waits
 /// for it.
 final class CodeSent extends AccountChange {
-  /// A change that waits for the code of [challenge].
-  const CodeSent(this.challenge);
-
   /// The identifier to send back with the code.
   final String challenge;
+
+  /// A change that waits for the code of [challenge].
+  const CodeSent(this.challenge);
 }
 
 /// An authenticator app was started: its owner adds [secret] to it, then
 /// confirms a first code.
 final class TotpStarted extends AccountChange {
-  /// An app of [secret], whose QR code carries [uri].
-  const TotpStarted({required this.secret, required this.uri});
-
   /// The secret of the app, in base32, for a person who types it.
   final String secret;
 
   /// The `otpauth://` address a QR code carries.
   final Uri uri;
+
+  /// An app of [secret], whose QR code carries [uri].
+  const TotpStarted({required this.secret, required this.uri});
 }
 
 /// The options a new passkey needs, which the client hands to
 /// `navigator.credentials.create` or to the passkey API of its platform.
 final class PasskeyCreation extends AccountChange {
-  /// The creation of [options].
-  const PasskeyCreation(this.options);
-
   /// The `publicKey` options of WebAuthn, in their JSON form.
   final Map<String, Object?> options;
+
+  /// The creation of [options].
+  const PasskeyCreation(this.options);
 }
 
 /// A new set of recovery codes, shown to their owner once and never again.
 final class RecoveryCodesIssued extends AccountChange {
-  /// The set [codes].
-  const RecoveryCodesIssued(this.codes);
-
   /// The codes, each spent once, written `ABCDE-FGHIJ`.
   final List<String> codes;
+
+  /// The set [codes].
+  const RecoveryCodesIssued(this.codes);
 }
 
 /// The change is refused.
 final class ChangeRefused extends AccountChange {
-  /// A refusal for [reason], with [retryAfter] when trying again later may
-  /// work.
-  const ChangeRefused(this.reason, {this.retryAfter}) : limiterUnavailable = false;
-
-  /// The refusal of a limit that refused the call with [decision], a
-  /// [ChangeRefusal.tooManyAttempts] that keeps its wait and whether the
-  /// limit could count at all.
-  ChangeRefused.limited(Limited decision)
-    : reason = ChangeRefusal.tooManyAttempts,
-      retryAfter = decision.retryAfter,
-      limiterUnavailable = decision.unavailable;
-
   /// Why the change is refused.
   final ChangeRefusal reason;
 
@@ -124,6 +112,18 @@ final class ChangeRefused extends AccountChange {
   /// [ChangeRefusal.tooManyAttempts] all the same; a route answers it 503
   /// with the `Retry-After` of [retryAfter] rather than 429.
   final bool limiterUnavailable;
+
+  /// A refusal for [reason], with [retryAfter] when trying again later may
+  /// work.
+  const ChangeRefused(this.reason, {this.retryAfter}) : limiterUnavailable = false;
+
+  /// The refusal of a limit that refused the call with [decision], a
+  /// [ChangeRefusal.tooManyAttempts] that keeps its wait and whether the
+  /// limit could count at all.
+  ChangeRefused.limited(Limited decision)
+    : reason = ChangeRefusal.tooManyAttempts,
+      retryAfter = decision.retryAfter,
+      limiterUnavailable = decision.unavailable;
 }
 
 /// Why a change is refused.

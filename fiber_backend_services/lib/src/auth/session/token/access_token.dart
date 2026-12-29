@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart';
+import 'package:meta/meta.dart';
 
 /// The short-lived proof a client sends with each call: a JSON Web Token
 /// signed with HMAC-SHA256.
@@ -50,15 +49,6 @@ import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart'
 /// ```
 @immutable
 final class AccessToken {
-  /// A token for [accountId] of [role], through [sessionId], valid until
-  /// [expiresAt].
-  const AccessToken({
-    required this.accountId,
-    required this.role,
-    required this.sessionId,
-    required this.expiresAt,
-  });
-
   /// The account the token speaks for.
   final AccountId accountId;
 
@@ -70,6 +60,15 @@ final class AccessToken {
 
   /// When the token stops being accepted, to the second.
   final DateTime expiresAt;
+
+  /// A token for [accountId] of [role], through [sessionId], valid until
+  /// [expiresAt].
+  const AccessToken({
+    required this.accountId,
+    required this.role,
+    required this.sessionId,
+    required this.expiresAt,
+  });
 
   /// This token, signed with [key].
   String sign(SigningKey key) => key.sign(

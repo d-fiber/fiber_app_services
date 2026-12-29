@@ -51,10 +51,9 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of the refresh of a session.
 abstract final class _Op {
@@ -93,6 +92,21 @@ abstract final class _Op {
 /// ```
 @immutable
 final class SessionRefreshAnswer {
+  /// The number of the answer.
+  final int _code;
+
+  /// The account or the role.
+  final String? _text;
+
+  /// The digest of the current secret.
+  final String? _hash;
+
+  /// When the secret last turned and when the session ends.
+  final List<DateTime> _times;
+
+  /// Whether the write turned the secret.
+  final bool _isTurned;
+
   /// Nothing to say: the first call, and after [SessionRefreshRevoke].
   const SessionRefreshAnswer.nothing() : this._(0);
 
@@ -123,21 +137,6 @@ final class SessionRefreshAnswer {
     this._isTurned = false,
   });
 
-  /// The number of the answer.
-  final int _code;
-
-  /// The account or the role.
-  final String? _text;
-
-  /// The digest of the current secret.
-  final String? _hash;
-
-  /// When the secret last turned and when the session ends.
-  final List<DateTime> _times;
-
-  /// Whether the write turned the secret.
-  final bool _isTurned;
-
   /// Writes this answer, as the kit reads it.
   void _write(KitWriter arguments) {
     arguments.u8(_code);
@@ -166,29 +165,26 @@ sealed class SessionRefreshStep {
 /// Reads the session [id]; answer [SessionRefreshAnswer.missing] or
 /// [SessionRefreshAnswer.found].
 final class SessionRefreshFind extends SessionRefreshStep {
-  /// Reads the session [id].
-  const SessionRefreshFind(this.id);
-
   /// The identifier of the session.
   final String id;
+
+  /// Reads the session [id].
+  const SessionRefreshFind(this.id);
 }
 
 /// Asks the current role of [account]; answer [SessionRefreshAnswer.role].
 final class SessionRefreshRoleOf extends SessionRefreshStep {
-  /// Asks the role of [account].
-  const SessionRefreshRoleOf(this.account);
-
   /// The account of the session.
   final String account;
+
+  /// Asks the role of [account].
+  const SessionRefreshRoleOf(this.account);
 }
 
 /// Writes the digest [nextHash] of the next secret, [refreshedAt] and
 /// [expiresAt], only where the digest of the current secret is still
 /// [hash]; answer [SessionRefreshAnswer.turned].
 final class SessionRefreshTurn extends SessionRefreshStep {
-  /// Turns the secret whose digest is [hash].
-  const SessionRefreshTurn(this.hash, {required this.nextHash, required this.refreshedAt, required this.expiresAt});
-
   /// The digest of the current secret, which the write is conditioned on.
   final String hash;
 
@@ -200,33 +196,27 @@ final class SessionRefreshTurn extends SessionRefreshStep {
 
   /// When the session now ends.
   final DateTime expiresAt;
+
+  /// Turns the secret whose digest is [hash].
+  const SessionRefreshTurn(this.hash, {required this.nextHash, required this.refreshedAt, required this.expiresAt});
 }
 
 /// Logs that an old secret of the session of [account] came back [turns]
 /// turns behind, and revokes the session; answer
 /// [SessionRefreshAnswer.nothing].
 final class SessionRefreshRevoke extends SessionRefreshStep {
-  /// Revokes the session of [account].
-  const SessionRefreshRevoke(this.account, {required this.turns});
-
   /// The account of the session.
   final String account;
 
   /// How many turns behind the secret presented is.
   final int turns;
+
+  /// Revokes the session of [account].
+  const SessionRefreshRevoke(this.account, {required this.turns});
 }
 
 /// Issues the tokens of the session: the refresh is over.
 final class SessionRefreshIssue extends SessionRefreshStep {
-  /// Issues the tokens of the session of [account] of [role].
-  const SessionRefreshIssue(
-    this.account, {
-    required this.role,
-    required this.token,
-    required this.from,
-    required this.isTurned,
-  });
-
   /// The account of the session.
   final String account;
 
@@ -242,6 +232,15 @@ final class SessionRefreshIssue extends SessionRefreshStep {
 
   /// Whether the secret turned now, rather than a retry answered the same.
   final bool isTurned;
+
+  /// Issues the tokens of the session of [account] of [role].
+  const SessionRefreshIssue(
+    this.account, {
+    required this.role,
+    required this.token,
+    required this.from,
+    required this.isTurned,
+  });
 }
 
 /// Refuses the refresh token: the refresh is over.
@@ -256,27 +255,28 @@ final class SessionRefreshRefuse extends SessionRefreshStep {
 /// until [SessionRefreshIssue] or [SessionRefreshRefuse]; [close] frees it
 /// in the kit, which a collection of the object also does.
 final class SessionRefresh {
-  /// The refresh of the token [presented], whose secrets are chained under
-  /// [key], at [now].
-  factory SessionRefresh({required String presented, required List<int> key, required DateTime now}) =>
-      SessionRefresh._(
-        kitCall(_Op.open, (arguments) {
-          arguments
-            ..text(presented)
-            ..bytes(key)
-            ..i64(now.microsecondsSinceEpoch);
-        }).u64(),
-      );
-
-  SessionRefresh._(this._handle) {
-    kitHandles.attach(this, _handle, detach: this);
-  }
-
   /// The handle of the refresh in the kit.
   final int _handle;
 
   /// Whether [close] ran.
   bool _isClosed = false;
+
+  /// The refresh of the token [presented], whose secrets are chained under
+  /// [key], at [now].
+  factory SessionRefresh({required String presented, required List<int> key, required DateTime now}) =>
+      SessionRefresh._(
+        kitCall(
+          _Op.open,
+          (arguments) => arguments
+            ..text(presented)
+            ..bytes(key)
+            ..i64(now.microsecondsSinceEpoch),
+        ).u64(),
+      );
+
+  SessionRefresh._(this._handle) {
+    kitHandles.attach(this, _handle, detach: this);
+  }
 
   /// Takes [answer] to the last step and gives the next one.
   ///
@@ -339,22 +339,23 @@ DateTime _time(KitReader step) => DateTime.fromMicrosecondsSinceEpoch(step.i64()
 /// return alive.settle(id, now: now, expiresAt: session?.expiresAt);
 /// ```
 final class SessionsAlive {
-  /// An empty cache, with the lifetime and the ceiling of the policy table.
-  SessionsAlive() : _handle = kitCall(_Op.aliveInitialize, (arguments) {}).u64() {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The handle of the cache in the kit.
   final int _handle;
 
+  /// An empty cache, with the lifetime and the ceiling of the policy table.
+  SessionsAlive() : _handle = kitCall(_Op.aliveInitialize, (_) {}).u64() {
+    kitHandles.attach(this, _handle);
+  }
+
   /// Whether the session [id] was found alive less than the check lifetime
   /// before [now], so that no read is needed.
-  bool check(String id, {required DateTime now}) => kitCall(_Op.aliveCheck, (arguments) {
-    arguments
+  bool check(String id, {required DateTime now}) => kitCall(
+    _Op.aliveCheck,
+    (arguments) => arguments
       ..u64(_handle)
       ..text(id)
-      ..i64(now.microsecondsSinceEpoch);
-  }).boolean();
+      ..i64(now.microsecondsSinceEpoch),
+  ).boolean();
 
   /// Takes what the read of the session [id] at [now] found: the end of its
   /// refresh token, or null when its row is gone. Answers whether the
@@ -371,23 +372,21 @@ final class SessionsAlive {
 
   /// Records that the session [id] turned its refresh secret [at], which
   /// proves it alive then.
-  void seen(String id, {required DateTime at}) {
-    kitCall(_Op.aliveSeen, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..text(id)
-        ..i64(at.microsecondsSinceEpoch);
-    });
-  }
+  void seen(String id, {required DateTime at}) => kitCall(
+    _Op.aliveSeen,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..text(id)
+      ..i64(at.microsecondsSinceEpoch),
+  );
 
   /// Forgets the session [id], revoked on this instance.
-  void forget(String id) {
-    kitCall(_Op.aliveForget, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..optionalText(id);
-    });
-  }
+  void forget(String id) => kitCall(
+    _Op.aliveForget,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..optionalText(id),
+  );
 
   /// Every session the cache holds, which [AliveSessions.forget] forgets
   /// when sessions the cache cannot name were revoked.
@@ -400,19 +399,18 @@ final class SessionsAlive {
 
 /// Every session a [SessionsAlive] holds, which [SessionsAlive.all] gives.
 final class AliveSessions {
-  const AliveSessions._(this._handle);
-
   /// The handle of the cache in the kit.
   final int _handle;
 
+  const AliveSessions._(this._handle);
+
   /// Forgets every session.
-  void forget() {
-    kitCall(_Op.aliveForget, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..optionalText(null);
-    });
-  }
+  void forget() => kitCall(
+    _Op.aliveForget,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..optionalText(null),
+  );
 }
 
 /// Whether a session proved its owner recently enough, at [now], for a
@@ -440,14 +438,14 @@ bool isRecentSession(DateTime now, {DateTime? expiresAt, DateTime? authenticated
 /// The first secret of a new session, drawn from the system by the kit.
 @immutable
 final class NewSessionSecret {
-  /// The secret whose digest is [hash], handed out as [token].
-  const NewSessionSecret({required this.hash, required this.token});
-
   /// The SHA-256 of the secret, in lower-case hexadecimal, for the row.
   final String hash;
 
   /// The refresh token for the client: the session, a dot and the secret.
   final String token;
+
+  /// The secret whose digest is [hash], handed out as [token].
+  const NewSessionSecret({required this.hash, required this.token});
 }
 
 /// The first secret of the new session [id]: 32 bytes of the system, the

@@ -48,14 +48,14 @@ abstract final class _Op {
 /// [privateKey] goes into `.env.keys` or `SCRIBE_PRIVATE_KEY_<ENV>` and
 /// opens, never into the database.
 final class SealedKeyPair {
-  /// The pair of [privateKey] and [publicKey].
-  const SealedKeyPair(this.privateKey, this.publicKey);
-
   /// The private key, which opens.
   final String privateKey;
 
   /// The public key, which seals.
   final String publicKey;
+
+  /// The pair of [privateKey] and [publicKey].
+  const SealedKeyPair(this.privateKey, this.publicKey);
 }
 
 /// A new key pair for an environment, drawn by the kit from the random

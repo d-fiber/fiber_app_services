@@ -32,9 +32,8 @@ library;
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' show refusalAnswer;
+import 'package:meta/meta.dart';
 
 /// What kind of refusal a [Refusal] is, and the status it answers with.
 ///
@@ -68,11 +67,11 @@ enum RefusalKind {
   /// What the route depends on is down for now, 503.
   unavailable(503);
 
-  /// The kind answering [statusCode].
-  const RefusalKind(this.statusCode);
-
   /// The HTTP status this kind answers with.
   final int statusCode;
+
+  /// The kind answering [statusCode].
+  const RefusalKind(this.statusCode);
 }
 
 /// Why a route refuses a request, with the sentence the client reads.
@@ -90,6 +89,27 @@ enum RefusalKind {
 /// // 400 {"error":{"kind":"invalid","message":"...","field":"title"}}
 /// ```
 final class Refusal implements Exception {
+  /// What kind of refusal this is, which gives its status.
+  final RefusalKind kind;
+
+  /// The sentence the client reads, written for a person.
+  final String message;
+
+  /// The field of the request at fault, or null when the refusal is not
+  /// about one field.
+  final String? field;
+
+  /// How long the caller waits before trying again, which its response
+  /// carries in `Retry-After`, or null when the refusal does not say.
+  ///
+  /// Only a 429 or a 503 carries one: a client, and the retry of a
+  /// generated SDK, waits that long rather than guessing.
+  ///
+  /// ```dart
+  /// throw Refusal.tooManyRequests('Too many attempts.', retryAfter: wait);
+  /// ```
+  final Duration? retryAfter;
+
   /// The refusal of [kind] saying [message], about [field] when given.
   const Refusal._(this.kind, this.message, {this.field, this.retryAfter});
 
@@ -128,27 +148,6 @@ final class Refusal implements Exception {
   /// telling the caller to come back after [retryAfter] when given.
   const Refusal.unavailable(String message, {Duration? retryAfter})
     : this._(RefusalKind.unavailable, message, retryAfter: retryAfter);
-
-  /// What kind of refusal this is, which gives its status.
-  final RefusalKind kind;
-
-  /// The sentence the client reads, written for a person.
-  final String message;
-
-  /// The field of the request at fault, or null when the refusal is not
-  /// about one field.
-  final String? field;
-
-  /// How long the caller waits before trying again, which its response
-  /// carries in `Retry-After`, or null when the refusal does not say.
-  ///
-  /// Only a 429 or a 503 carries one: a client, and the retry of a
-  /// generated SDK, waits that long rather than guessing.
-  ///
-  /// ```dart
-  /// throw Refusal.tooManyRequests('Too many attempts.', retryAfter: wait);
-  /// ```
-  final Duration? retryAfter;
 
   /// This refusal as the body of its response, as `engine_kit` writes it.
   Map<String, Object?> toJson() =>

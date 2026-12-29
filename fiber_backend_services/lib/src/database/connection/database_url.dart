@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/connection/target_session.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:fiber_backend_services/src/environment/kit_address.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/database/connection/target_session.dart';
+import 'package:meta/meta.dart';
 
 /// The address of the database, read from `DATABASE_URL`.
 ///
@@ -104,6 +103,69 @@ import 'package:fiber_backend_services/src/database/connection/target_session.da
 /// address.transactionPooler; // false
 /// ```
 final class DatabaseUrl {
+  /// The hosts of the database in the order connections try them; the
+  /// host of a Unix socket is the path of its file.
+  final List<PostgresEndpoint> endpoints;
+
+  /// The database every host serves.
+  final String database;
+
+  /// The user that connects, empty when the address names none, which
+  /// Postgres then refuses.
+  final String user;
+
+  /// The password of [user], or null.
+  final String? password;
+
+  /// The kind of session a connection needs, `target_session_attrs`.
+  final TargetSession target;
+
+  /// How each connection is protected, from `sslmode`.
+  final PostgresEncryption encryption;
+
+  /// The PEM certificate trusted alone, `DATABASE_CA_CERT`, or null for
+  /// the authorities of the system.
+  final String? certificateAuthority;
+
+  /// The most connections this pool holds, `pool` divided among the
+  /// isolates of the process.
+  final int maxConnections;
+
+  /// The longest a connection may take to open.
+  final Duration connectTimeout;
+
+  /// The longest a query may run, in Dart and in Postgres.
+  final Duration queryTimeout;
+
+  /// The `application_name` Postgres shows in `pg_stat_activity`.
+  final String application;
+
+  /// The statements each new connection runs once open: the three limits,
+  /// the time zone of UTC and the schema; null behind a pooler in
+  /// transaction mode, where [localSettings] carry them.
+  final String? onOpen;
+
+  /// The hosts of [endpoints] as an error or a log line names them, each
+  /// with its port, `db1:5432, db2:5432`; no password is in it.
+  final String hosts;
+
+  /// The schema every connection works in, or `null` for the default.
+  final String? schema;
+
+  /// The duration past which a statement is written to the journal as a
+  /// slow query.
+  final Duration slowQuery;
+
+  /// Whether the address is a pooler in transaction mode, `pooler=transaction`,
+  /// which hands each transaction a server connection of its own: nothing
+  /// set on a session outlives the transaction that set it.
+  final bool transactionPooler;
+
+  /// The settings each transaction sets for itself behind a pooler in
+  /// transaction mode, by name, in place of the ones a connection sets when
+  /// it opens; none otherwise.
+  final List<PostgresSetting> localSettings;
+
   /// An address made of its parsed parts, built only by [DatabaseUrl.parse].
   DatabaseUrl._({
     required this.endpoints,
@@ -190,9 +252,9 @@ final class DatabaseUrl {
     required String application,
   }) {
     return DatabaseUrl._(
-      endpoints: List.unmodifiable([
-        for (final host in address.hosts) PostgresEndpoint(host.name, port: host.port, isSocket: host.socket),
-      ]),
+      endpoints: List.unmodifiable(
+        address.hosts.map((host) => PostgresEndpoint(host.name, port: host.port, isSocket: host.socket)),
+      ),
       database: address.database,
       user: address.user ?? '',
       password: address.password,
@@ -207,9 +269,9 @@ final class DatabaseUrl {
       schema: address.schema,
       slowQuery: address.slowQuery,
       transactionPooler: address.transactionPooler,
-      localSettings: List.unmodifiable([
-        for (final setting in address.localSettings) PostgresSetting(setting.name, setting.value),
-      ]),
+      localSettings: List.unmodifiable(
+        address.localSettings.map((setting) => PostgresSetting(setting.name, setting.value)),
+      ),
       hosts: address.hostsLabel,
     );
   }
@@ -238,67 +300,4 @@ final class DatabaseUrl {
     target: PostgresTarget.values[target.index],
     onOpen: onOpen,
   );
-
-  /// The hosts of the database in the order connections try them; the
-  /// host of a Unix socket is the path of its file.
-  final List<PostgresEndpoint> endpoints;
-
-  /// The database every host serves.
-  final String database;
-
-  /// The user that connects, empty when the address names none, which
-  /// Postgres then refuses.
-  final String user;
-
-  /// The password of [user], or null.
-  final String? password;
-
-  /// The kind of session a connection needs, `target_session_attrs`.
-  final TargetSession target;
-
-  /// How each connection is protected, from `sslmode`.
-  final PostgresEncryption encryption;
-
-  /// The PEM certificate trusted alone, `DATABASE_CA_CERT`, or null for
-  /// the authorities of the system.
-  final String? certificateAuthority;
-
-  /// The most connections this pool holds, `pool` divided among the
-  /// isolates of the process.
-  final int maxConnections;
-
-  /// The longest a connection may take to open.
-  final Duration connectTimeout;
-
-  /// The longest a query may run, in Dart and in Postgres.
-  final Duration queryTimeout;
-
-  /// The `application_name` Postgres shows in `pg_stat_activity`.
-  final String application;
-
-  /// The statements each new connection runs once open: the three limits,
-  /// the time zone of UTC and the schema; null behind a pooler in
-  /// transaction mode, where [localSettings] carry them.
-  final String? onOpen;
-
-  /// The hosts of [endpoints] as an error or a log line names them, each
-  /// with its port, `db1:5432, db2:5432`; no password is in it.
-  final String hosts;
-
-  /// The schema every connection works in, or `null` for the default.
-  final String? schema;
-
-  /// The duration past which a statement is written to the journal as a
-  /// slow query.
-  final Duration slowQuery;
-
-  /// Whether the address is a pooler in transaction mode, `pooler=transaction`,
-  /// which hands each transaction a server connection of its own: nothing
-  /// set on a session outlives the transaction that set it.
-  final bool transactionPooler;
-
-  /// The settings each transaction sets for itself behind a pooler in
-  /// transaction mode, by name, in place of the ones a connection sets when
-  /// it opens; none otherwise.
-  final List<PostgresSetting> localSettings;
 }

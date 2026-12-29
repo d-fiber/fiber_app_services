@@ -52,14 +52,14 @@ part of 'query.dart';
 /// ```
 final class Through<PW extends Where<PW>, P extends JsonModel, J extends JsonModel, T>
     extends RelationLink<PW, P, List<T>> {
-  /// The rows [_target] names from each join row [_joins] reads.
-  const Through._(this._joins, this._target);
-
   /// The join rows of each row of [P].
   final HasMany<PW, P, J, dynamic, J> _joins;
 
   /// The row each join row names, or null when none can be read.
   final RelationLink<dynamic, J, T?> _target;
+
+  /// The rows [_target] names from each join row [_joins] reads.
+  const Through._(this._joins, this._target);
 
   @override
   Future<List<List<T>>> _loadFor(
@@ -74,6 +74,6 @@ final class Through<PW extends Where<PW>, P extends JsonModel, J extends JsonMod
       final list = byParent[join[_joins._remote]] ??= [];
       if (targets[index] case final target?) list.add(target);
     }
-    return [for (final row in rows) byParent[row[_joins._local]] ?? <T>[]];
+    return rows.map((row) => byParent[row[_joins._local]] ?? <T>[]).toList();
   }
 }

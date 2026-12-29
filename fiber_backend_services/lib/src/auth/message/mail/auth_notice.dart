@@ -91,17 +91,6 @@ enum AuthNoticeKind {
 /// ```
 @immutable
 final class AuthNotice {
-  /// A notice of [kind] to [email], about [accountId] of [role], for the
-  /// request from [ip] by [userAgent] when they are known.
-  const AuthNotice({
-    required this.kind,
-    required this.accountId,
-    required this.role,
-    required this.email,
-    this.ip,
-    this.userAgent,
-  });
-
   /// What happened.
   final AuthNoticeKind kind;
 
@@ -121,4 +110,15 @@ final class AuthNotice {
   /// The `User-Agent` of the request that caused it, cut to 256
   /// characters, or null; what the client wrote, never a proof.
   final String? userAgent;
+
+  /// A notice of [kind] to [email], about [accountId] of [role], for the
+  /// request from [ip] by [userAgent] when they are known.
+  const AuthNotice({
+    required this.kind,
+    required this.accountId,
+    required this.role,
+    required this.email,
+    this.ip,
+    this.userAgent,
+  });
 }

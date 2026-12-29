@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// How a try to deliver an email ended, as its callbacks hear it: which
 /// email, which template and tag, how many recipients, and never an
@@ -52,6 +51,23 @@ import 'package:fiber_backend_services/src/types/models/json_model.dart';
 /// ```
 @immutable
 final class MailEvent extends JsonModel {
+  /// The identifier of the email, the same through every try.
+  final String id;
+
+  /// How many recipients the email went to, or was meant for.
+  final int recipients;
+
+  /// The name of the template that sent it, or null for an email built
+  /// directly.
+  final String? template;
+
+  /// The name of its tag, or null.
+  final String? tag;
+
+  /// For a refusal or a failure, what the service answered, every address
+  /// masked; null for a success.
+  final String? reason;
+
   /// An event about the email [id] of [template], to [recipients]
   /// addresses.
   const MailEvent({
@@ -70,23 +86,6 @@ final class MailEvent extends JsonModel {
     tag: json['tag'] as String?,
     reason: json['reason'] as String?,
   );
-
-  /// The identifier of the email, the same through every try.
-  final String id;
-
-  /// How many recipients the email went to, or was meant for.
-  final int recipients;
-
-  /// The name of the template that sent it, or null for an email built
-  /// directly.
-  final String? template;
-
-  /// The name of its tag, or null.
-  final String? tag;
-
-  /// For a refusal or a failure, what the service answered, every address
-  /// masked; null for a success.
-  final String? reason;
 
   /// This event as JSON, which [MailEvent.fromJson] reads back.
   @override

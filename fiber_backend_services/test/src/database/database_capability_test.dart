@@ -65,7 +65,7 @@ void main() {
       'SELECT body FROM notes',
     );
     expect(
-      [for (final row in rows) row.get(const Column<String>('body'))],
+      rows.map((row) => row.get(const Column<String>('body'))).toList(),
       [
         'kept',
       ],
@@ -73,7 +73,8 @@ void main() {
     expect(DatabaseCapability.inTransaction, isFalse);
   });
 
-  test('answers no difference for no table', () async {
-    expect(await DatabaseCapability.differences(const []), isEmpty);
-  });
+  test(
+    'answers no difference for no table',
+    () async => expect(await DatabaseCapability.differences(const []), isEmpty),
+  );
 }

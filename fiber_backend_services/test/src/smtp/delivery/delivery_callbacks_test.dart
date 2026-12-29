@@ -36,7 +36,7 @@ void main() {
   final h = useDeliveryHarness();
 
   final tagged = SmtpClientBuilder<String>('tagged')
-    ..subject((name) => 'Hello')
+    ..subject((_) => 'Hello')
     ..text((name) => 'Hi $name')
     ..tag(_Tag.security);
 
@@ -82,7 +82,7 @@ void main() {
 
   test('calls a refusal after the log line of the refusal', () async {
     final order = <String>[];
-    SmtpCapability.onRefused((event) async {
+    SmtpCapability.onRefused((_) async {
       order.add('refused');
       if (h.messages.contains('email refused for good, not tried again')) {
         order.add('logged');
@@ -104,9 +104,9 @@ void main() {
     'calls several callbacks in order, and goes on past one that throws',
     () async {
       final order = <int>[];
-      SmtpCapability.onSent((event) async => order.add(1));
-      SmtpCapability.onSent((event) async => throw StateError('callback'));
-      SmtpCapability.onSent((event) async => order.add(3));
+      SmtpCapability.onSent((_) async => order.add(1));
+      SmtpCapability.onSent((_) async => throw StateError('callback'));
+      SmtpCapability.onSent((_) async => order.add(3));
       final mailer = MemoryMailer();
       SmtpCapability.initializeWith(mailer, from: h.sender);
       final email = tagged.render('Ada', to: h.ada);
@@ -142,9 +142,8 @@ enum _Tag implements MailTag { security }
 
 /// An outcome a callback heard, and the event it was told.
 final class _Heard {
-  const _Heard(this.outcome, {required this.event});
-
   final String outcome;
-
   final MailEvent event;
+
+  const _Heard(this.outcome, {required this.event});
 }

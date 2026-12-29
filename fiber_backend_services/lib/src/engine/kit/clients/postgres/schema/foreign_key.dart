@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on_change.dart';
+import 'package:meta/meta.dart';
 
 /// A foreign key, from a column to a column of another table, written by
 /// the generator of `scribe_cli` from the `Ref` of a column.
@@ -53,16 +52,6 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on
 /// ```
 @immutable
 final class ForeignKey {
-  /// A reference to [column] of [table], whose actions are `NO ACTION`
-  /// unless given.
-  const ForeignKey(
-    this.table,
-    this.column, {
-    this.onDelete = OnChange.noAction,
-    this.onUpdate = OnChange.noAction,
-    this.parentDeletedAt,
-  });
-
   /// The table pointed at, by its name in Postgres.
   final String table;
 
@@ -82,6 +71,16 @@ final class ForeignKey {
   /// What a change of the key pointed at does to this one, `NO ACTION` by
   /// default.
   final OnChange onUpdate;
+
+  /// A reference to [column] of [table], whose actions are `NO ACTION`
+  /// unless given.
+  const ForeignKey(
+    this.table,
+    this.column, {
+    this.onDelete = OnChange.noAction,
+    this.onUpdate = OnChange.noAction,
+    this.parentDeletedAt,
+  });
 }
 
 /// A foreign key of several columns, to the key of several columns of
@@ -109,15 +108,6 @@ final class ForeignKey {
 /// ```
 @immutable
 final class CompositeForeignKey {
-  /// The key of [columns] to [targets] of [table], paired by position.
-  const CompositeForeignKey({
-    required this.columns,
-    required this.table,
-    required this.targets,
-    this.onDelete = OnChange.noAction,
-    this.onUpdate = OnChange.noAction,
-  });
-
   /// The columns of this table that hold the key, in its order.
   final List<String> columns;
 
@@ -132,6 +122,15 @@ final class CompositeForeignKey {
 
   /// What a change of the key pointed at does to this one.
   final OnChange onUpdate;
+
+  /// The key of [columns] to [targets] of [table], paired by position.
+  const CompositeForeignKey({
+    required this.columns,
+    required this.table,
+    required this.targets,
+    this.onDelete = OnChange.noAction,
+    this.onUpdate = OnChange.noAction,
+  });
 
   /// The shape the schema check compares, `a,b>table.x,y`, which leaves
   /// the actions out.

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// Gives the second factor [code] for the ticket [challenge] of [role],
 /// from the [device] that holds it, and answers how the sign-in ended.

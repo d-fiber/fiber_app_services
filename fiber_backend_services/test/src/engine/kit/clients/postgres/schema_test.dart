@@ -152,14 +152,15 @@ void main() {
     expect(comments.rowSecuritySql(), isEmpty);
   });
 
-  test('writes the condition of a column with limited readers', () {
-    expect(
+  test(
+    'writes the condition of a column with limited readers',
+    () => expect(
       notes.readableSql(secretNote),
       "current_setting('fiber.scope', true) = 'system' OR \"owner_id\" = "
       "nullif(current_setting('fiber.owner', true), '')::uuid OR "
       "current_setting('fiber.role', true) = 'auditor'",
-    );
-  });
+    ),
+  );
 
   test(
     'derives the soft cascade of a reference to a table that deletes softly',

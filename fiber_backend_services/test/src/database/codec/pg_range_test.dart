@@ -109,11 +109,9 @@ void main() {
 
 /// A range, and the functions that write it and read it back.
 final class _RoundTrip {
-  const _RoundTrip(this.range, {required this.encode, required this.decode});
-
   final Object range;
-
   final Function encode;
-
   final Function decode;
+
+  const _RoundTrip(this.range, {required this.encode, required this.decode});
 }

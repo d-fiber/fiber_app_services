@@ -32,9 +32,8 @@ library;
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/realtime/topic.dart';
+import 'package:meta/meta.dart';
 
 /// The presence a socket of a `Subscription` holds on a [topic] while it is
 /// open: under [key], usually the account of its caller, with [state].
@@ -62,22 +61,6 @@ import 'package:fiber_backend_services/src/realtime/topic.dart';
 /// ```
 @immutable
 final class Presence {
-  /// The presence on [topic] under [key], with [state], which the client
-  /// may replace when [tracks].
-  ///
-  /// Throws an [ArgumentError] when [key] is not letters, digits, `_`, `.`,
-  /// `@` and `-`, up to 128 characters, and what [encodeState] throws for
-  /// [state].
-  Presence(this.topic, {required this.key, Object? state, this.tracks = false}) : state = encodeState(state) {
-    if (!Topic.isKey(key)) {
-      throw ArgumentError.value(
-        key,
-        'key',
-        'Expected letters, digits, _, ., @ and -, up to 128 characters',
-      );
-    }
-  }
-
   /// The largest state a presence holds, 1 KiB once encoded: a presence
   /// says who is there and what they do, not the content they work on.
   static const int maxStateBytes = 1024;
@@ -96,6 +79,22 @@ final class Presence {
   /// chose itself: off unless the route says so, since every socket on the
   /// topic sees it.
   final bool tracks;
+
+  /// The presence on [topic] under [key], with [state], which the client
+  /// may replace when [tracks].
+  ///
+  /// Throws an [ArgumentError] when [key] is not letters, digits, `_`, `.`,
+  /// `@` and `-`, up to 128 characters, and what [encodeState] throws for
+  /// [state].
+  Presence(this.topic, {required this.key, Object? state, this.tracks = false}) : state = encodeState(state) {
+    if (!Topic.isKey(key)) {
+      throw ArgumentError.value(
+        key,
+        'key',
+        'Expected letters, digits, _, ., @ and -, up to 128 characters',
+      );
+    }
+  }
 
   /// [state] encoded as JSON.
   ///
@@ -118,23 +117,23 @@ final class Presence {
 /// A change of who is on a topic, as the bus hands it to the sockets that
 /// hold a presence there.
 sealed class PresenceChange {
-  /// The change of the socket [ref] under [key].
-  const PresenceChange(this.ref, this.key);
-
   /// The socket the presence belongs to, unique across instances.
   final String ref;
 
   /// Whose presence it is.
   final String key;
+
+  /// The change of the socket [ref] under [key].
+  const PresenceChange(this.ref, this.key);
 }
 
 /// A socket that arrived, or replaced its state.
 final class PresenceJoin extends PresenceChange {
-  /// The arrival of [ref] under [key] with [state], encoded as JSON.
-  const PresenceJoin(super.ref, super.key, this.state);
-
   /// The state, encoded as JSON.
   final String state;
+
+  /// The arrival of [ref] under [key] with [state], encoded as JSON.
+  const PresenceJoin(super.ref, super.key, this.state);
 }
 
 /// A socket that left, closed or gone with its instance.

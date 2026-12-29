@@ -34,10 +34,6 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
 import 'package:fiber_backend_services/src/bucket/content/file_type.dart';
 import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
@@ -46,6 +42,9 @@ import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/bucket/upload_result.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:meta/meta.dart';
 
 /// Writes [bytes] of [type] at [path] in the bucket of [visibility],
 /// handing [checksum], their SHA-256, to a store that signs it rather than

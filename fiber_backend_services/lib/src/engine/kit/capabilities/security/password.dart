@@ -116,6 +116,12 @@ bool passwordNeedsRehash(
 /// range.prefix; // 'E38AD'
 /// ```
 final class BreachRange {
+  /// The first five digits, which the service is asked by.
+  final String prefix;
+
+  /// The other 35 digits, which stay on the server.
+  final String suffix;
+
   /// The range of [password], its SHA-1 in UTF-8, in upper-case hexadecimal.
   factory BreachRange.of(String password) {
     final answer = kitCall(_Op.breachRange, (arguments) => arguments.text(password));
@@ -124,12 +130,6 @@ final class BreachRange {
 
   /// A range of [prefix] and [suffix].
   const BreachRange._({required this.prefix, required this.suffix});
-
-  /// The first five digits, which the service is asked by.
-  final String prefix;
-
-  /// The other 35 digits, which stay on the server.
-  final String suffix;
 }
 
 /// Whether [answer], the range Have I Been Pwned answered, lists [suffix]

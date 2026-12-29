@@ -70,9 +70,10 @@ void main() {
     expect(runs, 1);
   });
 
-  test('refuses fewer than one place, which would never let a try in', () async {
-    await expectLater(() => Scheduler.initialize(const [], concurrency: 0), throwsArgumentError);
-  });
+  test(
+    'refuses fewer than one place, which would never let a try in',
+    () => expectLater(() => Scheduler.initialize(const [], concurrency: 0), throwsArgumentError),
+  );
 
   test('runs nothing before the first occurrence', () async {
     var runs = 0;
@@ -226,11 +227,11 @@ void main() {
       final scheduler = await Scheduler.initialize([
         CronClientBuilder('witness')
           ..schedule(Schedule.every(const Duration(minutes: 1)))
-          ..run((
-            run,
-          ) async {
-            seen = run;
-          }),
+          ..run(
+            (
+              run,
+            ) async => seen = run,
+          ),
       ]);
       harness.clock.advance(const Duration(minutes: 2, seconds: 10));
       scheduler.tick();
@@ -299,9 +300,7 @@ void main() {
   group('jitter', () {
     CronClient spread(String name, List<DateTime> starts) => CronClientBuilder(name)
       ..schedule(Schedule.every(const Duration(hours: 1)))
-      ..run((_) async {
-        starts.add(Clock.now());
-      })
+      ..run((_) async => starts.add(Clock.now()))
       ..jitter(const Duration(minutes: 10));
 
     Future<void> walk(List<Scheduler> schedulers, Duration span) async {
@@ -353,9 +352,9 @@ void main() {
 
     test('starts crons sharing an instant apart', () async {
       final starts = <DateTime>[];
-      final scheduler = await Scheduler.initialize([
-        for (final name in ['alpha', 'bravo', 'charlie', 'delta', 'echo']) spread(name, starts),
-      ]);
+      final scheduler = await Scheduler.initialize(
+        ['alpha', 'bravo', 'charlie', 'delta', 'echo'].map((name) => spread(name, starts)).toList(),
+      );
       harness.clock.advance(const Duration(minutes: 59, seconds: 30));
       await walk([scheduler], const Duration(minutes: 11));
       expect(starts, hasLength(5));
@@ -367,11 +366,11 @@ void main() {
       final scheduler = await Scheduler.initialize([
         CronClientBuilder('frequent')
           ..schedule(Schedule.every(const Duration(minutes: 1)))
-          ..run((
-            _,
-          ) async {
-            starts.add(Clock.now());
-          })
+          ..run(
+            (
+              _,
+            ) async => starts.add(Clock.now()),
+          )
           ..jitter(const Duration(hours: 1)),
       ]);
       harness.clock.advance(const Duration(seconds: 30));
@@ -504,22 +503,24 @@ void main() {
     });
   });
 
-  test('refuses a concurrency under one, which would run no cron', () async {
-    await expectLater(
+  test(
+    'refuses a concurrency under one, which would run no cron',
+    () => expectLater(
       () => Scheduler.initialize([], concurrency: 0),
       throwsA(
         isA<ArgumentError>().having((e) => e.name, 'name', 'concurrency'),
       ),
-    );
-  });
+    ),
+  );
 
-  test('refuses two crons under one name', () async {
-    await expectLater(
+  test(
+    'refuses two crons under one name',
+    () => expectLater(
       () => Scheduler.initialize([
         everyMinute('twin', () async {}),
         everyMinute('twin', () async {}),
       ]),
       throwsA(isA<DuplicateDeclarationError>()),
-    );
-  });
+    ),
+  );
 }

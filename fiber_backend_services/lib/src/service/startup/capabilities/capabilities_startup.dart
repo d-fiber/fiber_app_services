@@ -27,8 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/database_capability.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         InitializeCapabilityStep,
@@ -38,11 +37,11 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         RegisterTablesStep,
         capabilitiesPlan;
 import 'package:fiber_backend_services/src/environment/environment.dart';
-import 'package:fiber_backend_services/src/database/database_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability_migrations.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/server_capabilities.dart';
+import 'package:meta/meta.dart';
 
 /// The setup of the capabilities of a project, before its services, and
 /// their disposal, after them.

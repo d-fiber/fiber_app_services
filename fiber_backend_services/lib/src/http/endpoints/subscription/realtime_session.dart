@@ -50,20 +50,6 @@ const Logger _sessionLog = Logger('realtime');
 /// the client, against [Subscription.maxBufferedBytes], which the
 /// [RouteSocket] it was opened with counts ([RouteSocket.sendUtf8Text]).
 final class _RealtimeSession {
-  /// The session of [_route] for the client of [_context] on [_socket],
-  /// whose events come from [_hub], null when it follows no topic, shown to
-  /// [follower]; [onEnd] runs once, when it ends.
-  _RealtimeSession(
-    this._route, {
-    required this._context,
-    required this._socket,
-    required this._hub,
-    required this.follower,
-    required this.onEnd,
-  }) : _rate = _route.maxMessagesPerSecond,
-       _tokens = _route.maxMessagesPerSecond.toDouble(),
-       _refilledAt = _clock.elapsedMicroseconds;
-
   /// The clock of the message rate, read in microseconds since it started,
   /// which moves forward whatever happens to the time of day.
   static final _clock = Stopwatch()..start();
@@ -135,6 +121,20 @@ final class _RealtimeSession {
   /// Whether the socket is still open on this side.
   var _isLive = true;
 
+  /// The session of [_route] for the client of [_context] on [_socket],
+  /// whose events come from [_hub], null when it follows no topic, shown to
+  /// [follower]; [onEnd] runs once, when it ends.
+  _RealtimeSession(
+    this._route, {
+    required this._context,
+    required this._socket,
+    required this._hub,
+    required this.follower,
+    required this.onEnd,
+  }) : _rate = _route.maxMessagesPerSecond,
+       _tokens = _route.maxMessagesPerSecond.toDouble(),
+       _refilledAt = _clock.elapsedMicroseconds;
+
   /// Starts forwarding the events of [topics] and answering messages,
   /// until the socket closes or reaches [Subscription.maxSocketAge].
   ///
@@ -154,7 +154,7 @@ final class _RealtimeSession {
     if (hub != null && presence != null) unawaited(_hold(hub, presence: presence));
     if (hub != null && topics.isNotEmpty) {
       final followed = {for (final topic in topics) topic.id: topic};
-      final names = {for (final topic in topics) topic.name};
+      final names = topics.map((topic) => topic.name).toSet();
       final replayed = {
         for (final MapEntry(key: family, value: after) in since.entries)
           if (names.contains(family)) family: after,
@@ -261,12 +261,14 @@ final class _RealtimeSession {
         return true;
       }
       unawaited(
-        hub.presence.track(_ref, encoded).catchError((Object error) {
-          _sessionLog.warning(
-            'presence not tracked',
-            fields: {'reason': '$error'},
-          );
-        }),
+        hub.presence
+            .track(_ref, encoded)
+            .catchError(
+              (Object error) => _sessionLog.warning(
+                'presence not tracked',
+                fields: {'reason': '$error'},
+              ),
+            ),
       );
       return true;
     }
@@ -405,12 +407,14 @@ final class _RealtimeSession {
     final hub = _hub;
     if (_presence != null && hub != null) {
       unawaited(
-        hub.presence.leave(_ref).catchError((Object error) {
-          _sessionLog.warning(
-            'presence not left, it lapses',
-            fields: {'reason': '$error'},
-          );
-        }),
+        hub.presence
+            .leave(_ref)
+            .catchError(
+              (Object error) => _sessionLog.warning(
+                'presence not left, it lapses',
+                fields: {'reason': '$error'},
+              ),
+            ),
       );
     }
     _socket.close(code, reason).ignore();
@@ -423,9 +427,7 @@ final class _RealtimeSession {
   /// levels and 1000 members to an object ([_checkJsonShape]): one past
   /// them gets an `invalid` error frame and the socket stays open.
   Future<void> _answer(Object? frame) async {
-    if (frame is! String) {
-      return _error(const Refusal.invalid('Expected a JSON text message.'));
-    }
+    if (frame is! String) return _error(const Refusal.invalid('Expected a JSON text message.'));
     final Object? message;
     try {
       _checkJsonShape(frame);

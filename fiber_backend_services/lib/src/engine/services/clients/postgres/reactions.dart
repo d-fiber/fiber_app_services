@@ -91,17 +91,6 @@ enum PostgresRowOperation {
 
 /// A change of a row the engine hands its host to react to.
 final class PostgresChange {
-  /// The change numbered [id], made by [operation] on [table] at [at], its
-  /// rows [before] and [after].
-  const PostgresChange({
-    required this.id,
-    required this.table,
-    required this.operation,
-    required this.at,
-    required this.before,
-    required this.after,
-  });
-
   /// The number of the change in the outbox, which a reaction run twice
   /// keys on.
   final int id;
@@ -120,22 +109,21 @@ final class PostgresChange {
 
   /// The row after the change, as its JSON decodes, null for a delete.
   final Object? after;
+
+  /// The change numbered [id], made by [operation] on [table] at [at], its
+  /// rows [before] and [after].
+  const PostgresChange({
+    required this.id,
+    required this.table,
+    required this.operation,
+    required this.at,
+    required this.before,
+    required this.after,
+  });
 }
 
 /// A table that carries reactions, as an installation declares it.
 final class PostgresReactionTable {
-  /// The table [table], whose changes of [operations] are captured, those
-  /// of [reacted] waited for by a reaction of the project, its
-  /// [textColumns] copied as text, a write on one of [parents] waking the
-  /// delivery too.
-  const PostgresReactionTable({
-    required this.table,
-    required this.operations,
-    required this.reacted,
-    this.textColumns = const [],
-    this.parents = const [],
-  });
-
   /// The name of the table.
   final String table;
 
@@ -152,20 +140,24 @@ final class PostgresReactionTable {
 
   /// The tables whose writes may change the rows of this one.
   final List<String> parents;
+
+  /// The table [table], whose changes of [operations] are captured, those
+  /// of [reacted] waited for by a reaction of the project, its
+  /// [textColumns] copied as text, a write on one of [parents] waking the
+  /// delivery too.
+  const PostgresReactionTable({
+    required this.table,
+    required this.operations,
+    required this.reacted,
+    this.textColumns = const [],
+    this.parents = const [],
+  });
 }
 
 /// Where the statements of the reactions run: the pool, the settings each
 /// of its transactions sets, and the time past which a statement is logged
 /// as slow.
 final class PostgresReactionSession {
-  /// The session on [pool], with [settings], logging a statement slower
-  /// than [slowQuery].
-  const PostgresReactionSession({
-    required this.pool,
-    this.settings = const [],
-    this.slowQuery = const Duration(milliseconds: 500),
-  });
-
   /// The pool the statements run on.
   final PostgresPoolHandle pool;
 
@@ -175,6 +167,14 @@ final class PostgresReactionSession {
 
   /// The time past which a statement is logged as slow.
   final Duration slowQuery;
+
+  /// The session on [pool], with [settings], logging a statement slower
+  /// than [slowQuery].
+  const PostgresReactionSession({
+    required this.pool,
+    this.settings = const [],
+    this.slowQuery = const Duration(milliseconds: 500),
+  });
 
   /// Writes this session as the engine reads it.
   void _write(KitWriter arguments) {
@@ -216,14 +216,6 @@ sealed class PostgresReactionEvent {
 
 /// A line the reactions ask their host to log.
 final class PostgresReactionLine extends PostgresReactionEvent {
-  /// The line [message] of [scope] at [level], with [fields].
-  const PostgresReactionLine({
-    required this.scope,
-    required this.level,
-    required this.message,
-    required this.fields,
-  });
-
   /// The scope of the logger, such as `trigger`.
   final String scope;
 
@@ -235,6 +227,14 @@ final class PostgresReactionLine extends PostgresReactionEvent {
 
   /// What the line carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] at [level], with [fields].
+  const PostgresReactionLine({
+    required this.scope,
+    required this.level,
+    required this.message,
+    required this.fields,
+  });
 }
 
 /// How grave a [PostgresReactionLine] is.
@@ -252,19 +252,15 @@ enum PostgresReactionLevel {
 /// A table whose follow lapsed: its followers wait for changes nobody
 /// captures, and must follow it again.
 final class PostgresFollowLapsed extends PostgresReactionEvent {
-  /// The follow of [table] lapsed.
-  const PostgresFollowLapsed(this.table);
-
   /// The table.
   final String table;
+
+  /// The follow of [table] lapsed.
+  const PostgresFollowLapsed(this.table);
 }
 
 /// What an installation of the captures answered.
 final class PostgresInstalled {
-  /// The installation whose captures [wakers] wake, and whose capture of
-  /// each of [followable] copies an operation only while it is followed.
-  const PostgresInstalled({required this.wakers, required this.followable});
-
   /// The tables whose committed writes wake the delivery: each table
   /// captured, and each one whose writes may change the rows of one.
   final Set<String> wakers;
@@ -272,14 +268,14 @@ final class PostgresInstalled {
   /// The tables whose capture copies an operation only while some instance
   /// follows them, the only ones a follow waits for.
   final Set<String> followable;
+
+  /// The installation whose captures [wakers] wake, and whose capture of
+  /// each of [followable] copies an operation only while it is followed.
+  const PostgresInstalled({required this.wakers, required this.followable});
 }
 
 /// What a follow answered.
 final class PostgresFollow {
-  /// The follow that found every change copied already when [isFollowed],
-  /// started by this call when [isStarted].
-  const PostgresFollow({required this.isFollowed, required this.isStarted});
-
   /// Whether the capture copied every change already: false when no
   /// instance followed the table until now.
   final bool isFollowed;
@@ -287,14 +283,14 @@ final class PostgresFollow {
   /// Whether this call started the follow, the one whose followers a lapse
   /// concerns.
   final bool isStarted;
+
+  /// The follow that found every change copied already when [isFollowed],
+  /// started by this call when [isStarted].
+  const PostgresFollow({required this.isFollowed, required this.isStarted});
 }
 
 /// How many changes wait, since when, and how many failed.
 final class PostgresBacklog {
-  /// The backlog of [waiting] changes, the oldest of [oldest], and [failed]
-  /// changes that failed every attempt.
-  const PostgresBacklog({required this.waiting, required this.oldest, required this.failed});
-
   /// The changes waiting, counted up to the limit of the policy.
   final int waiting;
 
@@ -303,6 +299,10 @@ final class PostgresBacklog {
 
   /// The changes that failed every attempt, counted up to the same limit.
   final int failed;
+
+  /// The backlog of [waiting] changes, the oldest of [oldest], and [failed]
+  /// changes that failed every attempt.
+  const PostgresBacklog({required this.waiting, required this.oldest, required this.failed});
 }
 
 /// The reactions of one instance to the changes of its tables, which the
@@ -325,6 +325,21 @@ final class PostgresBacklog {
 /// unawaited(reactions.run(session));
 /// ```
 final class PostgresReactions {
+  /// The number of the reactions in Rust.
+  final int _handle;
+
+  /// The lane whose tasks this isolate runs.
+  late final ServiceLane _lane;
+
+  /// What the lapses and the lines of the extensions of the follows go to.
+  void Function(PostgresReactionEvent event)? _onLapse;
+
+  /// The stream of the lapses in flight, once a follow started it.
+  ServiceStream? _lapses;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   /// The reactions the engine set up with [initialized], their tasks run by
   /// [onChange] and [stillFollowed].
   PostgresReactions._(
@@ -342,21 +357,6 @@ final class PostgresReactions {
     required FutureOr<void> Function(PostgresChange change) onChange,
     required List<bool> Function(List<String> tables) stillFollowed,
   }) async => PostgresReactions._(kitCall(_ReactionOp.initialize, (_) {}), onChange, stillFollowed);
-
-  /// The number of the reactions in Rust.
-  final int _handle;
-
-  /// The lane whose tasks this isolate runs.
-  late final ServiceLane _lane;
-
-  /// What the lapses and the lines of the extensions of the follows go to.
-  void Function(PostgresReactionEvent event)? _onLapse;
-
-  /// The stream of the lapses in flight, once a follow started it.
-  ServiceStream? _lapses;
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Runs the task [payload] of the lane: a change for [onChange], or the
   /// tables to ask [stillFollowed] about.
@@ -388,15 +388,13 @@ final class PostgresReactions {
   /// Follows the tables [lease] ahead, extended every [renewal], instead of
   /// the policy, for a test that waits for a follow to end; the follows held are
   /// forgotten.
-  void followFor(Duration lease, {required Duration renewal}) {
-    kitCall(
-      _ReactionOp.followFor,
-      (arguments) => arguments
-        ..u64(_handle)
-        ..i64(lease.inMilliseconds)
-        ..i64(renewal.inMilliseconds),
-    );
-  }
+  void followFor(Duration lease, {required Duration renewal}) => kitCall(
+    _ReactionOp.followFor,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..i64(lease.inMilliseconds)
+      ..i64(renewal.inMilliseconds),
+  );
 
   /// Installs the captures of [declared] on [session] and answers the
   /// tables whose committed writes wake the delivery and those a follow

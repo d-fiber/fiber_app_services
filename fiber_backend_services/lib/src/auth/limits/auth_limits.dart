@@ -28,13 +28,12 @@
 // in legal action.
 
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_bucket.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
+import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 
 /// The limits of the authentication flows, all closed when Valkey cannot
 /// measure them: without a measure, no password is tried.
@@ -51,6 +50,9 @@ import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
 /// person from a third party hammering it. A limit on addresses keeps a low
 /// ceiling, since an address is shared by an office or a school.
 abstract final class AuthLimits {
+  /// The one bucket of [smsBudget], which every SMS of the role shares.
+  static const String everyone = 'role';
+
   /// Sign-in attempts from one address.
   static RateLimit signInCaller(String role) => _read('sign_in_caller', role: role);
 
@@ -104,9 +106,6 @@ abstract final class AuthLimits {
   /// [perHour] at most: the last guard against a fraud that rotates both.
   static RateLimit smsBudget(String role, int perHour) => _read('sms_budget', role: role, limit: perHour);
 
-  /// The one bucket of [smsBudget], which every SMS of the role shares.
-  static const String everyone = 'role';
-
   /// Changes of the email or the phone asked for one account, keyed on the
   /// account: three an hour, so a session cannot send codes to addresses in
   /// a loop.
@@ -144,9 +143,7 @@ abstract final class AuthLimits {
     List<BucketLimit> limits,
   ) async {
     for (final limit in limits) {
-      if (await RateLimiter.port(limit.limit, limit.bucket) case final Limited limited) {
-        return limited;
-      }
+      if (await RateLimiter.port(limit.limit, limit.bucket) case final Limited limited) return limited;
     }
     return null;
   }
@@ -178,12 +175,12 @@ abstract final class AuthLimits {
 /// A limit and the bucket it counts on, one of those
 /// [AuthLimits.firstLimited] checks in turn.
 final class BucketLimit {
-  /// The [limit] counted on [bucket].
-  const BucketLimit(this.limit, {required this.bucket});
-
   /// The limit.
   final RateLimit limit;
 
   /// The bucket it counts on: a caller, a target or everyone.
   final String bucket;
+
+  /// The [limit] counted on [bucket].
+  const BucketLimit(this.limit, {required this.bucket});
 }

@@ -67,16 +67,18 @@ void main() {
       expect(targets, ['linux-x64', 'linux-arm64', 'macos-arm64', 'macos-x64', 'windows-x64']);
     });
 
-    test('refuses a system the engine is not built for, naming it', () {
-      expect(
+    test(
+      'refuses a system the engine is not built for, naming it',
+      () => expect(
         () => prebuiltTarget(OS.android, Architecture.arm64),
         throwsA(isA<PrebuiltError>().having((error) => error.message, 'message', contains('android'))),
-      );
-    });
+      ),
+    );
   });
 
-  group('rustTarget', () {
-    test('names the Rust target the source mode builds for', () {
+  group(
+    'rustTarget',
+    () => test('names the Rust target the source mode builds for', () {
       final triples = [
         rustTarget(OS.linux, Architecture.x64),
         rustTarget(OS.macOS, Architecture.arm64),
@@ -84,8 +86,8 @@ void main() {
       ];
 
       expect(triples, ['x86_64-unknown-linux-gnu', 'aarch64-apple-darwin', 'x86_64-pc-windows-gnu']);
-    });
-  });
+    }),
+  );
 
   group('prebuiltLibrary', () {
     test('hands the library of a target whose SHA-256 matches its manifest', () {
@@ -143,8 +145,9 @@ void main() {
     });
   });
 
-  group('the libraries the package carries', () {
-    test('hold one per target, named as the build names a library of its system', () {
+  group(
+    'the libraries the package carries',
+    () => test('hold one per target, named as the build names a library of its system', () {
       final systems = {
         'linux-x64': OS.linux,
         'linux-arm64': OS.linux,
@@ -154,11 +157,11 @@ void main() {
       };
       final carried = Directory('native/prebuilt');
 
-      final names = [
-        for (final target in systems.keys) prebuiltLibrary(carried, target: target).uri.pathSegments.last,
-      ];
+      final names = systems.keys
+          .map((target) => prebuiltLibrary(carried, target: target).uri.pathSegments.last)
+          .toList();
 
-      expect(names, [for (final os in systems.values) os.dylibFileName('engine_ffi')]);
-    });
-  });
+      expect(names, systems.values.map((os) => os.dylibFileName('engine_ffi')).toList());
+    }),
+  );
 }

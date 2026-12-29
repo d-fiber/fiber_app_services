@@ -29,14 +29,7 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/consumer/worker.dart';
 import 'package:fiber_backend_services/src/queue/dead/dead_letters.dart';
@@ -52,6 +45,12 @@ import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.da
 import 'package:fiber_backend_services/src/queue/sending/gate/gate_setting.dart';
 import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
 import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:meta/meta.dart';
 
 /// A queue of jobs of type [T], and the code that runs each of them.
 ///
@@ -91,13 +90,6 @@ import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
 /// await Queue.welcomeEmails.push(reminder, delay: const Duration(hours: 24));
 /// ```
 final class QueueClient<T extends JsonModel> {
-  /// A queue named [name], which only [QueueClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] for a name that is not 3 to 58 lowercase
-  /// letters, digits or dashes starting with a letter, or that ends with
-  /// `-dead` ([QueueName.new]).
-  QueueClient._(String name) : name = QueueName(name);
-
   /// The handler of [QueueClientBuilder.handle] or
   /// [QueueClientBuilder.handleBatch], or `null` while unwritten.
   QueueHandler<T>? _handler;
@@ -141,11 +133,6 @@ final class QueueClient<T extends JsonModel> {
     until: 'QueueCapability.initialize',
   );
 
-  /// Refuses any setting written from now on, which the consumer would not
-  /// read.
-  @internal
-  void seal() => _seal.seal();
-
   /// The largest message, once encoded: what SQS accepts, the smallest of
   /// the three brokers.
   static const int maxMessageBytes = 256 * 1024;
@@ -164,6 +151,18 @@ final class QueueClient<T extends JsonModel> {
 
   /// The name of this queue at the broker, unique in the project.
   final QueueName name;
+
+  /// A queue named [name], which only [QueueClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] for a name that is not 3 to 58 lowercase
+  /// letters, digits or dashes starting with a letter, or that ends with
+  /// `-dead` ([QueueName.new]).
+  QueueClient._(String name) : name = QueueName(name);
+
+  /// Refuses any setting written from now on, which the consumer would not
+  /// read.
+  @internal
+  void seal() => _seal.seal();
 
   /// Throws an [UnregisteredModelError] unless `Models` can read the
   /// model of the jobs back from the JSON its `toJson` wrote, so that a
@@ -264,11 +263,11 @@ final class QueueClient<T extends JsonModel> {
       }
       return ids;
     }
-    final outgoing = [for (final job in jobs) _outgoing(job)];
+    final outgoing = jobs.map(_outgoing).toList();
     if (outgoing.isNotEmpty) {
       await QueueCapability.send(this, outgoing, delay ?? Duration.zero);
     }
-    return [for (final job in outgoing) JobId<T>.trusted(job.id)];
+    return outgoing.map((job) => JobId<T>.trusted(job.id)).toList();
   }
 
   /// Cancels the job [id] while it still waits: in the outbox for its
@@ -583,23 +582,23 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
 
 /// The first and the longest wait of `QueueClientBuilder.backoff`.
 final class _Backoff {
-  /// The waits from [first] up to [max].
-  const _Backoff(this.first, {required this.max});
-
   /// The wait before the first retry.
   final Duration first;
 
   /// The longest wait.
   final Duration max;
+
+  /// The waits from [first] up to [max].
+  const _Backoff(this.first, {required this.max});
 }
 
 /// Every job of a [QueueClient], as [QueueClient.all] selects them.
 final class QueueJobs<T extends JsonModel> {
-  /// Every job of [_queue].
-  const QueueJobs._(this._queue);
-
   /// The queue the jobs go to.
   final QueueClient<T> _queue;
+
+  /// Every job of [_queue].
+  const QueueJobs._(this._queue);
 
   /// Adds every job of [jobs] to the queue, run after [delay] when one is
   /// given.

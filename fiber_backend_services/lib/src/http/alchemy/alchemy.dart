@@ -29,14 +29,13 @@
 
 import 'dart:io';
 
-import 'package:mime/mime.dart';
-import 'package:path/path.dart' as p;
-
 import 'package:fiber_backend_services/src/http/messages/method.dart';
 import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
 import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
+import 'package:mime/mime.dart';
+import 'package:path/path.dart' as p;
 
 /// The path under which `scribe dev` serves alchemy, `/_alchemy`, which
 /// no route of a project answers, in development as in production.
@@ -149,9 +148,7 @@ Handler _siteFiles(String root) {
   return (context) {
     final request = context.request;
     final file = files[request.url.pathSegments.join('/')];
-    if (file == null || (request.method != HttpMethod.get && request.method != HttpMethod.head)) {
-      return missingAnswer;
-    }
+    if (file == null || (request.method != HttpMethod.get && request.method != HttpMethod.head)) return missingAnswer;
     return Response.stream(
       body: file.openRead(),
       headers: {
@@ -197,12 +194,8 @@ bool _fromThisMachine(Request request) {
   final headers = request.headers;
   final host = headers['host'];
   if (host == null || !_localHost.hasMatch(host)) return false;
-  if (headers['sec-fetch-site'] case final site? when !_ownFetches.contains(site)) {
-    return false;
-  }
-  if (headers['origin'] case final origin? when origin.toLowerCase() != 'http://${host.toLowerCase()}') {
-    return false;
-  }
+  if (headers['sec-fetch-site'] case final site? when !_ownFetches.contains(site)) return false;
+  if (headers['origin'] case final origin? when origin.toLowerCase() != 'http://${host.toLowerCase()}') return false;
   return request.connectionInfo.remoteAddress.isLoopback;
 }
 

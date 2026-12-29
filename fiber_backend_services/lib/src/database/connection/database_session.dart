@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:meta/meta.dart';
 
 /// What a statement of scribe runs on: a pool, or the transaction of the
 /// current zone.
@@ -66,11 +65,11 @@ abstract interface class DatabaseSession {
 /// await pool.execute('SELECT 1');
 /// ```
 final class DatabasePool implements DatabaseSession {
-  /// The pool of [_handle].
-  DatabasePool(this._handle);
-
   /// The pool in Rust.
   final PostgresPoolHandle _handle;
+
+  /// The pool of [_handle].
+  DatabasePool(this._handle);
 
   @override
   Future<PostgresAnswer> execute(

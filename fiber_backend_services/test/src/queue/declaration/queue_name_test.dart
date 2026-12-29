@@ -39,9 +39,10 @@ void main() {
     expect(name.dead.isDead, isTrue);
   });
 
-  test('refuses to declare a name that ends like a dead-letter queue', () {
-    expect(() => QueueName('emails-dead'), throwsArgumentError);
-  });
+  test(
+    'refuses to declare a name that ends like a dead-letter queue',
+    () => expect(() => QueueName('emails-dead'), throwsArgumentError),
+  );
 
   test('takes the name a broker is handed as it is', () {
     expect(const QueueName.trusted('emails-dead').isDead, isTrue);

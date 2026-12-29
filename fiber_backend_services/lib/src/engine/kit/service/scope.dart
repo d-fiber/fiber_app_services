@@ -62,11 +62,11 @@ sealed class ScopeStart {
 
 /// Joins the start already running, numbered [run].
 final class ScopeJoin extends ScopeStart {
-  /// The join of [run].
-  const ScopeJoin(this.run);
-
   /// The start joined.
   final int run;
+
+  /// The join of [run].
+  const ScopeJoin(this.run);
 }
 
 /// Refuses: a slot holds a service already.
@@ -77,11 +77,11 @@ final class ScopeRefused extends ScopeStart {
 
 /// Starts as [run].
 final class ScopeRun extends ScopeStart {
-  /// The start [run].
-  const ScopeRun(this.run);
-
   /// The number of this start.
   final int run;
+
+  /// The start [run].
+  const ScopeRun(this.run);
 }
 
 /// What follows a start of a registry that settled.
@@ -109,15 +109,15 @@ enum ScopeSettled {
 /// scope.release(); // [0, 2]
 /// ```
 final class ScopeLifecycle {
+  /// The handle of the state in the engine.
+  final int _handle;
+
   /// A registry with nothing started.
-  factory ScopeLifecycle() => ScopeLifecycle._(kitCall(_Op.create, (arguments) {}).u64());
+  factory ScopeLifecycle() => ScopeLifecycle._(kitCall(_Op.create, (_) {}).u64());
 
   ScopeLifecycle._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the state in the engine.
-  final int _handle;
 
   /// What follows a start that settled, failed when [isFailed].
   static ScopeSettled settle({required bool isFailed}) =>

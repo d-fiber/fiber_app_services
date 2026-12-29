@@ -29,9 +29,8 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:meta/meta.dart';
 
 /// One try of an occurrence of a cron, as its work sees it: the argument of the
 /// function a cron runs.
@@ -65,12 +64,6 @@ import 'package:fiber_backend_services/src/types/scope/system.dart';
 /// await sweep(CronRun(system: System.trusted('test'), occurrence: DateTime.utc(2026, 10, 1)));
 /// ```
 final class CronRun {
-  /// The [attempt]th try of [occurrence], run under [system].
-  ///
-  /// The loop builds it for each try; a test builds one to call the work of a
-  /// cron directly.
-  CronRun({required this.system, required this.occurrence, this.attempt = 1});
-
   /// The proof that this work serves no account, named `cron:<name>` after its
   /// cron.
   ///
@@ -106,6 +99,12 @@ final class CronRun {
 
   /// Completed once this work is asked to stop.
   final Completer<void> _cancelled = Completer<void>();
+
+  /// The [attempt]th try of [occurrence], run under [system].
+  ///
+  /// The loop builds it for each try; a test builds one to call the work of a
+  /// cron directly.
+  CronRun({required this.system, required this.occurrence, this.attempt = 1});
 
   /// Whether this work is asked to stop, because its timeout passed or the
   /// server is stopping.

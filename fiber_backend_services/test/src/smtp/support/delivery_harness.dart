@@ -33,14 +33,14 @@ import 'package:fiber_backend_services/testing.dart';
 
 /// A mailer that fails every send with [failure], counting the tries.
 final class FailingMailer implements Mailer {
-  /// A mailer that throws [failure].
-  FailingMailer(this.failure);
-
   /// What every send throws.
   final MailException failure;
 
   /// How many sends were tried.
   int attempts = 0;
+
+  /// A mailer that throws [failure].
+  FailingMailer(this.failure);
 
   @override
   Future<void> send(Email email) async {
@@ -74,9 +74,6 @@ final class DeliveryHarness {
   /// The lines logged during the test.
   late LogRecorder log;
 
-  /// The messages logged during the test, in order.
-  Iterable<Object?> get messages => log.entries.map((e) => e['message']);
-
   /// The default sender of the mail.
   final MailAddress sender = MailAddress('no-reply@fiber.dev');
 
@@ -85,8 +82,11 @@ final class DeliveryHarness {
 
   /// A template that greets a name.
   final SmtpClient<String> hello = SmtpClientBuilder<String>('hello')
-    ..subject((name) => 'Hello')
+    ..subject((_) => 'Hello')
     ..text((name) => 'Hi $name');
+
+  /// The messages logged during the test, in order.
+  Iterable<Object?> get messages => log.entries.map((e) => e['message']);
 }
 
 /// A [DeliveryHarness] set up before each test of the calling file, with

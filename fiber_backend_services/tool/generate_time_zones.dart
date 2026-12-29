@@ -85,7 +85,7 @@ ${[for (final MapEntry(key: identifier, value: name) in identifiers.entries) "  
   /// Every time zone of this type, [utc] first, then by name.
   static const List<TimeZone> values = [
     utc,
-${[for (final identifier in identifiers.keys) '    $identifier,'].join('\n')}
+${identifiers.keys.map((identifier) => '    $identifier,').toList().join('\n')}
   ];
 }
 ''');

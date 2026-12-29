@@ -42,10 +42,10 @@ abstract interface class PaymentService {
 /// The payments, which receive the client and the clock at their place.
 @Service()
 final class PaymentServiceImpl extends ServiceImpl implements PaymentService {
-  PaymentServiceImpl(this._client, this._clock);
-
   final HttpClient _client;
   final ClockService _clock;
+
+  PaymentServiceImpl(this._client, this._clock);
 
   @override
   String pay(int cents) => '${_client.agent}-$cents-${_clock.now().year}';

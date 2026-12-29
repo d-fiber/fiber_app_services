@@ -90,14 +90,12 @@ void main() {
       );
       expect(groups, hasLength(8));
       expect(
-        [for (final group in groups) group.transaction],
+        groups.map((group) => group.transaction).toList(),
         [
           false, false, false, false, false, false, true, false, //
         ],
       );
-      final answers = [
-        for (final group in groups) [for (final _ in group.statements) <List<String?>>[]],
-      ];
+      final answers = groups.map((group) => group.statements.map((_) => <List<String?>>[]).toList()).toList();
       answers[0] = [
         [
           ['id', 'uuid', 'true', 'false'],

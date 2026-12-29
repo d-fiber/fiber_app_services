@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/clients/valkey/pubsub/valkey_subscriber.dart';
 import 'package:fiber_backend_services/src/clients/valkey/valkey_exception.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show ValkeyRealtime;
-import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:meta/meta.dart';
 
 /// The transport through Valkey: each step one call of the services of
 /// the engine ([ValkeyRealtime]) through the pool of a
@@ -67,6 +66,16 @@ import 'package:fiber_backend_services/src/realtime/transport/realtime_transport
 /// ```
 @internal
 final class ValkeyTransport implements RealtimeTransport {
+  /// The channels, streams and hashes of the bus in Valkey.
+  final ValkeyRealtime _realtime;
+
+  /// What hears each event and each gap.
+  final TransportListener _listener;
+
+  /// The subscription to every realtime channel, which reconnects by
+  /// itself.
+  late final ValkeySubscriber _subscriber;
+
   /// The transport through [client] that tells [_listener], which starts
   /// subscribing at once.
   ValkeyTransport(ValkeyClient client, this._listener) : _realtime = ValkeyRealtime(client) {
@@ -77,16 +86,6 @@ final class ValkeyTransport implements RealtimeTransport {
       onResubscribed: _listener.onGap,
     );
   }
-
-  /// The channels, streams and hashes of the bus in Valkey.
-  final ValkeyRealtime _realtime;
-
-  /// What hears each event and each gap.
-  final TransportListener _listener;
-
-  /// The subscription to every realtime channel, which reconnects by
-  /// itself.
-  late final ValkeySubscriber _subscriber;
 
   @override
   Future<void> get ready => _subscriber.ready;
@@ -119,9 +118,10 @@ final class ValkeyTransport implements RealtimeTransport {
     required int limit,
   }) async {
     final replay = await _realtime.keptAfter(family, after, limit: limit);
-    return KeptEvents([
-      for (final event in replay.events) RealtimeEvent(event.topic, event.data, id: event.id),
-    ], isComplete: replay.isComplete);
+    return KeptEvents(
+      replay.events.map((event) => RealtimeEvent(event.topic, event.data, id: event.id)).toList(),
+      isComplete: replay.isComplete,
+    );
   }
 
   /// Throws a [Refusal.unavailable] when Valkey does not mark the gap.

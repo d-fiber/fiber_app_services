@@ -44,6 +44,28 @@ part of '../server.dart';
 /// worker.close();
 /// ```
 final class EngineWorker {
+  /// The server.
+  final Pointer<Void> _server;
+
+  /// What answers each request.
+  final FutureOr<void> Function(EngineRequest request) _onRequest;
+
+  /// Where the failures of the routes and of the events go.
+  final void Function(Object error, StackTrace stackTrace) _onError;
+
+  /// The port the engine wakes this worker through.
+  late final RawReceivePort _port;
+
+  /// The number the engine gave this worker.
+  late final int _number;
+
+  /// The requests not finished with, by number.
+  final Map<int, EngineRequest> _requests = {};
+
+  /// Whether this worker was closed, after which the server it points to
+  /// may be freed, so no call on it reaches the engine.
+  var _closed = false;
+
   EngineWorker._(this._server, this._onRequest, this._onError);
 
   /// Attaches the current isolate to the server at [address], serving its
@@ -78,28 +100,6 @@ final class EngineWorker {
       .._number = engineWorkerAttach(worker._server, enginePort(port));
     return worker;
   }
-
-  /// The server.
-  final Pointer<Void> _server;
-
-  /// What answers each request.
-  final FutureOr<void> Function(EngineRequest request) _onRequest;
-
-  /// Where the failures of the routes and of the events go.
-  final void Function(Object error, StackTrace stackTrace) _onError;
-
-  /// The port the engine wakes this worker through.
-  late final RawReceivePort _port;
-
-  /// The number the engine gave this worker.
-  late final int _number;
-
-  /// The requests not finished with, by number.
-  final Map<int, EngineRequest> _requests = {};
-
-  /// Whether this worker was closed, after which the server it points to
-  /// may be freed, so no call on it reaches the engine.
-  var _closed = false;
 
   /// What the engine counted so far, in the text format of Prometheus, as
   /// [EngineServer.metrics] gives it, read through the reference this

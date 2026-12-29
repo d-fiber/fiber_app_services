@@ -261,7 +261,7 @@ void main() {
     'keeps a change until its reaction succeeds, waiting before each new attempt',
     () async {
       var runs = 0;
-      parcelTable.onCreated((change) {
+      parcelTable.onCreated((_) {
         runs++;
         if (runs == 1) throw StateError('first run fails');
       });
@@ -340,11 +340,10 @@ void main() {
     },
   );
 
-  test('waits longer after each failed attempt, up to its cap', () {
-    expect(
-      [
-        for (final attempt in [1, 2, 3, 7, 20]) Reactions.retryDelay(attempt),
-      ],
+  test(
+    'waits longer after each failed attempt, up to its cap',
+    () => expect(
+      [1, 2, 3, 7, 20].map(Reactions.retryDelay).toList(),
       [
         const Duration(seconds: 10),
         const Duration(seconds: 20),
@@ -352,8 +351,8 @@ void main() {
         Reactions.maxRetry,
         Reactions.maxRetry,
       ],
-    );
-  });
+    ),
+  );
 
   test(
     'journals no bypass for the statements of the reactions themselves',

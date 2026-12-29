@@ -59,7 +59,7 @@ Future<List<String>> _waitingIds() async {
     _system,
     'SELECT job_id FROM __queue_delayed__ ORDER BY id',
   );
-  return [for (final row in rows) row.get(const Column<String>('job_id'))];
+  return rows.map((row) => row.get(const Column<String>('job_id'))).toList();
 }
 
 Future<int> _parkedInValkey() async => await Valkey.client.command(['ZCARD', _keys.delayed]) as int? ?? 0;
@@ -73,9 +73,9 @@ final class _FailingBroker implements Broker {
 }
 
 final class _QueueGoneBroker implements Broker {
-  _QueueGoneBroker(this.inner);
-
   final MemoryBroker inner;
+
+  _QueueGoneBroker(this.inner);
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -96,28 +96,27 @@ Future<List<List<int>>> _failuresAndWait() async {
     'floor(EXTRACT(EPOCH FROM due_at - now()))::int AS wait '
     'FROM __queue_delayed__',
   );
-  return [
-    for (final row in rows)
-      [
-        row.get(const Column<int>('failures')),
-        row.get(const Column<int>('wait')),
-      ],
-  ];
+  return rows
+      .map(
+        (row) => [
+          row.get(const Column<int>('failures')),
+          row.get(const Column<int>('wait')),
+        ],
+      )
+      .toList();
 }
 
-Future<void> _makeDue({int? failures}) async {
-  await Postgres.unscopedSql(
-    _system,
-    'UPDATE __queue_delayed__ SET due_at = now() '
-    '${failures == null ? '' : ', failures = $failures'}',
-  );
-}
+Future<void> _makeDue({int? failures}) => Postgres.unscopedSql(
+  _system,
+  'UPDATE __queue_delayed__ SET due_at = now() '
+  '${failures == null ? '' : ', failures = $failures'}',
+);
 
 final class _BurstDuringPublish implements Broker {
-  _BurstDuringPublish(this.inner);
-
   final MemoryBroker inner;
   late PostgresDelayedJobs delayed;
+
+  _BurstDuringPublish(this.inner);
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -308,9 +307,8 @@ void main() {
     final handled = <String>[];
     late QueueClient<Note> reminders;
 
-    QueueClient<Note> remindersQueue() => textQueue('reminders', (message) async {
-      handled.add('${message.data.text} ${message.attempt}');
-    });
+    QueueClient<Note> remindersQueue() =>
+        textQueue('reminders', (message) async => handled.add('${message.data.text} ${message.attempt}'));
 
     setUp(() async {
       handled.clear();
@@ -350,7 +348,7 @@ void main() {
       final indexing = QueueClientBuilder<Note>('indexing')
         ..handle((message) async => handled.add(message.data.text))
         ..debounce(
-          (job) => 'doc',
+          (_) => 'doc',
           quiet: const Duration(milliseconds: 300),
         );
       await QueueCapability.initializeWith(
@@ -391,7 +389,7 @@ void main() {
     test('parks the retry of a failed job in the table', () async {
       await QueueCapability.reset();
       final failing = QueueClientBuilder<Note>('failing')
-        ..handle((message) async => throw const FormatException('down'))
+        ..handle((_) async => throw const FormatException('down'))
         ..backoff(const Duration(hours: 1), max: const Duration(hours: 1));
       await QueueCapability.initializeWith(
         MemoryBroker(),

@@ -30,9 +30,9 @@
 import 'dart:async';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
+import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/queue/addressing/queue_keys.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
-import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 import '../../support/clients.dart';
@@ -44,106 +44,104 @@ const QueueKeys _keys = QueueKeys('');
 String _dead(String id, String text, {int attempt = 6}) =>
     Envelope(id: id, data: {'text': text}, attempt: attempt).encode();
 
-void _deadLetterSuite(String description, FutureOr<Broker> Function() create) {
-  group('$description:', () {
-    late Broker broker;
-    late QueueClient<Note> emails;
-    late String name;
+void _deadLetterSuite(String description, FutureOr<Broker> Function() create) => group('$description:', () {
+  late Broker broker;
+  late QueueClient<Note> emails;
+  late String name;
 
-    setUp(() async {
-      Models.register<Note>(Note.fromJson);
-      await Valkey.initialize(valkeyTestUrl());
-      broker = await create();
-      name = 'emails-${Identifier.next().substring(20).toLowerCase()}';
-      emails = textQueue(name, (message) async {});
-      await QueueCapability.initializeWith(broker, queues: [emails]);
-    });
-    tearDown(() async {
-      await QueueCapability.reset();
-      await Valkey.client.command(['DEL', _keys.delayed]);
-      await Valkey.dispose();
-    });
-
-    Future<List<String>> waiting(String queue) async {
-      final messages = await broker.receive(
-        queue,
-        max: 10,
-        visibility: const Duration(seconds: 30),
-        wait: Duration.zero,
-      );
-      return [for (final message in messages) message.body];
-    }
-
-    test(
-      'hands out a dead job read as its model, and retries it from the first attempt',
-      () async {
-        await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
-        final dead = (await emails.deadLetters.take()).single;
-        expect(dead.id, 'job-1');
-        expect(dead.data?.text, 'welcome');
-        expect(dead.attempt, 6);
-        await dead.retry();
-        final again = Envelope.decode((await waiting(name)).single);
-        expect(again.id, 'job-1');
-        expect(again.attempt, 1);
-        expect(await emails.deadLetters.take(), isEmpty);
-      },
-    );
-
-    test('drops a discarded job for good', () async {
-      await broker.publish(emails.deadLetterName, _dead('job-2', 'old'));
-      await (await emails.deadLetters.take()).single.discard();
-      expect(await emails.deadLetters.all.retry(), 0);
-      expect(await waiting(name), isEmpty);
-    });
-
-    test('hands a job left alone out again once its hold runs out', () async {
-      await broker.publish(emails.deadLetterName, _dead('job-3', 'later'));
-      const hold = Duration(milliseconds: 300);
-      expect(await emails.deadLetters.take(hold: hold), hasLength(1));
-      expect(await emails.deadLetters.take(hold: hold), isEmpty);
-      await Future<void>.delayed(hold * 2);
-      expect(await emails.deadLetters.take(hold: hold), hasLength(1));
-    });
-
-    test('retries every readable job, and leaves one it cannot read', () async {
-      for (var index = 0; index < 12; index++) {
-        await broker.publish(emails.deadLetterName, _dead('job-$index', 'n'));
-      }
-      await broker.publish(emails.deadLetterName, 'not an envelope');
-      expect(await emails.deadLetters.all.retry(), 12);
-      expect(await waiting(name), hasLength(10));
-      expect(await emails.deadLetters.count(), 1);
-    });
-
-    test('refuses to retry a job it cannot read, and purges it', () async {
-      await broker.publish(emails.deadLetterName, 'not an envelope');
-      final dead = (await emails.deadLetters.take()).single;
-      expect(dead.id, null);
-      expect(dead.data, null);
-      expect(dead.body, 'not an envelope');
-      expect(dead.retry, throwsStateError);
-    });
-
-    test('purges every dead job', () async {
-      for (var index = 0; index < 3; index++) {
-        await broker.publish(emails.deadLetterName, _dead('job-$index', 'n'));
-      }
-      expect(await emails.deadLetters.purge(), 3);
-      expect(await emails.deadLetters.take(), isEmpty);
-    });
-
-    test('refuses to take more than SQS hands out at once', () {
-      expect(() => emails.deadLetters.take(max: 11), throwsArgumentError);
-      expect(() => emails.deadLetters.take(max: 0), throwsArgumentError);
-    });
+  setUp(() async {
+    Models.register<Note>(Note.fromJson);
+    await Valkey.initialize(valkeyTestUrl());
+    broker = await create();
+    name = 'emails-${Identifier.next().substring(20).toLowerCase()}';
+    emails = textQueue(name, (_) async {});
+    await QueueCapability.initializeWith(broker, queues: [emails]);
   });
-}
+  tearDown(() async {
+    await QueueCapability.reset();
+    await Valkey.client.command(['DEL', _keys.delayed]);
+    await Valkey.dispose();
+  });
+
+  Future<List<String>> waiting(String queue) async {
+    final messages = await broker.receive(
+      queue,
+      max: 10,
+      visibility: const Duration(seconds: 30),
+      wait: Duration.zero,
+    );
+    return messages.map((message) => message.body).toList();
+  }
+
+  test(
+    'hands out a dead job read as its model, and retries it from the first attempt',
+    () async {
+      await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
+      final dead = (await emails.deadLetters.take()).single;
+      expect(dead.id, 'job-1');
+      expect(dead.data?.text, 'welcome');
+      expect(dead.attempt, 6);
+      await dead.retry();
+      final again = Envelope.decode((await waiting(name)).single);
+      expect(again.id, 'job-1');
+      expect(again.attempt, 1);
+      expect(await emails.deadLetters.take(), isEmpty);
+    },
+  );
+
+  test('drops a discarded job for good', () async {
+    await broker.publish(emails.deadLetterName, _dead('job-2', 'old'));
+    await (await emails.deadLetters.take()).single.discard();
+    expect(await emails.deadLetters.all.retry(), 0);
+    expect(await waiting(name), isEmpty);
+  });
+
+  test('hands a job left alone out again once its hold runs out', () async {
+    await broker.publish(emails.deadLetterName, _dead('job-3', 'later'));
+    const hold = Duration(milliseconds: 300);
+    expect(await emails.deadLetters.take(hold: hold), hasLength(1));
+    expect(await emails.deadLetters.take(hold: hold), isEmpty);
+    await Future<void>.delayed(hold * 2);
+    expect(await emails.deadLetters.take(hold: hold), hasLength(1));
+  });
+
+  test('retries every readable job, and leaves one it cannot read', () async {
+    for (var index = 0; index < 12; index++) {
+      await broker.publish(emails.deadLetterName, _dead('job-$index', 'n'));
+    }
+    await broker.publish(emails.deadLetterName, 'not an envelope');
+    expect(await emails.deadLetters.all.retry(), 12);
+    expect(await waiting(name), hasLength(10));
+    expect(await emails.deadLetters.count(), 1);
+  });
+
+  test('refuses to retry a job it cannot read, and purges it', () async {
+    await broker.publish(emails.deadLetterName, 'not an envelope');
+    final dead = (await emails.deadLetters.take()).single;
+    expect(dead.id, null);
+    expect(dead.data, null);
+    expect(dead.body, 'not an envelope');
+    expect(dead.retry, throwsStateError);
+  });
+
+  test('purges every dead job', () async {
+    for (var index = 0; index < 3; index++) {
+      await broker.publish(emails.deadLetterName, _dead('job-$index', 'n'));
+    }
+    expect(await emails.deadLetters.purge(), 3);
+    expect(await emails.deadLetters.take(), isEmpty);
+  });
+
+  test('refuses to take more than SQS hands out at once', () {
+    expect(() => emails.deadLetters.take(max: 11), throwsArgumentError);
+    expect(() => emails.deadLetters.take(max: 0), throwsArgumentError);
+  });
+});
 
 base class _DyingAtOnceBroker implements Broker {
-  _DyingAtOnceBroker(this.inner);
-
   final MemoryBroker inner;
+
+  _DyingAtOnceBroker(this.inner);
 
   @override
   Future<void> publish(String queue, String body) => inner.publish(
@@ -184,14 +182,13 @@ base class _DyingAtOnceBroker implements Broker {
 /// after the first job dies again: a call then meets a job it already
 /// took before a new one, in one batch.
 final class _LateJobBroker extends _DyingAtOnceBroker {
-  _LateJobBroker(super.inner, this.late);
-
   final String late;
 
   /// The bodies of the jobs retried, in order.
   final List<String> retried = [];
-
   bool _isLateSent = false;
+
+  _LateJobBroker(super.inner, this.late);
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -224,7 +221,7 @@ void main() async {
     });
     final late = _dead('job-3', 'late');
     final broker = _LateJobBroker(MemoryBroker(), late);
-    final emails = textQueue('emails-late', (message) async {});
+    final emails = textQueue('emails-late', (_) async {});
     await QueueCapability.initializeWith(broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
 
@@ -248,7 +245,7 @@ void main() async {
       await Valkey.dispose();
     });
     final broker = _DyingAtOnceBroker(MemoryBroker());
-    final emails = textQueue('emails-bouncing', (message) async {});
+    final emails = textQueue('emails-bouncing', (_) async {});
     await QueueCapability.initializeWith(broker, queues: [emails]);
     await broker.publish(emails.deadLetterName, _dead('job-1', 'welcome'));
     final retried = await emails.deadLetters.all.retry().timeout(

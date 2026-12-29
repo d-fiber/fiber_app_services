@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
 import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
 
 /// Resetting and changing the passwords of one role.
 ///
@@ -45,11 +44,11 @@ import 'package:fiber_backend_services/src/auth/auth_client.dart';
 /// final changed = await Auth.user.passwords.reset(link, 'a new long password');
 /// ```
 final class Passwords {
-  /// The passwords of accounts of [role].
-  Passwords(this.role);
-
   /// The role whose passwords these are.
   final AuthClient role;
+
+  /// The passwords of accounts of [role].
+  Passwords(this.role);
 
   /// Sends a reset link to [email] when an account of the role holds it.
   ///

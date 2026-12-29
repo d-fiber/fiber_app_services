@@ -55,9 +55,6 @@ abstract final class _Op {
 /// field?.until; // 5
 /// ```
 final class PresenceField {
-  /// The presence of [key] with [state] until [until].
-  const PresenceField(this.key, {required this.state, required this.until});
-
   /// Whose presence it is.
   final String key;
 
@@ -66,6 +63,9 @@ final class PresenceField {
 
   /// When it lapses, in milliseconds since 1970.
   final int until;
+
+  /// The presence of [key] with [state] until [until].
+  const PresenceField(this.key, {required this.state, required this.until});
 }
 
 /// A change of presence as it reads: the reference of the socket, whose
@@ -77,10 +77,6 @@ final class PresenceField {
 /// told?.state; // null, a departure
 /// ```
 final class PresenceTold {
-  /// The change of the presence of [key] held by the socket [ref], with
-  /// [state] for an arrival.
-  const PresenceTold(this.ref, {required this.key, required this.state});
-
   /// The reference of the socket.
   final String ref;
 
@@ -89,6 +85,10 @@ final class PresenceTold {
 
   /// The state of an arrival as JSON, or null for a departure.
   final String? state;
+
+  /// The change of the presence of [key] held by the socket [ref], with
+  /// [state] for an arrival.
+  const PresenceTold(this.ref, {required this.key, required this.state});
 }
 
 /// The field the presence of [key] with [state], the JSON of its state,

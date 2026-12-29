@@ -74,13 +74,11 @@ void main() {
 
 /// How a scenario ended: its exit code, the lines it wrote and its errors.
 final class _Run {
-  const _Run(this.exitCode, {required this.lines, required this.errors});
-
   final int exitCode;
-
   final List<String> lines;
-
   final String errors;
+
+  const _Run(this.exitCode, {required this.lines, required this.errors});
 }
 
 Future<_Run> _scenario(String executable, {required String name}) async {

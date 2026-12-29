@@ -69,9 +69,7 @@ void main() {
         final public = made.public;
         Future<List<String>> titles(Caller caller) => asCaller(
           caller,
-          () async => [
-            for (final article in await articleTable.all.order((o) => o.title).get()) article.title,
-          ],
+          () async => (await articleTable.all.order((o) => o.title).get()).map((article) => article.title).toList(),
         );
         expect(await titles(account(alice)), ['draft', 'public']);
         expect(await titles(account(bob)), ['public']);
@@ -285,7 +283,7 @@ void main() {
             const [],
             scope: RowScope.owner(alice),
           );
-          return [for (final row in rows) row[0]! as String].join('\n');
+          return rows.map((row) => row[0]! as String).toList().join('\n');
         });
         expect(plan, contains('team_members'), reason: plan);
         expect(plan, isNot(contains('Seq Scan on team_members')), reason: plan);
@@ -367,9 +365,8 @@ void main() {
 
 /// The draft and the published article alice wrote.
 final class _Written {
-  const _Written(this.draft, {required this.public});
-
   final Article draft;
-
   final Article public;
+
+  const _Written(this.draft, {required this.public});
 }

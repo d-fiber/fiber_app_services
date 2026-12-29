@@ -87,12 +87,6 @@ abstract final class _Op {
 /// const gate = QueueJobGate.unique('account-42', span: Duration(hours: 1));
 /// ```
 final class QueueJobGate {
-  /// The gate that lets one job of [key] through within [span].
-  const QueueJobGate.unique(this.key, {required this.span}) : isDebounce = false;
-
-  /// The gate that runs the last job of [key] once [span] of quiet passed.
-  const QueueJobGate.debounce(this.key, {required this.span}) : isDebounce = true;
-
   /// The key the jobs of the gate share.
   final String key;
 
@@ -101,6 +95,12 @@ final class QueueJobGate {
 
   /// Whether this is a debounce rather than a unique gate.
   final bool isDebounce;
+
+  /// The gate that lets one job of [key] through within [span].
+  const QueueJobGate.unique(this.key, {required this.span}) : isDebounce = false;
+
+  /// The gate that runs the last job of [key] once [span] of quiet passed.
+  const QueueJobGate.debounce(this.key, {required this.span}) : isDebounce = true;
 }
 
 /// A job of a push, its envelope [body] and its [gate], if any.
@@ -109,14 +109,14 @@ final class QueueJobGate {
 /// final job = DepartingJob(body, gate: const QueueJobGate.unique('k', span: Duration(minutes: 5)));
 /// ```
 final class DepartingJob {
-  /// The job [body], passing [gate] when it leaves.
-  const DepartingJob(this.body, {this.gate});
-
   /// The envelope of the job.
   final String body;
 
   /// Its gate, or `null` when it leaves freely.
   final QueueJobGate? gate;
+
+  /// The job [body], passing [gate] when it leaves.
+  const DepartingJob(this.body, {this.gate});
 }
 
 /// Writes [jobs]: their count, then each body, gate kind, key and span.
@@ -168,6 +168,38 @@ abstract interface class QueueDepartureHost {
 /// What the host does for one job of a push: the lock to take first, for
 /// a unique job, then how the job leaves.
 final class _Step {
+  /// The key of the lock to take first, `null` for a job of no unique gate.
+  final String? lock;
+
+  /// The token the lock is taken under, the id of the job.
+  final String token;
+
+  /// How long the lock holds, in microseconds.
+  final int holdUs;
+
+  /// How the job leaves: 0 published, 1 parked in Valkey, 2 debounced in
+  /// Valkey, 3 written by [sql].
+  final int kind;
+
+  /// The id of the job parked or debounced.
+  final String id;
+
+  /// The debounce key.
+  final String key;
+
+  /// The delay of a park or the quiet of a debounce, in microseconds.
+  final int microseconds;
+
+  /// The lease of a due job, for the pointer of a debounce, in
+  /// microseconds.
+  final int leaseUs;
+
+  /// The statement of a job written to the delayed jobs of Postgres.
+  final String sql;
+
+  /// Its parameters.
+  final List<Object> parameters;
+
   const _Step({
     required this.lock,
     required this.token,
@@ -210,38 +242,6 @@ final class _Step {
       ),
     };
   }
-
-  /// The key of the lock to take first, `null` for a job of no unique gate.
-  final String? lock;
-
-  /// The token the lock is taken under, the id of the job.
-  final String token;
-
-  /// How long the lock holds, in microseconds.
-  final int holdUs;
-
-  /// How the job leaves: 0 published, 1 parked in Valkey, 2 debounced in
-  /// Valkey, 3 written by [sql].
-  final int kind;
-
-  /// The id of the job parked or debounced.
-  final String id;
-
-  /// The debounce key.
-  final String key;
-
-  /// The delay of a park or the quiet of a debounce, in microseconds.
-  final int microseconds;
-
-  /// The lease of a due job, for the pointer of a debounce, in
-  /// microseconds.
-  final int leaseUs;
-
-  /// The statement of a job written to the delayed jobs of Postgres.
-  final String sql;
-
-  /// Its parameters.
-  final List<Object> parameters;
 }
 
 /// Reads parameters: their count, then each `u8` 0 and a text, or `u8` 1
@@ -266,10 +266,6 @@ List<Object> _readParameters(KitReader answer) => [
 /// await departure.send('mail', [DepartingJob(body)], delay: Duration.zero);
 /// ```
 final class QueueDeparture {
-  /// The departures through [host], parking in Postgres when [isDurable]
-  /// and in Valkey otherwise, the locks under [prefix].
-  const QueueDeparture(this.host, {required this.isDurable, required this.prefix});
-
   /// What does the I/O.
   final QueueDepartureHost host;
 
@@ -278,6 +274,10 @@ final class QueueDeparture {
 
   /// The prefix of the keys of Valkey.
   final String prefix;
+
+  /// The departures through [host], parking in Postgres when [isDurable]
+  /// and in Valkey otherwise, the locks under [prefix].
+  const QueueDeparture(this.host, {required this.isDurable, required this.prefix});
 
   /// Sends [jobs] to [queue] after [delay], each through its gate.
   ///
@@ -304,9 +304,7 @@ final class QueueDeparture {
     final unfreed = answer.text();
     final steps = [for (var left = answer.u32(); left > 0; left--) _Step.read(answer)];
     answer.end();
-    if (steps.length == 1) {
-      return _one(steps.single, queue, jobs.single.body, duplicate, unfreed);
-    }
+    if (steps.length == 1) return _one(steps.single, queue, jobs.single.body, duplicate, unfreed);
     for (var start = 0; start < steps.length; start += group) {
       Object? first;
       StackTrace firstTrace = StackTrace.empty;
@@ -381,6 +379,12 @@ final class QueueDeparture {
 /// await connection.execute(park.sql, park.parameters);
 /// ```
 final class QueueStatement {
+  /// The text of the statement.
+  final String sql;
+
+  /// Its parameters, in order.
+  final List<Object> parameters;
+
   const QueueStatement._(this.sql, this.parameters);
 
   /// The statement that parks [body] for [queue], due after [delay].
@@ -436,12 +440,6 @@ final class QueueStatement {
     answer.end();
     return QueueStatement._(sql, parameters);
   }
-
-  /// The text of the statement.
-  final String sql;
-
-  /// Its parameters, in order.
-  final List<Object> parameters;
 }
 
 /// Why [key] is no key of a gate, or `null` when it is one: 1 to 200
@@ -461,13 +459,13 @@ String? queueGateKeyRefusal(String key) {
 /// Where a drain stands after a round: whether it [isOver], and what it
 /// [handled] then.
 final class QueueDrainStep {
-  const QueueDrainStep._({required this.isOver, required this.handled});
-
   /// Whether the drain stops after this round.
   final bool isOver;
 
   /// How many messages it handled.
   final int handled;
+
+  const QueueDrainStep._({required this.isOver, required this.handled});
 }
 
 /// Where a drain stands after [round], from 0, in which [received]
@@ -493,13 +491,13 @@ QueueDrainStep queueDrainNext(int round, {required int handled, required int rec
 /// How many dead jobs a call takes: the [count], or the [refusal] of the
 /// count asked for.
 final class QueueDeadTake {
-  const QueueDeadTake._({this.count, this.refusal});
-
   /// The count, `null` when it is refused.
   final int? count;
 
   /// Why the count asked for is refused, `null` when it is not.
   final String? refusal;
+
+  const QueueDeadTake._({this.count, this.refusal});
 }
 
 /// How many dead jobs a call asking for [max] takes, all it may when
@@ -522,13 +520,13 @@ QueueDeadTake queueDeadTake(int? max) {
 /// What a sweep does with a batch: whether the host [acts] on each job,
 /// and whether it takes another batch, [isMore].
 final class DeadSweepVerdict {
-  const DeadSweepVerdict._(this.acts, {required this.isMore});
-
   /// For each job of the batch, whether the host acts on it.
   final List<bool> acts;
 
   /// Whether the host takes another batch.
   final bool isMore;
+
+  const DeadSweepVerdict._(this.acts, {required this.isMore});
 }
 
 /// The dead jobs one call took so far: each new job is handed on once,
@@ -541,17 +539,17 @@ final class DeadSweepVerdict {
 /// sweep.close();
 /// ```
 final class DeadSweep {
+  final int _handle;
+
   /// A sweep that took nothing yet.
   DeadSweep() : _handle = _open();
 
   static int _open() {
-    final answer = kitCall(_Op.sweepOpen, (arguments) {});
+    final answer = kitCall(_Op.sweepOpen, (_) {});
     final handle = answer.u64();
     answer.end();
     return handle;
   }
-
-  final int _handle;
 
   /// What to do with the batch of jobs known by [keys].
   DeadSweepVerdict next(List<String> keys) {
@@ -590,17 +588,6 @@ enum QueueSendingLevel {
 
 /// A line the engine asks the host to log.
 final class QueueSendingLine {
-  /// The line [message] of [scope], written as [level], carrying [fields],
-  /// and for a failure its [error] and [stackTrace].
-  const QueueSendingLine({
-    required this.scope,
-    required this.level,
-    required this.message,
-    required this.fields,
-    this.error,
-    this.stackTrace,
-  });
-
   /// The scope of the logger, such as `queue` or `database`.
   final String scope;
 
@@ -618,6 +605,17 @@ final class QueueSendingLine {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The line [message] of [scope], written as [level], carrying [fields],
+  /// and for a failure its [error] and [stackTrace].
+  const QueueSendingLine({
+    required this.scope,
+    required this.level,
+    required this.message,
+    required this.fields,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// What the host does for the delayed jobs and the outbox: its broker, the
@@ -669,6 +667,25 @@ abstract interface class QueueSendingHost {
 /// sending.start(isOutbox: true); // relays the outbox every half second
 /// ```
 final class QueueSendingHandle {
+  /// The handle in the engine.
+  final int _handle;
+
+  /// The host.
+  final QueueSendingHost _host;
+
+  /// The lane the host serves.
+  late final ServiceLane _lane;
+
+  /// The errors the steps threw, by token, with their traces, until the
+  /// engine lets go of them.
+  final Map<int, _Thrown> _errors = {};
+
+  /// The token of the next error.
+  int _next = 0;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   QueueSendingHandle._(this._handle, int lane, this._host) {
     _lane = ServiceMailbox.serve(lane, _serve);
   }
@@ -695,25 +712,6 @@ final class QueueSendingHandle {
     initialized.end();
     return QueueSendingHandle._(handle, lane, host);
   }
-
-  /// The handle in the engine.
-  final int _handle;
-
-  /// The host.
-  final QueueSendingHost _host;
-
-  /// The lane the host serves.
-  late final ServiceLane _lane;
-
-  /// The errors the steps threw, by token, with their traces, until the
-  /// engine lets go of them.
-  final Map<int, _Thrown> _errors = {};
-
-  /// The token of the next error.
-  int _next = 0;
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Whether [dispose] ran.
   bool get isDisposed => _isDisposed;
@@ -745,11 +743,12 @@ final class QueueSendingHandle {
   }
 
   Future<void> _call(int op, {required bool isOutbox}) async {
-    final answer = await ServiceMailbox.call(op, (arguments) {
-      arguments
+    final answer = await ServiceMailbox.call(
+      op,
+      (arguments) => arguments
         ..u64(_handle)
-        ..u8(isOutbox ? 1 : 0);
-    });
+        ..u8(isOutbox ? 1 : 0),
+    );
     answer
       ..u8()
       ..end();
@@ -889,12 +888,12 @@ final class QueueSendingHandle {
 
 /// An error a step threw, with its trace.
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown(this.error, this.stackTrace);
 }

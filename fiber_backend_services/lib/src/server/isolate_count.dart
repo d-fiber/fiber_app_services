@@ -34,9 +34,8 @@ library;
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/backend.dart';
+import 'package:meta/meta.dart';
 
 /// The most isolates a server serves on, 64.
 ///
@@ -116,8 +115,6 @@ int? cpuQuota(String text) {
   if (parts.length != 2) return null;
   final quota = int.tryParse(parts[0]);
   final period = int.tryParse(parts[1]);
-  if (quota == null || period == null || quota <= 0 || period <= 0) {
-    return null;
-  }
+  if (quota == null || period == null || quota <= 0 || period <= 0) return null;
   return (quota + period - 1) ~/ period;
 }

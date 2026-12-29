@@ -40,10 +40,8 @@ void main() {
 
   setUp(() {
     ran.clear();
-    emails = textQueue('emails', (message) async {
-      ran.add([message.data.text, message.attempt]);
-    });
-    reminders = textQueue('reminders', (message) async {});
+    emails = textQueue('emails', (message) async => ran.add([message.data.text, message.attempt]));
+    reminders = textQueue('reminders', (_) async {});
   });
   tearDown(QueueCapability.reset);
 
@@ -70,8 +68,8 @@ void main() {
       final pushed = QueueCapability.fake();
       expect(pushed.isEmpty, isTrue);
       final ids = await emails.all.push([const Note('a'), const Note('b')]);
-      expect([for (final job in pushed.of(emails)) job.id], ids);
-      expect([for (final job in pushed.of(emails)) job.data.text], ['a', 'b']);
+      expect(pushed.of(emails).map((job) => job.id).toList(), ids);
+      expect(pushed.of(emails).map((job) => job.data.text).toList(), ['a', 'b']);
       expect(pushed.of(reminders), isEmpty);
     },
   );

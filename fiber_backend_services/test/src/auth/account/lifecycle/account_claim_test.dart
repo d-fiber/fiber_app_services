@@ -169,7 +169,7 @@ void main() {
       Future<void> Function()? duringAdmission;
       final open = AuthClientBuilder('open')
         ..trustNewDevices()
-        ..admits((account) async {
+        ..admits((_) async {
           final claim = duringAdmission;
           duringAdmission = null;
           await claim?.call();
@@ -187,12 +187,10 @@ void main() {
       ) as SignedIn).session;
       await asRequest(() => open.passwords.requestReset(email));
       final link = await lastResetLink();
-      duringAdmission = () async {
-        expect(
-          await open.passwords.reset(link, _ownerPassword),
-          isA<Changed>(),
-        );
-      };
+      duringAdmission = () async => expect(
+        await open.passwords.reset(link, _ownerPassword),
+        isA<Changed>(),
+      );
       final result = await asRequest(
         () => open.signIn.password(
           email: email,
@@ -213,11 +211,9 @@ void main() {
 
 /// An account a test made: email, device, session.
 final class _Made {
-  const _Made(this.email, {required this.device, required this.session});
-
   final String email;
-
   final DeviceProof device;
-
   final SessionTokens session;
+
+  const _Made(this.email, {required this.device, required this.session});
 }

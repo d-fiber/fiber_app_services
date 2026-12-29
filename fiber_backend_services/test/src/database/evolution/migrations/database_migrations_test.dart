@@ -97,11 +97,9 @@ void main() {
 
 /// Migrations that drift from those applied, and the error they give.
 final class _Drift {
-  const _Drift(this.label, {required this.migrations, required this.message});
-
   final String label;
-
   final List<Migration> migrations;
-
   final String message;
+
+  const _Drift(this.label, {required this.migrations, required this.message});
 }

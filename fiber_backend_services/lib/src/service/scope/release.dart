@@ -53,11 +53,11 @@ Future<void> release(List<Release> releases) async {
 
 /// An error a release threw, with where it was thrown.
 final class _ReleaseFailure {
-  const _ReleaseFailure({required this.error, required this.stackTrace});
-
   /// What the release threw.
   final Object error;
 
   /// Where the release threw it.
   final StackTrace stackTrace;
+
+  const _ReleaseFailure({required this.error, required this.stackTrace});
 }

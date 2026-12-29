@@ -52,6 +52,12 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class SchemaDifference {
+  /// What differs, in words, such as `orders.note does not exist`.
+  final String what;
+
+  /// The SQL that closes the difference, or null for a note.
+  final String? sql;
+
   /// The difference [what], closed by [sql].
   const SchemaDifference(this.what, String this.sql);
 
@@ -71,12 +77,6 @@ final class SchemaDifference {
     if (colon < 0) return SchemaDifference.note(what);
     return SchemaDifference(what, text.substring(colon + 2).trim());
   }
-
-  /// What differs, in words, such as `orders.note does not exist`.
-  final String what;
-
-  /// The SQL that closes the difference, or null for a note.
-  final String? sql;
 
   @override
   String toString() => sql == null ? '- $what' : '- $what:\n$sql';

@@ -107,11 +107,11 @@ sealed class SetupStep {
 
 /// Initializes [capability].
 final class InitializeCapabilityStep extends SetupStep {
-  /// The setup of [capability].
-  const InitializeCapabilityStep(this.capability);
-
   /// The capability to initialize.
   final SetupCapability capability;
+
+  /// The setup of [capability].
+  const InitializeCapabilityStep(this.capability);
 }
 
 /// Registers the models of the project.
@@ -122,11 +122,11 @@ final class RegisterModelsStep extends SetupStep {
 
 /// Registers [tables].
 final class RegisterTablesStep extends SetupStep {
-  /// The registration of [tables].
-  const RegisterTablesStep(this.tables);
-
   /// The tables to register.
   final SetupTables tables;
+
+  /// The registration of [tables].
+  const RegisterTablesStep(this.tables);
 }
 
 /// Migrates the database.
@@ -186,9 +186,7 @@ List<SetupTables> capabilityTables({
       arguments.u8(isOn ? 1 : 0);
     }
   });
-  return List.unmodifiable([
-    for (final code in answer.bytes()) SetupTables.values[code - 0x20],
-  ]);
+  return List.unmodifiable(answer.bytes().map((code) => SetupTables.values[code - 0x20]));
 }
 
 /// The step of the byte [code].
@@ -212,15 +210,15 @@ SetupStep _step(int code) => switch (code) {
 /// initialized.disposals(); // [SetupCapability.database, SetupCapability.valkey]
 /// ```
 final class InitializedCapabilities {
+  /// The handle of the record in the engine.
+  final int _handle;
+
   /// An empty record.
-  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(_Op.create, (arguments) {}).u64());
+  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(_Op.create, (_) {}).u64());
 
   InitializedCapabilities._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the record in the engine.
-  final int _handle;
 
   /// Records that [capability] is initialized.
   void record(SetupCapability capability) => kitCall(
@@ -241,6 +239,6 @@ final class InitializedCapabilities {
   /// The capabilities [op] answers.
   List<SetupCapability> _capabilities(int op) {
     final answer = kitCall(op, (arguments) => arguments.u64(_handle));
-    return List.unmodifiable([for (final code in answer.bytes()) SetupCapability.values[code]]);
+    return List.unmodifiable(answer.bytes().map((code) => SetupCapability.values[code]));
   }
 }

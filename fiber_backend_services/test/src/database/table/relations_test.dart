@@ -80,9 +80,7 @@ void main() {
       );
       Future<List<int>> totals(Filter<OrderWhere> filter) => asCaller(
         account(alice),
-        () async => [
-          for (final order in await orderTable.where(filter).order((o) => o.total).get()) order.total,
-        ],
+        () async => (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList(),
       );
       expect(
         await totals((o) => o.orderLines.some((l) => l.quantity.gt(5))),
@@ -104,9 +102,7 @@ void main() {
             .get(),
       );
       expect(
-        [
-          for (final entry in counted) '${entry.row.total} ${entry.first} ${entry.second}',
-        ],
+        counted.map((entry) => '${entry.row.total} ${entry.first} ${entry.second}').toList(),
         ['1 1 0', '2 1 1', '3 0 0'],
         reason: "bob's line on order 1 is not alice's to count",
       );
@@ -114,7 +110,7 @@ void main() {
         account(alice),
         () => orderLineTable.where((l) => l.order.matches((o) => o.status.eq('paid'))).get(),
       );
-      expect([for (final line in paidLines) line.orderId], [b.id]);
+      expect(paidLines.map((line) => line.orderId).toList(), [b.id]);
       expect(
         await orderTable.unscoped(testSystem).where((o) => o.orderLines.some((l) => l.quantity.gt(50))).count(),
         1,
@@ -227,8 +223,9 @@ void main() {
       );
     });
 
-    test('places the nulls of an order, and samples rows at random', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'places the nulls of an order, and samples rows at random',
+      () => asCaller(account(alice), () async {
         for (final MapEntry(key: total, value: note) in {
           1: 'b',
           2: null,
@@ -241,21 +238,20 @@ void main() {
             );
           }
         }
-        Future<List<int>> totals(Nulls nulls) async => [
-          for (final order in await orderTable.all.order((o) => o.note, nulls: nulls).get()) order.total,
-        ];
+        Future<List<int>> totals(Nulls nulls) async =>
+            (await orderTable.all.order((o) => o.note, nulls: nulls).get()).map((order) => order.total).toList();
         expect(await totals(Nulls.first), [2, 3, 1]);
         expect(await totals(Nulls.last), [3, 1, 2]);
         final picks = await orderTable.all.sample(2);
-        expect({for (final order in picks) order.id}, hasLength(2));
+        expect(picks.map((order) => order.id).toSet(), hasLength(2));
         expect(
           await orderTable.where((o) => o.total.gt(2)).sample(5),
           hasLength(1),
           reason: 'a sample stays within the rows of the query',
         );
         expect(() => orderTable.all.sample(0), throwsArgumentError);
-      });
-    });
+      }),
+    );
 
     test('refuses a condition, and compares two columns of a row', () async {
       await asCaller(account(alice), () async {
@@ -265,9 +261,8 @@ void main() {
         ok(
           await orderTable.where((o) => o.id.eq(noted.id)).update((o) => o.note('gift')),
         );
-        Future<List<int>> totals(Filter<OrderWhere> filter) async => [
-          for (final order in await orderTable.where(filter).order((o) => o.total).get()) order.total,
-        ];
+        Future<List<int>> totals(Filter<OrderWhere> filter) async =>
+            (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList();
         expect(await totals((o) => o.not((o) => o.status.eq('paid'))), [1, 3]);
         expect(
           await totals((o) => o.not((o) => o.note.eq('gift'))),
@@ -340,8 +335,9 @@ void main() {
     );
   });
 
-  group('reference to a unique column', () {
-    test('references a row by a unique column, and reads it back', () async {
+  group(
+    'reference to a unique column',
+    () => test('references a row by a unique column, and reads it back', () async {
       ok(await noteTable.insert(noteDraft('gift')));
       NoteTagDraft tag(String body) => NoteTagDraft(
         id: NoteTagId(Identifier.next()),
@@ -360,8 +356,8 @@ void main() {
       expect(tags.single.first?.body, 'gift');
       ok(await noteTable.all.entireTable().delete());
       expect(await noteTagTable.all.count(), 0, reason: 'the cascade follows');
-    });
-  });
+    }),
+  );
 
   group('key of several columns', () {
     test('finds, writes and pages rows by a key of two columns', () async {
@@ -375,9 +371,9 @@ void main() {
             ),
         ];
         ok(
-          await favoriteTable.all.insert([
-            for (final article in articles) FavoriteDraft(articleId: article.id, label: article.title),
-          ]),
+          await favoriteTable.all.insert(
+            articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
+          ),
         );
         final first = articles.first.id;
         final found = await favoriteTable.key(FavoriteKey(alice, articleId: first)).get();
@@ -421,9 +417,7 @@ void main() {
             .order((o) => o.label)
             .pageAfter(CursorRequest(size: 2, after: firstPage.next));
         expect(
-          [
-            for (final row in [...firstPage.items, ...secondPage.items]) row.label,
-          ],
+          [...firstPage.items, ...secondPage.items].map((row) => row.label).toList(),
           ['1', 'B', 'C'],
         );
       });
@@ -441,9 +435,9 @@ void main() {
             ),
         ];
         ok(
-          await favoriteTable.all.insert([
-            for (final article in articles) FavoriteDraft(articleId: article.id, label: article.title),
-          ]),
+          await favoriteTable.all.insert(
+            articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
+          ),
         );
         final rows = await customerTable
             .where((o) => o.id.eq(alice))
@@ -451,7 +445,7 @@ void main() {
             .get();
         final customer = rows.single;
         expect(customer.row.id, alice);
-        expect([for (final a in customer.first) a.title]..sort(), ['first', 'second']);
+        expect(customer.first.map((a) => a.title).toList()..sort(), ['first', 'second']);
       });
       final bobs = await asCaller(
         account(bob),

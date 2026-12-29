@@ -75,10 +75,6 @@ abstract final class _Op {
 /// if (heard != null && !heard.isPresence) deliver(heard.topic, heard.payload);
 /// ```
 final class ValkeyRealtimeHeard {
-  /// The message [payload] on [topic], kept at [id], a change of presence
-  /// when [isPresence].
-  const ValkeyRealtimeHeard(this.topic, {required this.payload, this.id, this.isPresence = false});
-
   /// The topic the message is on.
   final String topic;
 
@@ -90,6 +86,10 @@ final class ValkeyRealtimeHeard {
 
   /// Whether the message is a change of presence.
   final bool isPresence;
+
+  /// The message [payload] on [topic], kept at [id], a change of presence
+  /// when [isPresence].
+  const ValkeyRealtimeHeard(this.topic, {required this.payload, this.id, this.isPresence = false});
 }
 
 /// An event a replay gives back: its place, its topic and its payload.
@@ -99,9 +99,6 @@ final class ValkeyRealtimeHeard {
 /// replay.events.first.data; // {"done":true}
 /// ```
 final class ValkeyKeptEvent {
-  /// The event at [id] on [topic] with [data].
-  const ValkeyKeptEvent(this.id, {required this.topic, required this.data});
-
   /// The place of the event in the stream of its family.
   final String id;
 
@@ -110,6 +107,9 @@ final class ValkeyKeptEvent {
 
   /// The payload of the event.
   final String data;
+
+  /// The event at [id] on [topic] with [data].
+  const ValkeyKeptEvent(this.id, {required this.topic, required this.data});
 }
 
 /// The events a replay gives back and whether nothing was lost between
@@ -120,14 +120,14 @@ final class ValkeyKeptEvent {
 /// if (!replay.isComplete) resync();
 /// ```
 final class ValkeyReplay {
-  /// The [events] of a replay, complete when [isComplete].
-  const ValkeyReplay(this.events, {required this.isComplete});
-
   /// The events, in their order in the stream.
   final List<ValkeyKeptEvent> events;
 
   /// Whether nothing was lost between the place asked and the last event.
   final bool isComplete;
+
+  /// The [events] of a replay, complete when [isComplete].
+  const ValkeyReplay(this.events, {required this.isComplete});
 }
 
 /// What the realtime bus writes in the Valkey of [client], each step one
@@ -152,6 +152,13 @@ final class ValkeyReplay {
 /// final replay = await realtime.keptAfter('todo', id, limit: 100);
 /// ```
 final class ValkeyRealtime {
+  /// The client the commands go through.
+  final ValkeyClient client;
+
+  /// The pattern an instance subscribes to, every channel of the bus,
+  /// `<prefix>scribe:realtime:<database>:*`.
+  final String pattern;
+
   /// The bus in the Valkey of [client].
   ValkeyRealtime(this.client)
     : pattern = kitCall(
@@ -160,13 +167,6 @@ final class ValkeyRealtime {
           ..text(client.url.prefix)
           ..u32(client.url.database),
       ).text();
-
-  /// The client the commands go through.
-  final ValkeyClient client;
-
-  /// The pattern an instance subscribes to, every channel of the bus,
-  /// `<prefix>scribe:realtime:<database>:*`.
-  final String pattern;
 
   /// What [payload], heard on [channel], reads as, or null for a message
   /// to drop: on a channel outside the bus, or a kept event whose place is

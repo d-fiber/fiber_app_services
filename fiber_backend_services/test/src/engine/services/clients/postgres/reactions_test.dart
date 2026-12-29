@@ -84,7 +84,7 @@ void main() {
         changes.add(change);
         if (failure case final StateError error) throw error;
       },
-      stillFollowed: (tables) => [for (final _ in tables) true],
+      stillFollowed: (tables) => tables.map((_) => true).toList(),
     );
   });
 

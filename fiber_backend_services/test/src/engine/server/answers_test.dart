@@ -234,7 +234,7 @@ void main() {
 
     expect(statuses, [500, 500, 500, 500, 500, 500, 500, 299]);
     expect(
-      [for (final record in logged) record.fields['status']],
+      logged.map((record) => record.fields['status']).toList(),
       [101, 199, 600, 65535, 0, 99, 1000],
     );
   });

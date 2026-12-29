@@ -36,156 +36,159 @@ import 'support/jobs.dart';
 
 Future<void> _ignore(QueueMessage<Note> message) async {}
 
-void main() {
-  group('QueueClient', () {
-    test('refuses a name the three brokers would not all accept', () {
-      for (final name in [
-        'ab',
-        'Orders',
-        '1orders',
-        'orders_x',
-        'orders-dead',
-        'a' * 59,
-      ]) {
-        expect(
-          () => textQueue(name, _ignore),
-          throwsArgumentError,
-          reason: name,
-        );
-      }
-      expect(textQueue('orders-v2', _ignore).name, 'orders-v2');
-    });
-
-    test('refuses a handler time beyond an hour', () {
+void main() => group('QueueClient', () {
+  test('refuses a name the three brokers would not all accept', () {
+    for (final name in [
+      'ab',
+      'Orders',
+      '1orders',
+      'orders_x',
+      'orders-dead',
+      'a' * 59,
+    ]) {
       expect(
-        () => textQueue(
-          'slow-jobs',
-          _ignore,
-          processingTimeout: const Duration(minutes: 61),
-        ),
+        () => textQueue(name, _ignore),
         throwsArgumentError,
+        reason: name,
       );
-      expect(
-        textQueue(
-          'long-jobs',
-          _ignore,
-          processingTimeout: const Duration(minutes: 30),
-        ).name,
-        'long-jobs',
-      );
-    });
-
-    test('refuses a batch larger than SQS hands out', () {
-      expect(
-        () => (QueueClientBuilder<Note>(
-          'big-batches',
-        )..handleBatch((_) async {})).batchSize(11),
-        throwsArgumentError,
-      );
-    });
-
-    test('doubles the retry delay up to its maximum, never above it', () {
-      final queue = QueueClientBuilder<Note>('backoff-jobs')
-        ..handle(_ignore)
-        ..backoff(const Duration(seconds: 1), max: const Duration(seconds: 10));
-      for (var round = 0; round < 50; round++) {
-        expect(
-          queue.retryDelay(1).inMilliseconds,
-          inInclusiveRange(500, 1000),
-        );
-        expect(
-          queue.retryDelay(3).inMilliseconds,
-          inInclusiveRange(2000, 4000),
-        );
-        expect(
-          queue.retryDelay(40).inMilliseconds,
-          inInclusiveRange(5000, 10000),
-        );
-      }
-    });
-
-    test('refuses a job larger than the smallest broker accepts', () {
-      final queue = textQueue('large-jobs', _ignore);
-      expect(
-        () => queue.push(Note('x' * QueueClient.maxMessageBytes)),
-        throwsArgumentError,
-      );
-    });
-
-    test('refuses a setting written twice', () {
-      final queue = textQueue('twice-jobs', _ignore);
-      expect(() => queue.retries(1), throwsA(isA<DuplicateDeclarationError>()));
-    });
-
-    test('refuses a batch size on a queue that runs jobs one by one', () {
-      expect(
-        () => (QueueClientBuilder<Note>(
-          'single-jobs',
-        )..handle(_ignore)).batchSize(3),
-        throwsStateError,
-      );
-    });
-
-    test('refuses a handler one by one after a batch size', () {
-      expect(
-        () => QueueClientBuilder<Note>('sized-jobs')
-          ..batchSize(3)
-          ..handle(_ignore),
-        throwsStateError,
-      );
-    });
-
-    test('hands a batched handler the size given before it', () {
-      final queue = QueueClientBuilder<Note>('batched-jobs')
-        ..batchSize(3)
-        ..handleBatch((messages) async {});
-      expect(queue.handler.size, 3);
-    });
-
-    test('refuses a second handler', () {
-      expect(
-        () => QueueClientBuilder<Note>('handled-twice')
-          ..handle(_ignore)
-          ..handleBatch((messages) async {}),
-        throwsA(isA<DuplicateDeclarationError>()),
-      );
-    });
-
-    test('refuses at open a queue without a handler', () async {
-      Models.register<Note>(Note.fromJson);
-      await expectLater(
-        QueueCapability.initializeWith(
-          MemoryBroker(),
-          queues: [QueueClientBuilder<Note>('idle-jobs')],
-        ),
-        throwsA(
-          isA<StateError>().having(
-            (error) => error.message,
-            'message',
-            contains('..handle(...)'),
-          ),
-        ),
-      );
-    });
-
-    test('refuses a negative retry count and a backoff above its maximum', () {
-      final queue = QueueClientBuilder<Note>('bounded-settings')..handle(_ignore);
-      expect(() => queue.retries(-1), throwsArgumentError);
-      expect(() => queue.concurrency(0), throwsArgumentError);
-      expect(
-        () => queue.backoff(
-          const Duration(minutes: 2),
-          max: const Duration(minutes: 1),
-        ),
-        throwsArgumentError,
-      );
-    });
-
-    test('refuses to push to a queue that was not opened', () {
-      expect(
-        () => textQueue('lost-jobs', _ignore).push(const Note('job')),
-        throwsA(isA<NotInitializedError>()),
-      );
-    });
+    }
+    expect(textQueue('orders-v2', _ignore).name, 'orders-v2');
   });
-}
+
+  test('refuses a handler time beyond an hour', () {
+    expect(
+      () => textQueue(
+        'slow-jobs',
+        _ignore,
+        processingTimeout: const Duration(minutes: 61),
+      ),
+      throwsArgumentError,
+    );
+    expect(
+      textQueue(
+        'long-jobs',
+        _ignore,
+        processingTimeout: const Duration(minutes: 30),
+      ).name,
+      'long-jobs',
+    );
+  });
+
+  test(
+    'refuses a batch larger than SQS hands out',
+    () => expect(
+      () => (QueueClientBuilder<Note>(
+        'big-batches',
+      )..handleBatch((_) async {})).batchSize(11),
+      throwsArgumentError,
+    ),
+  );
+
+  test('doubles the retry delay up to its maximum, never above it', () {
+    final queue = QueueClientBuilder<Note>('backoff-jobs')
+      ..handle(_ignore)
+      ..backoff(const Duration(seconds: 1), max: const Duration(seconds: 10));
+    for (var round = 0; round < 50; round++) {
+      expect(
+        queue.retryDelay(1).inMilliseconds,
+        inInclusiveRange(500, 1000),
+      );
+      expect(
+        queue.retryDelay(3).inMilliseconds,
+        inInclusiveRange(2000, 4000),
+      );
+      expect(
+        queue.retryDelay(40).inMilliseconds,
+        inInclusiveRange(5000, 10000),
+      );
+    }
+  });
+
+  test('refuses a job larger than the smallest broker accepts', () {
+    final queue = textQueue('large-jobs', _ignore);
+    expect(
+      () => queue.push(Note('x' * QueueClient.maxMessageBytes)),
+      throwsArgumentError,
+    );
+  });
+
+  test('refuses a setting written twice', () {
+    final queue = textQueue('twice-jobs', _ignore);
+    expect(() => queue.retries(1), throwsA(isA<DuplicateDeclarationError>()));
+  });
+
+  test(
+    'refuses a batch size on a queue that runs jobs one by one',
+    () => expect(
+      () => (QueueClientBuilder<Note>(
+        'single-jobs',
+      )..handle(_ignore)).batchSize(3),
+      throwsStateError,
+    ),
+  );
+
+  test(
+    'refuses a handler one by one after a batch size',
+    () => expect(
+      () => QueueClientBuilder<Note>('sized-jobs')
+        ..batchSize(3)
+        ..handle(_ignore),
+      throwsStateError,
+    ),
+  );
+
+  test('hands a batched handler the size given before it', () {
+    final queue = QueueClientBuilder<Note>('batched-jobs')
+      ..batchSize(3)
+      ..handleBatch((_) async {});
+    expect(queue.handler.size, 3);
+  });
+
+  test(
+    'refuses a second handler',
+    () => expect(
+      () => QueueClientBuilder<Note>('handled-twice')
+        ..handle(_ignore)
+        ..handleBatch((_) async {}),
+      throwsA(isA<DuplicateDeclarationError>()),
+    ),
+  );
+
+  test('refuses at open a queue without a handler', () async {
+    Models.register<Note>(Note.fromJson);
+    await expectLater(
+      QueueCapability.initializeWith(
+        MemoryBroker(),
+        queues: [QueueClientBuilder<Note>('idle-jobs')],
+      ),
+      throwsA(
+        isA<StateError>().having(
+          (error) => error.message,
+          'message',
+          contains('..handle(...)'),
+        ),
+      ),
+    );
+  });
+
+  test('refuses a negative retry count and a backoff above its maximum', () {
+    final queue = QueueClientBuilder<Note>('bounded-settings')..handle(_ignore);
+    expect(() => queue.retries(-1), throwsArgumentError);
+    expect(() => queue.concurrency(0), throwsArgumentError);
+    expect(
+      () => queue.backoff(
+        const Duration(minutes: 2),
+        max: const Duration(minutes: 1),
+      ),
+      throwsArgumentError,
+    );
+  });
+
+  test(
+    'refuses to push to a queue that was not opened',
+    () => expect(
+      () => textQueue('lost-jobs', _ignore).push(const Note('job')),
+      throwsA(isA<NotInitializedError>()),
+    ),
+  );
+});

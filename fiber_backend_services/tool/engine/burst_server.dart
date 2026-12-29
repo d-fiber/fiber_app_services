@@ -94,14 +94,14 @@ void answer(EngineRequest request) => request.respond(
 /// What an isolate needs to attach to the server: its [address] and the
 /// port the isolate hands back the port that stops it on.
 final class AttachStart {
-  /// The start of an isolate on the server at [address], ready on [ready].
-  const AttachStart(this.address, {required this.ready});
-
   /// The address of the server.
   final int address;
 
   /// The port the isolate sends the port that stops it to.
   final SendPort ready;
+
+  /// The start of an isolate on the server at [address], ready on [ready].
+  const AttachStart(this.address, {required this.ready});
 }
 
 /// Attaches the isolate it runs on to the server at the address of

@@ -41,11 +41,11 @@ abstract interface class GreetingService {
 /// The greetings, created on their first read.
 @Service(isLazy: true)
 final class GreetingServiceImpl extends ServiceImpl implements GreetingService {
+  final ClockService _clock;
+
   GreetingServiceImpl(this._clock) {
     Journal.record('greeting.create');
   }
-
-  final ClockService _clock;
 
   @override
   String greet(String name) => 'Hello $name, ${_clock.now().year}.';

@@ -45,8 +45,9 @@ void main() {
   useShopDatabase();
 
   group('owner filter', () {
-    test('imports many rows in batches, all or none', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'imports many rows in batches, all or none',
+      () => asCaller(account(alice), () async {
         expect(
           ok(
             await orderTable.all.import([
@@ -66,8 +67,8 @@ void main() {
           2500,
           reason: 'the batches written before the refusal were undone',
         );
-      });
-    });
+      }),
+    );
 
     test('answers the rows an update or a delete wrote', () async {
       await asCaller(account(alice), () async {
@@ -77,9 +78,7 @@ void main() {
           await orderTable.where((o) => o.status.eq('paid')).updateReturning((o) => o.status('shipped')),
         );
         expect(
-          [
-            for (final o in shipped) [o.total, o.status],
-          ],
+          shipped.map((o) => [o.total, o.status]).toList(),
           [
             [1, 'shipped'],
           ],
@@ -87,7 +86,7 @@ void main() {
         final removed = ok(
           await orderTable.where((o) => o.total.gt(1)).deleteReturning(),
         );
-        expect([for (final o in removed) o.total], [2]);
+        expect(removed.map((o) => o.total).toList(), [2]);
         expect(await orderTable.all.count(), 1);
       });
       final team = TeamId(Identifier.next());
@@ -132,7 +131,7 @@ void main() {
           alice,
         ).toList();
         expect(
-          [for (final row in exported) row.table],
+          exported.map((row) => row.table).toList(),
           ['orders', 'order_lines'],
         );
         final order = exported.first.row;
@@ -306,9 +305,7 @@ void main() {
         );
         Future<List<String>> titles(CustomerId who) => asCaller(
           account(who),
-          () async => [
-            for (final document in await documentTable.all.order((o) => o.title).get()) document.title,
-          ],
+          () async => (await documentTable.all.order((o) => o.title).get()).map((document) => document.title).toList(),
         );
         await join(alice, ours);
         await join(bob, theirs);
@@ -512,7 +509,7 @@ void main() {
         );
         final history = await orderTable.history(order.id, testSystem);
         expect(
-          [for (final entry in history) entry.operation],
+          history.map((entry) => entry.operation).toList(),
           [
             AuditOperation.delete,
             AuditOperation.update,
@@ -556,7 +553,7 @@ void main() {
       );
 
       expect(
-        [for (final entry in history) entry.after!['status']],
+        history.map((entry) => entry.after!['status']).toList(),
         ['delivered', 'shipped'],
         reason: 'the limit keeps the newest changes, not the first ones',
       );
@@ -602,9 +599,7 @@ void main() {
         );
         final history = await Postgres.history(testSystem, 'notes', id);
         expect(
-          [
-            for (final entry in history) [entry.actor, entry.bySystem],
-          ],
+          history.map((entry) => [entry.actor, entry.bySystem]).toList(),
           [
             [null, true],
             [alice, false],
@@ -664,9 +659,7 @@ void main() {
             [86400, 1000, 'orders'],
           );
         });
-        final text = [
-          for (final row in plan) row.get(const Column<String>('QUERY PLAN')),
-        ].join('\n');
+        final text = plan.map((row) => row.get(const Column<String>('QUERY PLAN'))).toList().join('\n');
         expect(text, contains('__audit_table_at__'), reason: text);
         expect(
           text,
@@ -759,7 +752,7 @@ void main() {
           const [],
           scope: RowScope.system(),
         );
-        return [for (final row in rows) row[0]! as String].join('\n');
+        return rows.map((row) => row[0]! as String).toList().join('\n');
       });
       expect(plan, contains('teams_deleted_at'), reason: plan);
     });
@@ -979,9 +972,10 @@ void main() {
       expect(await orderTable.unscoped(testSystem).all.get(), hasLength(2));
     });
 
-    test('an owned table refuses to be read outside a request', () {
-      expect(() => orderTable.all.get(), throwsA(isA<UnscopedAccessError>()));
-    });
+    test(
+      'an owned table refuses to be read outside a request',
+      () => expect(() => orderTable.all.get(), throwsA(isA<UnscopedAccessError>())),
+    );
 
     test('an insert that names another owner is denied', () async {
       final result = await asCaller(
@@ -1026,14 +1020,15 @@ void main() {
       expect(row?.ownerId, bob);
     });
 
-    test('an upsert updates the caller own row', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'an upsert updates the caller own row',
+      () => asCaller(account(alice), () async {
         final mine = ok(await orderTable.insert(orderDraft()));
         final updated = await orderTable.save(
           OrderDraft(id: mine.id, status: 'paid', total: mine.total),
         );
         expect(ok(updated).status, 'paid');
-      });
-    });
+      }),
+    );
   });
 }

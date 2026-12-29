@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/environment/environment.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/auth/credential/passkey/webauthn/passkey_domain.dart';
 import 'package:fiber_backend_services/src/auth/credential/provider/apple/apple_signing.dart';
 import 'package:fiber_backend_services/src/auth/credential/provider/open_id_settings.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/environment/environment.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// The secrets, client identifiers and application address `auth` reads
 /// from the environment.
@@ -69,6 +68,48 @@ import 'package:fiber_backend_services/src/auth/credential/provider/open_id_sett
 /// ```
 @immutable
 final class AuthSettings {
+  /// The key that signs access tokens and derives refresh tokens.
+  final String sessionSecret;
+
+  /// The session secret [sessionSecret] replaces, whose access tokens are
+  /// still accepted until they expire, or null outside a rotation.
+  final String? previousSessionSecret;
+
+  /// The key under which one-time tokens are stored.
+  final String tokenSecret;
+
+  /// The address of the application whose pages spend the links of the
+  /// emails, or null, in which case no link is sent.
+  final Uri? appUrl;
+
+  /// The client identifiers of the project at Google.
+  final Set<String> googleClientIds;
+
+  /// The client identifiers of the project at Apple.
+  final Set<String> appleClientIds;
+
+  /// The key the project signs its calls to Apple with, or null, in which
+  /// case a sign-in with Apple asks no authorization code and an account
+  /// deleted is not revoked at Apple.
+  final AppleSigning? appleSigning;
+
+  /// The domain passkeys are made for, such as `example.com`, or null when
+  /// the project serves none.
+  final String? passkeyRpId;
+
+  /// The origins whose pages and apps use the passkeys, such as
+  /// `https://example.com` or `android:apk-key-hash:...`.
+  final Set<String> passkeyOrigins;
+
+  /// The OpenID Connect providers given with their values, by the name a
+  /// role gives them, for tests; [AuthSettings.from] reads them from the
+  /// environment instead.
+  final Map<String, OpenIdSettings> openIdProviders;
+
+  /// The environment [AuthSettings.from] read, where [openIdOf] finds the
+  /// providers the roles name, or null for settings made of their values.
+  final Environment? _environment;
+
   /// Settings made of their values, for tests.
   const AuthSettings({
     required this.sessionSecret,
@@ -147,48 +188,6 @@ final class AuthSettings {
       passkeyOrigins: origins,
     );
   }
-
-  /// The key that signs access tokens and derives refresh tokens.
-  final String sessionSecret;
-
-  /// The session secret [sessionSecret] replaces, whose access tokens are
-  /// still accepted until they expire, or null outside a rotation.
-  final String? previousSessionSecret;
-
-  /// The key under which one-time tokens are stored.
-  final String tokenSecret;
-
-  /// The address of the application whose pages spend the links of the
-  /// emails, or null, in which case no link is sent.
-  final Uri? appUrl;
-
-  /// The client identifiers of the project at Google.
-  final Set<String> googleClientIds;
-
-  /// The client identifiers of the project at Apple.
-  final Set<String> appleClientIds;
-
-  /// The key the project signs its calls to Apple with, or null, in which
-  /// case a sign-in with Apple asks no authorization code and an account
-  /// deleted is not revoked at Apple.
-  final AppleSigning? appleSigning;
-
-  /// The domain passkeys are made for, such as `example.com`, or null when
-  /// the project serves none.
-  final String? passkeyRpId;
-
-  /// The origins whose pages and apps use the passkeys, such as
-  /// `https://example.com` or `android:apk-key-hash:...`.
-  final Set<String> passkeyOrigins;
-
-  /// The OpenID Connect providers given with their values, by the name a
-  /// role gives them, for tests; [AuthSettings.from] reads them from the
-  /// environment instead.
-  final Map<String, OpenIdSettings> openIdProviders;
-
-  /// The environment [AuthSettings.from] read, where [openIdOf] finds the
-  /// providers the roles name, or null for settings made of their values.
-  final Environment? _environment;
 
   /// The settings of the OpenID Connect provider a role names [name], or
   /// null when neither [openIdProviders] nor the environment gives its

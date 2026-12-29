@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:meta/meta.dart';
 
 /// The keys of the sessions, derived from `SESSION_SECRET` and, while a new
 /// secret replaces it, from `SESSION_SECRET_PREVIOUS`.
@@ -56,13 +55,6 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// ```
 @immutable
 final class SessionKeys {
-  /// The keys of [current], and of [previous] while it rotates out.
-  SessionKeys(String current, {String? previous})
-    : _tokens = AccessTokenKeys(current, previous: previous),
-      refresh = deriveKey(current, 'refresh-token v1') {
-    signing = SigningKey._(_tokens);
-  }
-
   /// The keys of the access tokens in the kit: the current one signs, both
   /// check.
   final AccessTokenKeys _tokens;
@@ -72,6 +64,13 @@ final class SessionKeys {
 
   /// The key of the chain of refresh secrets, from the current secret.
   final List<int> refresh;
+
+  /// The keys of [current], and of [previous] while it rotates out.
+  SessionKeys(String current, {String? previous})
+    : _tokens = AccessTokenKeys(current, previous: previous),
+      refresh = deriveKey(current, 'refresh-token v1') {
+    signing = SigningKey._(_tokens);
+  }
 
   /// The claims of [token] when one of the keys signed it and it has not
   /// expired at [now]; null otherwise.
@@ -84,11 +83,11 @@ final class SessionKeys {
 /// [SessionKeys]: its keys never leave the kit.
 @immutable
 final class SigningKey {
-  /// The signing key of [_tokens].
-  const SigningKey._(this._tokens);
-
   /// The keys of the access tokens in the kit.
   final AccessTokenKeys _tokens;
+
+  /// The signing key of [_tokens].
+  const SigningKey._(this._tokens);
 
   /// The token of [claims], signed with the current secret.
   String sign(AccessTokenClaims claims) => _tokens.sign(claims);

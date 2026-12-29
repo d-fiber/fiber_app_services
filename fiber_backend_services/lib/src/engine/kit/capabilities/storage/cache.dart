@@ -60,6 +60,18 @@ abstract final class _Op {
 /// ).encode(); // {"v":[1,2],"e":1792627200000,"c":3000,"g":"0"}
 /// ```
 final class CacheText {
+  /// The value, as JSON.
+  final String valueJson;
+
+  /// When the entry expires, kept to the millisecond.
+  final DateTime expiresAt;
+
+  /// How long the value took to compute, kept to the microsecond.
+  final Duration cost;
+
+  /// The generation of its namespace it was written in.
+  final String generation;
+
   /// The entry of [valueJson], expiring at [expiresAt], computed in
   /// [cost], of [generation].
   const CacheText({
@@ -81,18 +93,6 @@ final class CacheText {
       generation: answer.text(),
     );
   }
-
-  /// The value, as JSON.
-  final String valueJson;
-
-  /// When the entry expires, kept to the millisecond.
-  final DateTime expiresAt;
-
-  /// How long the value took to compute, kept to the microsecond.
-  final Duration cost;
-
-  /// The generation of its namespace it was written in.
-  final String generation;
 
   /// The text the store holds.
   String encode() => kitCall(

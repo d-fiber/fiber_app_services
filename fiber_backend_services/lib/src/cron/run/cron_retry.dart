@@ -53,16 +53,6 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class CronRetry {
-  /// A policy of [times] more tries.
-  ///
-  /// Throws an [ArgumentError] unless [times] is between 1 and 10: beyond that,
-  /// the work belongs to a queue, with its dead letters.
-  CronRetry(this.times) {
-    if (times < 1 || times > 10) {
-      throw ArgumentError.value(times, 'times', 'must be between 1 and 10');
-    }
-  }
-
   /// The wait before the first retry, ten seconds, doubled at each try after
   /// it.
   static const Duration firstDelay = Duration(seconds: 10);
@@ -72,4 +62,14 @@ final class CronRetry {
 
   /// How many more times a failed occurrence is tried, 1 to 10.
   final int times;
+
+  /// A policy of [times] more tries.
+  ///
+  /// Throws an [ArgumentError] unless [times] is between 1 and 10: beyond that,
+  /// the work belongs to a queue, with its dead letters.
+  CronRetry(this.times) {
+    if (times < 1 || times > 10) {
+      throw ArgumentError.value(times, 'times', 'must be between 1 and 10');
+    }
+  }
 }

@@ -54,9 +54,6 @@ import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
 /// if (wait != null) park(sms, wait);
 /// ```
 final class JobRateLimit<T> {
-  /// A limit of [limit], counted per bucket [by] names, or in one bucket.
-  JobRateLimit(this.limit, this.by);
-
   /// The source of the random half added to each wait.
   static final Random _random = Random();
 
@@ -66,6 +63,9 @@ final class JobRateLimit<T> {
 
   /// The bucket of a job, or `null` for one bucket for the whole queue.
   final String Function(T job)? by;
+
+  /// A limit of [limit], counted per bucket [by] names, or in one bucket.
+  JobRateLimit(this.limit, this.by);
 
   /// Whether every job of the queue counts in one bucket, so that a job
   /// held back means that every other one would be as well.

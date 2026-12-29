@@ -29,9 +29,8 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' show envelopeBody, envelopeOf, envelopeStart;
+import 'package:meta/meta.dart';
 
 /// What travels on the broker: the job, its identifier, and its attempt.
 ///
@@ -54,6 +53,15 @@ import 'package:fiber_backend_services/src/engine/kit.dart' show envelopeBody, e
 /// ```
 @immutable
 final class Envelope {
+  /// The identifier given at push time, kept across retries.
+  final String id;
+
+  /// The job, as the `toJson` of its model wrote it.
+  final Object? data;
+
+  /// The attempt the next delivery of this envelope is, starting at one.
+  final int attempt;
+
   /// An envelope [id] carrying [data] at [attempt].
   const Envelope({required this.id, required this.data, required this.attempt});
 
@@ -65,15 +73,6 @@ final class Envelope {
     final read = envelopeOf(body) ?? (throw const FormatException('not a queue envelope'));
     return Envelope(id: read.id, data: jsonDecode(read.data), attempt: read.attempt);
   }
-
-  /// The identifier given at push time, kept across retries.
-  final String id;
-
-  /// The job, as the `toJson` of its model wrote it.
-  final Object? data;
-
-  /// The attempt the next delivery of this envelope is, starting at one.
-  final int attempt;
 
   /// This envelope as the text the broker carries, as `engine_kit` writes
   /// it: `{"id":...,"attempt":...,"data":...}`, with U+FFFE and U+FFFF

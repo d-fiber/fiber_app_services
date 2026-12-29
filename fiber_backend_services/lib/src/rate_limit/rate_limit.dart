@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/services.dart' show CountedRule;
+import 'package:meta/meta.dart';
 
 /// A rate limit: a name, a burst, and how fast the allowance comes back.
 ///
@@ -46,23 +45,6 @@ import 'package:fiber_backend_services/src/engine/services.dart' show CountedRul
 /// ```
 @immutable
 final class RateLimit {
-  /// A limit named [key] of [limit] calls, fully restored over [window].
-  ///
-  /// A constant limit of fewer than one call does not compile. A limit
-  /// built at run time, from a setting, is checked by [check] when the
-  /// server compiles its routes, since the assertions of a constructor are
-  /// off in a production build: a negative [limit] or a zero [window] would
-  /// otherwise let every call through.
-  const RateLimit({
-    required this.key,
-    required this.limit,
-    required this.window,
-    this.penalty = const Duration(minutes: 1),
-    this.maxPenalty = const Duration(days: 1),
-    this.strikeMemory = const Duration(hours: 24),
-    this.failOpen = true,
-  }) : assert(limit > 0, 'A limit allows at least one call');
-
   /// The name every bucket of this limit carries, unique in the process.
   ///
   /// A route names its limit rather than using its path, so that
@@ -91,6 +73,26 @@ final class RateLimit {
   /// that protects against guessing, such as a sign-in, says false: without
   /// a shared measure, nothing is let through.
   final bool failOpen;
+
+  /// The most calls the engine counts in a window.
+  static const _largestCount = 0xFFFFFFFF;
+
+  /// A limit named [key] of [limit] calls, fully restored over [window].
+  ///
+  /// A constant limit of fewer than one call does not compile. A limit
+  /// built at run time, from a setting, is checked by [check] when the
+  /// server compiles its routes, since the assertions of a constructor are
+  /// off in a production build: a negative [limit] or a zero [window] would
+  /// otherwise let every call through.
+  const RateLimit({
+    required this.key,
+    required this.limit,
+    required this.window,
+    this.penalty = const Duration(minutes: 1),
+    this.maxPenalty = const Duration(days: 1),
+    this.strikeMemory = const Duration(hours: 24),
+    this.failOpen = true,
+  }) : assert(limit > 0, 'A limit allows at least one call');
 
   /// Throws an [ArgumentError] unless this limit can limit something.
   ///
@@ -126,7 +128,4 @@ final class RateLimit {
     strikeMemory: strikeMemory,
     failOpen: failOpen,
   );
-
-  /// The most calls the engine counts in a window.
-  static const _largestCount = 0xFFFFFFFF;
 }

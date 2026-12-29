@@ -41,9 +41,6 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class CacheWrite {
-  /// The write of [value] at [key], living [ttl].
-  const CacheWrite(this.key, {required this.value, required this.ttl});
-
   /// The key written.
   final String key;
 
@@ -52,6 +49,9 @@ final class CacheWrite {
 
   /// How long the entry lives.
   final Duration ttl;
+
+  /// The write of [value] at [key], living [ttl].
+  const CacheWrite(this.key, {required this.value, required this.ttl});
 
   @override
   bool operator ==(Object other) => other is CacheWrite && other.key == key && other.value == value && other.ttl == ttl;
@@ -157,14 +157,14 @@ abstract interface class CacheStore {
 /// );
 /// ```
 final class CacheEntry {
-  /// The entry `get` reads and `save` writes.
-  CacheEntry({required this._get, required this._save});
-
   /// What [get] runs.
   final Future<String?> Function() _get;
 
   /// What [save] runs.
   final Future<void> Function(String value, Duration ttl) _save;
+
+  /// The entry `get` reads and `save` writes.
+  CacheEntry({required this._get, required this._save});
 
   /// The value of the entry, or `null` when there is none or it expired.
   Future<String?> get() => _get();
@@ -176,14 +176,14 @@ final class CacheEntry {
 /// The entries of a [CacheStore] under several keys, as [CacheStore.keys]
 /// selects them.
 final class CacheEntries {
-  /// The entries `get` reads and `delete` removes.
-  CacheEntries({required this._get, required this._delete});
-
   /// What [get] runs.
   final Future<List<String?>> Function() _get;
 
   /// What [delete] runs.
   final Future<void> Function() _delete;
+
+  /// The entries `get` reads and `delete` removes.
+  CacheEntries({required this._get, required this._delete});
 
   /// The values of the entries, in the order of their keys, in one round
   /// trip; `null` for one that is not there or expired.
@@ -195,11 +195,11 @@ final class CacheEntries {
 
 /// Every entry of a [CacheStore], as [CacheStore.all] selects them.
 final class CacheWrites {
-  /// The entries `save` writes.
-  CacheWrites({required this._save});
-
   /// What [save] runs.
   final Future<void> Function(List<CacheWrite> entries) _save;
+
+  /// The entries `save` writes.
+  CacheWrites({required this._save});
 
   /// Writes every entry of [entries], each with its own lifetime, in one
   /// round trip.

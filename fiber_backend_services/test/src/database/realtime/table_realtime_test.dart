@@ -32,13 +32,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
-import 'package:fiber_backend_services/src/service/startup/capabilities/database_setup.dart';
-import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
-import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
-import 'package:fiber_backend_services/src/database/reaction/reactions.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
+import 'package:fiber_backend_services/src/database/reaction/reactions.dart';
+import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
+import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/database_setup.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 import '../models/gen/capabilities/database.dart';
@@ -93,13 +93,11 @@ Future<TableRealtime<Parcel, ParcelWhere>> _initialized(TableRealtime<Parcel, Pa
 Map<String, Object?> _decoded(RealtimeEvent event) => jsonDecode(event.data) as Map<String, Object?>;
 
 final class _Refusing implements RealtimeTransport {
-  _Refusing(this._listener, {required this.refusals});
-
   final TransportListener _listener;
-
   int refusals;
-
   int tries = 0;
+
+  _Refusing(this._listener, {required this.refusals});
 
   @override
   Future<void> get ready => Future.value();
@@ -172,8 +170,9 @@ void main() {
       expect((await _byStatus()).topic('paid').id, 'parcels:paid');
     });
 
-    test('refuses a name no topic can hold', () {
-      expect(
+    test(
+      'refuses a name no topic can hold',
+      () => expect(
         () => TableRealtime<Parcel, ParcelWhere>(
           'Parcels',
           table: 'parcels',
@@ -183,8 +182,8 @@ void main() {
           columns: ParcelWhere.new,
         ),
         throwsArgumentError,
-      );
-    });
+      ),
+    );
   });
 
   group('lifecycle', () {
@@ -363,14 +362,12 @@ void main() {
           if (entry['message'] == 'change not announced') entry,
       ];
       expect(
-        [for (final entry in lost) entry['topic']],
+        lost.map((entry) => entry['topic']).toList(),
         unorderedEquals(['parcels', 'parcels:$_first']),
         reason: 'one line per topic',
       );
       expect(
-        {
-          for (final entry in lost) '${entry['severity']} ${entry['attempts']}',
-        },
+        lost.map((entry) => '${entry['severity']} ${entry['attempts']}').toSet(),
         {
           'ERROR ${TableRealtime.retryWaits.length + 1}',
         },
@@ -395,7 +392,7 @@ void main() {
         CreatedRow(id: 7, at: _placedAt, row: _parcel()),
       );
       await pumpEventQueue();
-      expect([for (final event in sent) _decoded(event)['change']], [7]);
+      expect(sent.map((event) => _decoded(event)['change']).toList(), [7]);
       expect(transport.tries, 3);
       expect(
         log.entries.where(
@@ -481,15 +478,13 @@ void main() {
         while (await Reactions.deliver() > 0) {}
         await pumpEventQueue();
         expect(
-          [for (final event in sent) event['kind']],
+          sent.map((event) => event['kind']).toList(),
           [
             'created',
             'deleted',
           ],
         );
-        expect([
-          for (final event in sent) event['primaryKey'],
-        ], everyElement({'id': _first}));
+        expect(sent.map((event) => event['primaryKey']).toList(), everyElement({'id': _first}));
         expect(
           sent.first['change']! as int,
           lessThan(sent.last['change']! as int),

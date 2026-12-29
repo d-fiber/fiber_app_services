@@ -29,14 +29,6 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/services.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/scope/system.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/support/failure_log.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
 import 'package:fiber_backend_services/src/cron/cron_client.dart';
 import 'package:fiber_backend_services/src/cron/cron_event.dart';
@@ -51,6 +43,13 @@ import 'package:fiber_backend_services/src/cron/run/cron_try.dart';
 import 'package:fiber_backend_services/src/cron/run/outcome.dart';
 import 'package:fiber_backend_services/src/cron/state/cron_state.dart';
 import 'package:fiber_backend_services/src/cron/state/state_store.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:fiber_backend_services/src/support/failure_log.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:meta/meta.dart';
 
 /// The loop of the crons on one instance: it knows when each fires next, and
 /// starts an occurrence once the fleet agrees it is this instance's.
@@ -90,53 +89,6 @@ import 'package:fiber_backend_services/src/cron/state/state_store.dart';
 /// await Future.wait([first.settled(), second.settled()]); // cleanup ran once
 /// ```
 final class Scheduler {
-  Scheduler._(List<CronClient> crons, {required this.concurrency}) : _crons = List.unmodifiable(crons);
-
-  /// A scheduler for [crons], running at most [concurrency] tries at once on
-  /// this instance.
-  ///
-  /// Each cron is sealed as it is read: its settings can no longer change.
-  /// Throws a [DuplicateDeclarationError] when two crons share a name, since
-  /// the name is the key of their locks, and an [ArgumentError] for a
-  /// [concurrency] under one, which would leave every try waiting for ever.
-  static Future<Scheduler> initialize(List<CronClient> crons, {int concurrency = 20}) =>
-      initializeObserving(crons, concurrency: concurrency, observerLimit: defaultObserverLimit);
-
-  /// A scheduler for [crons] that waits for its observers [observerLimit] at
-  /// most each time it tells them something, for a test of an observer
-  /// that never returns.
-  @visibleForTesting
-  static Future<Scheduler> initializeObserving(
-    List<CronClient> crons, {
-    required Duration observerLimit,
-    int concurrency = 20,
-  }) async {
-    final scheduler = Scheduler._(crons, concurrency: concurrency);
-    try {
-      final handle = await CronHandle.initialize(
-        _SchedulerHost(scheduler),
-        concurrency: concurrency,
-        now: Clock.now(),
-        observerLimit: observerLimit,
-        crons: [
-          for (final cron in scheduler._crons)
-            CronDeclared(
-              name: cron.name,
-              schedule: cron.declaredSchedule?.handle,
-              timeout: cron.timeLimit,
-              retries: cron.retryPolicy?.times ?? 0,
-              catchUp: cron.catchUpWindow,
-              jitter: cron.jitterMax,
-            ),
-        ],
-      );
-      scheduler._handle = scheduler._sealed(handle);
-    } on CronRefused catch (refused) {
-      scheduler._refuse(refused);
-    }
-    return scheduler;
-  }
-
   /// How many tries run at once on this instance; the others wait for a slot,
   /// first come first served. 20 unless `CronCapability.initialize` says otherwise.
   final int concurrency;
@@ -173,6 +125,54 @@ final class Scheduler {
   /// The runs of the work running, by their number in the engine, which a
   /// stop or a timeout asks to stop.
   final Map<int, CronRun> _runs = {};
+
+  Scheduler._(List<CronClient> crons, {required this.concurrency}) : _crons = List.unmodifiable(crons);
+
+  /// A scheduler for [crons], running at most [concurrency] tries at once on
+  /// this instance.
+  ///
+  /// Each cron is sealed as it is read: its settings can no longer change.
+  /// Throws a [DuplicateDeclarationError] when two crons share a name, since
+  /// the name is the key of their locks, and an [ArgumentError] for a
+  /// [concurrency] under one, which would leave every try waiting for ever.
+  static Future<Scheduler> initialize(List<CronClient> crons, {int concurrency = 20}) =>
+      initializeObserving(crons, concurrency: concurrency, observerLimit: defaultObserverLimit);
+
+  /// A scheduler for [crons] that waits for its observers [observerLimit] at
+  /// most each time it tells them something, for a test of an observer
+  /// that never returns.
+  @visibleForTesting
+  static Future<Scheduler> initializeObserving(
+    List<CronClient> crons, {
+    required Duration observerLimit,
+    int concurrency = 20,
+  }) async {
+    final scheduler = Scheduler._(crons, concurrency: concurrency);
+    try {
+      final handle = await CronHandle.initialize(
+        _SchedulerHost(scheduler),
+        concurrency: concurrency,
+        now: Clock.now(),
+        observerLimit: observerLimit,
+        crons: scheduler._crons
+            .map(
+              (cron) => CronDeclared(
+                name: cron.name,
+                schedule: cron.declaredSchedule?.handle,
+                timeout: cron.timeLimit,
+                retries: cron.retryPolicy?.times ?? 0,
+                catchUp: cron.catchUpWindow,
+                jitter: cron.jitterMax,
+              ),
+            )
+            .toList(),
+      );
+      scheduler._handle = scheduler._sealed(handle);
+    } on CronRefused catch (refused) {
+      scheduler._refuse(refused);
+    }
+    return scheduler;
+  }
 
   /// Seals every cron and answers [handle].
   CronHandle _sealed(CronHandle handle) {
@@ -246,12 +246,11 @@ final class Scheduler {
   ///
   /// `CronCapability.states()` calls it; see [CronState] for what each field says.
   Future<List<CronState>> states() async {
-    final stored = await StateStore.current.keys([
-      for (final cron in _crons) cron.name,
-    ]).get();
-    final views = _handle.view(Clock.now(), [
-      for (final state in stored) CronStored(isPaused: state.paused, last: state.lastOccurrence),
-    ]);
+    final stored = await StateStore.current.keys(_crons.map((cron) => cron.name).toList()).get();
+    final views = _handle.view(
+      Clock.now(),
+      stored.map((state) => CronStored(isPaused: state.paused, last: state.lastOccurrence)).toList(),
+    );
     return [
       for (var index = 0; index < _crons.length; index++)
         stored[index].stateOf(
@@ -328,11 +327,11 @@ final class Scheduler {
 /// cache, the pauses in the state store, the observers and the work of each
 /// cron.
 final class _SchedulerHost implements CronHost {
-  /// The host of [_scheduler].
-  const _SchedulerHost(this._scheduler);
-
   /// The scheduler served.
   final Scheduler _scheduler;
+
+  /// The host of [_scheduler].
+  const _SchedulerHost(this._scheduler);
 
   @override
   DateTime now() => Clock.now();
@@ -422,14 +421,14 @@ final class _SchedulerHost implements CronHost {
 
 /// The cron of a [Scheduler] under one name, as [Scheduler.key] selects it.
 final class CronKey {
-  /// The cron of `scheduler` named `name`.
-  CronKey._(this._scheduler, {required this._name});
-
   /// The scheduler the cron belongs to.
   final Scheduler _scheduler;
 
   /// The name of the cron.
   final String _name;
+
+  /// The cron of `scheduler` named `name`.
+  CronKey._(this._scheduler, {required this._name});
 
   /// The cron, or null when none has the name: the null forces the caller
   /// to answer an unknown name.

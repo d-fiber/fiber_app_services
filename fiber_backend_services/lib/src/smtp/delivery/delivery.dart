@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/smtp/address/allowed_domains.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
+import 'package:fiber_backend_services/src/smtp/delivery/delivery_callbacks.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
 import 'package:fiber_backend_services/src/smtp/suppression/suppression_list.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mailer.dart';
-import 'package:fiber_backend_services/src/smtp/delivery/delivery_callbacks.dart';
 
 /// The logger of mail, whose lines carry the scope `mail`.
 const Logger _log = Logger('mail');
@@ -63,17 +62,6 @@ const Logger _log = Logger('mail');
 /// await delivery.deliver(email);
 /// ```
 final class Delivery {
-  /// Delivers through [mailer], from `from` when an email names no sender,
-  /// to the domains of `allow` only unless null, through `suppressions`
-  /// unless null, telling `callbacks` each outcome.
-  Delivery(
-    this._mailer, {
-    required this._from,
-    required this._callbacks,
-    this._allow,
-    this._suppressions,
-  });
-
   /// The service that sends.
   final Mailer _mailer;
 
@@ -89,6 +77,17 @@ final class Delivery {
   /// The addresses never sent to again, or null without a list.
   final SuppressionList? _suppressions;
 
+  /// Delivers through [mailer], from `from` when an email names no sender,
+  /// to the domains of `allow` only unless null, through `suppressions`
+  /// unless null, telling `callbacks` each outcome.
+  Delivery(
+    this._mailer, {
+    required this._from,
+    required this._callbacks,
+    this._allow,
+    this._suppressions,
+  });
+
   /// The service, for closing it at shutdown.
   Mailer get mailer => _mailer;
 
@@ -101,7 +100,7 @@ final class Delivery {
     final recipients = email.recipients;
     final delivery = kit.MailDelivery(
       id: email.id,
-      recipients: [for (final address in recipients) _address(address)],
+      recipients: recipients.map(_address).toList(),
       allowed: _allow?.domains.toList(),
       isSuppressed: _suppressions != null,
     );
@@ -120,8 +119,9 @@ final class Delivery {
     MailRefused? refusal;
     MailUnavailable? failure;
     StackTrace? failedAt;
-    Email only(List<int> positions) =>
-        positions.length == recipients.length ? sending : sending.onlyFor({for (final at in positions) recipients[at]});
+    Email only(List<int> positions) => positions.length == recipients.length
+        ? sending
+        : sending.onlyFor(positions.map((at) => recipients[at]).toSet());
     while (true) {
       switch (delivery.next(answer)) {
         case kit.MailDeliveryReadMarker(:final key):
@@ -130,7 +130,7 @@ final class Delivery {
           _write(line);
           answer = const kit.MailDeliveryAnswer.nothing();
         case kit.MailDeliveryReadSuppressed(recipients: final positions):
-          answer = await _readSuppressed([for (final at in positions) recipients[at]]);
+          answer = await _readSuppressed(positions.map((at) => recipients[at]).toList());
         case kit.MailDeliveryLoadFiles():
           final files = <BytesAttachment>[];
           answer = const kit.MailDeliveryAnswer.loaded();
@@ -151,7 +151,7 @@ final class Delivery {
             refusal = refused;
             answer = kit.MailDeliveryAnswer.refused(
               refused.message,
-              recipients: [for (final address in refused.recipients) _address(address)],
+              recipients: refused.recipients.map(_address).toList(),
             );
           } on MailUnavailable catch (unavailable, stackTrace) {
             failure = unavailable;
@@ -188,7 +188,7 @@ final class Delivery {
   Future<kit.MailDeliveryAnswer> _readSuppressed(List<MailAddress> addresses) async {
     try {
       final suppressed = await _suppressions!.suppressedAmong(addresses);
-      return kit.MailDeliveryAnswer.suppressed([for (final address in suppressed) _address(address)]);
+      return kit.MailDeliveryAnswer.suppressed(suppressed.map(_address).toList());
     } on Exception catch (error) {
       return kit.MailDeliveryAnswer.failed('$error');
     }

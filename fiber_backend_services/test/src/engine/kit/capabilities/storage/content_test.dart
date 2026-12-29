@@ -88,13 +88,11 @@ String _digestOf(StrippedFile stripped) => switch (stripped) {
 
 /// An image of [kind] and the digest of its bytes once stripped.
 final class _Stripped {
-  _Stripped(this.kind, this.file, {required this.digest});
-
   final String kind;
-
   final Uint8List file;
-
   final String digest;
+
+  _Stripped(this.kind, this.file, {required this.digest});
 }
 
 void main() {
@@ -134,14 +132,15 @@ void main() {
     expect(isValidBlurHash('é0000j'), isFalse);
   });
 
-  test('refuses a kind the kit does not name', () {
-    expect(
+  test(
+    'refuses a kind the kit does not name',
+    () => expect(
       () => fileMatches('svg', Uint8List(4)),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.invalid),
       ),
-    );
-  });
+    ),
+  );
 
   test('streams an MP3 in chunks without its tags', () {
     final tagged = Uint8List.fromList([

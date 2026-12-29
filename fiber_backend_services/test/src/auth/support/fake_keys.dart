@@ -34,6 +34,12 @@ import 'test_rsa.dart';
 
 /// A local server publishing the test key as a JSON Web Key Set.
 final class FakeKeys {
+  /// The server that answers every request with the key set.
+  final HttpServer _server;
+
+  /// How many times the keys were fetched.
+  int fetches = 0;
+
   /// The key page served by [_server].
   FakeKeys._(this._server);
 
@@ -56,12 +62,6 @@ final class FakeKeys {
     });
     return keys;
   }
-
-  /// The server that answers every request with the key set.
-  final HttpServer _server;
-
-  /// How many times the keys were fetched.
-  int fetches = 0;
 
   /// The address of the key set.
   Uri get uri => Uri.parse('http://127.0.0.1:${_server.port}/keys');

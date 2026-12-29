@@ -47,6 +47,12 @@ part of 'query.dart';
 /// ```
 final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U extends Updates<U>, D extends Object>
     extends Query<T, W, U> {
+  final Future<WriteResult<List<T>>> Function(List<D> values) _insert;
+  final Future<WriteResult<List<T>>> Function(List<D> values) _save;
+  final Future<WriteResult<int>> Function(List<KeyedUpdate<K, U>> changes) _update;
+  final Future<WriteResult<List<T>>> Function(List<D> values) _insertMissing;
+  final Future<WriteResult<int>> Function(Iterable<D> values, int batchSize) _import;
+
   /// Every row of `session`, written through the functions of the session:
   /// `insert`, `save`, `update`, `insertMissing` and `import`.
   @internal
@@ -58,12 +64,6 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
     required this._insertMissing,
     required this._import,
   }) : super._(_QueryState(session));
-
-  final Future<WriteResult<List<T>>> Function(List<D> values) _insert;
-  final Future<WriteResult<List<T>>> Function(List<D> values) _save;
-  final Future<WriteResult<int>> Function(List<KeyedUpdate<K, U>> changes) _update;
-  final Future<WriteResult<List<T>>> Function(List<D> values) _insertMissing;
-  final Future<WriteResult<int>> Function(Iterable<D> values, int batchSize) _import;
 
   /// Writes [values] as new rows in one statement, all or none, and answers
   /// the rows as stored.
@@ -161,16 +161,16 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
 /// filter of the caller, or past it on an `unscoped` session, and leaving
 /// out a row marked deleted.
 final class KeyQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>> {
-  /// The row `row` reads, kept under the key `key`, which the error of
-  /// [require] names.
-  @internal
-  KeyQuery(this._row, {required this._key});
-
   /// The query of the row.
   final FilteredQuery<T, W, U> _row;
 
   /// The key the row is kept under.
   final Object? _key;
+
+  /// The row `row` reads, kept under the key `key`, which the error of
+  /// [require] names.
+  @internal
+  KeyQuery(this._row, {required this._key});
 
   /// The row, or `null` when none is kept under the key or the caller may
   /// not reach it.
@@ -222,12 +222,12 @@ final class KeyQuery<T extends JsonModel, W extends Where<W>, U extends Updates<
 /// ```
 final class UniqueQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>, D extends Object>
     extends KeyQuery<T, W, U> {
+  final Future<WriteResult<T>> Function(D value) _save;
+
   /// The row `row` reads, kept under the value `key` of its unique column,
   /// written by [save].
   @internal
   UniqueQuery(super._row, {required super.key, required this._save});
-
-  final Future<WriteResult<T>> Function(D value) _save;
 
   /// Writes [value], replacing the row whose unique column holds the same
   /// value, which keeps its key; every other column it writes replaces the
@@ -247,14 +247,14 @@ final class UniqueQuery<T extends JsonModel, W extends Where<W>, U extends Updat
 /// final perStatus = await orderTable.column((o) => o.status).among(['paid', 'shipped']).counts();
 /// ```
 final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Updates<U>, D extends Object, V> {
+  final Query<T, W, U> _all;
+  final Field<W, V> _field;
+  final Future<WriteResult<T>> Function(String column, D value) _save;
+
   /// The column `field` of the rows `all` reaches, whose unique rows
   /// `save` writes.
   @internal
   ColumnRows(this._all, this._field, {required this._save});
-
-  final Query<T, W, U> _all;
-  final Field<W, V> _field;
-  final Future<WriteResult<T>> Function(String column, D value) _save;
 
   /// The rows whose column holds one of [values]; none for an empty list.
   ///
@@ -280,11 +280,11 @@ final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Update
 /// `column(pick).among(values)` gives: a [FilteredQuery] that also counts
 /// the rows of each value.
 final class AmongQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>> extends FilteredQuery<T, W, U> {
-  /// The rows [state] holds, chosen on [_column].
-  const AmongQuery._(super.state, this._column) : super._();
-
   /// The column the values are chosen on.
   final String _column;
+
+  /// The rows [state] holds, chosen on [_column].
+  const AmongQuery._(super.state, this._column) : super._();
 
   /// How many rows hold each of the values, by value; a value no row holds
   /// is left out.

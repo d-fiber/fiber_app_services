@@ -69,9 +69,8 @@ final class _Host implements QueueWorkerHost {
   void forget(List<int> ids) => steps.add('forget $ids');
 
   @override
-  Future<List<QueueAdmission>> admit(List<int> ids) async => [
-    for (final id in ids) admissions[id] ?? const QueueAdmission.ready(),
-  ];
+  Future<List<QueueAdmission>> admit(List<int> ids) async =>
+      ids.map((id) => admissions[id] ?? const QueueAdmission.ready()).toList();
 
   @override
   Future<void> run(List<int> ids) async {
@@ -83,7 +82,7 @@ final class _Host implements QueueWorkerHost {
   @override
   List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) {
     steps.add('failed $ids ${error.runtimeType}');
-    return [for (final _ in ids) const QueueParked(2, Duration(seconds: 3))];
+    return ids.map<QueueSettlement>((_) => const QueueParked(2, Duration(seconds: 3))).toList();
   }
 }
 

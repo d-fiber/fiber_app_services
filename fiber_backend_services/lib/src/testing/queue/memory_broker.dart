@@ -57,17 +57,13 @@ final class MemoryBroker implements Broker {
   var _next = 0;
 
   /// The bodies waiting or in flight in [queue], oldest first.
-  List<String> bodies(String queue) => [
-    for (final message in _queues[queue] ?? const <_Message>[]) message.body,
-  ];
+  List<String> bodies(String queue) => (_queues[queue] ?? const <_Message>[]).map((message) => message.body).toList();
 
   @override
   Future<void> declare(String queue) async => _queues.putIfAbsent(queue, () => []);
 
   @override
-  Future<void> publish(String queue, String body) async {
-    _list(queue).add(_Message(_next++, body));
-  }
+  Future<void> publish(String queue, String body) async => _list(queue).add(_Message(_next++, body));
 
   @override
   Future<List<ReceivedMessage>> receive(
@@ -81,9 +77,7 @@ final class MemoryBroker implements Broker {
       final now = DateTime.now();
       final visible = _list(queue).where((message) => !message.hiddenUntil.isAfter(now)).take(max).toList();
       if (visible.isNotEmpty || !now.isBefore(deadline)) {
-        return [
-          for (final message in visible) message.deliver(now.add(visibility)),
-        ];
+        return visible.map((message) => message.deliver(now.add(visibility))).toList();
       }
       await Future<void>.delayed(const Duration(milliseconds: 10));
     }
@@ -103,9 +97,8 @@ final class MemoryBroker implements Broker {
   }
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage delivery) async {
-    _list(queue).removeWhere((message) => message.id == delivery.receipt);
-  }
+  Future<void> acknowledge(String queue, ReceivedMessage delivery) async =>
+      _list(queue).removeWhere((message) => message.id == delivery.receipt);
 
   @override
   Future<int?> waiting(String queue) async => _list(queue).length;
@@ -122,9 +115,6 @@ final class MemoryBroker implements Broker {
 
 /// A message of a [MemoryBroker], with its deliveries and its hiding.
 final class _Message {
-  /// The message [id] carrying [body], never delivered.
-  _Message(this.id, this.body);
-
   /// The receipt of this message, unique in its broker.
   final int id;
 
@@ -136,6 +126,9 @@ final class _Message {
 
   /// When this message becomes visible again, in the past when it is.
   DateTime hiddenUntil = DateTime.utc(0);
+
+  /// The message [id] carrying [body], never delivered.
+  _Message(this.id, this.body);
 
   /// Hands this message out, hidden until [until], counting the delivery.
   ReceivedMessage deliver(DateTime until) {

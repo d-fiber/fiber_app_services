@@ -68,6 +68,9 @@ abstract final class _Op {
 /// party.authenticatorData(bytes)?.signCount;
 /// ```
 final class RelyingParty {
+  /// The handle of the checks in the kit.
+  final int _handle;
+
   /// The checks for the domain [rpId], such as `example.com`, whose pages
   /// are served from [origins], such as `https://example.com` or
   /// `android:apk-key-hash:...` for an app.
@@ -80,9 +83,6 @@ final class RelyingParty {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the checks in the kit.
-  final int _handle;
 
   /// The challenge of [clientData], as the browser wrote it, when its
   /// `type` is [type], its origin one of this party's, and it is not sent
@@ -113,9 +113,7 @@ final class RelyingParty {
     if (!reader.boolean()) return null;
     final signCount = reader.u32();
     final flags = reader.u8();
-    if (!reader.boolean()) {
-      return WebAuthnData(signCount: signCount, flags: flags);
-    }
+    if (!reader.boolean()) return WebAuthnData(signCount: signCount, flags: flags);
     return WebAuthnData(
       signCount: signCount,
       flags: flags,
@@ -129,16 +127,6 @@ final class RelyingParty {
 /// What an authenticator says in the data it signs, as
 /// [RelyingParty.authenticatorData] reads it.
 final class WebAuthnData {
-  /// The data of [signCount] and [flags], with the credential, its key
-  /// and its algorithm at registration.
-  const WebAuthnData({
-    required this.signCount,
-    required this.flags,
-    this.credentialId,
-    this.key,
-    this.algorithm,
-  });
-
   /// How many times the passkey signed, or zero for a passkey that does
   /// not count, as most synced passkeys do not.
   final int signCount;
@@ -156,6 +144,16 @@ final class WebAuthnData {
   /// The COSE algorithm of [key], `-7` or `-257`, or null outside a
   /// registration.
   final int? algorithm;
+
+  /// The data of [signCount] and [flags], with the credential, its key
+  /// and its algorithm at registration.
+  const WebAuthnData({
+    required this.signCount,
+    required this.flags,
+    this.credentialId,
+    this.key,
+    this.algorithm,
+  });
 }
 
 /// The authenticator data inside the attestation [attestationObject], a

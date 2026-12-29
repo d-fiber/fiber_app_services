@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// The devices of the accounts of one role.
 ///
@@ -43,11 +43,11 @@ import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 /// await Auth.user.devices.remove(AccountId(caller.id), devices.last.id);
 /// ```
 final class RoleDevices {
-  /// The devices of accounts of [role].
-  RoleDevices(this.role);
-
   /// The role whose devices these are.
   final AuthClient role;
+
+  /// The devices of accounts of [role].
+  RoleDevices(this.role);
 
   /// The devices of [accountId], the most recently seen first; none when
   /// the account is not of this role.
@@ -61,9 +61,7 @@ final class RoleDevices {
   /// route that passes the identifier its caller sent cannot sign anyone
   /// else out; an identifier that is not one scribe writes answers false.
   Future<bool> remove(AccountId accountId, DeviceId deviceId) async {
-    if (!Identifier.isValid(deviceId) || !await _ofRole(accountId)) {
-      return false;
-    }
+    if (!Identifier.isValid(deviceId) || !await _ofRole(accountId)) return false;
     final runtime = AuthCapability.runtime;
     await runtime.sessions.revokeDevice(accountId, deviceId);
     return runtime.devices.remove(accountId, deviceId);

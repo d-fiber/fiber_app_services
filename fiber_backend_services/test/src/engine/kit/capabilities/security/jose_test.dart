@@ -99,12 +99,13 @@ void main() {
     );
   });
 
-  test('verifyIdToken refuses an expired token', () {
-    expect(
+  test(
+    'verifyIdToken refuses an expired token',
+    () => expect(
       verify(token({...claims, 'exp': 900}), ProviderKeys.parse(jwks)),
       isA<RefusedIdToken>(),
-    );
-  });
+    ),
+  );
 
   test('AccessTokenKeys signs the token scribe signed in pure Dart', () {
     final keys = AccessTokenKeys('secret');

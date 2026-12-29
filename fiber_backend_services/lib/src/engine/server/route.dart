@@ -35,14 +35,6 @@ part of '../server.dart';
 /// another site opening one with the cookies of its visitor, a client gone
 /// without closing, a message of a gigabyte.
 final class EngineSocketOptions {
-  /// The bounds of a socket, each null for the engine's default.
-  const EngineSocketOptions({
-    this.allowedOrigins,
-    this.protocols = const [],
-    this.pingInterval,
-    this.maxMessageBytes,
-  });
-
   /// The origins whose pages may open a socket; null lets in the pages of
   /// the origin the request was sent to and no other, and `*` any page.
   final List<String>? allowedOrigins;
@@ -55,6 +47,14 @@ final class EngineSocketOptions {
 
   /// The largest message accepted, 64 KiB by default.
   final int? maxMessageBytes;
+
+  /// The bounds of a socket, each null for the engine's default.
+  const EngineSocketOptions({
+    this.allowedOrigins,
+    this.protocols = const [],
+    this.pingInterval,
+    this.maxMessageBytes,
+  });
 }
 
 /// What answers a route the engine serves itself.
@@ -81,21 +81,6 @@ enum EngineAnswer {
 /// const feed = EngineRoute([], '/feed', socket: EngineSocketOptions());
 /// ```
 final class EngineRoute {
-  /// A route answering [methods] on [pattern], opening WebSockets when
-  /// [socket] is given; every bound left null keeps the engine's default.
-  const EngineRoute(
-    this.methods,
-    this.pattern, {
-    this.socket,
-    this.maxBodyBytes,
-    this.bodyTimeout,
-    this.inlineBodyBytes,
-    this.deadline,
-    this.securityHeaders = true,
-    this.cors = true,
-    this.answer,
-  });
-
   /// The methods, in capitals; empty answers every one.
   final List<String> methods;
 
@@ -132,6 +117,21 @@ final class EngineRoute {
   /// waits behind the requests of the routes. The handler the dispatch
   /// holds for it is never called.
   final EngineAnswer? answer;
+
+  /// A route answering [methods] on [pattern], opening WebSockets when
+  /// [socket] is given; every bound left null keeps the engine's default.
+  const EngineRoute(
+    this.methods,
+    this.pattern, {
+    this.socket,
+    this.maxBodyBytes,
+    this.bodyTimeout,
+    this.inlineBodyBytes,
+    this.deadline,
+    this.securityHeaders = true,
+    this.cors = true,
+    this.answer,
+  });
 
   /// This route in the JSON the engine reads.
   Map<String, Object?> toJson() => {

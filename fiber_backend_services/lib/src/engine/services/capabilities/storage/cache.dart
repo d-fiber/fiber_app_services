@@ -58,23 +58,20 @@ abstract final class _Op {
 
 /// What a read serves of one entry, as [CacheHandle.look] answers.
 final class CacheLook {
-  /// A miss when [json] is null, otherwise the JSON of the value served,
-  /// computed again in the background when [isRefreshDue].
-  const CacheLook({this.json, this.isRefreshDue = false});
-
   /// The JSON of the value, null on a miss.
   final String? json;
 
   /// Whether the read computes the value again before it expires.
   final bool isRefreshDue;
+
+  /// A miss when [json] is null, otherwise the JSON of the value served,
+  /// computed again in the background when [isRefreshDue].
+  const CacheLook({this.json, this.isRefreshDue = false});
 }
 
 /// The write that empties a namespace, as [CacheHandle.clearing] answers:
 /// a new [generation] under [key], for [life].
 final class CacheClearing {
-  /// The write of [generation] under [key] for [life].
-  const CacheClearing({required this.key, required this.generation, required this.life});
-
   /// The key of the generation of the namespace.
   final String key;
 
@@ -83,6 +80,9 @@ final class CacheClearing {
 
   /// How long it lives.
   final Duration life;
+
+  /// The write of [generation] under [key] for [life].
+  const CacheClearing({required this.key, required this.generation, required this.life});
 }
 
 /// How a line of the cache is written.
@@ -99,9 +99,6 @@ enum CacheLevel {
 
 /// A line the cache asks its host to log.
 final class CacheLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const CacheLine({required this.scope, required this.level, required this.message, required this.fields});
-
   /// The scope of the logger, `cache`.
   final String scope;
 
@@ -113,6 +110,9 @@ final class CacheLine {
 
   /// What it carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const CacheLine({required this.scope, required this.level, required this.message, required this.fields});
 }
 
 /// What one call of a cache asks of its host: the store, the clock, the
@@ -259,16 +259,6 @@ abstract final class CacheHandle {
 
 /// The cache of one isolate, behind [CacheHandle].
 final class _Cache {
-  _Cache(this._handle, this._lane);
-
-  factory _Cache._initialize() {
-    final initialized = kitCall(_Op.initialize, (arguments) {});
-    final handle = initialized.u64();
-    final lane = initialized.u32();
-    initialized.end();
-    return _Cache(handle, lane);
-  }
-
   /// The handle in the engine.
   final int _handle;
 
@@ -289,6 +279,16 @@ final class _Cache {
 
   /// The token of the next value or error.
   int _token = 0;
+
+  _Cache(this._handle, this._lane);
+
+  factory _Cache._initialize() {
+    final initialized = kitCall(_Op.initialize, (_) {});
+    final handle = initialized.u64();
+    final lane = initialized.u32();
+    initialized.end();
+    return _Cache(handle, lane);
+  }
 
   /// The keys of [ids] in [namespace]: for a read, the generation of the
   /// namespace then the entry of each id; for a removal ([isRemoval]), the
@@ -511,12 +511,10 @@ final class _Cache {
   /// The answer of the failure [error], thrown at [stackTrace]: whether
   /// the cache answers it for itself, the token it is kept under, and its
   /// text.
-  void _writeFailure(KitWriter answer, Object error, StackTrace stackTrace) {
-    answer
-      ..u8(error is Exception ? 1 : 0)
-      ..u32(_keep(_Kept.error(error, stackTrace)))
-      ..text('$error');
-  }
+  void _writeFailure(KitWriter answer, Object error, StackTrace stackTrace) => answer
+    ..u8(error is Exception ? 1 : 0)
+    ..u32(_keep(_Kept.error(error, stackTrace)))
+    ..text('$error');
 
   Future<List<int>> _task(ServiceTask task) {
     final reader = KitReader(task.payload);
@@ -646,23 +644,17 @@ final class _Cache {
 }
 
 final class _Running {
-  /// The call [call], started in [zone].
-  const _Running(this.call, this.zone);
-
   /// The call.
   final CacheCall call;
 
   /// The zone it started in.
   final Zone zone;
+
+  /// The call [call], started in [zone].
+  const _Running(this.call, this.zone);
 }
 
 final class _Kept {
-  /// A value the host answered.
-  _Kept.value(this.value) : error = null, stackTrace = null;
-
-  /// An error the host threw at [stackTrace].
-  _Kept.error(Object this.error, this.stackTrace) : value = null;
-
   /// The value.
   final Object? value;
 
@@ -674,4 +666,10 @@ final class _Kept {
 
   /// How many callers have yet to take it, unknown until the first does.
   int? left;
+
+  /// A value the host answered.
+  _Kept.value(this.value) : error = null, stackTrace = null;
+
+  /// An error the host threw at [stackTrace].
+  _Kept.error(Object this.error, this.stackTrace) : value = null;
 }

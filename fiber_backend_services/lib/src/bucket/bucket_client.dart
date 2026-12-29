@@ -29,13 +29,6 @@
 
 import 'dart:typed_data';
 
-import 'package:fiber_backend_services/src/clients/cloud/signing/payload_hash.dart';
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/pagination/page.dart';
-import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
-import 'package:fiber_backend_services/src/types/values/size.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
 import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
 import 'package:fiber_backend_services/src/bucket/content/file_metadata.dart';
 import 'package:fiber_backend_services/src/bucket/content/file_type.dart';
@@ -48,6 +41,13 @@ import 'package:fiber_backend_services/src/bucket/streamed_upload.dart';
 import 'package:fiber_backend_services/src/bucket/upload_refusals.dart';
 import 'package:fiber_backend_services/src/bucket/upload_result.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/clients/cloud/signing/payload_hash.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/pagination/page.dart';
+import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
+import 'package:fiber_backend_services/src/types/values/size.dart';
 
 /// One kind of file the project stores: where each one goes, what it may
 /// be, how large, and who reads it.
@@ -79,10 +79,6 @@ import 'package:fiber_backend_services/src/bucket/visibility.dart';
 /// final link = Bucket.avatars.url([userId]);
 /// ```
 final class BucketClient {
-  /// The kind of file named [name], which only [BucketClientBuilder.new]
-  /// builds, and which the messages of its errors name.
-  BucketClient._(this.name);
-
   /// The name of the declaration, such as `avatars`.
   final String name;
 
@@ -110,6 +106,10 @@ final class BucketClient {
     name,
     sealed: 'is in use',
   );
+
+  /// The kind of file named [name], which only [BucketClientBuilder.new]
+  /// builds, and which the messages of its errors name.
+  BucketClient._(this.name);
 
   /// Where each file goes, from the root of the bucket.
   ///
@@ -375,7 +375,7 @@ final class BucketClient {
           await BucketCapability.store.keys(keys, visibility: visibility).delete();
         }
       }
-      switch (await forgetObjects([for (final o in batch) o.key])) {
+      switch (await forgetObjects(batch.map((o) => o.key).toList())) {
         case Written():
           removed += batch.length;
         case Rejected(:final refusal):
@@ -519,14 +519,14 @@ final class BucketClientBuilder extends BucketClient {
 /// The file of a [BucketClient] at one key, as [BucketClient.key] selects
 /// it.
 final class BucketKey {
-  /// The file at the key `arguments` give in [_bucket].
-  const BucketKey._(this._bucket, {required this._arguments});
-
   /// The declaration of the file.
   final BucketClient _bucket;
 
   /// The arguments of the template of the key.
   final List<String> _arguments;
+
+  /// The file at the key `arguments` give in [_bucket].
+  const BucketKey._(this._bucket, {required this._arguments});
 
   /// The object, as the index knows it, or null when nothing was uploaded
   /// there.
@@ -540,14 +540,14 @@ final class BucketKey {
 /// The files of a [BucketClient] below the first arguments of its template,
 /// as [BucketClient.keys] selects them.
 final class BucketKeys {
-  /// The files below `arguments` in [_bucket].
-  const BucketKeys._(this._bucket, {required this._arguments});
-
   /// The declaration of the files.
   final BucketClient _bucket;
 
   /// The first arguments of the template.
   final List<String> _arguments;
+
+  /// The files below `arguments` in [_bucket].
+  const BucketKeys._(this._bucket, {required this._arguments});
 
   /// Removes every file stored below the arguments, as `list` reads them, and answers how many were removed.
   ///

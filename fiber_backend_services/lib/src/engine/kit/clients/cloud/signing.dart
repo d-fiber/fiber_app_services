@@ -54,10 +54,6 @@ abstract final class _Op {
 /// const keys = AwsKeys('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
 /// ```
 final class AwsKeys {
-  /// The keys [accessKeyId] and [secretAccessKey], with the [sessionToken]
-  /// of temporary credentials.
-  const AwsKeys(this.accessKeyId, this.secretAccessKey, [this.sessionToken]);
-
   /// The identifier of the key, which the credential scope names.
   final String accessKeyId;
 
@@ -67,6 +63,10 @@ final class AwsKeys {
   /// The session token of temporary credentials, signed and sent with the
   /// request, or null for long-lived keys.
   final String? sessionToken;
+
+  /// The keys [accessKeyId] and [secretAccessKey], with the [sessionToken]
+  /// of temporary credentials.
+  const AwsKeys(this.accessKeyId, this.secretAccessKey, [this.sessionToken]);
 }
 
 /// The Signature Version 4 of one AWS service in one region, computed by
@@ -90,6 +90,15 @@ final class AwsKeys {
 /// );
 /// ```
 final class AwsRequestSigner {
+  /// The region the request is sent to, such as `eu-west-3`.
+  final String region;
+
+  /// The signing name of the service, such as `sqs` or `s3`.
+  final String service;
+
+  /// Whether each path segment is encoded twice in the canonical request.
+  final bool encodePathTwice;
+
   /// A signer for [service] in [region].
   ///
   /// [encodePathTwice] follows the rule of every service but S3, which
@@ -99,15 +108,6 @@ final class AwsRequestSigner {
     required this.service,
     this.encodePathTwice = true,
   });
-
-  /// The region the request is sent to, such as `eu-west-3`.
-  final String region;
-
-  /// The signing name of the service, such as `sqs` or `s3`.
-  final String service;
-
-  /// Whether each path segment is encoded twice in the canonical request.
-  final bool encodePathTwice;
 
   /// The headers that sign a request of [method] to [uri] made at [at],
   /// sorted by name.
@@ -217,9 +217,6 @@ String sha256Hex(List<int> bytes) => kitCall(_Op.sha256Hex, (arguments) => argum
 /// The canonical request of a V4 signed address of Cloud Storage: its path,
 /// its query before the signature, and the text whose hash is signed.
 final class GoogleUrlRequest {
-  /// A request of [path] and [query], whose canonical form is [text].
-  const GoogleUrlRequest(this.path, this.query, this.text);
-
   /// The encoded path, `/<bucket>/<object>`.
   final String path;
 
@@ -228,6 +225,9 @@ final class GoogleUrlRequest {
 
   /// The canonical request, as hashed into the string to sign.
   final String text;
+
+  /// A request of [path] and [query], whose canonical form is [text].
+  const GoogleUrlRequest(this.path, this.query, this.text);
 }
 
 /// The canonical request of a GET of [object] in [bucket] by the service

@@ -53,10 +53,6 @@ import 'package:fiber_backend_services/src/support/failure_log.dart';
 /// await failed.tell(() => event, {'cron': event.cron});
 /// ```
 final class Callbacks<T> {
-  /// No callback yet, named [name] in the lines the logger of the
-  /// capability writes for one that throws.
-  Callbacks(this.name, this._log);
-
   /// The name of the news these callbacks hear, such as `failed`, written in
   /// the field `callback` of a failure line.
   final String name;
@@ -66,6 +62,10 @@ final class Callbacks<T> {
 
   /// The callbacks, in the order [add] received them.
   final List<Future<void> Function(T event)> _callbacks = [];
+
+  /// No callback yet, named [name] in the lines the logger of the
+  /// capability writes for one that throws.
+  Callbacks(this.name, this._log);
 
   /// Runs [callback] after those added before it, each time [tell] is called.
   void add(Future<void> Function(T event) callback) => _callbacks.add(callback);

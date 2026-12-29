@@ -66,9 +66,6 @@ enum TableRealtimeLevel {
 /// A line the realtime of a table asks its host to write, such as an event
 /// the bus never took.
 final class TableRealtimeLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const TableRealtimeLine({required this.scope, required this.level, required this.message, required this.fields});
-
   /// The scope of the logger, `realtime`.
   final String scope;
 
@@ -80,6 +77,9 @@ final class TableRealtimeLine {
 
   /// What it carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const TableRealtimeLine({required this.scope, required this.level, required this.message, required this.fields});
 }
 
 /// Where the changes of a table go out: the bus of the host, its log and
@@ -105,19 +105,6 @@ abstract interface class TableRealtimeHost {
 
 /// The settings of the realtime of a table.
 final class TableRealtimeSettings {
-  /// The topics named [name], keyed by the column [key], of the rows
-  /// identified by [primaryKey], sent on the whole topic too when
-  /// [isWholeTable], read again for each follower when [isPerCaller], an
-  /// event the bus refuses tried again after each of [retryWaits].
-  const TableRealtimeSettings({
-    required this.name,
-    required this.key,
-    required this.primaryKey,
-    required this.isWholeTable,
-    required this.isPerCaller,
-    required this.retryWaits,
-  });
-
   /// The name of the topics, such as `todos`.
   final String name;
 
@@ -136,6 +123,19 @@ final class TableRealtimeSettings {
 
   /// The waits before each new try of an event the bus did not take.
   final List<Duration> retryWaits;
+
+  /// The topics named [name], keyed by the column [key], of the rows
+  /// identified by [primaryKey], sent on the whole topic too when
+  /// [isWholeTable], read again for each follower when [isPerCaller], an
+  /// event the bus refuses tried again after each of [retryWaits].
+  const TableRealtimeSettings({
+    required this.name,
+    required this.key,
+    required this.primaryKey,
+    required this.isWholeTable,
+    required this.isPerCaller,
+    required this.retryWaits,
+  });
 }
 
 /// What happened to a row.
@@ -170,22 +170,22 @@ final class TableRealtimeSame extends TableRealtimeView {
 
 /// The follower receives [data] instead.
 final class TableRealtimeEvent extends TableRealtimeView {
-  /// The event [data].
-  const TableRealtimeEvent(this.data);
-
   /// The event, encoded as JSON.
   final String data;
+
+  /// The event [data].
+  const TableRealtimeEvent(this.data);
 }
 
 /// The row of the primary key [key] is read again for the follower first,
 /// then [TableRealtimeHandle.viewed] says what it sees.
 final class TableRealtimeRead extends TableRealtimeView {
-  /// The read of [key].
-  const TableRealtimeRead(this.key);
-
   /// Each column of the primary key with its value, as `jsonDecode` reads
   /// it from the event.
   final Map<String, Object?> key;
+
+  /// The read of [key].
+  const TableRealtimeRead(this.key);
 }
 
 /// Nothing goes to the follower.
@@ -210,6 +210,27 @@ final class TableRealtimeNothing extends TableRealtimeView {
 /// final view = realtime.view(event.data, isNarrowed: false);
 /// ```
 final class TableRealtimeHandle {
+  /// Lets go of the realtime of a handle nobody holds any more.
+  static final Finalizer<int> _released = Finalizer(_release);
+
+  /// The handle in the engine.
+  final int _handle;
+
+  /// The lane of its tasks.
+  final int _lane;
+
+  /// Where the changes go out.
+  final TableRealtimeHost _host;
+
+  /// The lane served while announcements are in flight.
+  ServiceLane? _served;
+
+  /// The zone each announcement in flight started in, by number.
+  final Map<int, Zone> _calls = {};
+
+  /// The number of the next announcement.
+  int _next = 0;
+
   TableRealtimeHandle._(this._handle, this._lane, this._host);
 
   /// The realtime of a table of [settings], served by [host], ready.
@@ -237,27 +258,6 @@ final class TableRealtimeHandle {
     _released.attach(realtime, handle, detach: realtime);
     return realtime;
   }
-
-  /// Lets go of the realtime of a handle nobody holds any more.
-  static final Finalizer<int> _released = Finalizer(_release);
-
-  /// The handle in the engine.
-  final int _handle;
-
-  /// The lane of its tasks.
-  final int _lane;
-
-  /// Where the changes go out.
-  final TableRealtimeHost _host;
-
-  /// The lane served while announcements are in flight.
-  ServiceLane? _served;
-
-  /// The zone each announcement in flight started in, by number.
-  final Map<int, Zone> _calls = {};
-
-  /// The number of the next announcement.
-  int _next = 0;
 
   /// Announces the change [id] of [kind], whose transaction started at
   /// [at], to [row] from [before], each the `jsonEncode` of a `toJson`:

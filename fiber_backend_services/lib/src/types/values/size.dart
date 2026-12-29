@@ -36,6 +36,9 @@ import 'package:meta/meta.dart';
 /// 1024 bytes.
 @immutable
 final class Size implements Comparable<Size> {
+  /// The number of bytes this size stands for.
+  final int bytes;
+
   /// A size of [bytes] bytes, which must not be negative.
   ///
   /// A negative constant does not compile. A size built at run time is
@@ -52,9 +55,6 @@ final class Size implements Comparable<Size> {
 
   /// A size of [gigabytes] times 1024 megabytes.
   const Size.gigabytes(int gigabytes) : this.bytes(gigabytes * 1024 * 1024 * 1024);
-
-  /// The number of bytes this size stands for.
-  final int bytes;
 
   /// Throws an [ArgumentError] when this size is negative.
   ///

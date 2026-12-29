@@ -49,6 +49,25 @@ part of '../runtime.dart';
 /// body.read(); // throws a StateError
 /// ```
 final class _Body {
+  /// The bytes of this body when they are known in advance, until [read]
+  /// hands them out.
+  List<int>? _bytes;
+
+  /// The stream of this body when its bytes arrive, until [read] hands it
+  /// out.
+  Stream<List<int>>? _stream;
+
+  /// Whether [read] already handed this body out.
+  bool _taken = false;
+
+  /// The charset this body encoded its text with, or null when it is plain
+  /// ASCII, bytes or a stream.
+  final Encoding? encoding;
+
+  /// The number of bytes of this body when they are known before it is
+  /// read, or null for a stream.
+  final int? contentLength;
+
   /// The body of [body], a [String] encoded with [encoding], UTF-8 when it
   /// is null, a list of bytes, a byte stream, or null for none.
   ///
@@ -90,25 +109,6 @@ final class _Body {
     required this._stream,
     required this.encoding,
   }) : contentLength = _bytes?.length;
-
-  /// The bytes of this body when they are known in advance, until [read]
-  /// hands them out.
-  List<int>? _bytes;
-
-  /// The stream of this body when its bytes arrive, until [read] hands it
-  /// out.
-  Stream<List<int>>? _stream;
-
-  /// Whether [read] already handed this body out.
-  bool _taken = false;
-
-  /// The charset this body encoded its text with, or null when it is plain
-  /// ASCII, bytes or a stream.
-  final Encoding? encoding;
-
-  /// The number of bytes of this body when they are known before it is
-  /// read, or null for a stream.
-  final int? contentLength;
 
   /// The bytes of this body, as they arrive.
   ///

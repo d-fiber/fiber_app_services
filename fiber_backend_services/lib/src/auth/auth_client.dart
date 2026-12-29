@@ -27,15 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
-import 'package:fiber_backend_services/src/support/name_rule.dart';
 import 'package:fiber_backend_services/src/auth/account/admission.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_changes.dart';
 import 'package:fiber_backend_services/src/auth/credential/mfa/role_mfa.dart';
@@ -53,6 +44,14 @@ import 'package:fiber_backend_services/src/auth/sign_in/sign_in.dart';
 import 'package:fiber_backend_services/src/auth/sign_up/sign_up.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/support/name_rule.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:meta/meta.dart';
 
 part 'auth_client_builder.dart';
 
@@ -91,13 +90,6 @@ part 'auth_client_builder.dart';
 /// );
 /// ```
 final class AuthClient {
-  /// A role named [name], which only [AuthClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] for a name that is not 2 to 32 lowercase
-  /// letters, digits or dashes starting with a letter: the name is written
-  /// in every access token and every account of the role.
-  AuthClient._(String name) : name = _name.check(name);
-
   /// The rule of a name: 2 to 32 lowercase letters, digits or dashes,
   /// starting with a letter.
   static const NameRule _name = NameRule(min: 2, max: 32);
@@ -205,6 +197,13 @@ final class AuthClient {
 
   /// The passkeys of the accounts of this role.
   late final RolePasskeys passkeys = RolePasskeys(this);
+
+  /// A role named [name], which only [AuthClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] for a name that is not 2 to 32 lowercase
+  /// letters, digits or dashes starting with a letter: the name is written
+  /// in every access token and every account of the role.
+  AuthClient._(String name) : name = _name.check(name);
 
   /// Runs the function of [AuthClientBuilder.onSignUp] for [account], with
   /// [fields], as that account, the request identifier, address and user

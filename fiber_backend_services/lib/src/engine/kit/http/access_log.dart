@@ -41,15 +41,6 @@ abstract final class _Op {
 /// [accessEntry]; what the line says, the masked query, the level and the
 /// text, comes back here.
 final class AccessEntry {
-  /// An entry of the access log.
-  const AccessEntry({
-    required this.isFailure,
-    required this.message,
-    required this.path,
-    required this.durationMs,
-    required this.line,
-  });
-
   /// Whether the request failed in its handler, which logs it as an error.
   final bool isFailure;
 
@@ -64,6 +55,15 @@ final class AccessEntry {
 
   /// The request as one line of text, masked.
   final String line;
+
+  /// An entry of the access log.
+  const AccessEntry({
+    required this.isFailure,
+    required this.message,
+    required this.path,
+    required this.durationMs,
+    required this.line,
+  });
 }
 
 /// The entry of the access log of a request of [method] on [path] and

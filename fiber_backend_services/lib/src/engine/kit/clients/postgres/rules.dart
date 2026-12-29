@@ -40,8 +40,6 @@ abstract final class _Op {
 
 /// What a write answers for a SQLSTATE, as `engine_kit` decides it.
 final class SqlStateVerdict {
-  const SqlStateVerdict._(this.isRefused, this.isUnavailable, this.kind, this.message, this.warning);
-
   /// Whether the code is a refusal of the write.
   final bool isRefused;
 
@@ -56,6 +54,8 @@ final class SqlStateVerdict {
 
   /// The warning to log, when the refusal deserves one.
   final String? warning;
+
+  const SqlStateVerdict._(this.isRefused, this.isUnavailable, this.kind, this.message, this.warning);
 
   /// Whether the code is a fault of the program, neither a refusal nor a
   /// silent database.
@@ -78,8 +78,6 @@ SqlStateVerdict sqlStateVerdict(String code) {
 
 /// The verb of a statement and whether it only reads.
 final class SqlVerb {
-  const SqlVerb._(this.verb, this.isReadOnly);
-
   /// The verb in capitals, past comments and common table expressions,
   /// null for a statement without a word.
   final String? verb;
@@ -88,6 +86,8 @@ final class SqlVerb {
   /// `SHOW` or `EXPLAIN` that calls no function that could write. Any
   /// doubt counts as a write.
   final bool isReadOnly;
+
+  const SqlVerb._(this.verb, this.isReadOnly);
 }
 
 /// The verb of [sql] and whether it only reads.

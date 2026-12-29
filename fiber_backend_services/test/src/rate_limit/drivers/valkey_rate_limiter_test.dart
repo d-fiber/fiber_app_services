@@ -32,8 +32,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
+import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
 import 'package:test/test.dart';
 
 import '../../support/clients.dart';
@@ -77,6 +77,11 @@ Duration _retryAfter(RateDecision decision) => switch (decision) {
 };
 
 final class _ScriptedValkey {
+  final ServerSocket _socket;
+  final List<String> _replies;
+  final List<Socket> _connections = [];
+  int commands = 0;
+
   _ScriptedValkey._(this._socket, this._replies);
 
   static Future<_ScriptedValkey> start(List<String> replies) async {
@@ -93,11 +98,6 @@ final class _ScriptedValkey {
     });
     return server;
   }
-
-  final ServerSocket _socket;
-  final List<String> _replies;
-  final List<Socket> _connections = [];
-  int commands = 0;
 
   Future<ValkeyClient> client() => ValkeyClient.initialize(
     ValkeyUrl.parse('valkey://127.0.0.1:${_socket.port}?timeout_ms=500'),
@@ -282,12 +282,13 @@ void main() {
     }
   });
 
-  test('refuses a bucket longer than the maximum', () {
-    expect(
+  test(
+    'refuses a bucket longer than the maximum',
+    () => expect(
       () => limiter.hit(_limit(), 'x' * (ValkeyRateLimiter.maxBucketLength + 1)),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 
   group('peek', () {
     test('refuses once the allowance is spent, before any block', () async {

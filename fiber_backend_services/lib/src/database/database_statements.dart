@@ -27,19 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/connection/database_session.dart';
+import 'package:fiber_backend_services/src/database/connection/transaction.dart';
+import 'package:fiber_backend_services/src/database/initialized_pools.dart';
+import 'package:fiber_backend_services/src/database/protection/owner/row_scope.dart';
+import 'package:fiber_backend_services/src/database/sql/raw/row.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show sqlVerb;
 import 'package:fiber_backend_services/src/engine/services.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/types/scope/caller.dart';
 import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 import 'package:fiber_backend_services/src/types/scope/system.dart';
-import 'package:fiber_backend_services/src/database/connection/database_session.dart';
-import 'package:fiber_backend_services/src/database/connection/transaction.dart';
-import 'package:fiber_backend_services/src/database/protection/owner/row_scope.dart';
-import 'package:fiber_backend_services/src/database/sql/raw/row.dart';
-import 'package:fiber_backend_services/src/database/initialized_pools.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of the package, whose lines carry the scope `database`.
 const Logger _log = Logger('database');
@@ -203,13 +202,9 @@ abstract final class DatabaseStatements {
     bool fromReplica = false,
   }) async {
     final transaction = ZoneTransaction.current;
-    if (transaction != null) {
-      return transaction.statement(null, sql, parameters: parameters, types: types);
-    }
+    if (transaction != null) return transaction.statement(null, sql, parameters: parameters, types: types);
     final read = InitializedPools.require().forRead(fromReplica: fromReplica);
-    if (read.settings.isEmpty) {
-      return read.pool.execute(sql, parameters: parameters, types: types);
-    }
+    if (read.settings.isEmpty) return read.pool.execute(sql, parameters: parameters, types: types);
     final answer = await ZoneTransaction.once(read.pool, read.settings, sql, parameters: parameters, types: types);
     if (answer != null) return answer;
     return ZoneTransaction.open(
@@ -226,9 +221,7 @@ abstract final class DatabaseStatements {
       : session;
 
   /// The rows of [answer], keyed by column name.
-  static List<Row> rowsOf(PostgresAnswer answer) => [
-    for (final row in answer) Row(row.toColumnMap()),
-  ];
+  static List<Row> rowsOf(PostgresAnswer answer) => answer.map((row) => Row(row.toColumnMap())).toList();
 
   /// Runs [sql], with `$1`-style [parameters], on the tables of the server
   /// that have no row-level security, without journaling a bypass, and

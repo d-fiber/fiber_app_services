@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/database/table/query/query.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 
 /// The passkeys of the accounts, as `__passkeys__` keeps them.
 ///
@@ -111,11 +111,11 @@ final class PasskeyStore {
 
 /// The passkeys of one account, as [PasskeyStore.account] selects them.
 final class AccountPasskeys {
-  /// The passkeys of [_accountId].
-  const AccountPasskeys._(this._accountId);
-
   /// The account the passkeys belong to.
   final AccountId _accountId;
+
+  /// The passkeys of [_accountId].
+  const AccountPasskeys._(this._accountId);
 
   /// The passkeys, the most recently made first, `PasskeyStore.perAccount`
   /// at most.
@@ -132,14 +132,14 @@ final class AccountPasskeys {
 
 /// One passkey of one account, as [AccountPasskeys.key] selects it.
 final class AccountPasskey {
-  /// The passkey [_id] of [_accountId].
-  const AccountPasskey._(this._accountId, {required this._id});
-
   /// The account the passkey must belong to.
   final AccountId _accountId;
 
   /// The passkey.
   final PasskeyId _id;
+
+  /// The passkey [_id] of [_accountId].
+  const AccountPasskey._(this._accountId, {required this._id});
 
   /// Removes the passkey when it belongs to the account, and answers
   /// whether it existed there.

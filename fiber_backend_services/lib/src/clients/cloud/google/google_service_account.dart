@@ -29,12 +29,11 @@
 
 import 'dart:io';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/services.dart' show GoogleMetadataAccount;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show GoogleMetadataAccount;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:meta/meta.dart';
 
 /// The service account the container runs as on Google Cloud: its OAuth
 /// access token, and its email.
@@ -63,6 +62,15 @@ import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.da
 /// );
 /// ```
 final class GoogleServiceAccount {
+  /// How long before its expiration the token is renewed.
+  static const Duration renewal = Duration(minutes: 1);
+
+  /// The client that calls the metadata server.
+  final CloudClient _client;
+
+  /// The account in Rust.
+  final GoogleMetadataAccount _account;
+
   /// The account of the metadata server at [host], called through
   /// [_client].
   GoogleServiceAccount._(String host, this._client) : _account = GoogleMetadataAccount(_client.engine, host: host);
@@ -77,15 +85,6 @@ final class GoogleServiceAccount {
         metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
         client ?? await CloudClient.initialize(),
       );
-
-  /// How long before its expiration the token is renewed.
-  static const Duration renewal = Duration(minutes: 1);
-
-  /// The client that calls the metadata server.
-  final CloudClient _client;
-
-  /// The account in Rust.
-  final GoogleMetadataAccount _account;
 
   /// The account in Rust, whose token the calls of a `GoogleApi` carry.
   @internal

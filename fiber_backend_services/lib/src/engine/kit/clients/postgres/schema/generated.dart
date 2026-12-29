@@ -55,6 +55,26 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class Generated {
+  /// The SQL expression over the other columns of the row; null for a
+  /// typed form, which the generator of `scribe_cli` writes as SQL.
+  final String? expression;
+
+  /// The typed form: `lower`, `upper`, `concat` or `sum`; null for SQL.
+  final String? form;
+
+  /// The field of a [Generated.lower] or [Generated.upper], or null.
+  final String? field;
+
+  /// The fields of a [Generated.concat] or of a [Generated.sum]; empty
+  /// otherwise.
+  final List<String> parts;
+
+  /// The text between two fields of a [Generated.concat]; empty otherwise.
+  final String separator;
+
+  /// Whether the value is computed once, at write time, and stored.
+  final bool stored;
+
   /// A column computed by the SQL [expression], stored on disk when
   /// [stored]: the last resort when no typed form says it.
   const Generated(String this.expression, {this.stored = true})
@@ -90,24 +110,4 @@ final class Generated {
 
   /// The sum of the number columns of [parts].
   const Generated.sum(this.parts, {this.stored = true}) : expression = null, form = 'sum', field = null, separator = '';
-
-  /// The SQL expression over the other columns of the row; null for a
-  /// typed form, which the generator of `scribe_cli` writes as SQL.
-  final String? expression;
-
-  /// The typed form: `lower`, `upper`, `concat` or `sum`; null for SQL.
-  final String? form;
-
-  /// The field of a [Generated.lower] or [Generated.upper], or null.
-  final String? field;
-
-  /// The fields of a [Generated.concat] or of a [Generated.sum]; empty
-  /// otherwise.
-  final List<String> parts;
-
-  /// The text between two fields of a [Generated.concat]; empty otherwise.
-  final String separator;
-
-  /// Whether the value is computed once, at write time, and stored.
-  final bool stored;
 }

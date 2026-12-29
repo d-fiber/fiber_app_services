@@ -33,11 +33,11 @@
 /// instead, for the developer reading a terminal. Subclasses exist so that a
 /// caller can tell the families apart, never to carry more data.
 abstract base class ProgrammingError extends Error {
-  /// An error whose whole explanation is [message].
-  ProgrammingError(this.message);
-
   /// What is wrong, and what to write instead.
   final String message;
+
+  /// An error whose whole explanation is [message].
+  ProgrammingError(this.message);
 
   @override
   String toString() => message;

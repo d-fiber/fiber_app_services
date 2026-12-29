@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:meta/meta.dart';
 
 /// How the rows of a table are shared among the members of a group: the
 /// rows whose [column] names a group are reached by every account that
@@ -65,19 +64,6 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/la
 /// ```
 @immutable
 final class MembershipSchema {
-  /// The sharing of the group in [column], whose memberships are rows of
-  /// [table]; without [role], every member reads and writes.
-  const MembershipSchema({
-    required this.column,
-    required this.table,
-    required this.group,
-    required this.member,
-    required this.memberType,
-    this.deletedAt,
-    this.role,
-    this.writers = const [],
-  });
-
   /// The column of the shared table that names the group.
   final String column;
 
@@ -106,6 +92,19 @@ final class MembershipSchema {
   /// The roles in [role] whose members write, by the names of the cases of
   /// the role enum; empty with a [role] means no member writes.
   final List<String> writers;
+
+  /// The sharing of the group in [column], whose memberships are rows of
+  /// [table]; without [role], every member reads and writes.
+  const MembershipSchema({
+    required this.column,
+    required this.table,
+    required this.group,
+    required this.member,
+    required this.memberType,
+    this.deletedAt,
+    this.role,
+    this.writers = const [],
+  });
 
   /// The SQL condition of the rows of the groups `fiber.owner` is a member
   /// of, of a role that writes when [write] and [role] is set.

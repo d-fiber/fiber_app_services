@@ -29,9 +29,8 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// One change to the schema, never edited once applied, numbered by its
 /// place in the list of its owner.
@@ -65,6 +64,18 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```
 @immutable
 final class Migration {
+  /// Whether [sql] runs in a transaction with the row that records it.
+  final bool transactional;
+
+  /// What it does, in a few words, for the `name` column of `__migrations__`
+  /// and the log.
+  final String name;
+
+  /// The statements it runs, in one transaction unless [transactional] is
+  /// false, sent in the simple query protocol so that several may follow
+  /// each other.
+  final String sql;
+
   /// The migration named [name] that runs [sql].
   ///
   /// Its number is its place in the list, from 1: a migration is added at
@@ -82,18 +93,6 @@ final class Migration {
   /// before such a migration, the invalid indexes of the schema are
   /// dropped, so that `IF NOT EXISTS` never takes one for a built index.
   const Migration.concurrently(this.name, this.sql) : transactional = false;
-
-  /// Whether [sql] runs in a transaction with the row that records it.
-  final bool transactional;
-
-  /// What it does, in a few words, for the `name` column of `__migrations__`
-  /// and the log.
-  final String name;
-
-  /// The statements it runs, in one transaction unless [transactional] is
-  /// false, sent in the simple query protocol so that several may follow
-  /// each other.
-  final String sql;
 
   /// The SHA-256 of [sql], recorded when applied and compared afterwards.
   String get checksum => kit.sha256Hex(utf8.encode(sql));

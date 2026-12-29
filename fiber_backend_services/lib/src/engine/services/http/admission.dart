@@ -93,19 +93,16 @@ sealed class AdmissionOutcome {
 /// The call goes on; [proven] is the caller to record as proven, a
 /// service or a webhook, when the host had not proved one.
 final class AdmissionPass extends AdmissionOutcome {
-  /// A call let in, recording [proven].
-  const AdmissionPass(this.proven);
-
   /// The caller to record, or null.
   final AdmittedCaller? proven;
+
+  /// A call let in, recording [proven].
+  const AdmissionPass(this.proven);
 }
 
 /// The call is refused by a counter: `429` with [message], or `503` when
 /// [unavailable], to try again after [retryAfter].
 final class AdmissionRefused extends AdmissionOutcome {
-  /// A refusal.
-  const AdmissionRefused({required this.unavailable, required this.retryAfter, required this.message});
-
   /// Whether the counter could not count, rather than the caller being
   /// over a limit.
   final bool unavailable;
@@ -115,16 +112,19 @@ final class AdmissionRefused extends AdmissionOutcome {
 
   /// The message of the refusal.
   final String message;
+
+  /// A refusal.
+  const AdmissionRefused({required this.unavailable, required this.retryAfter, required this.message});
 }
 
 /// The caller does not prove the kind its route allows: `401` with
 /// [message].
 final class AdmissionUnauthenticated extends AdmissionOutcome {
-  /// A caller not proven.
-  const AdmissionUnauthenticated(this.message);
-
   /// The message of the refusal.
   final String message;
+
+  /// A caller not proven.
+  const AdmissionUnauthenticated(this.message);
 }
 
 /// The route refused the webhook itself; its refusal stands.

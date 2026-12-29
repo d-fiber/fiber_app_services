@@ -29,13 +29,12 @@
 
 import 'dart:io';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mail_url.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mailer.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mime_message.dart';
+import 'package:meta/meta.dart';
 
 /// A [Mailer] on an SMTP server, which every provider offers.
 ///
@@ -71,6 +70,9 @@ import 'package:fiber_backend_services/src/smtp/transport/mime_message.dart';
 /// await mailer.dispose();
 /// ```
 final class SmtpMailer implements Mailer {
+  /// The mailer in Rust.
+  final SmtpMailerHandle _handle;
+
   SmtpMailer._(this._handle);
 
   /// A mailer on the server [url] names, each exchange bounded by
@@ -110,9 +112,6 @@ final class SmtpMailer implements Mailer {
     ),
   );
 
-  /// The mailer in Rust.
-  final SmtpMailerHandle _handle;
-
   /// Sends [email] on a kept session, or on a new one.
   ///
   /// Throws a [StateError] for a stored file whose bytes were not read.
@@ -123,14 +122,14 @@ final class SmtpMailer implements Mailer {
     try {
       await _handle.send(
         sender: email.from!.email,
-        recipients: [for (final address in recipients) address.email],
+        recipients: recipients.map((address) => address.email).toList(),
         email: mimeEmail(email),
         files: files,
       );
     } on SmtpSendRefused catch (refusal) {
       throw MailRefused(
         refusal.message,
-        recipients: [for (final index in refusal.recipients) recipients[index]],
+        recipients: refusal.recipients.map((index) => recipients[index]).toList(),
       );
     } on SmtpSendUnavailable catch (failure) {
       throw MailUnavailable(failure.message);

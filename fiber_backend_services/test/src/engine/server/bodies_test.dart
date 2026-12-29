@@ -69,7 +69,7 @@ void main() {
         routes: const [
           EngineRoute(['POST'], '/small', maxBodyBytes: 10),
         ],
-        onRequest: (request) => fail('the declared length is refused first'),
+        onRequest: (_) => fail('the declared length is refused first'),
       );
       final reply = await send(
         server,

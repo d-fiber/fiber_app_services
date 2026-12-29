@@ -57,10 +57,9 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of a change.
 abstract final class _Op {
@@ -324,9 +323,6 @@ enum ChangeDenial {
 /// The caller of a request, as its credentials named it.
 @immutable
 final class ChangeCaller {
-  /// The caller naming [account] of [role], holding [session] if any.
-  const ChangeCaller(this.account, {required this.role, required this.session});
-
   /// The account it names.
   final String account;
 
@@ -335,20 +331,14 @@ final class ChangeCaller {
 
   /// The session it holds, if any.
   final String? session;
+
+  /// The caller naming [account] of [role], holding [session] if any.
+  const ChangeCaller(this.account, {required this.role, required this.session});
 }
 
 /// An account, as the host read it.
 @immutable
 final class ChangeAccount {
-  /// The account [id] of [role], with its [email] and [phone] if any.
-  const ChangeAccount(
-    this.id, {
-    required this.role,
-    required this.email,
-    required this.phone,
-    required this.isEmailVerified,
-  });
-
   /// Its identifier.
   final String id;
 
@@ -363,19 +353,28 @@ final class ChangeAccount {
 
   /// Whether its email was proven.
   final bool isEmailVerified;
+
+  /// The account [id] of [role], with its [email] and [phone] if any.
+  const ChangeAccount(
+    this.id, {
+    required this.role,
+    required this.email,
+    required this.phone,
+    required this.isEmailVerified,
+  });
 }
 
 /// A token spent, as the store accepted it.
 @immutable
 final class ChangeToken {
-  /// The token sent to [target], issued for [account] if any.
-  const ChangeToken({required this.account, required this.target});
-
   /// The account it was issued for, if any.
   final String? account;
 
   /// The address it was sent to.
   final String target;
+
+  /// The token sent to [target], issued for [account] if any.
+  const ChangeToken({required this.account, required this.target});
 }
 
 /// One change, step by step, in the kit.
@@ -384,6 +383,31 @@ final class ChangeToken {
 /// until a step that [ChangeStep.isLast]; [close] frees it in the kit,
 /// which a collection of the object also does.
 final class ChangeSteps {
+  /// The entries that start without a caller.
+  static const List<ChangeEntry> _withoutCaller = [
+    ChangeEntry.resetPassword,
+    ChangeEntry.requestReset,
+    ChangeEntry.purgeAccount,
+    ChangeEntry.sendEmailProof,
+    ChangeEntry.spendEmailProof,
+    ChangeEntry.moveToRole,
+    ChangeEntry.banAccount,
+  ];
+
+  /// The entries about an account named without a caller.
+  static const List<ChangeEntry> _aboutAccount = [
+    ChangeEntry.purgeAccount,
+    ChangeEntry.sendEmailProof,
+    ChangeEntry.moveToRole,
+    ChangeEntry.banAccount,
+  ];
+
+  /// The handle of the change in the kit.
+  final int _handle;
+
+  /// Whether [close] ran.
+  bool _isClosed = false;
+
   /// A change in [role] from [entry], by [caller] for the entries that
   /// have one; [text] is the new password, the email typed for a request
   /// of a reset, or the new address of a change of [contact]; [account] is
@@ -422,31 +446,6 @@ final class ChangeSteps {
     kitHandles.attach(this, _handle, detach: this);
   }
 
-  /// The entries that start without a caller.
-  static const List<ChangeEntry> _withoutCaller = [
-    ChangeEntry.resetPassword,
-    ChangeEntry.requestReset,
-    ChangeEntry.purgeAccount,
-    ChangeEntry.sendEmailProof,
-    ChangeEntry.spendEmailProof,
-    ChangeEntry.moveToRole,
-    ChangeEntry.banAccount,
-  ];
-
-  /// The entries about an account named without a caller.
-  static const List<ChangeEntry> _aboutAccount = [
-    ChangeEntry.purgeAccount,
-    ChangeEntry.sendEmailProof,
-    ChangeEntry.moveToRole,
-    ChangeEntry.banAccount,
-  ];
-
-  /// The handle of the change in the kit.
-  final int _handle;
-
-  /// Whether [close] ran.
-  bool _isClosed = false;
-
   /// Gives [answer] to the last step, [ChangeAnswer.nothing] the first
   /// time, and answers the next step.
   ///
@@ -473,6 +472,24 @@ final class ChangeSteps {
 /// What the host answers to the last step.
 @immutable
 final class ChangeAnswer {
+  /// The kind of answer.
+  final int _code;
+
+  /// The yes or no.
+  final bool _isTrue;
+
+  /// The account read.
+  final ChangeAccount? _account;
+
+  /// The text read.
+  final String? _text;
+
+  /// The token spent.
+  final ChangeToken? _token;
+
+  /// The value chosen.
+  final int _choice;
+
   /// Nothing to say: the first call, and after the steps that only act.
   const ChangeAnswer.nothing() : this._(0);
 
@@ -502,24 +519,6 @@ final class ChangeAnswer {
     this._token,
     this._choice = 0,
   });
-
-  /// The kind of answer.
-  final int _code;
-
-  /// The yes or no.
-  final bool _isTrue;
-
-  /// The account read.
-  final ChangeAccount? _account;
-
-  /// The text read.
-  final String? _text;
-
-  /// The token spent.
-  final ChangeToken? _token;
-
-  /// The value chosen.
-  final int _choice;
 
   /// Writes the answer after the handle.
   void _write(KitWriter arguments) {
@@ -576,19 +575,19 @@ sealed class ChangeLastStep extends ChangeStep {
 
 /// A step about one [account].
 sealed class ChangeAccountStep extends ChangeStep {
-  const ChangeAccountStep(this.account);
-
   /// The account.
   final String account;
+
+  const ChangeAccountStep(this.account);
 }
 
 /// Asks whether [session] is alive: answer [ChangeAnswer.whether].
 final class ChangeAliveStep extends ChangeStep {
-  /// Asks about [session].
-  const ChangeAliveStep(this.session);
-
   /// The session.
   final String session;
+
+  /// Asks about [session].
+  const ChangeAliveStep(this.session);
 }
 
 /// Reads the account: answer [ChangeAnswer.account].
@@ -600,14 +599,14 @@ final class ChangeFindStep extends ChangeAccountStep {
 /// Asks whether the owner of [session] of [account] proved who they are a
 /// moment ago: answer [ChangeAnswer.whether].
 final class ChangeRecentStep extends ChangeStep {
-  /// Asks about [session] of [account].
-  const ChangeRecentStep(this.session, {required this.account});
-
   /// The session.
   final String session;
 
   /// The account.
   final String account;
+
+  /// Asks about [session] of [account].
+  const ChangeRecentStep(this.session, {required this.account});
 }
 
 /// Asks whether the account has a confirmed authenticator app: answer
@@ -620,14 +619,14 @@ final class ChangeFactorEnabledStep extends ChangeAccountStep {
 /// Counts on [limit] for [bucket], or for the address of the caller when
 /// it is null: answer [ChangeAnswer.whether], true when it refuses.
 final class ChangeLimitStep extends ChangeStep {
-  /// Counts on [limit].
-  const ChangeLimitStep(this.limit, {required this.bucket});
-
   /// The limiter.
   final ChangeLimit limit;
 
   /// The bucket, or null for the address of the caller.
   final String? bucket;
+
+  /// Counts on [limit].
+  const ChangeLimitStep(this.limit, {required this.bucket});
 }
 
 /// Checks the code presented against the app of the account that is not
@@ -641,14 +640,14 @@ final class ChangeAppCodeStep extends ChangeAccountStep {
 /// Gives back the attempt counted on [limit] for [bucket]: answer
 /// [ChangeAnswer.nothing].
 final class ChangeRefundStep extends ChangeStep {
-  /// Gives back an attempt on [limit].
-  const ChangeRefundStep(this.limit, {required this.bucket});
-
   /// The limiter.
   final ChangeLimit limit;
 
   /// The bucket, or null for the address of the caller.
   final String? bucket;
+
+  /// Gives back an attempt on [limit].
+  const ChangeRefundStep(this.limit, {required this.bucket});
 }
 
 /// Makes new recovery codes for the account and keeps them for the end:
@@ -669,11 +668,11 @@ final class ChangeRemoveFactorsStep extends ChangeAccountStep {
 /// [ChangeAnswer.nothing], also when it could not be sent, which the host
 /// logs, since the change is written.
 final class ChangeNotifyStep extends ChangeAccountStep {
-  /// Sends [notice] to the owner of [account].
-  const ChangeNotifyStep(super.account, {required this.notice});
-
   /// The notice.
   final ChangeNotice notice;
+
+  /// Sends [notice] to the owner of [account].
+  const ChangeNotifyStep(super.account, {required this.notice});
 }
 
 /// Reads the hash of the password of the account: answer
@@ -686,11 +685,11 @@ final class ChangeStoredPasswordStep extends ChangeAccountStep {
 /// Checks the password presented against [hash]: answer
 /// [ChangeAnswer.whether].
 final class ChangeVerifyPasswordStep extends ChangeStep {
-  /// Checks against [hash].
-  const ChangeVerifyPasswordStep(this.hash);
-
   /// The hash read.
   final String hash;
+
+  /// Checks against [hash].
+  const ChangeVerifyPasswordStep(this.hash);
 }
 
 /// Checks the password presented against nothing, for the time it takes:
@@ -738,36 +737,27 @@ final class ChangeProveEmailStep extends ChangeAccountStep {
 /// Closes the sessions of the account but [keep]: answer
 /// [ChangeAnswer.nothing].
 final class ChangeRevokeSessionsStep extends ChangeAccountStep {
-  /// Closes the sessions of [account] but [keep].
-  const ChangeRevokeSessionsStep(super.account, {required this.keep});
-
   /// The session that stays open, if any.
   final String? keep;
+
+  /// Closes the sessions of [account] but [keep].
+  const ChangeRevokeSessionsStep(super.account, {required this.keep});
 }
 
 /// Removes the pending tokens of the account of [purposes]: answer
 /// [ChangeAnswer.nothing].
 final class ChangeRevokeTokensStep extends ChangeAccountStep {
-  /// Removes the tokens of [account] of [purposes].
-  const ChangeRevokeTokensStep(super.account, {required this.purposes});
-
   /// The purposes, by the names the rows keep.
   final List<String> purposes;
+
+  /// Removes the tokens of [account] of [purposes].
+  const ChangeRevokeTokensStep(super.account, {required this.purposes});
 }
 
 /// Tells the project of [event] of the account of [role], made by
 /// [method], from [previous] when the role changed: answer
 /// [ChangeAnswer.nothing].
 final class ChangeTellStep extends ChangeAccountStep {
-  /// Tells [event] of [account].
-  const ChangeTellStep(
-    super.account, {
-    required this.role,
-    required this.event,
-    required this.method,
-    required this.previous,
-  });
-
   /// The role of the account.
   final String role;
 
@@ -779,74 +769,83 @@ final class ChangeTellStep extends ChangeAccountStep {
 
   /// The role it left, when it moved.
   final String? previous;
+
+  /// Tells [event] of [account].
+  const ChangeTellStep(
+    super.account, {
+    required this.role,
+    required this.event,
+    required this.method,
+    required this.previous,
+  });
 }
 
 /// Spends the link presented for [purpose]: answer [ChangeAnswer.token].
 final class ChangeSpendLinkStep extends ChangeStep {
-  /// Spends the link for [purpose].
-  const ChangeSpendLinkStep(this.purpose);
-
   /// The purpose.
   final String purpose;
+
+  /// Spends the link for [purpose].
+  const ChangeSpendLinkStep(this.purpose);
 }
 
 /// Spends the code presented for its challenge, for [purpose], issued to
 /// [session]: answer [ChangeAnswer.token].
 final class ChangeSpendCodeStep extends ChangeStep {
-  /// Spends the code for [purpose] of [session].
-  const ChangeSpendCodeStep(this.purpose, {required this.session});
-
   /// The purpose.
   final String purpose;
 
   /// The session the code was sent for.
   final String session;
+
+  /// Spends the code for [purpose] of [session].
+  const ChangeSpendCodeStep(this.purpose, {required this.session});
 }
 
 /// Writes that the owner of [session] proved who they are now: answer
 /// [ChangeAnswer.nothing].
 final class ChangeReauthenticatedStep extends ChangeStep {
-  /// Writes [session] reauthenticated.
-  const ChangeReauthenticatedStep(this.session);
-
   /// The session.
   final String session;
+
+  /// Writes [session] reauthenticated.
+  const ChangeReauthenticatedStep(this.session);
 }
 
 /// Reads the account of the role whose [contact] is [address]: answer
 /// [ChangeAnswer.account].
 final class ChangeHolderStep extends ChangeStep {
-  /// Reads the holder of [address].
-  const ChangeHolderStep(this.contact, {required this.address});
-
   /// The kind of address.
   final ChangeContact contact;
 
   /// The address.
   final String address;
+
+  /// Reads the holder of [address].
+  const ChangeHolderStep(this.contact, {required this.address});
 }
 
 /// Sends [address] a link of [purpose] for the account, in the background,
 /// when the mail of the purpose is open: answer [ChangeAnswer.nothing].
 final class ChangeSendLinkStep extends ChangeAccountStep {
-  /// Sends a link of [purpose] for [account] to [address].
-  const ChangeSendLinkStep(super.account, {required this.purpose, required this.address});
-
   /// The purpose.
   final String purpose;
 
   /// The email.
   final String address;
+
+  /// Sends a link of [purpose] for [account] to [address].
+  const ChangeSendLinkStep(super.account, {required this.purpose, required this.address});
 }
 
 /// Starts an app for [account] and answers its secret and address: the
 /// change is over.
 final class ChangeStartAppStep extends ChangeLastStep {
-  /// Starts an app for [account].
-  const ChangeStartAppStep(this.account);
-
   /// The account.
   final String account;
+
+  /// Starts an app for [account].
+  const ChangeStartAppStep(this.account);
 }
 
 /// Answers the recovery codes made: the change is over.
@@ -863,11 +862,11 @@ final class ChangeChangedStep extends ChangeLastStep {
 
 /// Refuses the change for [denial]: it is over.
 final class ChangeRefuseStep extends ChangeLastStep {
-  /// Refuses for [denial].
-  const ChangeRefuseStep(this.denial);
-
   /// Why.
   final ChangeDenial denial;
+
+  /// Refuses for [denial].
+  const ChangeRefuseStep(this.denial);
 }
 
 /// Refuses the change as the last limiter decided: it is over.
@@ -879,15 +878,6 @@ final class ChangeRefuseLimitedStep extends ChangeLastStep {
 /// Issues a code of [purpose] for [account], for [session], sends it to
 /// [address] by [contact] and answers its challenge: the change is over.
 final class ChangeSendCodeStep extends ChangeLastStep {
-  /// Sends a code of [purpose] for [account].
-  const ChangeSendCodeStep(
-    this.account, {
-    required this.contact,
-    required this.purpose,
-    required this.address,
-    required this.session,
-  });
-
   /// The account.
   final String account;
 
@@ -902,6 +892,15 @@ final class ChangeSendCodeStep extends ChangeLastStep {
 
   /// The session it proves.
   final String session;
+
+  /// Sends a code of [purpose] for [account].
+  const ChangeSendCodeStep(
+    this.account, {
+    required this.contact,
+    required this.purpose,
+    required this.address,
+    required this.session,
+  });
 }
 
 /// Answers what the last limiter decided, as it decided it: the change is
@@ -921,14 +920,14 @@ final class ChangeAcceptedStep extends ChangeLastStep {
 /// Writes [address] as the proven [contact] of the account: answer
 /// [ChangeAnswer.whether], no when the table refuses it.
 final class ChangeReplaceContactStep extends ChangeAccountStep {
-  /// Writes [address] for [account].
-  const ChangeReplaceContactStep(super.account, {required this.contact, required this.address});
-
   /// Which address.
   final ChangeContact contact;
 
   /// The address.
   final String address;
+
+  /// Writes [address] for [account].
+  const ChangeReplaceContactStep(super.account, {required this.contact, required this.address});
 }
 
 /// Deletes the account and what it holds: answer [ChangeAnswer.nothing].
@@ -961,52 +960,49 @@ final class ChangeRevokeAppleStep extends ChangeAccountStep {
 /// Asks whether the mail of [purpose] is open: answer
 /// [ChangeAnswer.whether].
 final class ChangeCanSendStep extends ChangeStep {
-  /// Asks for [purpose].
-  const ChangeCanSendStep(this.purpose);
-
   /// The purpose.
   final String purpose;
+
+  /// Asks for [purpose].
+  const ChangeCanSendStep(this.purpose);
 }
 
 /// Asks whether [role] is open: answer [ChangeAnswer.whether].
 final class ChangeRoleOpenStep extends ChangeStep {
-  /// Asks for [role].
-  const ChangeRoleOpenStep(this.role);
-
   /// The role.
   final String role;
+
+  /// Asks for [role].
+  const ChangeRoleOpenStep(this.role);
 }
 
 /// Issues a link that proves [address] for the account and sends it: the
 /// change is over, and the host answers whether it went.
 final class ChangeSendProofStep extends ChangeLastStep {
-  /// Sends a proof of [address] for [account].
-  const ChangeSendProofStep(this.account, {required this.address});
-
   /// The account.
   final String account;
 
   /// The email.
   final String address;
+
+  /// Sends a proof of [address] for [account].
+  const ChangeSendProofStep(this.account, {required this.address});
 }
 
 /// Proves [address] of the account, if it still has it: answer
 /// [ChangeAnswer.whether].
 final class ChangeProveAddressStep extends ChangeAccountStep {
-  /// Proves [address] of [account].
-  const ChangeProveAddressStep(super.account, {required this.address});
-
   /// The email.
   final String address;
+
+  /// Proves [address] of [account].
+  const ChangeProveAddressStep(super.account, {required this.address});
 }
 
 /// In one transaction, moves the account and its credentials from [from]
 /// to [to], ends its tokens of [purposes] and closes its sessions: answer
 /// [ChangeAnswer.moved].
 final class ChangeMoveRoleStep extends ChangeAccountStep {
-  /// Moves [account] from [from] to [to].
-  const ChangeMoveRoleStep(super.account, {required this.from, required this.to, required this.purposes});
-
   /// Its role.
   final String from;
 
@@ -1015,6 +1011,9 @@ final class ChangeMoveRoleStep extends ChangeAccountStep {
 
   /// The purposes, by the names the rows keep.
   final List<String> purposes;
+
+  /// Moves [account] from [from] to [to].
+  const ChangeMoveRoleStep(super.account, {required this.from, required this.to, required this.purposes});
 }
 
 /// Writes the ban of the account: answer [ChangeAnswer.whether], no when
@@ -1033,14 +1032,14 @@ final class ChangePasskeyServedStep extends ChangeStep {
 /// Issues a challenge that registers a passkey for the account, for
 /// [session], and answers the options of its creation: the change is over.
 final class ChangePasskeyChallengeStep extends ChangeLastStep {
-  /// Issues a challenge for [account].
-  const ChangePasskeyChallengeStep(this.account, {required this.session});
-
   /// The account.
   final String account;
 
   /// The session.
   final String session;
+
+  /// Issues a challenge for [account].
+  const ChangePasskeyChallengeStep(this.account, {required this.session});
 }
 
 /// Opens the credential presented: answer [ChangeAnswer.opened].
@@ -1058,24 +1057,24 @@ final class ChangeUnservedStep extends ChangeLastStep {
 /// Spends the challenge the credential names, for [purpose], issued to
 /// [session]: answer [ChangeAnswer.token].
 final class ChangeSpendChallengeStep extends ChangeStep {
-  /// Spends the challenge for [purpose] of [session].
-  const ChangeSpendChallengeStep(this.purpose, {required this.session});
-
   /// The purpose.
   final String purpose;
 
   /// The session.
   final String session;
+
+  /// Spends the challenge for [purpose] of [session].
+  const ChangeSpendChallengeStep(this.purpose, {required this.session});
 }
 
 /// Checks the credential for the account, its challenge issued for
 /// [tokenAccount]: answer [ChangeAnswer.whether].
 final class ChangeCheckPasskeyStep extends ChangeAccountStep {
-  /// Checks the credential for [account].
-  const ChangeCheckPasskeyStep(super.account, {required this.tokenAccount});
-
   /// The account the challenge was issued for, if it held.
   final String? tokenAccount;
+
+  /// Checks the credential for [account].
+  const ChangeCheckPasskeyStep(super.account, {required this.tokenAccount});
 }
 
 /// Adds the passkey checked to the account: answer [ChangeAnswer.whether],

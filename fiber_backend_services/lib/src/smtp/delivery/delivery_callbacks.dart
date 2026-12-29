@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' show MailDeliveryOutcome;
-
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/support/callbacks.dart';
-import 'package:fiber_backend_services/src/smtp/message/email.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show MailDeliveryOutcome;
 import 'package:fiber_backend_services/src/smtp/delivery/mail_event.dart';
+import 'package:fiber_backend_services/src/smtp/message/email.dart';
+import 'package:fiber_backend_services/src/support/callbacks.dart';
 
 /// The logger of mail, whose lines carry the scope `mail`.
 const Logger _log = Logger('mail');

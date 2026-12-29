@@ -60,12 +60,13 @@ void main() {
     expect(verifyPassword('p', 'nope'), isFalse);
   });
 
-  test('refuses a cost Argon2 refuses as a setting', () {
-    expect(
+  test(
+    'refuses a cost Argon2 refuses as a setting',
+    () => expect(
       () => hashPassword('p', memoryKib: 1, iterations: 1),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.setting),
       ),
-    );
-  });
+    ),
+  );
 }

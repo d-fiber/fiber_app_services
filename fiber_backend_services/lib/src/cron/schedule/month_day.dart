@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show ScheduleDays;
 import 'package:fiber_backend_services/src/cron/schedule/weekday.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show ScheduleDays;
+import 'package:meta/meta.dart';
 
 /// A day of the month a monthly schedule fires on: a fixed day, the last
 /// one, the nth of a weekday, or the business day nearest a date.
@@ -66,6 +65,13 @@ import 'package:fiber_backend_services/src/cron/schedule/weekday.dart';
 /// ```
 @immutable
 sealed class MonthDay {
+  /// The last day of each month, the 28th to the 31st.
+  static const MonthDay last = _BeforeLast(0);
+
+  /// The last weekday of each month: the last day, or the Friday before it
+  /// when it falls on a weekend.
+  static const MonthDay lastBusinessDay = _LastBusinessDay();
+
   /// A day of the month, built by one of the constructors below.
   const MonthDay();
 
@@ -112,13 +118,6 @@ sealed class MonthDay {
   /// ```
   const factory MonthDay.nearestBusinessDay(int day) = _NearestBusinessDay;
 
-  /// The last day of each month, the 28th to the 31st.
-  static const MonthDay last = _BeforeLast(0);
-
-  /// The last weekday of each month: the last day, or the Friday before it
-  /// when it falls on a weekend.
-  static const MonthDay lastBusinessDay = _LastBusinessDay();
-
   /// Throws an [ArgumentError] unless the numbers of this day are within
   /// their bounds.
   ///
@@ -135,11 +134,11 @@ sealed class MonthDay {
 
 /// A fixed day of the month.
 final class _OnDay extends MonthDay {
-  /// The [day] of each month.
-  const _OnDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
-
   /// The day, 1 to 31.
   final int day;
+
+  /// The [day] of each month.
+  const _OnDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
 
   @override
   void check() => _bound(day, 1, 31, 'day');
@@ -150,15 +149,15 @@ final class _OnDay extends MonthDay {
 
 /// A day counted back from the last of the month, the last itself for 0.
 final class _BeforeLast extends MonthDay {
+  /// How many days before the last, 0 for the last day.
+  final int count;
+
   /// The day [count] days before the last.
   const _BeforeLast(this.count)
     : assert(
         count >= 0 && count <= 30,
         'a month has at most 30 days before its last',
       );
-
-  /// How many days before the last, 0 for the last day.
-  final int count;
 
   @override
   void check() => _bound(count, 0, 30, 'days');
@@ -169,15 +168,15 @@ final class _BeforeLast extends MonthDay {
 
 /// The nth of a weekday in the month.
 final class _NthOfWeekday extends MonthDay {
-  /// The [rank]th [weekday].
-  const _NthOfWeekday(this.rank, this.weekday)
-    : assert(rank >= 1 && rank <= 5, 'a month holds at most five of a weekday');
-
   /// Which one in the month, 1 to 5.
   final int rank;
 
   /// The weekday.
   final Weekday weekday;
+
+  /// The [rank]th [weekday].
+  const _NthOfWeekday(this.rank, this.weekday)
+    : assert(rank >= 1 && rank <= 5, 'a month holds at most five of a weekday');
 
   @override
   void check() => _bound(rank, 1, 5, 'rank');
@@ -188,11 +187,11 @@ final class _NthOfWeekday extends MonthDay {
 
 /// The last of a weekday in the month.
 final class _LastOfWeekday extends MonthDay {
-  /// The last [weekday].
-  const _LastOfWeekday(this.weekday);
-
   /// The weekday.
   final Weekday weekday;
+
+  /// The last [weekday].
+  const _LastOfWeekday(this.weekday);
 
   @override
   void check() {}
@@ -203,11 +202,11 @@ final class _LastOfWeekday extends MonthDay {
 
 /// The weekday nearest a day of the month, without leaving it.
 final class _NearestBusinessDay extends MonthDay {
-  /// The weekday nearest [day].
-  const _NearestBusinessDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
-
   /// The day named, 1 to 31.
   final int day;
+
+  /// The weekday nearest [day].
+  const _NearestBusinessDay(this.day) : assert(day >= 1 && day <= 31, 'a day goes from 1 to 31');
 
   @override
   void check() => _bound(day, 1, 31, 'day');

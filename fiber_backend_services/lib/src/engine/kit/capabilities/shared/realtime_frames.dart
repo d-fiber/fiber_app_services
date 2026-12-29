@@ -75,9 +75,6 @@ abstract final class _Op {
 /// presenceJoinFrame('room:1', const FramedPresence('r1', key: 'ana', state: 'null'));
 /// ```
 final class FramedPresence {
-  /// The presence of [key] with [state], held by the socket [ref].
-  const FramedPresence(this.ref, {required this.key, required this.state});
-
   /// The reference of the socket.
   final String ref;
 
@@ -86,6 +83,9 @@ final class FramedPresence {
 
   /// Its state as JSON.
   final String state;
+
+  /// The presence of [key] with [state], held by the socket [ref].
+  const FramedPresence(this.ref, {required this.key, required this.state});
 }
 
 /// The `open` frame, the first of every socket, sent once its topics are

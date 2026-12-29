@@ -54,16 +54,14 @@ final _shouts = RealtimeClientBuilder<Map<String, Object?>>('todos');
 
 final class _Chat extends Subscription {
   @override
-  Future<Object?> receive(ReceiveContext<Object?> context) async {
-    return switch (context.message) {
-      {'say': final String text} => {'heard': text},
-      {'shout': final String text} => _shouts.publish({'shouted': text}).then((_) => null),
-      {'quiet': true} => null,
-      {'refuse': true} => throw const Refusal.conflict('Taken.'),
-      {'throw': true} => throw const Refusal.invalid('Bad.', field: 'throw'),
-      _ => throw StateError('bug'),
-    };
-  }
+  Future<Object?> receive(ReceiveContext<Object?> context) async => switch (context.message) {
+    {'say': final String text} => {'heard': text},
+    {'shout': final String text} => _shouts.publish({'shouted': text}).then((_) => null),
+    {'quiet': true} => null,
+    {'refuse': true} => throw const Refusal.conflict('Taken.'),
+    {'throw': true} => throw const Refusal.invalid('Bad.', field: 'throw'),
+    _ => throw StateError('bug'),
+  };
 }
 
 final class _Private extends Subscription {
@@ -151,7 +149,7 @@ Future<HttpServer> _serve(RealtimeBus hub) {
       middleware: [
         refusedSocketHandshakes(),
         bearerAuthentication<String>(
-          authenticator: (context, token) async => token == 'good' ? 'ada' : null,
+          authenticator: (_, token) async => token == 'good' ? 'ada' : null,
         ),
       ],
     ),
@@ -192,11 +190,10 @@ Future<HttpClientResponse> _get(HttpServer server, {required String path}) async
 /// A socket opened on a realtime route and the frames it reads, decoded,
 /// its `open` frame already read.
 final class _Connected {
-  const _Connected(this.socket, {required this.frames});
-
   final WebSocket socket;
-
   final StreamIterator<Object?> frames;
+
+  const _Connected(this.socket, {required this.frames});
 }
 
 Future<_Connected> _connect(
@@ -315,7 +312,7 @@ void main() {
         final replay = await hub.replay('kept-memory', ids.first);
 
         expect(replay.isComplete, isTrue);
-        expect([for (final event in replay.events) event.data], ['2', '3']);
+        expect(replay.events.map((event) => event.data).toList(), ['2', '3']);
         expect(
           (await hub.replay('kept-memory', '1-0')).isComplete,
           isFalse,
@@ -419,7 +416,7 @@ void main() {
       test(
         'sends an event of a family with a view as its view shows it, in order',
         () async {
-          RealtimeBus.viewWith('todo', (event, caller, topic) async {
+          RealtimeBus.viewWith('todo', (event, caller, _) async {
             await Future<void>.delayed(
               Duration(milliseconds: event.data == '1' ? 50 : 0),
             );
@@ -455,7 +452,7 @@ void main() {
       test('closes with 4503 a socket whose view fails', () async {
         RealtimeBus.viewWith(
           'todo',
-          (event, caller, topic) async => throw StateError('database down'),
+          (_, _, _) async => throw StateError('database down'),
         );
         addTearDown(
           () => RealtimeBus.viewWith('todo', (event, _, _) async => event),
@@ -973,10 +970,10 @@ void main() {
       await both.future.timeout(const Duration(seconds: 5));
       final replay = await listener.replay(family, received.first.id!);
 
-      expect([for (final event in received) event.data], ['1', '2']);
-      expect([for (final event in received) event.id], everyElement(isNotNull));
+      expect(received.map((event) => event.data).toList(), ['1', '2']);
+      expect(received.map((event) => event.id).toList(), everyElement(isNotNull));
       expect(replay.isComplete, isTrue);
-      expect([for (final event in replay.events) event.data], ['2']);
+      expect(replay.events.map((event) => event.data).toList(), ['2']);
       await publisher.markGap(family);
       expect(
         (await listener.replay(family, received.first.id!)).isComplete,
@@ -1137,12 +1134,10 @@ void main() {
       await expectLater((await over('$wrong')).ready, throwsA(isA<Refusal>()));
     });
 
-    test('is not ready when Valkey is unreachable', () async {
-      await expectLater(
-        (await over('valkey://127.0.0.1:1')).ready,
-        throwsA(isA<Refusal>()),
-      );
-    });
+    test(
+      'is not ready when Valkey is unreachable',
+      () async => expectLater((await over('valkey://127.0.0.1:1')).ready, throwsA(isA<Refusal>())),
+    );
 
     test('carries a family through the client the server opened', () async {
       await Valkey.initialize(_valkeyUrl);

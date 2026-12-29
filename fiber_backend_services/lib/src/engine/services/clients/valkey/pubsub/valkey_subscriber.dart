@@ -55,34 +55,6 @@ import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey
 /// await subscriber.close();
 /// ```
 final class ValkeySubscriber {
-  /// A subscriber to the channels of [url] matching [pattern], which hands
-  /// each message to [onMessage] with the channel it was published on.
-  ///
-  /// It connects right away. A failure of the first attempt fails [ready],
-  /// which nobody has to await: it is never reported as an unhandled
-  /// error. [onResubscribed] runs after each subscription that follows a
-  /// break, and [onBroken] with the error of each break or failed attempt.
-  ValkeySubscriber(
-    this.url,
-    this.pattern,
-    this.onMessage, {
-    this.onResubscribed,
-    this.onBroken,
-  }) {
-    _subscribed.future.ignore();
-    _stream = ServiceMailbox.stream(
-      _subscribe,
-      (arguments) => arguments
-        ..u64(url.handle)
-        ..text(pattern),
-      _receive,
-    );
-    _stream.done.then<void>(
-      (_) {},
-      onError: (Object error) => _settle(Future<void>.error(error)..ignore()),
-    );
-  }
-
   /// `VALKEY_SUBSCRIBE`.
   static const int _subscribe = 0x1024;
 
@@ -119,6 +91,34 @@ final class ValkeySubscriber {
 
   /// Whether [close] was called.
   bool _closed = false;
+
+  /// A subscriber to the channels of [url] matching [pattern], which hands
+  /// each message to [onMessage] with the channel it was published on.
+  ///
+  /// It connects right away. A failure of the first attempt fails [ready],
+  /// which nobody has to await: it is never reported as an unhandled
+  /// error. [onResubscribed] runs after each subscription that follows a
+  /// break, and [onBroken] with the error of each break or failed attempt.
+  ValkeySubscriber(
+    this.url,
+    this.pattern,
+    this.onMessage, {
+    this.onResubscribed,
+    this.onBroken,
+  }) {
+    _subscribed.future.ignore();
+    _stream = ServiceMailbox.stream(
+      _subscribe,
+      (arguments) => arguments
+        ..u64(url.handle)
+        ..text(pattern),
+      _receive,
+    );
+    _stream.done.then<void>(
+      (_) {},
+      onError: (Object error) => _settle(Future<void>.error(error)..ignore()),
+    );
+  }
 
   /// Completes once the subscription is in place, so that a message
   /// published after it is received.

@@ -277,7 +277,7 @@ void main() {
       expect(answers.take(3), everyElement(startsWith('HTTP/1.1 500')));
       expect(answers.last, startsWith('HTTP/1.1 204'));
       expect(answers.last.toLowerCase(), contains('x-v: a tab\there'));
-      expect([for (final record in logged) record.fields['header']], ['x-v', 'x-v', 'x-v']);
+      expect(logged.map((record) => record.fields['header']).toList(), ['x-v', 'x-v', 'x-v']);
       expect(logged.join(), isNot(contains('caf')));
     },
   );

@@ -27,24 +27,24 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/auth/account/admission.dart';
 import 'package:fiber_backend_services/src/auth/account/lifecycle/account_creation.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/apple/apple_tokens.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/verified_identity.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/provider_way.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/apple/apple_tokens.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/verified_identity.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// A nonce for one sign-in to [role] through a provider, from [device]
 /// ([NonceIssued]), or a refusal when the caller tries too often.
@@ -152,19 +152,6 @@ Future<SignInResult> signInWithProvider(
 /// never be revoked, so the kit asks [drop] after every refusal that
 /// follows the trade.
 final class _Presented implements ProviderWay {
-  /// The sign-in to [role] through [provider] from [device].
-  _Presented(
-    this.role,
-    this.provider,
-    this.device, {
-    required this.idToken,
-    required this.nonce,
-    required this.apple,
-    required this.code,
-    required this.redirectUri,
-    required this.fields,
-  });
-
   /// The role it opens.
   final AuthClient role;
 
@@ -204,9 +191,21 @@ final class _Presented implements ProviderWay {
 
   /// The account a creation writes.
   Account? fresh;
-
   @override
   late SignInResult created;
+
+  /// The sign-in to [role] through [provider] from [device].
+  _Presented(
+    this.role,
+    this.provider,
+    this.device, {
+    required this.idToken,
+    required this.nonce,
+    required this.apple,
+    required this.code,
+    required this.redirectUri,
+    required this.fields,
+  });
 
   /// The identity checked.
   VerifiedIdentity get _held => identity!;

@@ -32,6 +32,18 @@ part of '../mail_attachment.dart';
 /// A file an email carries with its bytes, built by [MailAttachment.new],
 /// and every attachment as the mailer receives it.
 final class BytesAttachment extends _QueuedAttachment {
+  /// The shape of a media type, `type/subtype` without parameters, which
+  /// goes into a header of the message and so must not break a line.
+  static final RegExp _mediaType = RegExp(
+    r'^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$',
+  );
+
+  /// The bytes of the file.
+  final Uint8List bytes;
+
+  /// The media type of the file, such as `application/pdf`.
+  final String contentType;
+
   /// The file made of [bytes], named [filename] in the email, of
   /// [contentType].
   ///
@@ -50,18 +62,6 @@ final class BytesAttachment extends _QueuedAttachment {
       );
     }
   }
-
-  /// The shape of a media type, `type/subtype` without parameters, which
-  /// goes into a header of the message and so must not break a line.
-  static final RegExp _mediaType = RegExp(
-    r'^[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*/[A-Za-z0-9][A-Za-z0-9!#$&^_.+-]*$',
-  );
-
-  /// The bytes of the file.
-  final Uint8List bytes;
-
-  /// The media type of the file, such as `application/pdf`.
-  final String contentType;
 
   @override
   int get _inQueue => bytes.length;

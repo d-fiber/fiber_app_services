@@ -35,11 +35,11 @@ part of '../runtime.dart';
 /// method-not-allowed handler, and a route that reads the method of one
 /// fails the request with a 500.
 final class _UnsupportedHttpMethod implements Exception {
-  /// The error for a request sent with [method].
-  const _UnsupportedHttpMethod(this.method);
-
   /// The method the client sent, as it arrived.
   final String method;
+
+  /// The error for a request sent with [method].
+  const _UnsupportedHttpMethod(this.method);
 
   @override
   String toString() =>
@@ -67,6 +67,82 @@ ${HttpMethod.values.map((method) => method.value).join(', ')}.''';
 /// await request.json(); // {name: pen}
 /// ```
 class Request with _MessageBody {
+  /// The parameters the innermost route captured, by name.
+  final Map<String, String> _params;
+
+  /// The part of the requested path the mounts above this request took,
+  /// with a slash at its end unless it is the whole path, such as
+  /// `/users/` or `/users`, or null when no mount took any.
+  ///
+  /// A mount does not build a request of its own, which would copy the
+  /// headers of the source: it notes the path here, and [url] and
+  /// [_routingPath] read it.
+  final String? _handlerPath;
+
+  /// The [url] of this request, kept once read.
+  Uri? _url;
+
+  /// What this request reads of the message the client sent, or the body
+  /// [_holdBody] gave back once it was read whole.
+  _RequestSource _source;
+
+  /// The text [body] read and keeps, null before the first read.
+  ///
+  /// The requests a router derives from this one carry it, so a body a
+  /// middleware read stays readable for the route below.
+  Completer<String>? _keptText;
+
+  /// The largest body a read of a request may take before an endpoint
+  /// sets its own bound, 16 MiB unless a project changes it.
+  ///
+  /// A middleware above the endpoints does not know which route will
+  /// answer, so it reads within this bound, sixteen times the default
+  /// [Endpoint.maxBodyBytes]: room for a middleware that checks the
+  /// signature of a large payload, and still a ceiling on what one request
+  /// makes the server hold. `requestScope` drops an unread body within it
+  /// too. A route that takes larger uploads raises its own
+  /// [Endpoint.maxBodyBytes]; a middleware that gathers such an upload
+  /// before the route needs this raised as well, once, before the server
+  /// starts: the server hands it to the engine as the bound of a request
+  /// no engine route matches, so a value set after the start does not
+  /// reach those.
+  ///
+  /// ```dart
+  /// Request.defaultMaxBodyBytes = 64 << 20; // 64 MiB
+  /// ```
+  static int defaultMaxBodyBytes = 16 << 20;
+
+  /// The longest a read of a request body may take before an endpoint sets
+  /// its own deadline, thirty seconds unless a project changes it; the
+  /// default of [Endpoint.bodyTimeout] too.
+  ///
+  /// `requestScope` drops an unread body within it as well, so a client
+  /// that sends its body a byte at a time is cut off past it, whatever
+  /// route it asked for. Like [defaultMaxBodyBytes], it is read when the
+  /// server starts, for the requests no engine route matches.
+  ///
+  /// ```dart
+  /// Request.defaultBodyTimeout = const Duration(seconds: 10);
+  /// ```
+  static Duration defaultBodyTimeout = const Duration(seconds: 30);
+
+  /// The largest body this request may carry, in bytes, or null for
+  /// [defaultMaxBodyBytes]: the [Endpoint.maxBodyBytes] of the endpoint the
+  /// request reached, which [Endpoints] sets before the endpoint reads
+  /// anything.
+  ///
+  /// Every read of the body honours it, [body], [json], [formData] and
+  /// [bytes] alike, so a route that reads its request itself, a form with
+  /// files say, holds no more than its bound: a declared `Content-Length`
+  /// over it is a [Refusal.tooLarge] before a byte is read, and a body
+  /// sent in chunks is stopped as soon as it passes it.
+  int? _maxBodyBytes;
+
+  /// How long a read of the body may take, or null for
+  /// [defaultBodyTimeout]: the [Endpoint.bodyTimeout] of the endpoint the
+  /// request reached, which [Endpoints] sets with [_maxBodyBytes].
+  Duration? _bodyTimeout;
+
   /// A request sent with [method] to [uri].
   ///
   /// [body] is a [String], a list of bytes or a byte stream, encoded with
@@ -166,84 +242,8 @@ class Request with _MessageBody {
     this._handlerPath,
   });
 
-  /// The parameters the innermost route captured, by name.
-  final Map<String, String> _params;
-
-  /// The part of the requested path the mounts above this request took,
-  /// with a slash at its end unless it is the whole path, such as
-  /// `/users/` or `/users`, or null when no mount took any.
-  ///
-  /// A mount does not build a request of its own, which would copy the
-  /// headers of the source: it notes the path here, and [url] and
-  /// [_routingPath] read it.
-  final String? _handlerPath;
-
-  /// The [url] of this request, kept once read.
-  Uri? _url;
-
-  /// What this request reads of the message the client sent, or the body
-  /// [_holdBody] gave back once it was read whole.
-  _RequestSource _source;
-
-  /// The text [body] read and keeps, null before the first read.
-  ///
-  /// The requests a router derives from this one carry it, so a body a
-  /// middleware read stays readable for the route below.
-  Completer<String>? _keptText;
-
   @override
   Completer<String>? get _kept => _keptText;
-
-  /// The largest body a read of a request may take before an endpoint
-  /// sets its own bound, 16 MiB unless a project changes it.
-  ///
-  /// A middleware above the endpoints does not know which route will
-  /// answer, so it reads within this bound, sixteen times the default
-  /// [Endpoint.maxBodyBytes]: room for a middleware that checks the
-  /// signature of a large payload, and still a ceiling on what one request
-  /// makes the server hold. `requestScope` drops an unread body within it
-  /// too. A route that takes larger uploads raises its own
-  /// [Endpoint.maxBodyBytes]; a middleware that gathers such an upload
-  /// before the route needs this raised as well, once, before the server
-  /// starts: the server hands it to the engine as the bound of a request
-  /// no engine route matches, so a value set after the start does not
-  /// reach those.
-  ///
-  /// ```dart
-  /// Request.defaultMaxBodyBytes = 64 << 20; // 64 MiB
-  /// ```
-  static int defaultMaxBodyBytes = 16 << 20;
-
-  /// The longest a read of a request body may take before an endpoint sets
-  /// its own deadline, thirty seconds unless a project changes it; the
-  /// default of [Endpoint.bodyTimeout] too.
-  ///
-  /// `requestScope` drops an unread body within it as well, so a client
-  /// that sends its body a byte at a time is cut off past it, whatever
-  /// route it asked for. Like [defaultMaxBodyBytes], it is read when the
-  /// server starts, for the requests no engine route matches.
-  ///
-  /// ```dart
-  /// Request.defaultBodyTimeout = const Duration(seconds: 10);
-  /// ```
-  static Duration defaultBodyTimeout = const Duration(seconds: 30);
-
-  /// The largest body this request may carry, in bytes, or null for
-  /// [defaultMaxBodyBytes]: the [Endpoint.maxBodyBytes] of the endpoint the
-  /// request reached, which [Endpoints] sets before the endpoint reads
-  /// anything.
-  ///
-  /// Every read of the body honours it, [body], [json], [formData] and
-  /// [bytes] alike, so a route that reads its request itself, a form with
-  /// files say, holds no more than its bound: a declared `Content-Length`
-  /// over it is a [Refusal.tooLarge] before a byte is read, and a body
-  /// sent in chunks is stopped as soon as it passes it.
-  int? _maxBodyBytes;
-
-  /// How long a read of the body may take, or null for
-  /// [defaultBodyTimeout]: the [Endpoint.bodyTimeout] of the endpoint the
-  /// request reached, which [Endpoints] sets with [_maxBodyBytes].
-  Duration? _bodyTimeout;
 
   /// The body within [_maxBodyBytes] and [_bodyTimeout], as its bytes
   /// arrive: refused at once when the declared `Content-Length` is over the
@@ -412,9 +412,7 @@ class Request with _MessageBody {
   /// Throws when the client sent a method outside [HttpMethod], such as
   /// `TRACE`; a [RouteTable] answers those with 405 before any route
   /// reads this.
-  HttpMethod get method {
-    return _supportedMethod ?? (throw _UnsupportedHttpMethod(_source.method));
-  }
+  HttpMethod get method => _supportedMethod ?? (throw _UnsupportedHttpMethod(_source.method));
 
   /// The method of this request as the client wrote it, whether or not it
   /// is one of [HttpMethod].
@@ -429,9 +427,7 @@ class Request with _MessageBody {
   ///
   /// The values are as they appear in the path, still percent-encoded. The
   /// map cannot be modified.
-  Map<String, String> get params {
-    return _params.isEmpty ? _emptyParams : UnmodifiableMapView(_params);
-  }
+  Map<String, String> get params => _params.isEmpty ? _emptyParams : UnmodifiableMapView(_params);
 
   /// A copy of this request with [headers] added or replaced, the mount
   /// prefix moved to [path], or another [body].

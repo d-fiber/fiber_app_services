@@ -42,7 +42,7 @@ void main() {
         if (row.firstMatch(line.trim()) case final match?) match[1]!,
     };
     expect(
-      {for (final language in MailLanguage.values) language.tag},
+      MailLanguage.values.map((language) => language.tag).toSet(),
       listed,
       reason: 'run tool/generate_languages.dart after changing the list',
     );

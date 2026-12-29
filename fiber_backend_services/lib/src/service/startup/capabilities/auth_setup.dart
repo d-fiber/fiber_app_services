@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/auth_settings.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:meta/meta.dart';
 
 /// `auth`, which is initialized when the project declares a role and brings its
 /// sweep, a cron.
@@ -43,11 +42,11 @@ import 'package:fiber_backend_services/src/service/startup/capabilities/capabili
 /// variables is read.
 @internal
 final class AuthSetup implements Capability {
-  /// The setup of `auth` for the [roles] of the project.
-  const AuthSetup({this.roles = const []});
-
   /// The roles of the accounts of the project, none when it declares none.
   final List<AuthClient> roles;
+
+  /// The setup of `auth` for the [roles] of the project.
+  const AuthSetup({this.roles = const []});
 
   @override
   String get name => 'auth';

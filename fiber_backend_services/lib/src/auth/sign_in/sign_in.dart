@@ -56,11 +56,11 @@ import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 /// }
 /// ```
 final class SignIn {
-  /// The ways into accounts of [role].
-  SignIn(this.role);
-
   /// The role these ways open.
   final AuthClient role;
+
+  /// The ways into accounts of [role].
+  SignIn(this.role);
 
   /// Signs in with [email] and [password], from [device].
   ///

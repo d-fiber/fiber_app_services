@@ -34,23 +34,20 @@ import '../../support/serving.dart';
 import '../rate_limit/same_name/first.dart' as first;
 import '../rate_limit/same_name/second.dart' as second;
 
-Middleware _tag(String tag) {
-  return (handler) => (context) async {
-    final response = await handler(context);
-    return response.copyWith(body: '$tag(${await response.body()})');
-  };
-}
+Middleware _tag(String tag) =>
+    (handler) => (context) async {
+      final response = await handler(context);
+      return response.copyWith(body: '$tag(${await response.body()})');
+    };
 
 void main() {
   group('provider and RequestContext.read', () {
     test('a provided value reaches the handler below', () async {
-      Response handler(RequestContext context) {
-        return Response(
-          body: '${context.read<String>()} ${context.read<int>()}',
-        );
-      }
+      Response handler(RequestContext context) => Response(
+        body: '${context.read<String>()} ${context.read<int>()}',
+      );
 
-      final wrapped = handler.use(provider<int>((context) => 42)).use(provider<String>((context) => 'answer'));
+      final wrapped = handler.use(provider<int>((_) => 42)).use(provider<String>((_) => 'answer'));
 
       expect((await send(wrapped, method: 'GET', path: '/')).body, 'answer 42');
     });
@@ -58,7 +55,7 @@ void main() {
     test('a value provided again hides the earlier one below it', () async {
       Response handler(RequestContext context) => Response(body: context.read<String>());
 
-      final wrapped = handler.use(provider<String>((context) => 'inner')).use(provider<String>((context) => 'outer'));
+      final wrapped = handler.use(provider<String>((_) => 'inner')).use(provider<String>((_) => 'outer'));
 
       expect((await send(wrapped, method: 'GET', path: '/')).body, 'inner');
     });
@@ -73,13 +70,13 @@ void main() {
       }
 
       await send(
-        handler.use(provider<Object>((context) => built++)),
+        handler.use(provider<Object>((_) => built++)),
         method: 'GET',
         path: '/',
       );
       await send(
-        ((RequestContext context) => Response()).use(
-          provider<Object>((context) => built += 100),
+        ((RequestContext _) => Response()).use(
+          provider<Object>((_) => built += 100),
         ),
         method: 'GET',
         path: '/',
@@ -89,27 +86,23 @@ void main() {
     });
 
     test('two types of the same name from two libraries stay apart', () async {
-      Response handler(RequestContext context) {
-        return Response(
-          body:
-              '${context.read<first.Token>().origin} '
-              '${context.read<second.Token>().origin}',
-        );
-      }
+      Response handler(RequestContext context) => Response(
+        body:
+            '${context.read<first.Token>().origin} '
+            '${context.read<second.Token>().origin}',
+      );
 
       final wrapped = handler
-          .use(provider<first.Token>((context) => const first.Token('first')))
+          .use(provider<first.Token>((_) => const first.Token('first')))
           .use(
-            provider<second.Token>((context) => const second.Token('second')),
+            provider<second.Token>((_) => const second.Token('second')),
           );
 
       expect((await send(wrapped, method: 'GET', path: '/')).body, 'first second');
     });
 
     test('a provided value crosses a middleware and a handler tried second', () async {
-      Response handler(RequestContext context) {
-        return Response(body: context.read<String>());
-      }
+      Response handler(RequestContext context) => Response(body: context.read<String>());
 
       final inner = handler.use(
         (inner) =>
@@ -121,7 +114,7 @@ void main() {
         return first.statusCode == 404 ? inner(context) : first;
       }
 
-      final wrapped = tryingTwo.use(provider<String>((context) => 'kept'));
+      final wrapped = tryingTwo.use(provider<String>((_) => 'kept'));
 
       expect((await send(wrapped, method: 'GET', path: '/')).body, 'kept');
     });
@@ -168,7 +161,7 @@ void main() {
         final handler = const Pipeline()
             .addMiddleware(_tag('first'))
             .addMiddleware(_tag('second'))
-            .addHandler((context) => Response(body: 'h'));
+            .addHandler((_) => Response(body: 'h'));
 
         expect((await send(handler, method: 'GET', path: '/')).body, 'first(second(h))');
       },
@@ -176,7 +169,7 @@ void main() {
 
     test('an empty pipeline leaves the handler as it is', () async {
       final handler = const Pipeline().addHandler(
-        (context) => Response(body: 'h'),
+        (_) => Response(body: 'h'),
       );
 
       expect((await send(handler, method: 'GET', path: '/')).body, 'h');
@@ -189,11 +182,9 @@ void main() {
           await context.request.body();
           return handler(context.provide<String>(() => 'seen'));
         };
-        Future<Response> handler(RequestContext context) async {
-          return Response(
-            body: '${context.read<String>()} ${await context.request.body()}',
-          );
-        }
+        Future<Response> handler(RequestContext context) async => Response(
+          body: '${context.read<String>()} ${await context.request.body()}',
+        );
 
         final reply = await send(
           handler.use(logBody),

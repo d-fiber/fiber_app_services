@@ -58,8 +58,6 @@ bool _isSendableCloseCode(int code) =>
 /// socket?.messages.listen((message) => socket.send(message));
 /// ```
 final class EngineSocket {
-  EngineSocket._(this._request);
-
   /// The most messages that wait unread before the socket closes.
   static const maxUnreadMessages = 1024;
 
@@ -88,6 +86,8 @@ final class EngineSocket {
 
   /// The close.
   final Completer<Close> _done = Completer();
+
+  EngineSocket._(this._request);
 
   /// The messages of the client: a [String] or a [Uint8List] each.
   Stream<Object> get messages => _messages.stream;
@@ -202,11 +202,11 @@ final class EngineSocket {
 
 /// A message received while nobody reads, with its size on the wire.
 final class _Unread {
-  const _Unread(this.message, {required this.size});
-
   /// The message, a [String] or a [Uint8List].
   final Object message;
 
   /// Its size in bytes on the wire.
   final int size;
+
+  const _Unread(this.message, {required this.size});
 }

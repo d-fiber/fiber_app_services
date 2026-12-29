@@ -90,30 +90,28 @@ void main() {
   group('the NIST vectors', () {
     test('hash with SHA-256 as the NIST and package:crypto do', () {
       // Arrange
-      final expected = [for (final message in nistMessages) crypto.sha256.convert(message).toString()];
+      final expected = nistMessages.map((message) => crypto.sha256.convert(message).toString()).toList();
 
       // Act
-      final digests = [for (final message in nistMessages) sha256Hex(message)];
-      final raw = [for (final message in nistMessages) sha256Digest(message)];
+      final digests = nistMessages.map(sha256Hex).toList();
+      final raw = nistMessages.map(sha256Digest).toList();
 
       // Assert
       expect(digests, nistSha256);
       expect(expected, nistSha256);
-      expect(raw, [for (final message in nistMessages) crypto.sha256.convert(message).bytes]);
+      expect(raw, nistMessages.map((message) => crypto.sha256.convert(message).bytes).toList());
     });
 
     test('hash with SHA-1 as the NIST and package:crypto do', () {
       // Arrange
-      final passwords = [for (final message in nistMessages) utf8.decode(message)];
+      final passwords = nistMessages.map(utf8.decode).toList();
 
       // Act
-      final ranges = [for (final password in passwords) BreachRange.of(password)];
+      final ranges = passwords.map(BreachRange.of).toList();
 
       // Assert
-      expect([for (final range in ranges) '${range.prefix}${range.suffix}'], nistSha1);
-      expect([
-        for (final message in nistMessages) crypto.sha1.convert(message).toString().toUpperCase(),
-      ], nistSha1);
+      expect(ranges.map((range) => '${range.prefix}${range.suffix}').toList(), nistSha1);
+      expect(nistMessages.map((message) => crypto.sha1.convert(message).toString().toUpperCase()).toList(), nistSha1);
     });
 
     test('sign the RFC 4231 vectors with HMAC-SHA256', () {
@@ -149,7 +147,7 @@ void main() {
       // Arrange
       final random = Random(20261214);
       final inputs = [for (var at = 0; at < 3000; at++) randomBytes(random, at < 2000 ? 300 : 70000)];
-      final keys = [for (final _ in inputs) randomBytes(random, 200)];
+      final keys = inputs.map((_) => randomBytes(random, 200)).toList();
 
       // Act
       final mismatches = [

@@ -49,7 +49,8 @@ void main() {
     }
   });
 
-  test('refuses the value of an enum whose name SES would not take', () {
-    expect(() => template().tag(_Bad.dollar$sign), throwsArgumentError);
-  });
+  test(
+    'refuses the value of an enum whose name SES would not take',
+    () => expect(() => template().tag(_Bad.dollar$sign), throwsArgumentError),
+  );
 }

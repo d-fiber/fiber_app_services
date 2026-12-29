@@ -40,14 +40,13 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/engine/kit/process/logging/trace.dart';
 import 'package:meta/meta.dart';
 
-import 'package:fiber_backend_services/src/engine/kit/process/logging/trace.dart';
-
-part 'wire/layout.dart';
-part 'wire/request_head.dart';
-part 'wire/reader.dart';
-part 'wire/log_record.dart';
+part 'wire/batch.dart';
 part 'wire/closed.dart';
 part 'wire/headers.dart';
-part 'wire/batch.dart';
+part 'wire/layout.dart';
+part 'wire/log_record.dart';
+part 'wire/reader.dart';
+part 'wire/request_head.dart';

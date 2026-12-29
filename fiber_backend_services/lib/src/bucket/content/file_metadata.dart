@@ -30,9 +30,8 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/bucket/content/file_type.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The bytes of [file], uploaded as [type], without the metadata a camera,
 /// a phone, a recorder or an editor wrote in it, or null when its

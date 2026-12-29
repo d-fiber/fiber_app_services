@@ -158,18 +158,18 @@ void main() {
     final results = [for (var asked = 0; asked < 4; asked++) await askCode(user, phone, freshDevice())];
 
     // Assert
-    expect([
-      for (final result in results) (result as SignInRefused).reason,
-    ], everyElement(SignInRefusal.smsUnavailable));
+    expect(
+      results.map((result) => (result as SignInRefused).reason).toList(),
+      everyElement(SignInRefusal.smsUnavailable),
+    );
     expect(await accountTable.where((o) => o.phone.eq(phone)).one(), isNull);
   });
 }
 
 /// A role and a number it texts no code to.
 final class _Unreached {
-  const _Unreached(this.role, {required this.phone});
-
   final AuthClient role;
-
   final String phone;
+
+  const _Unreached(this.role, {required this.phone});
 }

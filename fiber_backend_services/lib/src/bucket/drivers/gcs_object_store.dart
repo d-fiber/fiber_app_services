@@ -29,16 +29,16 @@
 
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/bucket/bucket_url.dart';
+import 'package:fiber_backend_services/src/bucket/drivers/service_part_upload.dart';
+import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart';
+import 'package:fiber_backend_services/src/bucket/object_store.dart';
+import 'package:fiber_backend_services/src/bucket/visibility.dart';
 import 'package:fiber_backend_services/src/clients/cloud/google/google_api.dart';
 import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show GoogleSignedApi, ObjectStoreHandle;
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/bucket/bucket_url.dart';
-import 'package:fiber_backend_services/src/bucket/object_store.dart';
-import 'package:fiber_backend_services/src/bucket/visibility.dart';
-import 'package:fiber_backend_services/src/bucket/drivers/service_part_upload.dart';
-import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart';
 
 /// An [ObjectStore] on Google Cloud Storage, through its JSON API.
 ///
@@ -57,6 +57,12 @@ import 'package:fiber_backend_services/src/bucket/drivers/service_resumable.dart
 /// await store.signedUrl('users/42/contract', const Duration(minutes: 10));
 /// ```
 final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, ResumableObjectStore {
+  /// The calls to Cloud Storage, which [dispose] releases.
+  final GoogleApi _api;
+
+  /// The store in Rust.
+  final ObjectStoreHandle _store;
+
   /// The store of [url] over [_api], whose client in Rust is [engine].
   GcsObjectStore._(GcsBucketUrl url, this._api, GoogleSignedApi engine)
     : _store = ObjectStoreHandle.gcs(
@@ -84,12 +90,6 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     );
     return GcsObjectStore._(url, api, api.engine);
   }
-
-  /// The calls to Cloud Storage, which [dispose] releases.
-  final GoogleApi _api;
-
-  /// The store in Rust.
-  final ObjectStoreHandle _store;
 
   @override
   ObjectStoreHandle get serviceStore => _store;
@@ -192,9 +192,10 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
         limit: limit,
       ),
     );
-    return ObjectListing([
-      for (final object in page.objects) ListedObject(object.key, object.changed),
-    ], isComplete: page.isComplete);
+    return ObjectListing(
+      page.objects.map((object) => ListedObject(object.key, object.changed)).toList(),
+      isComplete: page.isComplete,
+    );
   }
 
   @override
@@ -209,9 +210,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   );
 
   @override
-  Future<void> dispose() async {
-    _api.dispose();
-  }
+  Future<void> dispose() async => _api.dispose();
 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(

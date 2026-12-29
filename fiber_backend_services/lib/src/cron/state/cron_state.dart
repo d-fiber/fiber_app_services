@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
+import 'package:meta/meta.dart';
 
 /// What the fleet knows of a cron: when it fires next, how its last try went,
 /// when it last succeeded, and whether it is paused or late.
@@ -67,25 +66,6 @@ import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
 /// ```
 @immutable
 final class CronState {
-  /// The state of the cron [name], firing next at [next].
-  ///
-  /// The loop builds it from what Valkey holds; a test builds one to check a
-  /// route that shows it.
-  const CronState({
-    required this.name,
-    required this.next,
-    this.paused = false,
-    this.overdue = false,
-    this.lastOccurrence,
-    this.lastAttempt,
-    this.lastStatus,
-    this.lastStartedAt,
-    this.lastFinishedAt,
-    this.lastDuration,
-    this.lastError,
-    this.lastSucceededAt,
-  });
-
   /// The name of the cron, as declared.
   final String name;
 
@@ -133,6 +113,25 @@ final class CronState {
   /// When a try last succeeded, which a later failure does not erase: a cron
   /// failing since Tuesday shows it here.
   final DateTime? lastSucceededAt;
+
+  /// The state of the cron [name], firing next at [next].
+  ///
+  /// The loop builds it from what Valkey holds; a test builds one to check a
+  /// route that shows it.
+  const CronState({
+    required this.name,
+    required this.next,
+    this.paused = false,
+    this.overdue = false,
+    this.lastOccurrence,
+    this.lastAttempt,
+    this.lastStatus,
+    this.lastStartedAt,
+    this.lastFinishedAt,
+    this.lastDuration,
+    this.lastError,
+    this.lastSucceededAt,
+  });
 
   /// This state as JSON, with snake_case keys and ISO 8601 instants, for a
   /// route that shows it.

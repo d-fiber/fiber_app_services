@@ -86,9 +86,6 @@ enum PresenceLevel {
 /// A line the board asks its host to write, such as a renewal that could
 /// not hold the presences of a topic.
 final class PresenceLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const PresenceLine({required this.scope, required this.level, required this.message, required this.fields});
-
   /// The scope of the logger, `realtime`.
   final String scope;
 
@@ -100,6 +97,9 @@ final class PresenceLine {
 
   /// What it carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const PresenceLine({required this.scope, required this.level, required this.message, required this.fields});
 }
 
 /// Where the board holds and tells presences: the transport of a bus and
@@ -129,9 +129,6 @@ abstract interface class PresenceHost {
 
 /// A presence on a topic, as a join answers it.
 final class PresenceMember {
-  /// The presence of [key] with [state] held by the socket [reference].
-  const PresenceMember({required this.reference, required this.key, required this.state});
-
   /// The socket that holds it.
   final String reference;
 
@@ -140,19 +137,22 @@ final class PresenceMember {
 
   /// Its state, as JSON.
   final String state;
+
+  /// The presence of [key] with [state] held by the socket [reference].
+  const PresenceMember({required this.reference, required this.key, required this.state});
 }
 
 /// Whether the sockets of a host hold a presence, and how often the host
 /// renews them while they do.
 final class PresenceHolding {
-  /// Holding when [isHolding], renewed every [renewal].
-  const PresenceHolding({required this.isHolding, required this.renewal});
-
   /// Whether a socket holds a presence.
   final bool isHolding;
 
   /// How often the host renews them.
   final Duration renewal;
+
+  /// Holding when [isHolding], renewed every [renewal].
+  const PresenceHolding({required this.isHolding, required this.renewal});
 }
 
 /// The presences the sockets of a host hold, kept in the engine: what a
@@ -171,19 +171,6 @@ final class PresenceHolding {
 /// if (board.holding().isHolding) startRenewing();
 /// ```
 final class PresenceBoardHandle {
-  PresenceBoardHandle._(this._handle, this._lane, this._host);
-
-  /// A board served by [host], ready.
-  static Future<PresenceBoardHandle> initialize(PresenceHost host) async {
-    final initialized = kitCall(_Op.initialize, (arguments) {});
-    final handle = initialized.u64();
-    final lane = initialized.u32();
-    initialized.end();
-    final board = PresenceBoardHandle._(handle, lane, host);
-    _released.attach(board, handle, detach: board);
-    return board;
-  }
-
   /// Lets go of the board of a handle nobody holds any more.
   static final Finalizer<int> _released = Finalizer(_release);
 
@@ -210,6 +197,19 @@ final class PresenceBoardHandle {
 
   /// The token of the next error.
   int _token = 0;
+
+  PresenceBoardHandle._(this._handle, this._lane, this._host);
+
+  /// A board served by [host], ready.
+  static Future<PresenceBoardHandle> initialize(PresenceHost host) async {
+    final initialized = kitCall(_Op.initialize, (_) {});
+    final handle = initialized.u64();
+    final lane = initialized.u32();
+    initialized.end();
+    final board = PresenceBoardHandle._(handle, lane, host);
+    _released.attach(board, handle, detach: board);
+    return board;
+  }
 
   /// Holds the presence of [key] with [state], encoded as JSON, on [topic]
   /// for the socket [reference], tells its arrival and answers who is on
@@ -421,22 +421,19 @@ final class PresenceBoardHandle {
 }
 
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown(this.error, this.stackTrace);
 }
 
 /// How an event goes out: over the largest size ([isTooLarge], with
 /// [limit]), as it is, or kept among the last [keep] events of its family.
 final class RealtimeRoute {
-  /// The route of an event.
-  const RealtimeRoute({this.isTooLarge = false, this.limit = 0, this.keep});
-
   /// Whether the event is over the largest size and does not go out.
   final bool isTooLarge;
 
@@ -445,6 +442,9 @@ final class RealtimeRoute {
 
   /// How many events its family keeps, null when it goes out as it is.
   final int? keep;
+
+  /// The route of an event.
+  const RealtimeRoute({this.isTooLarge = false, this.limit = 0, this.keep});
 }
 
 /// How the event [payload] goes out, for a family that keeps its events
@@ -506,9 +506,6 @@ bool isRealtimeEvent(String payload) {
 /// A change of presence that came in: the socket [reference] of [key]
 /// joined with [state], or left when [state] is null.
 final class PresenceHeard {
-  /// The change of [reference] under [key].
-  const PresenceHeard({required this.reference, required this.key, this.state});
-
   /// The socket.
   final String reference;
 
@@ -517,6 +514,9 @@ final class PresenceHeard {
 
   /// Its state as JSON for a join, null for a leave.
   final String? state;
+
+  /// The change of [reference] under [key].
+  const PresenceHeard({required this.reference, required this.key, this.state});
 }
 
 /// What the change [payload] that came in reads as, or null when it is not

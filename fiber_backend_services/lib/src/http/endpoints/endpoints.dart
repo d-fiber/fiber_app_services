@@ -43,6 +43,16 @@ part of '../runtime.dart';
 /// router.all('/todos/<id>', todo.call);
 /// ```
 final class Endpoints {
+  /// The endpoints, by the method they answer.
+  final Map<HttpMethod, Endpoint<Object?>> _byMethod;
+
+  /// The value of the `Allow` header of a 405.
+  late final String _allow;
+
+  /// The body handed to the kit when the endpoint set its own `ETag`: it
+  /// is not hashed.
+  static final Uint8List _unread = Uint8List(0);
+
   /// The handler of [endpoints], whose methods must differ.
   ///
   /// Throws an [ArgumentError] when two endpoints answer the same method,
@@ -56,7 +66,7 @@ final class Endpoints {
       } {
     if (_byMethod.length != endpoints.length) {
       throw ArgumentError.value(
-        [for (final endpoint in endpoints) endpoint.runtimeType],
+        endpoints.map((endpoint) => endpoint.runtimeType).toList(),
         'endpoints',
         'Two endpoints answer the same method',
       );
@@ -80,21 +90,13 @@ final class Endpoints {
     ].join(', ');
   }
 
-  /// The endpoints, by the method they answer.
-  final Map<HttpMethod, Endpoint<Object?>> _byMethod;
-
-  /// The value of the `Allow` header of a 405.
-  late final String _allow;
-
   /// Answers the request of [context] with the endpoint of its method.
   Future<Response> call(RequestContext context) async {
     final method = context.request.method;
     final endpoint = _byMethod[method];
     if (endpoint != null) return _answer(endpoint, context: context);
     final get = _byMethod[HttpMethod.get];
-    if (method == HttpMethod.head && get != null) {
-      return _headOf(await _answer(get, context: context));
-    }
+    if (method == HttpMethod.head && get != null) return _headOf(await _answer(get, context: context));
     return methodNotAllowedAnswer.copyWith(
       headers: {HttpHeaders.allowHeader: _allow},
     );
@@ -168,9 +170,7 @@ final class Endpoints {
     required Response response,
   }) async {
     final type = response.headers['content-type'] ?? '';
-    if (response.statusCode != 200 || !type.startsWith('application/json')) {
-      return response;
-    }
+    if (response.statusCode != 200 || !type.startsWith('application/json')) return response;
     final presented = context.request.headers['if-none-match'];
     final own = response.headers['etag'];
     if (own != null) {
@@ -202,10 +202,6 @@ final class Endpoints {
     );
   }
 
-  /// The body handed to the kit when the endpoint set its own `ETag`: it
-  /// is not hashed.
-  static final Uint8List _unread = Uint8List(0);
-
   /// The response of [endpoint] to [context], a thrown [Refusal] answered
   /// as its [Failure], for an [_IdempotencyLedger] to remember.
   static Future<Response> _resultOf(
@@ -231,9 +227,7 @@ final class Endpoints {
     required RequestContext context,
     required Response refused,
   }) async {
-    if (endpoint is! Subscription || context.request.headers['upgrade']?.toLowerCase() != 'websocket') {
-      return null;
-    }
+    if (endpoint is! Subscription || context.request.headers['upgrade']?.toLowerCase() != 'websocket') return null;
     final message = switch (await refused.json()) {
       {'error': {'message': final String message}} => message,
       _ => '',

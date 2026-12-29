@@ -47,15 +47,16 @@ void main() {
     expect(() => open.timeout(const Duration(minutes: 1)), throwsStateError);
   });
 
-  test('refuses a timeout that is not positive', () {
-    expect(
+  test(
+    'refuses a timeout that is not positive',
+    () => expect(
       () => CronClientBuilder('instant')
         ..schedule(Schedule.every(const Duration(minutes: 1)))
         ..run((_) async {})
         ..timeout(Duration.zero),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 
   test('refuses a number of retries outside 1 to 10', () {
     for (final times in [0, 11]) {
@@ -67,28 +68,31 @@ void main() {
     }
   });
 
-  test('refuses a window that is not positive', () {
-    expect(
+  test(
+    'refuses a window that is not positive',
+    () => expect(
       () => CronClientBuilder('nightly')
         ..schedule(Schedule.daily(const [TimeOfDay(3)]))
         ..run((_) async {})
         ..catchUp(Duration.zero),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 
-  test('refuses a second failure reaction', () {
-    expect(
+  test(
+    'refuses a second failure reaction',
+    () => expect(
       () => everyMinute('twice', () async {})
         ..onFailure((_) async {})
         ..onFailure((_) async {}),
       throwsA(isA<DuplicateDeclarationError>()),
-    );
-  });
+    ),
+  );
 
-  test('refuses a name its locks could not carry', () async {
-    expect(() => everyMinute('Bad Name', () async {}), throwsArgumentError);
-  });
+  test(
+    'refuses a name its locks could not carry',
+    () async => expect(() => everyMinute('Bad Name', () async {}), throwsArgumentError),
+  );
 
   test('refuses at open a cron without a schedule or a work', () async {
     final unscheduled = CronClientBuilder('unscheduled')..run((_) async {});

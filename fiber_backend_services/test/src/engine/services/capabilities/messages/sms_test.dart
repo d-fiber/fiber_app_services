@@ -34,11 +34,10 @@ import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:test/test.dart';
 
 final class _Provider {
-  _Provider(this.base);
-
   final Uri base;
-
   final List<String> seen = [];
+
+  _Provider(this.base);
 }
 
 Future<_Provider> _provider(int status) async {

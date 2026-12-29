@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_steps.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// What a way in already knows of the device a session opens on, which
 /// decides whether an unknown device is challenged, reported, or trusted.
@@ -56,13 +55,6 @@ enum DeviceCheck {
   /// device is proven, and nothing more is asked or sent.
   proven(provesDevice: true, challengesUnknown: false);
 
-  /// A check that proves the device when [provesDevice], and challenges a
-  /// device not trusted yet when [challengesUnknown].
-  const DeviceCheck({
-    required this.provesDevice,
-    required this.challengesUnknown,
-  });
-
   /// Whether the way in proved the device itself, which then counts as
   /// known.
   final bool provesDevice;
@@ -70,6 +62,13 @@ enum DeviceCheck {
   /// Whether a device not trusted yet must confirm a code before its
   /// session opens.
   final bool challengesUnknown;
+
+  /// A check that proves the device when [provesDevice], and challenges a
+  /// device not trusted yet when [challengesUnknown].
+  const DeviceCheck({
+    required this.provesDevice,
+    required this.challengesUnknown,
+  });
 }
 
 /// The last steps of every way in, once the account has proven who it is:

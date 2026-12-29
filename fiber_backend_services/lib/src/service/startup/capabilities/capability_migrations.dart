@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show SetupTables, capabilityTables;
-import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
-import 'package:fiber_backend_services/src/cron/cron_capability.dart';
-import 'package:fiber_backend_services/src/queue/queue_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
+import 'package:fiber_backend_services/src/cron/cron_capability.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show SetupTables, capabilityTables;
+import 'package:fiber_backend_services/src/queue/queue_capability.dart';
+import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
+import 'package:meta/meta.dart';
 
 /// The tables and the migrations a scribe server registers: the tables of
 /// each capability it initializes, and the migrations of the project.
@@ -60,17 +59,6 @@ import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
 /// await DatabaseCapability.migrate();
 /// ```
 final class CapabilityMigrations {
-  /// The tables of a server that initializes what the flags say, with the
-  /// migrations of the project registered by [app].
-  const CapabilityMigrations({
-    this.mail = false,
-    this.bucket = false,
-    this.auth = false,
-    this.app,
-    this.queue = false,
-    this.cron = false,
-  });
-
   /// Whether the server initializes the mail, whose suppression list lives in
   /// Postgres.
   final bool mail;
@@ -93,6 +81,17 @@ final class CapabilityMigrations {
   /// reconciliation of the storage included, whose pauses and last runs
   /// live in Postgres.
   final bool cron;
+
+  /// The tables of a server that initializes what the flags say, with the
+  /// migrations of the project registered by [app].
+  const CapabilityMigrations({
+    this.mail = false,
+    this.bucket = false,
+    this.auth = false,
+    this.app,
+    this.queue = false,
+    this.cron = false,
+  });
 
   /// Registers the tables of every capability this server initializes, then the
   /// migrations of the project.

@@ -52,11 +52,11 @@ part of 'query.dart';
 /// ```
 final class RelatedCount<PW extends Where<PW>, P extends JsonModel, C extends JsonModel>
     extends RelationLink<PW, P, int> {
-  /// The count of the rows [_rows] reads.
-  const RelatedCount._(this._rows);
-
   /// The related rows counted.
   final HasMany<PW, P, C, dynamic, dynamic> _rows;
+
+  /// The count of the rows [_rows] reads.
+  const RelatedCount._(this._rows);
 
   @override
   Future<List<int>> _loadFor(
@@ -64,7 +64,7 @@ final class RelatedCount<PW extends Where<PW>, P extends JsonModel, C extends Js
     System? system,
   ) async {
     final keys = _valuesIn(rows, _rows._local);
-    if (keys.isEmpty) return [for (final _ in rows) 0];
+    if (keys.isEmpty) return rows.map((_) => 0).toList();
     final counts = await _rows._table
         .sessionFor(system)
         .all
@@ -73,6 +73,6 @@ final class RelatedCount<PW extends Where<PW>, P extends JsonModel, C extends Js
           keys,
           also: _rows._condition,
         );
-    return [for (final row in rows) counts[row[_rows._local]] ?? 0];
+    return rows.map((row) => counts[row[_rows._local]] ?? 0).toList();
   }
 }

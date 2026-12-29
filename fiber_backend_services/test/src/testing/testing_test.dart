@@ -33,9 +33,7 @@ import 'package:fiber_backend_services/server.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 Response _route(RequestContext context) {
-  if (context.request.method != HttpMethod.get) {
-    return Response(statusCode: HttpStatus.methodNotAllowed);
-  }
+  if (context.request.method != HttpMethod.get) return Response(statusCode: HttpStatus.methodNotAllowed);
   return Response.json(body: {'greeting': context.read<String>()});
 }
 
@@ -170,16 +168,18 @@ void main() {
       expectBody(Response(body: 'plain'), body: 'plain');
     });
 
-    test('check the methods a route refuses', () async {
-      await expectNotAllowedMethods(
+    test(
+      'check the methods a route refuses',
+      () => expectNotAllowedMethods(
         _route,
         contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
         allowedMethods: [HttpMethod.get],
-      );
-    });
+      ),
+    );
 
-    test('fail when a route accepts a method it should refuse', () async {
-      await expectLater(
+    test(
+      'fail when a route accepts a method it should refuse',
+      () => expectLater(
         expectNotAllowedMethods(
           _route,
           contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
@@ -192,7 +192,7 @@ void main() {
             contains('GET is allowed'),
           ),
         ),
-      );
-    });
+      ),
+    );
   });
 }

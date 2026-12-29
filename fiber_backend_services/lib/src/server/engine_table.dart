@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 import 'package:fiber_backend_services/src/http/alchemy/alchemy.dart';
 import 'package:fiber_backend_services/src/http/messages/method.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/server/scribe_server.dart';
 import 'package:fiber_backend_services/src/server/server_boot.dart';
+import 'package:meta/meta.dart';
 
 /// The table a [ScribeServer] serves on the engine: its routes, in the
 /// order the engine numbers them, and the dispatch that holds the handler
@@ -65,6 +64,27 @@ import 'package:fiber_backend_services/src/server/server_boot.dart';
 /// ```
 @internal
 final class EngineTable {
+  /// The routes of the engine, in the order it numbers them.
+  final List<engine.EngineRoute> routes;
+
+  /// The handler of each of [routes], in the same order.
+  final EngineDispatch dispatch;
+
+  /// The path under which the engine answers the health probes.
+  static const _healthPath = '/_health';
+
+  /// The path of the liveness probe.
+  static const _livePath = '$_healthPath/live';
+
+  /// The path of the readiness probe.
+  static const _readyPath = '$_healthPath/ready';
+
+  /// The path of the metrics scrape.
+  static const _metricsPath = '/_metrics';
+
+  /// Every method scribe routes, which alchemy and its API may receive.
+  static final _everyMethod = HttpMethod.values.map((method) => method.value).toList();
+
   /// The table of [routes] answered by [dispatch].
   const EngineTable(this.routes, {required this.dispatch});
 
@@ -106,9 +126,9 @@ final class EngineTable {
     final flat = boot.server.scribeRoutes();
     if (flat == null) {
       return EngineTable(
-        [for (final entry in reserved) entry.route],
+        reserved.map((entry) => entry.route).toList(),
         dispatch: EngineDispatch(
-          [for (final entry in reserved) entry.handler],
+          reserved.map((entry) => entry.handler).toList(),
           fallback: protection.addHandler(boot.server.routes()),
         ),
       );
@@ -120,12 +140,6 @@ final class EngineTable {
     );
     return EngineTable(table.routes, dispatch: EngineDispatch(table.handlers));
   }
-
-  /// The routes of the engine, in the order it numbers them.
-  final List<engine.EngineRoute> routes;
-
-  /// The handler of each of [routes], in the same order.
-  final EngineDispatch dispatch;
 
   /// A reserved route on [pattern] for [methods], out of CORS and without
   /// the security headers.
@@ -153,21 +167,4 @@ final class EngineTable {
     maxBodyBytes: 0,
     answer: answer,
   );
-
-  /// The path under which the engine answers the health probes.
-  static const _healthPath = '/_health';
-
-  /// The path of the liveness probe.
-  static const _livePath = '$_healthPath/live';
-
-  /// The path of the readiness probe.
-  static const _readyPath = '$_healthPath/ready';
-
-  /// The path of the metrics scrape.
-  static const _metricsPath = '/_metrics';
-
-  /// Every method scribe routes, which alchemy and its API may receive.
-  static final _everyMethod = [
-    for (final method in HttpMethod.values) method.value,
-  ];
 }

@@ -45,13 +45,13 @@ void main() {
           ..u32(0)
           ..bytes([1]),
       ),
-      (error, stack) => firstZoneErrors.add(error),
+      (error, _) => firstZoneErrors.add(error),
     );
     final caught = <Object>[];
     final zones = <Zone>[];
     final ownZone = Zone.current.fork(
       specification: ZoneSpecification(
-        handleUncaughtError: (self, parent, zone, error, stack) => caught.add(error),
+        handleUncaughtError: (_, _, _, error, _) => caught.add(error),
       ),
     );
 

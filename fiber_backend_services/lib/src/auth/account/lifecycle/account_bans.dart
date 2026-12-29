@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// Bans [accountId] for [reason], until [until] or for good, closes its
 /// sessions, and tells `AuthCapability.onBanned`; the work of
@@ -56,9 +55,7 @@ Future<void> banAccount(
 
 /// Lifts the ban of [accountId], if it has one; the work of
 /// `AuthCapability.unban`.
-Future<void> liftBan(AccountId accountId) async {
-  await banTable.where((o) => o.accountId.eq(accountId)).delete();
-}
+Future<void> liftBan(AccountId accountId) => banTable.where((o) => o.accountId.eq(accountId)).delete();
 
 /// The reason of the ban that holds on [account] now, or null when it is
 /// not banned or its ban has ended.

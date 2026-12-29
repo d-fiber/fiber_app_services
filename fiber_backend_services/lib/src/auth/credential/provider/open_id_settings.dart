@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/environment/environment.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// An OpenID Connect provider as the project knows it: who issues its
 /// tokens, and who the project is there.
@@ -48,9 +47,6 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 /// ```
 @immutable
 final class OpenIdSettings {
-  /// The provider whose tokens [issuer] signs for [clientIds].
-  const OpenIdSettings({required this.issuer, required this.clientIds});
-
   /// The issuer, exactly as the `iss` of its tokens writes it, trailing
   /// slash included; its discovery document is under
   /// `/.well-known/openid-configuration`.
@@ -59,6 +55,9 @@ final class OpenIdSettings {
   /// The client identifiers of the project at the provider, one of which
   /// every token must be meant for.
   final Set<String> clientIds;
+
+  /// The provider whose tokens [issuer] signs for [clientIds].
+  const OpenIdSettings({required this.issuer, required this.clientIds});
 
   /// The provider a role names [name] in [environment], or null when its
   /// issuer is not set.

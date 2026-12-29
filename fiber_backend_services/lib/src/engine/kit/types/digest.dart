@@ -106,19 +106,19 @@ String hmacSha256Hex(List<int> message, {required List<int> key}) => kitCall(
 /// }
 /// ```
 final class Sha256Stream {
-  /// A hash over no bytes yet.
-  factory Sha256Stream() => Sha256Stream._(kitCall(_Op.streamStart, (arguments) {}).u64());
-
-  /// A hash on the hash of [_handle] in the kit.
-  Sha256Stream._(this._handle) {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The handle of the hash in the kit.
   final int _handle;
 
   /// Whether the hash was released.
   bool _isClosed = false;
+
+  /// A hash over no bytes yet.
+  factory Sha256Stream() => Sha256Stream._(kitCall(_Op.streamStart, (_) {}).u64());
+
+  /// A hash on the hash of [_handle] in the kit.
+  Sha256Stream._(this._handle) {
+    kitHandles.attach(this, _handle);
+  }
 
   /// Adds [bytes], the next part.
   ///

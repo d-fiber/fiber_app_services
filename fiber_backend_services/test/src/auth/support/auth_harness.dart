@@ -31,11 +31,11 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_emails.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/notice_emails.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show totpCode;
+import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 import '../../support/clients.dart';
@@ -97,12 +97,12 @@ AuthClient testRole(
   int? smsPerHour,
 }) {
   final role = AuthClientBuilder(name)
-    ..onSignUp((account, fields) async {
+    ..onSignUp((_, fields) async {
       signUpCallers.add(RequestScope.current?.caller);
       signUpFields.add(fields);
       if (failSignUp) throw StateError('the project refused the sign-up');
     })
-    ..admits((account) async => admission);
+    ..admits((_) async => admission);
   if (verifiedEmail) role.requireVerifiedEmail();
   phonePrefixes.forEach(role.phonePrefix);
   if (smsPerHour != null) role.smsPerHour(smsPerHour);
@@ -196,9 +196,7 @@ Future<List<AuthMail>> mailsOf(TokenPurpose purpose, {int count = 1}) async {
       for (final mail in sentMails())
         if (mail.purpose == purpose) mail,
     ];
-    if (mails.length >= count || DateTime.now().isAfter(deadline)) {
-      return mails;
-    }
+    if (mails.length >= count || DateTime.now().isAfter(deadline)) return mails;
     await Future<void>.delayed(const Duration(milliseconds: 10));
   }
 }

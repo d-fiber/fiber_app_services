@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/process/config/address_refusal.dart';
+import 'package:meta/meta.dart';
 
 /// The host and the port of one Valkey server, a Sentinel or a node of a
 /// cluster.
@@ -41,14 +40,14 @@ import 'package:fiber_backend_services/src/engine/kit/process/config/address_ref
 /// ```
 @immutable
 final class ValkeyNode {
-  /// The server at [host] on [port].
-  const ValkeyNode(this.host, {required this.port});
-
   /// The host name or address of the server.
   final String host;
 
   /// The port of the server.
   final int port;
+
+  /// The server at [host] on [port].
+  const ValkeyNode(this.host, {required this.port});
 
   @override
   bool operator ==(Object other) => other is ValkeyNode && other.host == host && other.port == port;
@@ -102,6 +101,59 @@ enum ValkeyTopology {
 /// final client = ValkeyClient(url);
 /// ```
 final class ValkeyUrl {
+  /// The number of the address in Rust, which a client is made from.
+  final int handle;
+
+  /// How the servers of this address are reached.
+  final ValkeyTopology topology;
+
+  /// The hosts the address lists, in its order: the server, the Sentinels
+  /// or the nodes of the cluster the client starts from. Never empty.
+  final List<ValkeyNode> nodes;
+
+  /// Whether every connection is encrypted with TLS.
+  final bool secure;
+
+  /// The database number, 0 to 15, selected on each connection.
+  final int database;
+
+  /// The user, for servers with access lists, or null.
+  final String? username;
+
+  /// The password, or null for a server without one.
+  final String? password;
+
+  /// The name of the master the Sentinels watch, or null for an address
+  /// that is not [ValkeyTopology.sentinel].
+  final String? master;
+
+  /// The user the Sentinels ask for, or null.
+  final String? sentinelUsername;
+
+  /// The password the Sentinels ask for, or null when they ask for none.
+  final String? sentinelPassword;
+
+  /// How many connections the client of this address holds to each
+  /// server, the `pool` of the address divided among the isolates that
+  /// share it.
+  final int pool;
+
+  /// The longest a command waits for its reply.
+  final Duration timeout;
+
+  /// The longest a connection takes to open.
+  final Duration connectTimeout;
+
+  /// What every key and channel scribe writes on this address starts
+  /// with, the `prefix` parameter, empty when absent; the client itself
+  /// never reads it.
+  final String prefix;
+
+  /// Whether a connection to [host] would send the password in clear text
+  /// to a host outside the network of the server, which the client then
+  /// refuses to open.
+  final bool exposesPassword;
+
   /// The address described by [answer], whose handle it holds.
   ValkeyUrl._(KitReader answer)
     : handle = answer.u64(),
@@ -173,65 +225,12 @@ final class ValkeyUrl {
   /// ```
   static bool speaks(String scheme) => kitCall(_Op.speaks, (arguments) => arguments.text(scheme)).boolean();
 
-  /// The number of the address in Rust, which a client is made from.
-  final int handle;
-
-  /// How the servers of this address are reached.
-  final ValkeyTopology topology;
-
-  /// The hosts the address lists, in its order: the server, the Sentinels
-  /// or the nodes of the cluster the client starts from. Never empty.
-  final List<ValkeyNode> nodes;
-
   /// The host of the first of [nodes], the server itself for a
   /// [ValkeyTopology.server] address.
   String get host => nodes.first.host;
 
   /// The port of the first of [nodes].
   int get port => nodes.first.port;
-
-  /// Whether every connection is encrypted with TLS.
-  final bool secure;
-
-  /// The database number, 0 to 15, selected on each connection.
-  final int database;
-
-  /// The user, for servers with access lists, or null.
-  final String? username;
-
-  /// The password, or null for a server without one.
-  final String? password;
-
-  /// The name of the master the Sentinels watch, or null for an address
-  /// that is not [ValkeyTopology.sentinel].
-  final String? master;
-
-  /// The user the Sentinels ask for, or null.
-  final String? sentinelUsername;
-
-  /// The password the Sentinels ask for, or null when they ask for none.
-  final String? sentinelPassword;
-
-  /// How many connections the client of this address holds to each
-  /// server, the `pool` of the address divided among the isolates that
-  /// share it.
-  final int pool;
-
-  /// The longest a command waits for its reply.
-  final Duration timeout;
-
-  /// The longest a connection takes to open.
-  final Duration connectTimeout;
-
-  /// What every key and channel scribe writes on this address starts
-  /// with, the `prefix` parameter, empty when absent; the client itself
-  /// never reads it.
-  final String prefix;
-
-  /// Whether a connection to [host] would send the password in clear text
-  /// to a host outside the network of the server, which the client then
-  /// refuses to open.
-  final bool exposesPassword;
 
   /// Whether [node], a server a Sentinel or a node of a cluster names at
   /// run time, may receive the credentials of this address: a host the

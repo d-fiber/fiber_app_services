@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// An address of a service the engine refuses, reported against the
 /// variable it comes from: the one refusal of every address a project
@@ -46,6 +45,22 @@ import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 /// }
 /// ```
 final class AddressRefusal implements Exception {
+  /// The variable the address comes from, or the one a setting beside it
+  /// comes from, such as `DATABASE_CA_CERT`.
+  final String variable;
+
+  /// What the variable must be, a phrase that follows `must be`; for an
+  /// unknown scheme, the schemes that would be read, as in
+  /// `smtp:// or smtps://`.
+  final String expected;
+
+  /// Whether the address starts with a scheme no driver reads.
+  final bool unsupportedScheme;
+
+  /// Whether [variable] is not set while it must be; [expected] is then
+  /// empty.
+  final bool isMissing;
+
   /// The refusal of [variable], which must be [expected].
   const AddressRefusal(
     this.variable,
@@ -71,22 +86,6 @@ final class AddressRefusal implements Exception {
           answer.text(),
           unsupportedScheme: kind == 2,
         );
-
-  /// The variable the address comes from, or the one a setting beside it
-  /// comes from, such as `DATABASE_CA_CERT`.
-  final String variable;
-
-  /// What the variable must be, a phrase that follows `must be`; for an
-  /// unknown scheme, the schemes that would be read, as in
-  /// `smtp:// or smtps://`.
-  final String expected;
-
-  /// Whether the address starts with a scheme no driver reads.
-  final bool unsupportedScheme;
-
-  /// Whether [variable] is not set while it must be; [expected] is then
-  /// empty.
-  final bool isMissing;
 
   @override
   String toString() => isMissing

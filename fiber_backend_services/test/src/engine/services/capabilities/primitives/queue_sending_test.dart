@@ -52,23 +52,23 @@ Future<PostgresPoolHandle> _pool({String? schema}) {
 }
 
 final class _Refused implements Exception {
-  const _Refused(this.what);
-
   final String what;
+
+  const _Refused(this.what);
 
   @override
   String toString() => '_Refused: $what';
 }
 
 final class _Host implements QueueSendingHost {
-  _Host([this.pool]);
-
   final PostgresPoolHandle? pool;
   final List<String> steps = [];
   final List<QueueSendingLine> lines = [];
   final Set<String> refused = {};
   final List<List<String>> claims = [];
   Error? removeFailure;
+
+  _Host([this.pool]);
 
   @override
   PostgresReactionSession session() => switch (pool) {
@@ -144,7 +144,7 @@ void main() {
       expect(promoted, 2);
       expect(host.steps.first, 'claim 100 30000');
       expect(host.steps.last, 'remove 3 [, j1, j2]');
-      expect([for (final line in host.lines) line.message], ['removed unreadable delayed jobs']);
+      expect(host.lines.map((line) => line.message).toList(), ['removed unreadable delayed jobs']);
       expect(host.lines.single.fields, {'count': 1});
     });
 
@@ -180,7 +180,7 @@ void main() {
 
       // Assert
       expect(
-        [for (final line in host.lines) line.message],
+        host.lines.map((line) => line.message).toList(),
         ['delayed jobs not promoted', 'delayed jobs promoted again'],
       );
       expect(host.lines.first.level, QueueSendingLevel.failure);
@@ -219,9 +219,8 @@ void main() {
       admin.dispose();
     });
 
-    Future<List<String>> rows(String sql) async => [
-      for (final row in await pool.execute(sql)) [for (final value in row) '$value'].join(' '),
-    ];
+    Future<List<String>> rows(String sql) async =>
+        (await pool.execute(sql)).map((row) => row.map((value) => '$value').toList().join(' ')).toList();
 
     test('relays the committed jobs, parks a delayed one and holds back a refused one', () async {
       // Arrange

@@ -31,15 +31,15 @@ part of '../server.dart';
 
 /// The certificate and key a server speaks HTTPS with.
 final class EngineTls {
-  /// The certificate chain at [certificatePath] and the private key at
-  /// [keyPath], both PEM.
-  const EngineTls({required this.certificatePath, required this.keyPath});
-
   /// The path of the certificate chain, PEM.
   final String certificatePath;
 
   /// The path of the private key, PEM.
   final String keyPath;
+
+  /// The certificate chain at [certificatePath] and the private key at
+  /// [keyPath], both PEM.
+  const EngineTls({required this.certificatePath, required this.keyPath});
 
   /// These files in the JSON the engine reads.
   Map<String, Object?> toJson() => {
@@ -64,31 +64,6 @@ final class EngineTls {
 /// );
 /// ```
 final class EngineSettings {
-  /// The settings of a server, each null for the default of the engine.
-  const EngineSettings({
-    this.address,
-    this.port,
-    this.reusePort,
-    this.tls,
-    this.maxConcurrentRequests,
-    this.maxConnections,
-    this.idleTimeout,
-    this.handshakeTimeout,
-    this.requestDeadline,
-    this.maxHeaders,
-    this.maxHeadBytes,
-    this.maxConcurrentStreams,
-    this.corsOrigins,
-    this.trustedProxyHops,
-    this.poweredBy,
-    this.fallback,
-    this.fallbackMaxBodyBytes,
-    this.fallbackBodyTimeout,
-    this.goingAwayCode,
-    this.accessLog,
-    this.metricsPrefix,
-  });
-
   /// The address to listen on, `0.0.0.0` by default; `::` listens on IPv6
   /// too where the system is dual-stack.
   final String? address;
@@ -176,6 +151,31 @@ final class EngineSettings {
   /// The first word of every metric, `engine` by default:
   /// `engine_http_requests_total`.
   final String? metricsPrefix;
+
+  /// The settings of a server, each null for the default of the engine.
+  const EngineSettings({
+    this.address,
+    this.port,
+    this.reusePort,
+    this.tls,
+    this.maxConcurrentRequests,
+    this.maxConnections,
+    this.idleTimeout,
+    this.handshakeTimeout,
+    this.requestDeadline,
+    this.maxHeaders,
+    this.maxHeadBytes,
+    this.maxConcurrentStreams,
+    this.corsOrigins,
+    this.trustedProxyHops,
+    this.poweredBy,
+    this.fallback,
+    this.fallbackMaxBodyBytes,
+    this.fallbackBodyTimeout,
+    this.goingAwayCode,
+    this.accessLog,
+    this.metricsPrefix,
+  });
 
   /// These settings in the JSON the engine reads, without the fields left
   /// to its defaults.

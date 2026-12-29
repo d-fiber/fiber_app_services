@@ -43,9 +43,6 @@ abstract final class _Op {
 /// await sql(suppressionStatements.lift, [fingerprint]);
 /// ```
 final class SuppressionStatements {
-  /// The three statements, as the kit gives them.
-  const SuppressionStatements({required this.among, required this.suppress, required this.lift});
-
   /// The fingerprints held among some: the fingerprints as an array of
   /// texts; answers the column `address_hash`.
   final String among;
@@ -56,6 +53,9 @@ final class SuppressionStatements {
 
   /// An address lifted: its fingerprint.
   final String lift;
+
+  /// The three statements, as the kit gives them.
+  const SuppressionStatements({required this.among, required this.suppress, required this.lift});
 }
 
 /// The statements of the list of suppressed addresses, read from the kit
@@ -63,6 +63,6 @@ final class SuppressionStatements {
 final SuppressionStatements suppressionStatements = _read();
 
 SuppressionStatements _read() {
-  final statements = kitCall(_Op.statements, (arguments) {}).texts();
+  final statements = kitCall(_Op.statements, (_) {}).texts();
   return SuppressionStatements(among: statements[0], suppress: statements[1], lift: statements[2]);
 }

@@ -57,16 +57,16 @@ abstract final class _Op {
 /// const domain = PasskeyDomain('example.com', origins: ['https://example.com']);
 /// ```
 final class PasskeyDomain {
-  /// The domain [rpId], such as `example.com`, whose pages are served from
-  /// [origins], such as `https://example.com` or
-  /// `android:apk-key-hash:...` for an app.
-  const PasskeyDomain(this.rpId, {required this.origins});
-
   /// The domain the passkeys are made for.
   final String rpId;
 
   /// The origins whose pages may use the passkeys.
   final List<String> origins;
+
+  /// The domain [rpId], such as `example.com`, whose pages are served from
+  /// [origins], such as `https://example.com` or
+  /// `android:apk-key-hash:...` for an app.
+  const PasskeyDomain(this.rpId, {required this.origins});
 
   /// Writes the domain and its origins, as the kit reads them.
   void _write(KitWriter arguments) => arguments
@@ -148,14 +148,14 @@ enum PasskeyOpening {
 /// The opening of the registration of a passkey, as
 /// [passkeyRegistrationOpen] judged it.
 final class PasskeyOpened {
-  /// The opening [opening], with the [challenge] the credential signs.
-  const PasskeyOpened(this.opening, {this.challenge});
-
   /// Where the registration stands.
   final PasskeyOpening opening;
 
   /// The challenge to spend, when [opening] is [PasskeyOpening.signed].
   final String? challenge;
+
+  /// The opening [opening], with the [challenge] the credential signs.
+  const PasskeyOpened(this.opening, {this.challenge});
 }
 
 /// Opens the registration of [credential], the JSON of
@@ -186,15 +186,6 @@ PasskeyOpened passkeyRegistrationOpen(String credential, {required PasskeyDomain
 
 /// A new passkey, as [passkeyRegistrationCheck] read it.
 final class NewPasskey {
-  /// The passkey of [credentialId].
-  const NewPasskey(
-    this.credentialId, {
-    required this.publicKey,
-    required this.algorithm,
-    required this.signCount,
-    required this.isBackedUp,
-  });
-
   /// The identifier its authenticator chose, in base64url.
   final String credentialId;
 
@@ -209,6 +200,15 @@ final class NewPasskey {
 
   /// Whether it is backed up to the cloud of its maker.
   final bool isBackedUp;
+
+  /// The passkey of [credentialId].
+  const NewPasskey(
+    this.credentialId, {
+    required this.publicKey,
+    required this.algorithm,
+    required this.signCount,
+    required this.isBackedUp,
+  });
 }
 
 /// The passkey [credential] carries for [account], once the challenge it
@@ -269,9 +269,6 @@ PasskeyRpId passkeyRpId(String? rpId) =>
 /// An origin of the pages of a project, with the scheme and the host its
 /// URI names, empty when it names none.
 final class PasskeyOrigin {
-  /// The origin [origin], of [scheme] and [host].
-  const PasskeyOrigin(this.origin, {required this.scheme, required this.host});
-
   /// The origin, such as `https://example.com`.
   final String origin;
 
@@ -280,6 +277,9 @@ final class PasskeyOrigin {
 
   /// Its host, such as `example.com`.
   final String host;
+
+  /// The origin [origin], of [scheme] and [host].
+  const PasskeyOrigin(this.origin, {required this.scheme, required this.host});
 }
 
 /// Whether every one of [origins] may use the passkeys of [rpId]: on the
@@ -293,9 +293,9 @@ bool passkeyOriginsHold(String rpId, {required List<PasskeyOrigin> origins}) => 
   _Op.origins,
   (arguments) => arguments
     ..text(rpId)
-    ..texts([for (final origin in origins) origin.origin])
-    ..texts([for (final origin in origins) origin.scheme])
-    ..texts([for (final origin in origins) origin.host]),
+    ..texts(origins.map((origin) => origin.origin).toList())
+    ..texts(origins.map((origin) => origin.scheme).toList())
+    ..texts(origins.map((origin) => origin.host).toList()),
 ).boolean();
 
 /// Writes [domain], or its absence, as the kit reads it.

@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' show CalendarTime, CronSchedule, ScheduleDays;
 import 'package:fiber_backend_services/src/cron/schedule/month_day.dart';
 import 'package:fiber_backend_services/src/cron/schedule/time_of_day.dart';
 import 'package:fiber_backend_services/src/cron/schedule/time_zone.g.dart';
 import 'package:fiber_backend_services/src/cron/schedule/weekday.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show CalendarTime, CronSchedule, ScheduleDays;
+import 'package:meta/meta.dart';
 
 /// When a cron fires: the instants of its occurrences.
 ///
@@ -160,7 +159,7 @@ sealed class Schedule {
     if (days.isEmpty) throw ArgumentError.value(days, 'days', 'is empty');
     return Calendar._(
       zone,
-      ScheduleDays.weekdays([for (final day in days) day.number]),
+      ScheduleDays.weekdays(days.map((day) => day.number).toList()),
       _timesOf([at]),
     );
   }
@@ -220,7 +219,7 @@ sealed class Schedule {
     for (final time in times) {
       time.check();
     }
-    return [for (final time in times) CalendarTime(hour: time.hour, minute: time.minute)];
+    return times.map((time) => CalendarTime(hour: time.hour, minute: time.minute)).toList();
   }
 }
 
@@ -232,17 +231,16 @@ sealed class Schedule {
 /// every30.period; // 30 minutes
 /// ```
 final class Every extends Schedule {
+  /// The time between two occurrences.
+  final Duration period;
+  @override
+  final CronSchedule _computed;
+
   /// A schedule firing every [period], a whole number of minutes, at least
   /// one.
   ///
   /// Throws an [ArgumentError] otherwise.
   Every(this.period) : _computed = CronSchedule.every(_checked(period));
-
-  /// The time between two occurrences.
-  final Duration period;
-
-  @override
-  final CronSchedule _computed;
 
   /// [period], after checking it is a whole number of minutes, at least
   /// one.
@@ -266,6 +264,11 @@ final class Every extends Schedule {
 /// `Schedule.daily(const [TimeOfDay(8), TimeOfDay(20, 30)])` fires twice a
 /// day.
 final class Calendar extends Schedule {
+  /// The time zone whose clocks the times are read on.
+  final TimeZone zone;
+  @override
+  final CronSchedule _computed;
+
   /// The schedule of [times] on [days], read on the clocks of [zone].
   Calendar._(this.zone, ScheduleDays days, List<CalendarTime> times)
     : _computed = CronSchedule.calendar(
@@ -273,10 +276,4 @@ final class Calendar extends Schedule {
         days: days,
         times: times,
       );
-
-  /// The time zone whose clocks the times are read on.
-  final TimeZone zone;
-
-  @override
-  final CronSchedule _computed;
 }

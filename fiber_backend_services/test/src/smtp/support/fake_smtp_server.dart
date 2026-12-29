@@ -40,6 +40,24 @@ import 'dart:io';
 /// by [answer] with the line `.`. With a [lineDelay], each line waits that
 /// long before it is read, as on a server or a machine under load.
 final class FakeSmtpServer {
+  /// The socket the clients connect to.
+  final ServerSocket _server;
+
+  /// The scripted reply to a line, or null for the usual one.
+  final String? Function(String line) answer;
+
+  /// What the server writes when a client connects.
+  final String greeting;
+
+  /// How long each line waits before it is read.
+  final Duration lineDelay;
+
+  /// The command lines received, in order, the message bodies left out.
+  final List<String> received = [];
+
+  /// The messages received, each as the lines between `DATA` and its dot.
+  final List<List<String>> messages = [];
+
   /// The server listening on [_server], which serves each connection.
   FakeSmtpServer._(this._server, this.answer, this.greeting, this.lineDelay) {
     _server.listen(_serve);
@@ -58,24 +76,6 @@ final class FakeSmtpServer {
     greeting,
     lineDelay,
   );
-
-  /// The socket the clients connect to.
-  final ServerSocket _server;
-
-  /// The scripted reply to a line, or null for the usual one.
-  final String? Function(String line) answer;
-
-  /// What the server writes when a client connects.
-  final String greeting;
-
-  /// How long each line waits before it is read.
-  final Duration lineDelay;
-
-  /// The command lines received, in order, the message bodies left out.
-  final List<String> received = [];
-
-  /// The messages received, each as the lines between `DATA` and its dot.
-  final List<List<String>> messages = [];
 
   /// The address of a mailer on this server, in the clear, as a server on
   /// this machine allows.

@@ -27,8 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/auth_settings.dart';
 import 'package:fiber_backend_services/src/auth/credential/mfa/factors.dart';
@@ -43,6 +41,7 @@ import 'package:fiber_backend_services/src/auth/message/auth_messages.dart';
 import 'package:fiber_backend_services/src/auth/session/sessions.dart';
 import 'package:fiber_backend_services/src/auth/session/token/session_keys.dart';
 import 'package:fiber_backend_services/src/auth/token/one_time_tokens.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// What the flows of the roles share, built once by `AuthCapability.initialize`
 /// and replaced whole by the next.
@@ -57,6 +56,59 @@ import 'package:fiber_backend_services/src/auth/token/one_time_tokens.dart';
 /// await runtime.sessions.open(accountId: id, role: 'user');
 /// ```
 final class AuthRuntime {
+  /// The settings `auth` was initialized with.
+  final AuthSettings settings;
+
+  /// The roles, by name.
+  final Map<String, AuthClient> roles;
+
+  /// The password hasher.
+  final PasswordHasher hasher;
+
+  /// The passwords leaked from other services.
+  final BreachedPasswords breaches;
+
+  /// The calls to Apple about a person's tokens, or null when the project
+  /// set no key of Sign in with Apple.
+  final AppleTokens? apple;
+
+  /// The emails, the SMS and the notices `auth` sends.
+  late final AuthMessages messages = AuthMessages(settings.appUrl);
+
+  /// The sessions.
+  final Sessions sessions;
+
+  /// The devices.
+  final Devices devices = Devices();
+
+  /// The one-time tokens.
+  final OneTimeTokens tokens;
+
+  /// The second factors.
+  final Factors factors;
+
+  /// The passkeys.
+  final PasskeyStore passkeys = PasskeyStore();
+
+  /// The domain of the passkeys and the origins of the settings, or null
+  /// when the project serves no passkey.
+  late final kit.PasskeyDomain? passkeyDomain = switch (settings.passkeyRpId) {
+    final rpId? => kit.PasskeyDomain(rpId, origins: settings.passkeyOrigins.toList()),
+    null => null,
+  };
+
+  /// The key pages a test put in place of the providers', by provider name,
+  /// the map `AuthCapability.useProviderKeys` keeps filling.
+  final Map<String, Uri> _providerKeys;
+
+  /// The verifiers initialized so far, by provider name, each kept with
+  /// its cached keys.
+  final Map<String, Future<IdTokenVerifier>> _verifiers = {};
+
+  /// The OpenID Connect providers met so far, by the name the roles give
+  /// them.
+  final Map<String, IdentityProvider> _openIdProviders = {};
+
   AuthRuntime._(
     this.settings, {
     required this.roles,
@@ -94,51 +146,10 @@ final class AuthRuntime {
     },
   );
 
-  /// The settings `auth` was initialized with.
-  final AuthSettings settings;
-
-  /// The roles, by name.
-  final Map<String, AuthClient> roles;
-
-  /// The password hasher.
-  final PasswordHasher hasher;
-
-  /// The passwords leaked from other services.
-  final BreachedPasswords breaches;
-
   /// Whether [role] refuses [password] as found in a leak; false at once
   /// for a role that does not check.
   Future<bool> refusesPassword(AuthClient role, String password) async =>
       role.rejectsBreachedPasswords && await breaches.contains(password);
-
-  /// The calls to Apple about a person's tokens, or null when the project
-  /// set no key of Sign in with Apple.
-  final AppleTokens? apple;
-
-  /// The emails, the SMS and the notices `auth` sends.
-  late final AuthMessages messages = AuthMessages(settings.appUrl);
-
-  /// The sessions.
-  final Sessions sessions;
-
-  /// The devices.
-  final Devices devices = Devices();
-
-  /// The one-time tokens.
-  final OneTimeTokens tokens;
-
-  /// The second factors.
-  final Factors factors;
-
-  /// The passkeys.
-  final PasskeyStore passkeys = PasskeyStore();
-
-  /// The domain of the passkeys and the origins of the settings, or null
-  /// when the project serves no passkey.
-  late final kit.PasskeyDomain? passkeyDomain = switch (settings.passkeyRpId) {
-    final rpId? => kit.PasskeyDomain(rpId, origins: settings.passkeyOrigins.toList()),
-    null => null,
-  };
 
   /// The domain of the passkeys and the origins of the settings.
   ///
@@ -157,14 +168,6 @@ final class AuthRuntime {
         final host? when host.isNotEmpty => host,
         _ => role.name,
       };
-
-  /// The key pages a test put in place of the providers', by provider name,
-  /// the map `AuthCapability.useProviderKeys` keeps filling.
-  final Map<String, Uri> _providerKeys;
-
-  /// The verifiers initialized so far, by provider name, each kept with
-  /// its cached keys.
-  final Map<String, Future<IdTokenVerifier>> _verifiers = {};
 
   /// The verifier of [provider], or null when the project has no client
   /// identifier there.
@@ -197,10 +200,6 @@ final class AuthRuntime {
       clientIds: open.clientIds,
     );
   }
-
-  /// The OpenID Connect providers met so far, by the name the roles give
-  /// them.
-  final Map<String, IdentityProvider> _openIdProviders = {};
 
   /// Closes the HTTP clients of the verifiers, of Apple and of the leaked
   /// passwords.

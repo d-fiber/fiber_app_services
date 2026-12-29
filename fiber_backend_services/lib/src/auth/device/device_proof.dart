@@ -36,6 +36,12 @@ import 'package:meta/meta.dart';
 /// the last time the device was trusted; it is the only proof.
 @immutable
 final class DeviceProof {
+  /// The identifier of the device, chosen by the client.
+  final String id;
+
+  /// The secret of the last trust, or null.
+  final String? token;
+
   /// A device [id], with the [token] of its last trust when it has one.
   ///
   /// Throws an [ArgumentError] when [id] is not 8 to 128 letters, digits,
@@ -49,10 +55,4 @@ final class DeviceProof {
       );
     }
   }
-
-  /// The identifier of the device, chosen by the client.
-  final String id;
-
-  /// The secret of the last trust, or null.
-  final String? token;
 }

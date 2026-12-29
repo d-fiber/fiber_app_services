@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/sms/sms_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_backend_services/src/sms/sms_capability.dart';
+import 'package:meta/meta.dart';
 
 /// The SMS, which are initialized when `SMS_URL` is set and bring their queue.
 ///

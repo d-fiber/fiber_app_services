@@ -29,15 +29,14 @@
 
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/support/failure_log.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_try.dart';
 import 'package:fiber_backend_services/src/cron/run/outcome.dart';
 import 'package:fiber_backend_services/src/cron/state/cache_state_store.dart';
 import 'package:fiber_backend_services/src/cron/state/stored_state.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/support/failure_log.dart';
 
 /// The logger of the crons, whose lines carry the scope `cron`.
 const Logger _log = Logger('cron');
@@ -132,9 +131,9 @@ abstract interface class StateStore {
   /// as one no try was recorded for, with its pause, and is logged as
   /// `state not read`.
   static List<StoredState> decodedAll(List<KeptState> kept) {
-    final readings = kit.readCronStates([
-      for (final state in kept) kit.CronStoredTexts(state.lastTry, lastSuccess: state.lastSuccess),
-    ]);
+    final readings = kit.readCronStates(
+      kept.map((state) => kit.CronStoredTexts(state.lastTry, lastSuccess: state.lastSuccess)).toList(),
+    );
     return [
       for (var index = 0; index < kept.length; index++)
         switch (readings[index]) {
@@ -159,9 +158,6 @@ abstract interface class StateStore {
 /// final kept = KeptState('auth-sweep', lastTry: json, lastSuccess: null, isPaused: false);
 /// ```
 final class KeptState {
-  /// The texts of the cron [name].
-  const KeptState(this.name, {required this.lastTry, required this.lastSuccess, required this.isPaused});
-
   /// The name of the cron.
   final String name;
 
@@ -173,16 +169,19 @@ final class KeptState {
 
   /// Whether it is paused.
   final bool isPaused;
+
+  /// The texts of the cron [name].
+  const KeptState(this.name, {required this.lastTry, required this.lastSuccess, required this.isPaused});
 }
 
 /// The states of some crons of a [StateStore], as [StateStore.keys] selects
 /// them.
 final class StoredStates {
-  /// The states [read] reads.
-  StoredStates(Future<List<StoredState>> Function() read) : _read = read;
-
   /// What [get] runs.
   final Future<List<StoredState>> Function() _read;
+
+  /// The states [read] reads.
+  StoredStates(Future<List<StoredState>> Function() read) : _read = read;
 
   /// What the store holds about each of the crons, in one round trip, in
   /// the order they were named.

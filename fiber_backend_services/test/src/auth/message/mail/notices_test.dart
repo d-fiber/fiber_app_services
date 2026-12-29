@@ -134,9 +134,8 @@ void main() {
 
 /// An account a test made: email, device.
 final class _SignedUp {
-  const _SignedUp(this.email, {required this.device});
-
   final String email;
-
   final DeviceProof device;
+
+  const _SignedUp(this.email, {required this.device});
 }

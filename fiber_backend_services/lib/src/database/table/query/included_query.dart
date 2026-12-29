@@ -53,14 +53,14 @@ part of 'query.dart';
 /// final entry = rows.first; // .row Order, .first List<OrderLine>, .second List<Note>
 /// ```
 final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
-  /// The rows of [_query], turned into entries by [_shape].
-  IncludedQuery._(this._query, this._shape);
-
   /// The query whose rows are read.
   final QueryBase<T, W, dynamic, dynamic> _query;
 
   /// How each row becomes an entry with what its relations load.
   final _Shape<T, E> _shape;
+
+  /// The rows of [_query], turned into entries by [_shape].
+  IncludedQuery._(this._query, this._shape);
 
   /// Each row of the query with what its relations load, in the order of
   /// the query.
@@ -75,9 +75,7 @@ final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
 
   /// The entries [get] answers, read where the zone says.
   Future<List<E>> _read() async {
-    final rows = [
-      for (final row in await _query._rows()) row.toColumnMap()['row']! as Map<String, Object?>,
-    ];
+    final rows = (await _query._rows()).map((row) => row.toColumnMap()['row']! as Map<String, Object?>).toList();
     if (rows.isEmpty) return const [];
     final session = _query._session;
     return _shape.build(session.table, rows, session.system);

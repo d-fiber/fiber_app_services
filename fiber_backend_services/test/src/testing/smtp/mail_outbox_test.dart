@@ -31,9 +31,9 @@ import 'package:fiber_backend_services/capabilities.dart';
 import 'package:test/test.dart';
 
 final class _Account {
-  const _Account(this.id);
-
   final String id;
+
+  const _Account(this.id);
 }
 
 void main() {
@@ -41,10 +41,10 @@ void main() {
 
   final ada = MailAddress('ada@example.com');
   final welcome = SmtpClientBuilder<_Account>('welcome')
-    ..subject((account) => 'Welcome')
+    ..subject((_) => 'Welcome')
     ..text((account) => 'Your account ${account.id} is ready.');
   final goodbye = SmtpClientBuilder<String>('goodbye')
-    ..subject((name) => 'Goodbye')
+    ..subject((_) => 'Goodbye')
     ..text((name) => 'Farewell, $name.');
 
   test(

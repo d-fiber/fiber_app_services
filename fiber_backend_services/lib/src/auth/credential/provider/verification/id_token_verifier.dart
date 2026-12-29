@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/verification/provider_key_set.dart';
+import 'package:fiber_backend_services/src/auth/credential/provider/verified_identity.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/verified_identity.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/verification/provider_key_set.dart';
 
 /// Checks the identity tokens a provider gives a client, Google, Apple or
 /// an OpenID Connect provider, so that the server can open a session for
@@ -73,6 +73,18 @@ import 'package:fiber_backend_services/src/auth/credential/provider/verification
 /// final identity = await verifier.verify(idToken, nonce: nonce);
 /// ```
 final class IdTokenVerifier {
+  /// The provider whose tokens are checked.
+  final IdentityProvider provider;
+
+  /// The client identifiers of the project at the provider.
+  final Set<String> audiences;
+
+  /// The difference allowed between the provider's clock and this one.
+  static const Duration skew = Duration(minutes: 1);
+
+  /// The keys of [provider], fetched and kept.
+  final ProviderKeySet _keys;
+
   IdTokenVerifier._(this.provider, this._keys, {required this.audiences});
 
   /// A verifier for [provider], accepting tokens meant for [audiences].
@@ -85,18 +97,6 @@ final class IdTokenVerifier {
     CloudClient? client,
   }) async =>
       IdTokenVerifier._(provider, await ProviderKeySet.initialize(provider, client: client), audiences: audiences);
-
-  /// The provider whose tokens are checked.
-  final IdentityProvider provider;
-
-  /// The client identifiers of the project at the provider.
-  final Set<String> audiences;
-
-  /// The difference allowed between the provider's clock and this one.
-  static const Duration skew = Duration(minutes: 1);
-
-  /// The keys of [provider], fetched and kept.
-  final ProviderKeySet _keys;
 
   /// The identity [token] proves for the sign-in of [nonce], or null when
   /// it proves nothing.

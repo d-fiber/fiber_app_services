@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 
 /// The second factors of the accounts: an authenticator app each, and its
 /// recovery codes.
@@ -50,11 +50,11 @@ import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 /// await factors.confirm(account.id, '123456'); // true once the app shows it
 /// ```
 final class Factors {
-  /// The factors sealed and hashed under [tokenSecret].
-  Factors(String tokenSecret) : _kit = kit.MfaFactors(tokenSecret);
-
   /// The factors of the kit, keyed with the token secret.
   final kit.MfaFactors _kit;
+
+  /// The factors sealed and hashed under [tokenSecret].
+  Factors(String tokenSecret) : _kit = kit.MfaFactors(tokenSecret);
 
   /// How many recovery codes are given at once.
   static int get recoveryCodeCount => Policy.count('mfa.recovery_codes');
@@ -95,14 +95,18 @@ final class Factors {
   Future<List<String>> newRecoveryCodes(AccountId accountId) async {
     final codes = _kit.newRecoveryCodes();
     await recoveryCodeTable.where((o) => o.accountId.eq(accountId)).delete();
-    final written = await recoveryCodeTable.all.insert([
-      for (final code in codes)
-        RecoveryCodeDraft(id: RecoveryCodeId(Identifier.next()), accountId: accountId, codeHash: code.digest),
-    ]);
+    final written = await recoveryCodeTable.all.insert(
+      codes
+          .map(
+            (code) =>
+                RecoveryCodeDraft(id: RecoveryCodeId(Identifier.next()), accountId: accountId, codeHash: code.digest),
+          )
+          .toList(),
+    );
     if (written case Rejected(:final refusal)) {
       throw StateError('Recovery codes could not be written: ${refusal.message}');
     }
-    return [for (final code in codes) code.code];
+    return codes.map((code) => code.code).toList();
   }
 
   /// Whether [code], typed in upper or lower case, with spaces or dashes,
@@ -174,12 +178,12 @@ final class Factors {
 /// showQrCode(app.uri);
 /// ```
 final class NewTotpApp {
-  /// An app of [secret], whose QR code carries [uri].
-  const NewTotpApp({required this.secret, required this.uri});
-
   /// The secret of the app, in base32, for a person who types it.
   final String secret;
 
   /// The `otpauth://` address a QR code carries.
   final Uri uri;
+
+  /// An app of [secret], whose QR code carries [uri].
+  const NewTotpApp({required this.secret, required this.uri});
 }

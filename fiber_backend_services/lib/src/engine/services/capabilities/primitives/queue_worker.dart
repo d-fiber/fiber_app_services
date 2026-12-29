@@ -78,10 +78,6 @@ enum QueueLineStyle {
 /// A line the worker asks the host to write, now or when the step it goes
 /// with fails.
 final class QueueWorkerLine {
-  /// The line [message] written as [style], with [fields] and the text of
-  /// an [error].
-  const QueueWorkerLine({required this.style, required this.message, required this.fields, this.error});
-
   /// How the host writes it.
   final QueueLineStyle style;
 
@@ -93,6 +89,10 @@ final class QueueWorkerLine {
 
   /// The text of the error a plain line carries, if any.
   final String? error;
+
+  /// The line [message] written as [style], with [fields] and the text of
+  /// an [error].
+  const QueueWorkerLine({required this.style, required this.message, required this.fields, this.error});
 
   /// The line [reader] holds next, or null for none.
   static QueueWorkerLine? _read(KitReader reader) {
@@ -124,14 +124,14 @@ sealed class QueueSettlement {
 
 /// A job parked at [attempt] for [delay], then acknowledged.
 final class QueueParked extends QueueSettlement {
-  /// The job parked at [attempt] for [delay].
-  const QueueParked(this.attempt, this.delay);
-
   /// The attempt it runs at next.
   final int attempt;
 
   /// How long it waits.
   final Duration delay;
+
+  /// The job parked at [attempt] for [delay].
+  const QueueParked(this.attempt, this.delay);
 
   @override
   void _write(KitWriter answer) => answer
@@ -142,11 +142,11 @@ final class QueueParked extends QueueSettlement {
 
 /// A job published to the dead letters for [reason], then acknowledged.
 final class QueueBuried extends QueueSettlement {
-  /// The job buried for [reason].
-  const QueueBuried(this.reason);
-
   /// Why it died.
   final String reason;
+
+  /// The job buried for [reason].
+  const QueueBuried(this.reason);
 
   @override
   void _write(KitWriter answer) => answer
@@ -157,19 +157,19 @@ final class QueueBuried extends QueueSettlement {
 /// What the host says of a message before its group runs: null when it
 /// runs, or how it ends.
 final class QueueAdmission {
-  /// A message that runs.
-  const QueueAdmission.ready() : settlement = null, isHoldingQueue = false;
-
-  /// A message that ends as [settlement] without running, the whole queue
-  /// waiting for its delay when [isHoldingQueue].
-  const QueueAdmission.settled(QueueSettlement this.settlement, {this.isHoldingQueue = false});
-
   /// How it ends, null when it runs.
   final QueueSettlement? settlement;
 
   /// Whether the loop receives nothing until the delay of [settlement] is
   /// over.
   final bool isHoldingQueue;
+
+  /// A message that runs.
+  const QueueAdmission.ready() : settlement = null, isHoldingQueue = false;
+
+  /// A message that ends as [settlement] without running, the whole queue
+  /// waiting for its delay when [isHoldingQueue].
+  const QueueAdmission.settled(QueueSettlement this.settlement, {this.isHoldingQueue = false});
 }
 
 /// What a worker asks of the code of the project: the broker, the delayed
@@ -226,6 +226,21 @@ abstract interface class QueueWorkerHost {
 /// worker.dispose();
 /// ```
 final class QueueWorkerHandle {
+  /// The number of the worker in Rust.
+  final int _handle;
+
+  /// What the steps reach.
+  final QueueWorkerHost _host;
+
+  /// The longest a handler runs before its attempt counts as failed.
+  final Duration _timeout;
+
+  /// The lane whose tasks this isolate runs.
+  late final ServiceLane _lane;
+
+  /// Whether [dispose] dropped the worker.
+  bool _isDisposed = false;
+
   QueueWorkerHandle._(this._handle, int lane, this._host, this._timeout) {
     _lane = ServiceMailbox.serve(lane, _serve);
   }
@@ -258,21 +273,6 @@ final class QueueWorkerHandle {
     return QueueWorkerHandle._(handle, lane, host, timeout);
   }
 
-  /// The number of the worker in Rust.
-  final int _handle;
-
-  /// What the steps reach.
-  final QueueWorkerHost _host;
-
-  /// The longest a handler runs before its attempt counts as failed.
-  final Duration _timeout;
-
-  /// The lane whose tasks this isolate runs.
-  late final ServiceLane _lane;
-
-  /// Whether [dispose] dropped the worker.
-  bool _isDisposed = false;
-
   /// Whether [dispose] dropped the worker.
   bool get isDisposed => _isDisposed;
 
@@ -286,11 +286,12 @@ final class QueueWorkerHandle {
   /// Runs one turn, waiting up to [wait] for a first message, and answers
   /// how many came, or null when the receive failed.
   Future<int?> turn(Duration wait) async {
-    final answer = await ServiceMailbox.call(_Op.turn, (arguments) {
-      arguments
+    final answer = await ServiceMailbox.call(
+      _Op.turn,
+      (arguments) => arguments
         ..u64(_handle)
-        ..i64(wait.inMilliseconds);
-    });
+        ..i64(wait.inMilliseconds),
+    );
     if (answer.u8() != 0) return null;
     final received = answer.u32();
     answer.end();

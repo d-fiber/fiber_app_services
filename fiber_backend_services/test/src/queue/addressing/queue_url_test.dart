@@ -31,76 +31,74 @@ import 'package:fiber_backend_services/capabilities.dart';
 import 'package:fiber_backend_services/types.dart';
 import 'package:test/test.dart';
 
-void main() {
-  group('QueueUrl', () {
-    test('picks Valkey Streams for valkey and valkeys', () {
-      expect(QueueUrl.parse('valkey://:pw@queue:6379'), isA<ValkeyQueueUrl>());
-      expect(QueueUrl.parse('valkeys://queue:6380'), isA<ValkeyQueueUrl>());
-    });
-
-    test('hands a Sentinel or a cluster of Valkey to Valkey Streams, with its '
-        'prefix', () {
-      final sentinel = QueueUrl.parse(
-        'valkey+sentinel://:pw@s1:26379,s2:26379/2'
-        '?master=main&prefix=dev-',
-      ) as ValkeyQueueUrl;
-      final cluster = QueueUrl.parse('valkeys+cluster://:pw@n1:6379,n2:6379?prefix=ci') as ValkeyQueueUrl;
-
-      expect(sentinel.valkey.master, 'main');
-      expect(sentinel.valkey.nodes.length, 2);
-      expect(sentinel.prefix, 'dev-');
-      expect(cluster.valkey.secure, true);
-      expect(cluster.valkey.nodes.length, 2);
-      expect(cluster.prefix, 'ci');
-    });
-
-    test('reads the prefix of every case, empty when absent', () {
-      expect(QueueUrl.parse('valkey://queue:6379?prefix=dev-').prefix, 'dev-');
-      expect(QueueUrl.parse('sqs://eu-west-3?prefix=dev-').prefix, 'dev-');
-      expect(QueueUrl.parse('valkey://queue:6379').prefix, isEmpty);
-    });
-
-    test('reads a Pub/Sub project and its options', () {
-      final url = QueueUrl.parse(
-        'pubsub://my-project-1?emulator=127.0.0.1:8085&create=true&prefix=dev-',
-      ) as PubSubQueueUrl;
-      expect(url.project, 'my-project-1');
-      expect(url.emulator, '127.0.0.1:8085');
-      expect(url.create, true);
-      expect(url.prefix, 'dev-');
-    });
-
-    test(
-      'reads an SQS region, with the endpoint of that region by default',
-      () {
-        final url = QueueUrl.parse('sqs://eu-west-3') as SqsQueueUrl;
-        expect(url.endpoint, Uri.https('sqs.eu-west-3.amazonaws.com', '/'));
-        expect(url.create, isFalse);
-      },
-    );
-
-    test('refuses what it cannot use, without quoting the address', () {
-      for (final raw in [
-        'kafka://broker',
-        'sqs://nowhere',
-        'pubsub://X',
-        'sqs://eu-west-3?create=yes',
-        'sqs://eu-west-3?prefix=Upper',
-        'valkey://queue:6379?prefix=Upper',
-        'sqs://eu-west-3?endpoint=ftp://x',
-      ]) {
-        expect(
-          () => QueueUrl.parse(raw),
-          throwsA(
-            isA<ConfigurationError>().having(
-              (e) => e.message,
-              'message',
-              isNot(contains(raw)),
-            ),
-          ),
-          reason: raw,
-        );
-      }
-    });
+void main() => group('QueueUrl', () {
+  test('picks Valkey Streams for valkey and valkeys', () {
+    expect(QueueUrl.parse('valkey://:pw@queue:6379'), isA<ValkeyQueueUrl>());
+    expect(QueueUrl.parse('valkeys://queue:6380'), isA<ValkeyQueueUrl>());
   });
-}
+
+  test('hands a Sentinel or a cluster of Valkey to Valkey Streams, with its '
+      'prefix', () {
+    final sentinel = QueueUrl.parse(
+      'valkey+sentinel://:pw@s1:26379,s2:26379/2'
+      '?master=main&prefix=dev-',
+    ) as ValkeyQueueUrl;
+    final cluster = QueueUrl.parse('valkeys+cluster://:pw@n1:6379,n2:6379?prefix=ci') as ValkeyQueueUrl;
+
+    expect(sentinel.valkey.master, 'main');
+    expect(sentinel.valkey.nodes.length, 2);
+    expect(sentinel.prefix, 'dev-');
+    expect(cluster.valkey.secure, true);
+    expect(cluster.valkey.nodes.length, 2);
+    expect(cluster.prefix, 'ci');
+  });
+
+  test('reads the prefix of every case, empty when absent', () {
+    expect(QueueUrl.parse('valkey://queue:6379?prefix=dev-').prefix, 'dev-');
+    expect(QueueUrl.parse('sqs://eu-west-3?prefix=dev-').prefix, 'dev-');
+    expect(QueueUrl.parse('valkey://queue:6379').prefix, isEmpty);
+  });
+
+  test('reads a Pub/Sub project and its options', () {
+    final url = QueueUrl.parse(
+      'pubsub://my-project-1?emulator=127.0.0.1:8085&create=true&prefix=dev-',
+    ) as PubSubQueueUrl;
+    expect(url.project, 'my-project-1');
+    expect(url.emulator, '127.0.0.1:8085');
+    expect(url.create, true);
+    expect(url.prefix, 'dev-');
+  });
+
+  test(
+    'reads an SQS region, with the endpoint of that region by default',
+    () {
+      final url = QueueUrl.parse('sqs://eu-west-3') as SqsQueueUrl;
+      expect(url.endpoint, Uri.https('sqs.eu-west-3.amazonaws.com', '/'));
+      expect(url.create, isFalse);
+    },
+  );
+
+  test('refuses what it cannot use, without quoting the address', () {
+    for (final raw in [
+      'kafka://broker',
+      'sqs://nowhere',
+      'pubsub://X',
+      'sqs://eu-west-3?create=yes',
+      'sqs://eu-west-3?prefix=Upper',
+      'valkey://queue:6379?prefix=Upper',
+      'sqs://eu-west-3?endpoint=ftp://x',
+    ]) {
+      expect(
+        () => QueueUrl.parse(raw),
+        throwsA(
+          isA<ConfigurationError>().having(
+            (e) => e.message,
+            'message',
+            isNot(contains(raw)),
+          ),
+        ),
+        reason: raw,
+      );
+    }
+  });
+});

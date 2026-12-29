@@ -106,7 +106,7 @@ base mixin _RowInserts<
     return _insertRows(
       values,
       conflict,
-      (result) => [for (final row in result) read(row)],
+      (result) => result.map(read).toList(),
       returning: ' RETURNING ${rowExpression()} AS row',
     );
   }

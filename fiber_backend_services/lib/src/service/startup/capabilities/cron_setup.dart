@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/cron/cron_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:meta/meta.dart';
 
 /// The crons, which are initialized when there is one to run: a cron of the project,
 /// the sweep of `auth` or the reconciliation of the storage.
@@ -47,9 +46,7 @@ final class CronSetup implements Capability {
   String get name => 'cron';
 
   @override
-  Future<void> initialize(CapabilitySetup setup) async {
-    await CronCapability.initialize(crons: setup.crons, durable: true);
-  }
+  Future<void> initialize(CapabilitySetup setup) => CronCapability.initialize(crons: setup.crons, durable: true);
 
   @override
   void start() => CronCapability.start();

@@ -36,15 +36,12 @@ const String parent = '00-$traceId-00f067aa0ba902b7-01';
 /// A traceparent and a tracestate received, the flags the span keeps and
 /// the tracestate it passes on.
 final class _Continued {
-  const _Continued(this.header, {required this.state, required this.flags, required this.kept});
-
   final String header;
-
   final String? state;
-
   final String flags;
-
   final String? kept;
+
+  const _Continued(this.header, {required this.state, required this.flags, required this.kept});
 }
 
 void main() {

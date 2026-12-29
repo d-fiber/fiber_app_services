@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/table/field/field.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/database/database_capability.dart';
 import 'package:fiber_backend_services/src/database/realtime/table_realtime.dart';
+import 'package:fiber_backend_services/src/database/table/field/field.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// The database, which every server initializes, and whose reactions start once
 /// it has migrated.
@@ -46,11 +45,11 @@ import 'package:fiber_backend_services/src/service/startup/capabilities/capabili
 /// go of them with the database.
 @internal
 final class DatabaseSetup implements Capability {
-  /// The setup of the database, with the [realtimes] of the project.
-  const DatabaseSetup({this.realtimes = const []});
-
   /// The realtimes of the tables of the project.
   final List<TableRealtime<JsonModel, Where<Object?>>> realtimes;
+
+  /// The setup of the database, with the [realtimes] of the project.
+  const DatabaseSetup({this.realtimes = const []});
 
   @override
   String get name => 'database';

@@ -30,9 +30,7 @@
 import 'package:fiber_backend_services/src/cron/run/cron_retry.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('refuses a number of retries outside 1 to 10', () {
-    expect(() => CronRetry(0), throwsArgumentError);
-    expect(() => CronRetry(11), throwsArgumentError);
-  });
-}
+void main() => test('refuses a number of retries outside 1 to 10', () {
+  expect(() => CronRetry(0), throwsArgumentError);
+  expect(() => CronRetry(11), throwsArgumentError);
+});

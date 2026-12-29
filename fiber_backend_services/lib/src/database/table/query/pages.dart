@@ -71,7 +71,7 @@ base mixin _Pages<T extends JsonModel, W extends Where<W>, U extends Updates<U>,
   /// at the thousandth page as at the first.
   Future<Page<T>> page(PageRequest request) async {
     final rows = await _read(_rowsOf(limit: request.limit, offset: request.offset));
-    return Page.of([for (final row in rows) _session.read(row)], request);
+    return Page.of(rows.map((row) => _session.read(row)).toList(), request);
   }
 
   /// The page [request] asks for by cursor: the rows that come after the

@@ -31,9 +31,9 @@ import 'package:fiber_backend_services/src/clients/cloud/aws/aws_api.dart';
 import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show QueueBrokerHandle;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/queue/addressing/queue_url.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// A broker on Amazon SQS, for AWS.
 ///
@@ -56,6 +56,13 @@ import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 /// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class SqsBroker implements Broker {
+  /// The signed calls to SQS, which [dispose] releases.
+  final AwsApi _api;
+
+  /// The broker in Rust, which speaks the JSON protocol of SQS and keeps
+  /// the address of each queue once looked up.
+  final QueueBrokerHandle _broker;
+
   /// The broker of [url] over [_api].
   SqsBroker._(SqsQueueUrl url, this._api)
     : _broker = QueueBrokerHandle.sqs(
@@ -77,13 +84,6 @@ final class SqsBroker implements Broker {
     await AwsApi.initialize(region: url.region, service: 'sqs', credentials: credentials, client: client),
   );
 
-  /// The signed calls to SQS, which [dispose] releases.
-  final AwsApi _api;
-
-  /// The broker in Rust, which speaks the JSON protocol of SQS and keeps
-  /// the address of each queue once looked up.
-  final QueueBrokerHandle _broker;
-
   /// Looks the address of [queue] up again, creating the queue when the
   /// address of the broker says `create=true`.
   ///
@@ -103,22 +103,24 @@ final class SqsBroker implements Broker {
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) async => [
-    for (final message in await cloudCall(
-      () => _broker.receive(
-        queue,
-        now: Clock.now(),
-        max: max,
-        visibility: visibility,
-        wait: wait,
-      ),
-    ))
-      ReceivedMessage(
-        body: message.body,
-        redeliveries: message.redeliveries,
-        receipt: message.receipt,
-      ),
-  ];
+  }) async =>
+      (await cloudCall(
+            () => _broker.receive(
+              queue,
+              now: Clock.now(),
+              max: max,
+              visibility: visibility,
+              wait: wait,
+            ),
+          ))
+          .map(
+            (message) => ReceivedMessage(
+              body: message.body,
+              redeliveries: message.redeliveries,
+              receipt: message.receipt,
+            ),
+          )
+          .toList();
 
   @override
   Future<void> extend(
@@ -143,7 +145,5 @@ final class SqsBroker implements Broker {
   Future<int?> waiting(String queue) => cloudCall(() => _broker.waiting(queue, now: Clock.now()));
 
   @override
-  Future<void> dispose() async {
-    _api.dispose();
-  }
+  Future<void> dispose() async => _api.dispose();
 }

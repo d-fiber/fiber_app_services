@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
 import 'package:fiber_backend_services/src/smtp/smtp_client.dart';
+import 'package:meta/meta.dart';
 
 /// The emails a test sent, caught before the queue, each with the template
 /// and the data it was sent with.
@@ -66,7 +65,7 @@ final class MailOutbox {
   ];
 
   /// Every email sent, whatever its template, oldest first.
-  List<Email> get emails => [for (final mail in _sent) mail.email];
+  List<Email> get emails => _sent.map((mail) => mail.email).toList();
 
   /// Whether no email was sent.
   bool get isEmpty => _sent.isEmpty;
@@ -82,9 +81,6 @@ final class MailOutbox {
 /// made.
 @immutable
 final class SentMail<T> {
-  /// The [email] [template] made of [data].
-  const SentMail(this.template, this.data, this.email);
-
   /// The template that sent it.
   final SmtpClient<T> template;
 
@@ -93,6 +89,9 @@ final class SentMail<T> {
 
   /// The email as it would have entered the queue.
   final Email email;
+
+  /// The [email] [template] made of [data].
+  const SentMail(this.template, this.data, this.email);
 
   /// Its recipient, the one `SmtpClient.send` was given.
   MailAddress get to => email.to.single;

@@ -30,24 +30,22 @@
 import 'package:fiber_backend_services/capabilities.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('reads an event back from its JSON', () {
-    final event = CronEvent(
-      cron: 'round-trip',
-      occurrence: DateTime.utc(2026, 10, 1, 9),
-      attempt: 2,
-      status: CronStatus.failed,
-      duration: const Duration(milliseconds: 1500),
-      error: 'StateError',
-    );
-    expect(CronEvent.fromJson(event.toJson()).toJson(), event.toJson());
-    const skip = CronSkip.retryDropped;
-    final skipped = CronEvent(
-      cron: 'round-trip',
-      occurrence: DateTime.utc(2026, 10, 1, 9),
-      attempt: 1,
-      skip: skip,
-    );
-    expect(CronEvent.fromJson(skipped.toJson()).skip, skip);
-  });
-}
+void main() => test('reads an event back from its JSON', () {
+  final event = CronEvent(
+    cron: 'round-trip',
+    occurrence: DateTime.utc(2026, 10, 1, 9),
+    attempt: 2,
+    status: CronStatus.failed,
+    duration: const Duration(milliseconds: 1500),
+    error: 'StateError',
+  );
+  expect(CronEvent.fromJson(event.toJson()).toJson(), event.toJson());
+  const skip = CronSkip.retryDropped;
+  final skipped = CronEvent(
+    cron: 'round-trip',
+    occurrence: DateTime.utc(2026, 10, 1, 9),
+    attempt: 1,
+    skip: skip,
+  );
+  expect(CronEvent.fromJson(skipped.toJson()).skip, skip);
+});

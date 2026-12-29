@@ -130,11 +130,6 @@ abstract final class ServiceMailbox {
 
 /// The mailbox of one isolate, behind [ServiceMailbox].
 final class _Mailbox {
-  /// The mailbox woken through [_port].
-  _Mailbox(this._port) : _number = _servicesInitialize(enginePort(_port)) {
-    _port.keepIsolateAlive = false;
-  }
-
   /// The kind of the event that answers a call, after which it is over.
   static const int _answer = 1;
 
@@ -167,6 +162,11 @@ final class _Mailbox {
 
   /// Whether [dispose] ran.
   bool _isDisposed = false;
+
+  /// The mailbox woken through [_port].
+  _Mailbox(this._port) : _number = _servicesInitialize(enginePort(_port)) {
+    _port.keepIsolateAlive = false;
+  }
 
   /// Runs the operation [op], as [ServiceMailbox.call] says; fails with a
   /// [StateError] once disposed of.
@@ -320,7 +320,7 @@ final class _Mailbox {
     _tasks[id] = task;
     Future<List<int>>.sync(() => lane.handler(task)).then(
       (answer) => _settle(id, task, 0, answer),
-      onError: (Object error, StackTrace stackTrace) => _settle(id, task, 1, utf8.encode('$error')),
+      onError: (Object error, StackTrace _) => _settle(id, task, 1, utf8.encode('$error')),
     );
   }
 
@@ -367,17 +367,16 @@ abstract interface class ServiceTask {
 
 /// A lane of a [ServiceMailbox].
 final class _Lane implements ServiceLane {
-  /// The lane [lane] of [_mailbox], whose tasks [handler] runs.
-  _Lane(this._mailbox, this.lane, this.handler);
-
   /// The mailbox serving the lane.
   final _Mailbox _mailbox;
-
   @override
   final int lane;
 
   /// What runs each task of the lane.
   final FutureOr<List<int>> Function(ServiceTask task) handler;
+
+  /// The lane [lane] of [_mailbox], whose tasks [handler] runs.
+  _Lane(this._mailbox, this.lane, this.handler);
 
   @override
   void leave() {
@@ -387,17 +386,16 @@ final class _Lane implements ServiceLane {
 
 /// A task a [ServiceMailbox] runs.
 final class _Task implements ServiceTask {
-  /// The task handed for the [attempt]th time with [payload].
-  _Task(this.attempt, this.payload);
-
   @override
   final int attempt;
-
   @override
   final Uint8List payload;
 
   /// What [cancelled] completes.
   final Completer<void> _cancelled = Completer();
+
+  /// The task handed for the [attempt]th time with [payload].
+  _Task(this.attempt, this.payload);
 
   @override
   Future<void> get cancelled => _cancelled.future;
@@ -425,10 +423,6 @@ abstract interface class ServiceStream {
 
 /// A call in flight of a [ServiceMailbox].
 final class _Call implements ServiceStream {
-  /// The call [_number] of [_mailbox], whose events go to [_onEvent].
-  _Call(this._mailbox, this._number, void Function(KitReader event)? onEvent)
-    : _onEvent = onEvent == null ? null : Zone.current.bindUnaryCallbackGuarded(onEvent);
-
   /// The mailbox of this call.
   final _Mailbox _mailbox;
 
@@ -440,6 +434,10 @@ final class _Call implements ServiceStream {
 
   /// What [done] answers.
   final Completer<KitReader> _answer = Completer();
+
+  /// The call [_number] of [_mailbox], whose events go to [_onEvent].
+  _Call(this._mailbox, this._number, void Function(KitReader event)? onEvent)
+    : _onEvent = onEvent == null ? null : Zone.current.bindUnaryCallbackGuarded(onEvent);
 
   @override
   Future<KitReader> get done => _answer.future;

@@ -29,10 +29,9 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:fiber_backend_services/src/database/connection/database_session.dart';
+import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:meta/meta.dart';
 
 /// A transaction in progress, or a transaction opened inside one, carried by
 /// the zone `Postgres.transaction` runs its body in.
@@ -65,10 +64,6 @@ import 'package:fiber_backend_services/src/database/connection/database_session.
 /// ```
 @internal
 final class ZoneTransaction {
-  /// The [_frame] of [_transaction], whose committed callbacks are
-  /// [_committed].
-  ZoneTransaction._(this._transaction, this._frame, this._committed);
-
   /// The key of the zone value that holds the transaction; private, so no
   /// other code can set or replace it.
   static final Object _key = Object();
@@ -87,6 +82,10 @@ final class ZoneTransaction {
   /// What runs once the outermost transaction commits, shared with the
   /// frames nested in it.
   final Set<void Function()> _committed;
+
+  /// The [_frame] of [_transaction], whose committed callbacks are
+  /// [_committed].
+  ZoneTransaction._(this._transaction, this._frame, this._committed);
 
   /// Whether the transaction runs `SERIALIZABLE`.
   bool get serializable => _transaction.isSerializable;
@@ -292,11 +291,11 @@ final class ZoneTransaction {
 /// The session [ZoneTransaction.session] answers, whose statements run
 /// through [ZoneTransaction.statement].
 final class _FrameSession implements DatabaseSession {
-  /// The session of [_transaction].
-  _FrameSession(this._transaction);
-
   /// The transaction the statements run in.
   final ZoneTransaction _transaction;
+
+  /// The session of [_transaction].
+  _FrameSession(this._transaction);
 
   @override
   Future<PostgresAnswer> execute(

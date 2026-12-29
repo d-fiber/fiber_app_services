@@ -45,36 +45,36 @@ RateLimit _limit({
   strikeMemory: strikeMemory,
 );
 
-void main() {
-  group('RateLimit.check', () {
-    test('accepts a limit that can limit something', () {
-      expect(_limit().check, returnsNormally);
-      expect(_limit(strikeMemory: Duration.zero).check, returnsNormally);
-    });
-
-    test('refuses a window or a penalty under a millisecond', () {
-      for (final short in [
-        Duration.zero,
-        const Duration(microseconds: 500),
-        const Duration(milliseconds: -1),
-      ]) {
-        expect(_limit(window: short).check, throwsArgumentError);
-        expect(_limit(penalty: short).check, throwsArgumentError);
-      }
-    });
-
-    test('refuses a maximum penalty under the penalty', () {
-      expect(
-        _limit(maxPenalty: const Duration(seconds: 30)).check,
-        throwsArgumentError,
-      );
-    });
-
-    test('refuses a negative strike memory', () {
-      expect(
-        _limit(strikeMemory: const Duration(seconds: -1)).check,
-        throwsArgumentError,
-      );
-    });
+void main() => group('RateLimit.check', () {
+  test('accepts a limit that can limit something', () {
+    expect(_limit().check, returnsNormally);
+    expect(_limit(strikeMemory: Duration.zero).check, returnsNormally);
   });
-}
+
+  test('refuses a window or a penalty under a millisecond', () {
+    for (final short in [
+      Duration.zero,
+      const Duration(microseconds: 500),
+      const Duration(milliseconds: -1),
+    ]) {
+      expect(_limit(window: short).check, throwsArgumentError);
+      expect(_limit(penalty: short).check, throwsArgumentError);
+    }
+  });
+
+  test(
+    'refuses a maximum penalty under the penalty',
+    () => expect(
+      _limit(maxPenalty: const Duration(seconds: 30)).check,
+      throwsArgumentError,
+    ),
+  );
+
+  test(
+    'refuses a negative strike memory',
+    () => expect(
+      _limit(strikeMemory: const Duration(seconds: -1)).check,
+      throwsArgumentError,
+    ),
+  );
+});

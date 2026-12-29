@@ -31,8 +31,8 @@ import 'dart:convert';
 
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The journal of `auth`, which names a check of a leaked password that
 /// could not reach its service.
@@ -60,6 +60,12 @@ const Logger _log = Logger('auth');
 /// await breaches.contains('password1'); // true
 /// ```
 final class BreachedPasswords {
+  /// The address of the range API.
+  final Uri _base;
+
+  /// The client that asks it.
+  final CloudClient _client;
+
   BreachedPasswords._(this._base, this._client);
 
   /// The passwords leaked at [base], the API of Have I Been Pwned unless a
@@ -73,12 +79,6 @@ final class BreachedPasswords {
           maxResponseBytes: 1024 * 1024,
         ),
   );
-
-  /// The address of the range API.
-  final Uri _base;
-
-  /// The client that asks it.
-  final CloudClient _client;
 
   /// Whether [password] appears in a leak, false when the service cannot
   /// say.

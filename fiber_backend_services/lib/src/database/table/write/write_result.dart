@@ -82,11 +82,11 @@ sealed class WriteResult<T> {
 
 /// A write that happened, with what it produced.
 final class Written<T> extends WriteResult<T> {
-  /// An outcome carrying [value].
-  const Written(this.value);
-
   /// What the write produced, such as the row read back.
   final T value;
+
+  /// An outcome carrying [value].
+  const Written(this.value);
 
   @override
   Written<R> map<R>(R Function(T value) convert) => Written(convert(value));
@@ -99,11 +99,11 @@ final class Written<T> extends WriteResult<T> {
 
 /// A write that was refused, with the reason.
 final class Rejected<T> extends WriteResult<T> {
-  /// An outcome carrying [refusal].
-  const Rejected(this.refusal);
-
   /// Why the write did not happen, as the client reads it.
   final Refusal refusal;
+
+  /// An outcome carrying [refusal].
+  const Rejected(this.refusal);
 
   @override
   Rejected<R> map<R>(R Function(T value) convert) => Rejected(refusal);

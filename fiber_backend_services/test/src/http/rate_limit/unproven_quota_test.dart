@@ -73,7 +73,7 @@ Handler _guarded() {
       .addMiddleware(requestScope())
       .addMiddleware(
         bearerAuthentication<AuthenticatedCaller>(
-          authenticator: (context, token) async =>
+          authenticator: (_, token) async =>
               token == 'good' ? const AuthenticatedCaller(id: 'ana', role: 'member') : null,
         ),
       )
@@ -88,7 +88,7 @@ Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
       .addMiddleware(requestScope())
       .addMiddleware(
         basicAuthentication<AuthenticatedCaller>(
-          authenticator: (context, username, password) async {
+          authenticator: (_, _, password) async {
             checked();
             await held;
             return password == 'right' ? const AuthenticatedCaller(id: 'ana', role: 'member') : null;

@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -49,14 +48,14 @@ abstract final class _Op {
 /// const MimeAddress('ada@example.com', name: 'Ada Lovelace');
 /// ```
 final class MimeAddress {
-  /// The address [email], shown as [name] when given.
-  const MimeAddress(this.email, {this.name});
-
   /// The address itself, `ada@example.com`.
   final String email;
 
   /// The display name, or null.
   final String? name;
+
+  /// The address [email], shown as [name] when given.
+  const MimeAddress(this.email, {this.name});
 }
 
 /// A file a [MimeEmail] carries, whose bytes the host writes itself
@@ -66,14 +65,14 @@ final class MimeAddress {
 /// const MimeAttachment('invoice.pdf', 'application/pdf');
 /// ```
 final class MimeAttachment {
-  /// The file [filename], of the media type [contentType].
-  const MimeAttachment(this.filename, this.contentType);
-
   /// The name the recipient sees.
   final String filename;
 
   /// The media type of the file, `application/pdf`.
   final String contentType;
+
+  /// The file [filename], of the media type [contentType].
+  const MimeAttachment(this.filename, this.contentType);
 }
 
 /// What [mimeSegments] builds a message from.
@@ -89,24 +88,6 @@ final class MimeAttachment {
 /// );
 /// ```
 final class MimeEmail {
-  /// The email [id] from [from] to [to], [cc] and nobody else, about
-  /// [subject], sent at [sentAt].
-  const MimeEmail({
-    required this.id,
-    required this.from,
-    required this.subject,
-    required this.sentAt,
-    required this.text,
-    this.to = const [],
-    this.cc = const [],
-    this.replyTo,
-    this.language,
-    this.tag,
-    this.unsubscribe,
-    this.html,
-    this.attachments = const [],
-  });
-
   /// The identifier of the email, the local part of its `Message-ID`.
   final String id;
 
@@ -146,6 +127,24 @@ final class MimeEmail {
 
   /// The files, in the order the host writes their bytes.
   final List<MimeAttachment> attachments;
+
+  /// The email [id] from [from] to [to], [cc] and nobody else, about
+  /// [subject], sent at [sentAt].
+  const MimeEmail({
+    required this.id,
+    required this.from,
+    required this.subject,
+    required this.sentAt,
+    required this.text,
+    this.to = const [],
+    this.cc = const [],
+    this.replyTo,
+    this.language,
+    this.tag,
+    this.unsubscribe,
+    this.html,
+    this.attachments = const [],
+  });
 }
 
 /// The RFC 5322 message of [email], cut where the bytes of each attachment

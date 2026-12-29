@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:meta/meta.dart';
 
 /// A code that `auth` sends by SMS, as the text of a role receives it.
 ///
@@ -44,16 +43,6 @@ import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 /// ```
 @immutable
 final class AuthSms {
-  /// A code for [purpose], in [role], to [phone], of value [secret], about
-  /// [accountId] once the account exists.
-  const AuthSms({
-    required this.purpose,
-    required this.role,
-    required this.phone,
-    required this.secret,
-    this.accountId,
-  });
-
   /// What the code is for, `phoneSignIn` or `phoneSignUp`.
   final TokenPurpose purpose;
 
@@ -69,6 +58,16 @@ final class AuthSms {
   /// The identifier of the account it opens, or null for a sign-up, whose
   /// account is created once the code is confirmed.
   final String? accountId;
+
+  /// A code for [purpose], in [role], to [phone], of value [secret], about
+  /// [accountId] once the account exists.
+  const AuthSms({
+    required this.purpose,
+    required this.role,
+    required this.phone,
+    required this.secret,
+    this.accountId,
+  });
 
   /// How long the code can be spent, which a text tells its reader.
   Duration get lifetime => purpose.lifetime;

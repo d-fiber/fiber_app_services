@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
-import 'package:fiber_backend_services/src/support/name_rule.dart';
 import 'package:fiber_backend_services/src/sms/address/phone_number.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/sms_capability.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/support/name_rule.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// An SMS the project writes once and sends with different data.
 ///
@@ -64,12 +63,6 @@ import 'package:fiber_backend_services/src/sms/sms_capability.dart';
 /// await Sms.loginAlert.send(account);
 /// ```
 final class SmsClient<T> {
-  /// A template named [name], which only [SmsClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
-  /// letters, digits or dashes starting with a letter.
-  SmsClient._(String name) : name = _names.check(name);
-
   /// The rule of the names of templates, as long as those of the emails.
   static const NameRule _names = NameRule(min: 3, max: 63);
 
@@ -91,6 +84,12 @@ final class SmsClient<T> {
     name,
     sealed: 'has sent an SMS',
   );
+
+  /// A template named [name], which only [SmsClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
+  /// letters, digits or dashes starting with a letter.
+  SmsClient._(String name) : name = _names.check(name);
 
   /// Writes the message of [data] and puts it in the queue of the SMS,
   /// sealed, to be sent by the next free instance, and returns once it

@@ -35,10 +35,10 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Who extends Get<void> {
-  _Who(this.caller);
-
   @override
   final AllowedCaller caller;
+
+  _Who(this.caller);
 
   @override
   Future<bool> verify(RequestContext context) async => context.request.headers['x-signature'] == 'signed';
@@ -94,14 +94,12 @@ Future<Reply> _ask(
   AllowedCaller caller, {
   bool signedIn = false,
   Map<String, String> headers = const {},
-}) {
-  return send(
-    _serving(caller, signedIn: signedIn),
-    method: 'GET',
-    path: '/who',
-    headers: headers,
-  );
-}
+}) => send(
+  _serving(caller, signedIn: signedIn),
+  method: 'GET',
+  path: '/who',
+  headers: headers,
+);
 
 void main() {
   setUpAll(() {
@@ -160,9 +158,10 @@ void main() {
       expect(unsigned.status, 401);
     });
 
-    test('lets anyone through a route that does not override caller', () {
-      expect(_Anyone().caller, AllowedCaller.anonymous);
-    });
+    test(
+      'lets anyone through a route that does not override caller',
+      () => expect(_Anyone().caller, AllowedCaller.anonymous),
+    );
 
     test('refuses an account on a route for services', () async {
       final reply = await _ask(AllowedCaller.service, signedIn: true);
@@ -226,8 +225,6 @@ void main() {
       expect(sameSecret('', ''), isFalse);
     });
 
-    test('refuses anything against an empty secret, without throwing', () {
-      expect(sameSecret('', 'guess'), isFalse);
-    });
+    test('refuses anything against an empty secret, without throwing', () => expect(sameSecret('', 'guess'), isFalse));
   });
 }

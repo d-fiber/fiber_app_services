@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/generated.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/identity.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
+import 'package:meta/meta.dart';
 
 /// A column of a table as it is declared, written
 /// by the generator of `scribe_cli`.
@@ -68,31 +67,6 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/po
 /// ```
 @immutable
 final class ColumnSchema {
-  /// The column [name] of [sqlType], named [catalogType] by Postgres.
-  ///
-  /// Every flag defaults to false and every other argument to null: a
-  /// column that is no key, has no default, no foreign key, no check, and
-  /// is read by whoever reads its row.
-  const ColumnSchema({
-    required this.name,
-    required this.sqlType,
-    required this.catalogType,
-    required this.notNull,
-    this.primary = false,
-    this.unique = false,
-    this.indexed = false,
-    this.defaultSql,
-    this.references,
-    this.check,
-    this.generated,
-    this.identity,
-    this.collation,
-    this.encrypted = false,
-    this.secret = false,
-    this.readers,
-    this.searchIndex,
-  });
-
   /// The name of the column, the field's name in `snake_case` unless the
   /// declaration names it with `columnName`.
   final String name;
@@ -158,6 +132,31 @@ final class ColumnSchema {
   /// Whether the value is a secret, such as the hash of a password, which
   /// no export of the row carries.
   final bool secret;
+
+  /// The column [name] of [sqlType], named [catalogType] by Postgres.
+  ///
+  /// Every flag defaults to false and every other argument to null: a
+  /// column that is no key, has no default, no foreign key, no check, and
+  /// is read by whoever reads its row.
+  const ColumnSchema({
+    required this.name,
+    required this.sqlType,
+    required this.catalogType,
+    required this.notNull,
+    this.primary = false,
+    this.unique = false,
+    this.indexed = false,
+    this.defaultSql,
+    this.references,
+    this.check,
+    this.generated,
+    this.identity,
+    this.collation,
+    this.encrypted = false,
+    this.secret = false,
+    this.readers,
+    this.searchIndex,
+  });
 
   /// The line `CREATE TABLE` gives this column: its name, type, collation,
   /// identity or generation, `NOT NULL`, `UNIQUE`, default and check, then

@@ -157,13 +157,11 @@ void main() {
 }
 
 final class _RefusingOnce implements Mailer {
-  _RefusingOnce(this.refusal);
-
   final MailRefused refusal;
-
   final List<Email> sent = [];
-
   var _isRefused = false;
+
+  _RefusingOnce(this.refusal);
 
   @override
   Future<void> send(Email email) async {

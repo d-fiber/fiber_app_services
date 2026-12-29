@@ -35,10 +35,10 @@ import 'package:fiber_backend_services/testing.dart';
 import '../support/clients.dart';
 
 final class _Account {
-  const _Account(this.name, this.phone);
-
   final String name;
   final String phone;
+
+  const _Account(this.name, this.phone);
 }
 
 final class _Sender implements SmsSender {
@@ -92,7 +92,7 @@ void main() {
 
   test('refuses a template without a number or a text', () async {
     SmsCapability.fake();
-    final withoutNumber = SmsClientBuilder<_Account>('no-number')..text((account) => 'Hello');
+    final withoutNumber = SmsClientBuilder<_Account>('no-number')..text((_) => 'Hello');
     final withoutText = SmsClientBuilder<_Account>('no-text')..to((account) => account.phone);
 
     await expectLater(
@@ -127,8 +127,8 @@ void main() {
       final phone = each.phone;
       final text = each.text;
       final template = SmsClientBuilder<_Account>('refused')
-        ..to((account) => phone)
-        ..text((account) => text);
+        ..to((_) => phone)
+        ..text((_) => text);
       await expectLater(
         template.send(_ada),
         throwsArgumentError,
@@ -141,8 +141,8 @@ void main() {
   test('never puts a refused number whole in its error', () async {
     SmsCapability.fake();
     final template = SmsClientBuilder<_Account>('national')
-      ..to((account) => '0612345678')
-      ..text((account) => 'Hello');
+      ..to((_) => '0612345678')
+      ..text((_) => 'Hello');
 
     await expectLater(
       template.send(_ada),
@@ -160,14 +160,14 @@ void main() {
     SmsCapability.fake();
     final template = SmsClientBuilder<_Account>('twice')
       ..to((account) => account.phone)
-      ..text((account) => 'Hello');
+      ..text((_) => 'Hello');
 
     expect(
-      () => template.text((account) => 'Again'),
+      () => template.text((_) => 'Again'),
       throwsA(isA<DuplicateDeclarationError>()),
     );
     await template.send(_ada);
-    expect(() => template.to((account) => '+33698765432'), throwsStateError);
+    expect(() => template.to((_) => '+33698765432'), throwsStateError);
   });
 
   test('refuses a name that is not lowercase letters, digits or dashes', () {
@@ -180,12 +180,13 @@ void main() {
     }
   });
 
-  test('refuses to send while SMS_URL is not set', () async {
-    await expectLater(
+  test(
+    'refuses to send while SMS_URL is not set',
+    () => expectLater(
       _loginAlert().send(_ada),
       throwsA(isA<NotInitializedError>()),
-    );
-  });
+    ),
+  );
 
   group('through the queue', () {
     late MemoryBroker broker;
@@ -229,9 +230,8 @@ void main() {
 
 /// An SMS refused: its number and its text.
 final class _Refused {
-  const _Refused(this.phone, {required this.text});
-
   final String phone;
-
   final String text;
+
+  const _Refused(this.phone, {required this.text});
 }

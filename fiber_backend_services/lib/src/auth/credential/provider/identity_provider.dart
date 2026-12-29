@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/auth/auth_settings.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:meta/meta.dart';
 
 /// A provider whose identity tokens can open a session: Google, Apple, or
 /// an OpenID Connect provider a role names, such as Microsoft, Keycloak,
@@ -57,19 +56,6 @@ import 'package:fiber_backend_services/src/auth/auth_settings.dart';
 /// ```
 @immutable
 sealed class IdentityProvider {
-  /// The provider [profile] describes, its keys read at [keys] when given
-  /// rather than where the profile says.
-  IdentityProvider._(this.profile, {Uri? keys}) : keys = keys ?? _keysOf(profile);
-
-  /// The OpenID Connect provider the role names [openIdName], whose tokens
-  /// name [issuer], exactly as the environment writes it, and are issued
-  /// to one of [clientIds].
-  factory IdentityProvider.openId(
-    String openIdName,
-    String issuer, {
-    Set<String> clientIds,
-  }) = OpenIdProvider;
-
   /// Google, whose keys are published at `www.googleapis.com`.
   static final IdentityProvider google = GoogleProvider();
 
@@ -83,6 +69,19 @@ sealed class IdentityProvider {
   /// Where the provider publishes the keys that sign its tokens, or null
   /// when its discovery document names it.
   final Uri? keys;
+
+  /// The provider [profile] describes, its keys read at [keys] when given
+  /// rather than where the profile says.
+  IdentityProvider._(this.profile, {Uri? keys}) : keys = keys ?? _keysOf(profile);
+
+  /// The OpenID Connect provider the role names [openIdName], whose tokens
+  /// name [issuer], exactly as the environment writes it, and are issued
+  /// to one of [clientIds].
+  factory IdentityProvider.openId(
+    String openIdName,
+    String issuer, {
+    Set<String> clientIds,
+  }) = OpenIdProvider;
 
   /// The name stored with the credential and given as the method of the
   /// account events: `google`, `apple`, or `openid:` then the name the
@@ -144,6 +143,15 @@ final class AppleProvider extends IdentityProvider {
 /// key the provider publishes is public, and an HMAC made with it proves
 /// nothing.
 final class OpenIdProvider extends IdentityProvider {
+  /// The name the role gives the provider.
+  final String openIdName;
+
+  /// The issuer of the tokens, exactly as the environment writes it.
+  final String issuer;
+
+  /// The client identifiers of the project at this provider.
+  final Set<String> clientIds;
+
   /// The provider the role names [openIdName], whose tokens name [issuer]
   /// and are issued to one of [clientIds], its keys read at [keys] when
   /// given rather than from its discovery document.
@@ -153,15 +161,6 @@ final class OpenIdProvider extends IdentityProvider {
     this.clientIds = const {},
     super.keys,
   }) : super._(ProviderProfile.openId(openIdName, issuer: issuer));
-
-  /// The name the role gives the provider.
-  final String openIdName;
-
-  /// The issuer of the tokens, exactly as the environment writes it.
-  final String issuer;
-
-  /// The client identifiers of the project at this provider.
-  final Set<String> clientIds;
 
   @override
   Set<String> clientIdsIn(AuthSettings settings) => clientIds;

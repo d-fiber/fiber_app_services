@@ -27,10 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
-import 'package:fiber_backend_services/src/service/startup/capabilities/capabilities_startup.dart';
-import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         ServerStartup,
@@ -41,6 +37,9 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         StartupRun,
         StartupStep;
 import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/capabilities_startup.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// What the generated `Services.initialize()` and `Services.dispose()` run:
 /// the setup of the capabilities, the start of the services, and their
@@ -255,12 +254,12 @@ abstract final class ServicesStartup {
 
 /// A start or a disposal, by the run the engine gave it.
 final class _Run {
-  /// The [future] of [run].
-  const _Run({required this.run, required this.future});
-
   /// The number of the run.
   final int run;
 
   /// What the run completes with.
   final Future<void> future;
+
+  /// The [future] of [run].
+  const _Run({required this.run, required this.future});
 }

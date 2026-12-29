@@ -32,11 +32,10 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:meta/meta.dart';
 
 part 'reactions.dart';
 
@@ -137,9 +136,6 @@ abstract final class PostgresTypes {
 /// const PostgresEndpoint('/var/run/postgresql', port: 5432, isSocket: true);
 /// ```
 final class PostgresEndpoint {
-  /// The host [host] on [port], a socket directory when [isSocket].
-  const PostgresEndpoint(this.host, {required this.port, this.isSocket = false});
-
   /// The host name or address, or the directory of the socket.
   final String host;
 
@@ -148,6 +144,9 @@ final class PostgresEndpoint {
 
   /// Whether [host] is the directory of a Unix socket.
   final bool isSocket;
+
+  /// The host [host] on [port], a socket directory when [isSocket].
+  const PostgresEndpoint(this.host, {required this.port, this.isSocket = false});
 }
 
 /// How the connections of a pool are protected.
@@ -187,22 +186,6 @@ enum PostgresTarget {
 
 /// A refusal of Postgres, with every field of its error.
 final class PostgresServerError implements Exception {
-  /// The error Postgres sent.
-  const PostgresServerError({
-    required this.severity,
-    required this.code,
-    required this.message,
-    this.detail,
-    this.hint,
-    this.schemaName,
-    this.tableName,
-    this.columnName,
-    this.dataTypeName,
-    this.constraintName,
-    this.routine,
-    this.position,
-  });
-
   /// `ERROR`, `FATAL` or `PANIC`, in the language of the server.
   final String severity;
 
@@ -239,17 +222,33 @@ final class PostgresServerError implements Exception {
   /// The place in the text of the statement, from 1, or null.
   final int? position;
 
+  /// The error Postgres sent.
+  const PostgresServerError({
+    required this.severity,
+    required this.code,
+    required this.message,
+    this.detail,
+    this.hint,
+    this.schemaName,
+    this.tableName,
+    this.columnName,
+    this.dataTypeName,
+    this.constraintName,
+    this.routine,
+    this.position,
+  });
+
   @override
   String toString() => 'PostgresServerError $code: $message';
 }
 
 /// A failure to reach Postgres, or a connection that broke.
 final class PostgresUnavailable implements Exception {
-  /// A failure explained by [message].
-  const PostgresUnavailable(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// A failure explained by [message].
+  const PostgresUnavailable(this.message);
 
   @override
   String toString() => 'PostgresUnavailable: $message';
@@ -257,23 +256,23 @@ final class PostgresUnavailable implements Exception {
 
 /// A value of a type the binding does not read, as Postgres sent it.
 final class PostgresUndecoded {
-  /// The value of type [typeOid] in its binary form [bytes].
-  const PostgresUndecoded(this.typeOid, this.bytes);
-
   /// The type of the value.
   final int typeOid;
 
   /// Its bytes, in the binary form of the type.
   final Uint8List bytes;
+
+  /// The value of type [typeOid] in its binary form [bytes].
+  const PostgresUndecoded(this.typeOid, this.bytes);
 }
 
 /// A row a statement answered: a value per column, in their order.
 final class PostgresRow extends UnmodifiableListView<Object?> {
-  /// The row of [source], a value per column of [_columns].
-  PostgresRow(super.source, this._columns);
-
   /// The name of each column of the statement.
   final List<String> _columns;
+
+  /// The row of [source], a value per column of [_columns].
+  PostgresRow(super.source, this._columns);
 
   /// This row by the name of its columns.
   Map<String, Object?> toColumnMap() => {
@@ -284,16 +283,16 @@ final class PostgresRow extends UnmodifiableListView<Object?> {
 /// What a statement answered: the rows it returned, in their order, and
 /// how many it changed.
 final class PostgresAnswer extends UnmodifiableListView<PostgresRow> {
-  /// An answer of [affectedRows] holding [rows], whose values follow
-  /// [columns].
-  PostgresAnswer(this.affectedRows, this.columns, List<PostgresRow> rows) : super(rows);
-
   /// How many rows the statement changed or returned, as Postgres counts
   /// them, 0 for one that says none.
   final int affectedRows;
 
   /// The name of each column, empty when no row came back.
   final List<String> columns;
+
+  /// An answer of [affectedRows] holding [rows], whose values follow
+  /// [columns].
+  PostgresAnswer(this.affectedRows, this.columns, List<PostgresRow> rows) : super(rows);
 }
 
 /// A pool of connections to Postgres, run in Rust by `fiber_scribe_core/services`:
@@ -324,6 +323,12 @@ final class PostgresAnswer extends UnmodifiableListView<PostgresRow> {
 /// answer.single.toColumnMap(); // {next: 42}
 /// ```
 final class PostgresPoolHandle {
+  /// The number of the pool in Rust.
+  final int _handle;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   PostgresPoolHandle._({
     required List<PostgresEndpoint> endpoints,
     required String database,
@@ -395,12 +400,6 @@ final class PostgresPoolHandle {
     target: target,
     onOpen: onOpen,
   );
-
-  /// The number of the pool in Rust.
-  final int _handle;
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Whether [dispose] ran, after which every lease is refused.
   bool get isDisposed => _isDisposed;
@@ -585,14 +584,6 @@ final class PostgresPoolHandle {
 
 /// A migration as [PostgresPoolHandle.migrate] runs it.
 final class PostgresMigration {
-  /// The migration [name], running [sql] in a transaction unless
-  /// [isTransactional] is false, as `CREATE INDEX CONCURRENTLY` needs.
-  const PostgresMigration({
-    required this.name,
-    required this.sql,
-    this.isTransactional = true,
-  });
-
   /// The name it is recorded under.
   final String name;
 
@@ -601,6 +592,14 @@ final class PostgresMigration {
 
   /// Whether it runs in a transaction.
   final bool isTransactional;
+
+  /// The migration [name], running [sql] in a transaction unless
+  /// [isTransactional] is false, as `CREATE INDEX CONCURRENTLY` needs.
+  const PostgresMigration({
+    required this.name,
+    required this.sql,
+    this.isTransactional = true,
+  });
 }
 
 /// What [PostgresPoolHandle.migrate] does, told as it does it.
@@ -610,13 +609,6 @@ sealed class PostgresMigrationEvent {
 
 /// The migration [version] of [owner], named [name], starts.
 final class PostgresMigrationApplying extends PostgresMigrationEvent {
-  /// The migration [version] of [owner], named [name].
-  const PostgresMigrationApplying({
-    required this.owner,
-    required this.version,
-    required this.name,
-  });
-
   /// Its owner.
   final String owner;
 
@@ -625,28 +617,27 @@ final class PostgresMigrationApplying extends PostgresMigrationEvent {
 
   /// Its name.
   final String name;
+
+  /// The migration [version] of [owner], named [name].
+  const PostgresMigrationApplying({
+    required this.owner,
+    required this.version,
+    required this.name,
+  });
 }
 
 /// The [index] a failed concurrent build left invalid is dropped.
 final class PostgresIndexDropped extends PostgresMigrationEvent {
-  /// The drop of [index].
-  const PostgresIndexDropped(this.index);
-
   /// The index, qualified by its schema.
   final String index;
+
+  /// The drop of [index].
+  const PostgresIndexDropped(this.index);
 }
 
 /// The migration [version] of [owner] was applied as [applied], and is
 /// now [current], or its SQL changed when both names agree.
 final class PostgresMigrationChanged implements Exception {
-  /// The change of the migration [version] of [owner].
-  const PostgresMigrationChanged({
-    required this.owner,
-    required this.version,
-    required this.applied,
-    required this.current,
-  });
-
   /// Its owner.
   final String owner;
 
@@ -659,6 +650,14 @@ final class PostgresMigrationChanged implements Exception {
   /// The name it has now.
   final String current;
 
+  /// The change of the migration [version] of [owner].
+  const PostgresMigrationChanged({
+    required this.owner,
+    required this.version,
+    required this.applied,
+    required this.current,
+  });
+
   @override
   String toString() => 'PostgresMigrationChanged: $owner $version, "$applied" now "$current"';
 }
@@ -666,13 +665,6 @@ final class PostgresMigrationChanged implements Exception {
 /// The migration [version] of [owner] was applied as [name], and the list
 /// stops before it.
 final class PostgresMigrationMissing implements Exception {
-  /// The loss of the migration [version] of [owner].
-  const PostgresMigrationMissing({
-    required this.owner,
-    required this.version,
-    required this.name,
-  });
-
   /// Its owner.
   final String owner;
 
@@ -682,19 +674,26 @@ final class PostgresMigrationMissing implements Exception {
   /// The name it was applied under.
   final String name;
 
+  /// The loss of the migration [version] of [owner].
+  const PostgresMigrationMissing({
+    required this.owner,
+    required this.version,
+    required this.name,
+  });
+
   @override
   String toString() => 'PostgresMigrationMissing: $owner $version, "$name"';
 }
 
 /// A connection lent by a [PostgresPoolHandle] until it is released.
 final class PostgresLease {
+  /// The number of the loan in Rust.
+  final int _handle;
+
   /// The loan numbered [_handle] in Rust.
   PostgresLease._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the loan in Rust.
-  final int _handle;
 
   /// What [sql] answers on this connection, as
   /// [PostgresPoolHandle.execute] says.
@@ -746,14 +745,12 @@ final class PostgresLease {
 
   /// Gives this connection back to its pool, or closes it when [discard];
   /// a second call does nothing.
-  Future<void> release({bool discard = false}) async {
-    (await ServiceMailbox.call(
-      _Op.release,
-      (arguments) => arguments
-        ..u64(_handle)
-        ..u8(discard ? 1 : 0),
-    )).u8();
-  }
+  Future<void> release({bool discard = false}) async => (await ServiceMailbox.call(
+    _Op.release,
+    (arguments) => arguments
+      ..u64(_handle)
+      ..u8(discard ? 1 : 0),
+  )).u8();
 }
 
 /// A setting of a transaction, set for it only, `set_config(name, value,
@@ -764,14 +761,14 @@ final class PostgresLease {
 /// compares the settings a scope gives.
 @immutable
 final class PostgresSetting {
-  /// The setting [name], of [value].
-  const PostgresSetting(this.name, this.value);
-
   /// Its name, such as `fiber.owner`.
   final String name;
 
   /// Its value.
   final String value;
+
+  /// The setting [name], of [value].
+  const PostgresSetting(this.name, this.value);
 
   @override
   bool operator ==(Object other) => other is PostgresSetting && other.name == name && other.value == value;
@@ -806,11 +803,6 @@ final class PostgresSetting {
 /// await transaction.end(isCommitted: true);
 /// ```
 final class PostgresTransaction {
-  /// The transaction numbered [_handle] in Rust.
-  PostgresTransaction._(this._handle, {required this.isSerializable}) {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The frame of the outermost body.
   static const int root = 0;
 
@@ -826,6 +818,11 @@ final class PostgresTransaction {
 
   /// The stack trace of [_hostFailure], set with it.
   late StackTrace _hostTrace;
+
+  /// The transaction numbered [_handle] in Rust.
+  PostgresTransaction._(this._handle, {required this.isSerializable}) {
+    kitHandles.attach(this, _handle);
+  }
 
   /// A transaction on a connection of [pool], with [settings] set for it,
   /// `SERIALIZABLE` when [isSerializable]; nothing is sent before its first

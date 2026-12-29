@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
 import 'package:fiber_backend_services/src/cron/state/cron_state.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// What the store of the state holds about a cron, decoded: its last try, its
 /// last success, and whether it is paused.
@@ -50,6 +49,33 @@ import 'package:fiber_backend_services/src/cron/state/cron_state.dart';
 /// ```
 @immutable
 final class StoredState {
+  /// Whether the cron is paused across the fleet.
+  final bool paused;
+
+  /// The occurrence the last try ran, or null when none is recorded.
+  final DateTime? lastOccurrence;
+
+  /// The number of the last try within its occurrence.
+  final int? lastAttempt;
+
+  /// How the last try ended, or that it runs.
+  final CronStatus? lastStatus;
+
+  /// When the last try started.
+  final DateTime? lastStartedAt;
+
+  /// When the last try ended, null while it runs.
+  final DateTime? lastFinishedAt;
+
+  /// How long the last try ran, null while it runs.
+  final Duration? lastDuration;
+
+  /// The type of what the last try threw.
+  final String? lastError;
+
+  /// When a try last succeeded.
+  final DateTime? lastSucceededAt;
+
   /// The state the kit read from the last try and the last success
   /// [read], with the pause flag [paused].
   factory StoredState.read(kit.CronStateRead read, {required bool paused}) => StoredState._(
@@ -93,33 +119,6 @@ final class StoredState {
     this.lastError,
     this.lastSucceededAt,
   });
-
-  /// Whether the cron is paused across the fleet.
-  final bool paused;
-
-  /// The occurrence the last try ran, or null when none is recorded.
-  final DateTime? lastOccurrence;
-
-  /// The number of the last try within its occurrence.
-  final int? lastAttempt;
-
-  /// How the last try ended, or that it runs.
-  final CronStatus? lastStatus;
-
-  /// When the last try started.
-  final DateTime? lastStartedAt;
-
-  /// When the last try ended, null while it runs.
-  final DateTime? lastFinishedAt;
-
-  /// How long the last try ran, null while it runs.
-  final Duration? lastDuration;
-
-  /// The type of what the last try threw.
-  final String? lastError;
-
-  /// When a try last succeeded.
-  final DateTime? lastSucceededAt;
 
   /// The state of the cron [name] this stored state makes, firing next at
   /// [next], [overdue] or not.

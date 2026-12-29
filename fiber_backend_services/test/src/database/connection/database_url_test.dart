@@ -136,9 +136,7 @@ void main() {
         '?sslmode=disable&target_session_attrs=read-write',
       );
       expect(
-        [
-          for (final e in url.endpoints) [e.host, e.port],
-        ],
+        url.endpoints.map((e) => [e.host, e.port]).toList(),
         [
           ['db1', 5433],
           ['10.0.0.2', 5432],
@@ -213,12 +211,9 @@ void main() {
         '/var/run/postgresql/.s.PGSQL.6432',
       );
       expect(
-        [
-          for (final e in DatabaseUrl.parse(
-            'postgres://app:pw@/main?host=db1,db2:6000&port=5433',
-          ).endpoints)
-            '${e.host} ${e.port} ${e.isSocket}',
-        ],
+        DatabaseUrl.parse(
+          'postgres://app:pw@/main?host=db1,db2:6000&port=5433',
+        ).endpoints.map((e) => '${e.host} ${e.port} ${e.isSocket}').toList(),
         ['db1 5433 false', 'db2 6000 false'],
       );
     });

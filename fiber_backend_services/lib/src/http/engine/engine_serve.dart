@@ -54,6 +54,22 @@ const _fallbackRoute = 0xFFFFFFFF;
 /// ```
 @internal
 final class EngineDispatch {
+  /// The handlers behind [handlers], which [adopt] replaces.
+  List<Handler> _handlers;
+
+  /// The handler behind [fallback], which [adopt] replaces.
+  Handler? _fallback;
+
+  /// The count behind [inFlight].
+  var _inFlight = 0;
+
+  /// The zone [guarded] runs every request in.
+  static final _zone = Zone.root.fork(
+    specification: ZoneSpecification(
+      handleUncaughtError: (_, _, _, error, stackTrace) => _escaped(error, stackTrace),
+    ),
+  );
+
   /// The dispatch of [handlers], one per route of the engine's table, and
   /// of [fallback], for the requests no route matched.
   EngineDispatch(this._handlers, {this._fallback});
@@ -61,15 +77,9 @@ final class EngineDispatch {
   /// The handler of each route, in the order of the engine's table.
   List<Handler> get handlers => _handlers;
 
-  /// The handlers behind [handlers], which [adopt] replaces.
-  List<Handler> _handlers;
-
   /// The handler of a request no route matched, or null when the engine
   /// answers those itself.
   Handler? get fallback => _fallback;
-
-  /// The handler behind [fallback], which [adopt] replaces.
-  Handler? _fallback;
 
   /// Answers the requests that arrive from now on with the handlers of
   /// [other], which must follow the same table.
@@ -91,9 +101,6 @@ final class EngineDispatch {
   /// their answer.
   int get inFlight => _inFlight;
 
-  /// The count behind [inFlight].
-  var _inFlight = 0;
-
   /// Answers [exchange] with [call] inside a zone that logs, masked, any
   /// error nothing caught.
   ///
@@ -103,13 +110,6 @@ final class EngineDispatch {
   /// one `run`. The answer is handed back to the engine, which answers 500
   /// a request whose answer fails before it was written.
   Future<void> guarded(engine.EngineRequest exchange) => _zone.run(() => call(exchange));
-
-  /// The zone [guarded] runs every request in.
-  static final _zone = Zone.root.fork(
-    specification: ZoneSpecification(
-      handleUncaughtError: (self, parent, zone, error, stackTrace) => _escaped(error, stackTrace),
-    ),
-  );
 
   /// Answers [exchange] with the handler of its route.
   ///
@@ -186,6 +186,27 @@ final class EngineDispatch {
 /// ```
 @internal
 final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
+  /// The time [close] leaves the requests in flight, eight seconds, the
+  /// grace of `shutDown`.
+  static const shutdownGrace = Duration(seconds: 8);
+
+  /// The server this isolate started, or null on a worker.
+  final engine.EngineServer? _server;
+
+  /// The worker of this isolate when another started the server.
+  final engine.EngineWorker? _worker;
+
+  /// The dispatch the requests of this isolate go to.
+  final EngineDispatch _dispatch;
+
+  /// The settings and the routes [_server] started from, as
+  /// [_tableOf] writes them, or null on a worker.
+  final String? _table;
+  @override
+  final InternetAddress address;
+  @override
+  final int port;
+
   /// The server that started [_server] on [address], answering with
   /// [_dispatch], from the settings and the routes [_table] describes.
   EngineHttpServer.started(
@@ -207,29 +228,6 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
   }) : _worker = worker,
        _server = null,
        _table = null;
-
-  /// The time [close] leaves the requests in flight, eight seconds, the
-  /// grace of `shutDown`.
-  static const shutdownGrace = Duration(seconds: 8);
-
-  /// The server this isolate started, or null on a worker.
-  final engine.EngineServer? _server;
-
-  /// The worker of this isolate when another started the server.
-  final engine.EngineWorker? _worker;
-
-  /// The dispatch the requests of this isolate go to.
-  final EngineDispatch _dispatch;
-
-  /// The settings and the routes [_server] started from, as
-  /// [_tableOf] writes them, or null on a worker.
-  final String? _table;
-
-  @override
-  final InternetAddress address;
-
-  @override
-  final int port;
 
   /// The address of the native server, which another isolate attaches its
   /// worker to.
@@ -376,7 +374,7 @@ String _tableOf(
   required List<engine.EngineRoute> routes,
 }) => jsonEncode({
   'server': settings.toJson(),
-  'routes': [for (final route in routes) route.toJson()],
+  'routes': routes.map((route) => route.toJson()).toList(),
 });
 
 /// Attaches this isolate to the engine another isolate started, whose
@@ -460,27 +458,28 @@ void logEngineRecord(engine.LogRecord record) {
 /// // [EngineRoute(['GET'], '/todos/<id>', ...)]
 /// ```
 @internal
-List<engine.EngineRoute> engineRoutesOf(ScribeRoute route) => [
-  for (final endpoint in route.endpoints._byMethod.values)
-    engine.EngineRoute(
-      [endpoint.method.value],
-      route.pattern,
-      socket: switch (endpoint) {
-        final Subscription subscription => engine.EngineSocketOptions(
-          allowedOrigins: subscription.allowedOrigins,
-          protocols: const [subscriptionProtocol],
-          pingInterval: subscription.heartbeat,
-          maxMessageBytes: subscription.maxMessageBytes,
-        ),
-        _ => null,
-      },
-      maxBodyBytes: endpoint.maxBodyBytes,
-      bodyTimeout: endpoint.bodyTimeout,
-      deadline:
-          endpoint.deadline ??
-          (endpoint.bodyTimeout > defaultRequestDeadline ? endpoint.bodyTimeout : defaultRequestDeadline),
-    ),
-];
+List<engine.EngineRoute> engineRoutesOf(ScribeRoute route) => route.endpoints._byMethod.values
+    .map(
+      (endpoint) => engine.EngineRoute(
+        [endpoint.method.value],
+        route.pattern,
+        socket: switch (endpoint) {
+          final Subscription subscription => engine.EngineSocketOptions(
+            allowedOrigins: subscription.allowedOrigins,
+            protocols: const [subscriptionProtocol],
+            pingInterval: subscription.heartbeat,
+            maxMessageBytes: subscription.maxMessageBytes,
+          ),
+          _ => null,
+        },
+        maxBodyBytes: endpoint.maxBodyBytes,
+        bodyTimeout: endpoint.bodyTimeout,
+        deadline:
+            endpoint.deadline ??
+            (endpoint.bodyTimeout > defaultRequestDeadline ? endpoint.bodyTimeout : defaultRequestDeadline),
+      ),
+    )
+    .toList();
 
 /// The handler of [route] for a request the engine routed to it: the
 /// route's middleware and [Endpoints], with the parameters the engine
@@ -496,9 +495,7 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
     final params = exchange.head.params;
     return route._answer(
       context,
-      values: [
-        for (final name in route._names) params[name] ?? '',
-      ],
+      values: route._names.map((name) => params[name] ?? '').toList(),
       routingPath: request._routingPath,
     );
   }
@@ -513,14 +510,14 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
 /// ```
 @internal
 final class EngineEntry {
-  /// The [route] that [handler] answers.
-  const EngineEntry(this.route, {required this.handler});
-
   /// The route, as the engine matches it.
   final engine.EngineRoute route;
 
   /// The handler of the requests that match [route].
   final Handler handler;
+
+  /// The [route] that [handler] answers.
+  const EngineEntry(this.route, {required this.handler});
 }
 
 /// The table of a server on the engine: its [routes], in the order the
@@ -533,14 +530,14 @@ final class EngineEntry {
 /// ```
 @internal
 final class EngineRoutes {
-  /// The [routes] and their [handlers], in the same order.
-  const EngineRoutes(this.routes, {required this.handlers});
-
   /// The routes of the engine, in the order it numbers them.
   final List<engine.EngineRoute> routes;
 
   /// The handler of each of [routes], in the same order.
   final List<Handler> handlers;
+
+  /// The [routes] and their [handlers], in the same order.
+  const EngineRoutes(this.routes, {required this.handlers});
 }
 
 /// The handlers of a server of [routes] on the engine and the routes of

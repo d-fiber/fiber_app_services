@@ -29,9 +29,9 @@
 
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show SmsDriverHandle;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The SMS of OVHcloud, sent as a job of its SMS service.
 ///
@@ -56,6 +56,18 @@ import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
 /// );
 /// ```
 final class OvhSender implements SmsSender {
+  /// The SMS service of the account, such as `sms-ab12345-1`.
+  final String service;
+
+  /// The sender registered on the account that the messages come from.
+  final String sender;
+
+  /// The client each call goes through.
+  final CloudClient _client;
+
+  /// The driver in Rust that writes, sends and reads each call.
+  final SmsDriverHandle _driver;
+
   OvhSender._(this._client, this._driver, {required this.service, required this.sender});
 
   /// A sender of the SMS [service], signing with [applicationKey],
@@ -82,18 +94,6 @@ final class OvhSender implements SmsSender {
     );
     return OvhSender._(cloud, driver, service: service, sender: sender);
   }
-
-  /// The SMS service of the account, such as `sms-ab12345-1`.
-  final String service;
-
-  /// The sender registered on the account that the messages come from.
-  final String sender;
-
-  /// The client each call goes through.
-  final CloudClient _client;
-
-  /// The driver in Rust that writes, sends and reads each call.
-  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(

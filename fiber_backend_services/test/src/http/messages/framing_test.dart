@@ -92,9 +92,9 @@ void main() {
       ScribeRoute('/empty', endpoints: Endpoints([_Empty()])),
     ]);
     final bare = routesByPath({
-      '/not-modified': (context) => const Ok(null, status: 304).toResponse(),
-      '/routed': (context) => Response(body: 'some text'),
-      '/routed-stream': (context) => Response.stream(body: Stream.value(utf8.encode('a'))),
+      '/not-modified': (_) => const Ok(null, status: 304).toResponse(),
+      '/routed': (_) => Response(body: 'some text'),
+      '/routed-stream': (_) => Response.stream(body: Stream.value(utf8.encode('a'))),
     });
     Future<Response> handler(RequestContext context) async {
       final response = await table.call(context);
@@ -116,9 +116,10 @@ void main() {
       expect(await _headers('HEAD', path: '/hello'), contains('content-length: 25'));
     });
 
-    test('announces the length GET sends, through the router', () async {
-      expect(await _headers('HEAD', path: '/routed'), contains('content-length: 9'));
-    });
+    test(
+      'announces the length GET sends, through the router',
+      () async => expect(await _headers('HEAD', path: '/routed'), contains('content-length: 9')),
+    );
 
     test('announces no length for a streamed GET', () async {
       expect(
@@ -149,8 +150,9 @@ void main() {
     });
   });
 
-  group('a response without a body', () {
-    test('sends no content length on a 204 or a 304', () async {
+  group(
+    'a response without a body',
+    () => test('sends no content length on a 204 or a 304', () async {
       final empty = await _headers('GET', path: '/empty');
       final notModified = await _headers('GET', path: '/not-modified');
 
@@ -158,6 +160,6 @@ void main() {
       expect(empty, isNot(contains('content-length')));
       expect(notModified, startsWith('http/1.1 304'));
       expect(notModified, isNot(contains('content-length')));
-    });
-  });
+    }),
+  );
 }

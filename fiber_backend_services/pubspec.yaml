@@ -12,6 +12,7 @@ dependencies:
   crypto: ^3.0.8
   decimal: ^3.3.0
   ffi: ^2.2.0
+  fiber_lint: ^2.0.2
   fiber_observable: ^5.0.0
   fiber_services_lints: ^7.1.0
   hooks: ^2.2.0

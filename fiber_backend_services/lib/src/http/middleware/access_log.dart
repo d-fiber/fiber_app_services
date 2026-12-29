@@ -60,42 +60,41 @@ part of '../runtime.dart';
 /// ```
 Middleware requestLogger({
   void Function({required String message, required bool isError})? logger,
-}) {
-  return (handler) => (context) async {
-    final startTime = DateTime.now();
-    final stopwatch = Stopwatch()..start();
-    final method = context.request._source.method;
-    final uri = context.request.uri;
-    final Response response;
-    try {
-      response = await handler(context);
-    } on WebSocketAccepted {
-      rethrow;
-    } on Object catch (error, stack) {
+}) =>
+    (handler) => (context) async {
+      final startTime = DateTime.now();
+      final stopwatch = Stopwatch()..start();
+      final method = context.request._source.method;
+      final uri = context.request.uri;
+      final Response response;
+      try {
+        response = await handler(context);
+      } on WebSocketAccepted {
+        rethrow;
+      } on Object catch (error, stack) {
+        final entry = accessEntry(
+          startTime: startTime,
+          elapsed: stopwatch.elapsed,
+          method: method,
+          path: uri.path,
+          query: uri.query,
+          error: '$error',
+          stackTrace: '$stack',
+        );
+        _record(entry, logger: logger, method: method, error: error, stackTrace: stack);
+        rethrow;
+      }
       final entry = accessEntry(
         startTime: startTime,
         elapsed: stopwatch.elapsed,
         method: method,
         path: uri.path,
         query: uri.query,
-        error: '$error',
-        stackTrace: '$stack',
+        status: response.statusCode,
       );
-      _record(entry, logger: logger, method: method, error: error, stackTrace: stack);
-      rethrow;
-    }
-    final entry = accessEntry(
-      startTime: startTime,
-      elapsed: stopwatch.elapsed,
-      method: method,
-      path: uri.path,
-      query: uri.query,
-      status: response.statusCode,
-    );
-    _record(entry, logger: logger, method: method, status: response.statusCode);
-    return response;
-  };
-}
+      _record(entry, logger: logger, method: method, status: response.statusCode);
+      return response;
+    };
 
 /// Writes [entry], a request of [method], through [logger], as its line
 /// of text, or as a line of [_accessLog]: an info line for an answer with

@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
 import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
 
 /// The proof, asked again of the owner of a session, that lets it make a
 /// sensitive change.
@@ -55,11 +54,11 @@ import 'package:fiber_backend_services/src/auth/auth_client.dart';
 /// await Auth.user.reauthenticate.confirm(caller, sent.challenge, '123456');
 /// ```
 final class Reauthentication {
-  /// The reauthentication of sessions of [role].
-  Reauthentication(this.role);
-
   /// The role whose sessions these are.
   final AuthClient role;
+
+  /// The reauthentication of sessions of [role].
+  Reauthentication(this.role);
 
   /// Proves the owner of the session of [caller] again with [password].
   ///

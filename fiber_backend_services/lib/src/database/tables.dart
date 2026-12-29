@@ -46,7 +46,6 @@
 library;
 
 export 'package:decimal/decimal.dart' show Decimal;
-
 export 'package:fiber_backend_services/src/database/codec/column_limits.dart'
     show
         pgCheckLength,
@@ -93,6 +92,7 @@ export 'package:fiber_backend_services/src/database/codec/pg_range.dart'
         pgEncodeNumericRange,
         pgEncodeTimestampRange,
         pgEncodeTimestamptzRange;
+export 'package:fiber_backend_services/src/database/database_capability.dart' show DatabaseCapability;
 export 'package:fiber_backend_services/src/database/errors/migration_error.dart' show MigrationError;
 export 'package:fiber_backend_services/src/database/errors/schema_mismatch_error.dart' show SchemaMismatchError;
 export 'package:fiber_backend_services/src/database/errors/unsafe_query_error.dart' show UnsafeQueryError;
@@ -108,6 +108,8 @@ export 'package:fiber_backend_services/src/database/protection/owner/owner_expor
 export 'package:fiber_backend_services/src/database/reaction/change_backlog.dart' show ChangeBacklog;
 export 'package:fiber_backend_services/src/database/reaction/row_change.dart'
     show CreatedRow, DeletedRow, RowChange, UpdatedRow;
+export 'package:fiber_backend_services/src/database/realtime/table_realtime.dart' show TableRealtime;
+export 'package:fiber_backend_services/src/database/realtime/table_topic.dart' show TableTopic;
 export 'package:fiber_backend_services/src/database/sql/raw/column.dart' show Column;
 export 'package:fiber_backend_services/src/database/sql/raw/row.dart' show Row;
 export 'package:fiber_backend_services/src/database/sql/sql_identifier.dart' show SqlIdentifier;
@@ -203,6 +205,3 @@ export 'package:fiber_backend_services/src/engine/kit.dart'
         SoftCascade,
         TableSchema,
         ViewSchema;
-export 'package:fiber_backend_services/src/database/database_capability.dart' show DatabaseCapability;
-export 'package:fiber_backend_services/src/database/realtime/table_realtime.dart' show TableRealtime;
-export 'package:fiber_backend_services/src/database/realtime/table_topic.dart' show TableTopic;

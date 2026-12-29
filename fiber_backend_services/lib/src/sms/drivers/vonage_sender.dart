@@ -29,9 +29,9 @@
 
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show SmsDriverHandle;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The SMS of Vonage, sent through its SMS API.
 ///
@@ -47,6 +47,15 @@ import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
 /// final sender = await VonageSender.initialize(key: 'abcd1234', secret: 'the secret', from: 'Scribe');
 /// ```
 final class VonageSender implements SmsSender {
+  /// The number or the name the messages come from.
+  final String from;
+
+  /// The client each call goes through.
+  final CloudClient _client;
+
+  /// The driver in Rust that writes, sends and reads each call.
+  final SmsDriverHandle _driver;
+
   VonageSender._(this._client, this._driver, {required this.from});
 
   /// A sender signing in with [key] and [secret], sending from [from], a
@@ -68,15 +77,6 @@ final class VonageSender implements SmsSender {
     );
     return VonageSender._(cloud, driver, from: from);
   }
-
-  /// The number or the name the messages come from.
-  final String from;
-
-  /// The client each call goes through.
-  final CloudClient _client;
-
-  /// The driver in Rust that writes, sends and reads each call.
-  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(

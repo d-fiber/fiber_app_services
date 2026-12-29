@@ -30,11 +30,11 @@
 import 'dart:io';
 
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
-import 'package:fiber_backend_services/src/engine/services.dart' show ValkeyBrokerHandle;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show ValkeyBrokerHandle;
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// The logger of the package, for the warnings on a consumer group made
 /// again and on stream entries without a body.
@@ -85,6 +85,12 @@ const Logger _log = Logger('queue');
 /// await QueueCapability.initializeWith(broker, queues: [welcomeEmails]);
 /// ```
 final class ValkeyBroker implements Broker {
+  /// The consumer group every instance reads in.
+  static const String group = 'workers';
+
+  /// The broker in `engine-services`.
+  final ValkeyBrokerHandle _broker;
+
   ValkeyBroker._(this._broker);
 
   /// A broker on the Valkey at [url], whose streams start with [prefix], the
@@ -97,18 +103,12 @@ final class ValkeyBroker implements Broker {
     ),
   );
 
-  /// The consumer group every instance reads in.
-  static const String group = 'workers';
-
   /// The number of entries a dead-letter stream keeps, the oldest dropped
   /// first.
   ///
   /// Valkey keeps everything in memory, and a defect that buries every job
   /// would otherwise fill it. Each buried job is also logged.
   static int get deadLetterCap => Policy.count('queue.dead_letter_cap');
-
-  /// The broker in `engine-services`.
-  final ValkeyBrokerHandle _broker;
 
   @override
   Future<void> declare(String queue) => _broker.declare(queue);
@@ -141,14 +141,15 @@ final class ValkeyBroker implements Broker {
         fields: {'queue': queue, 'count': receipt.dropped},
       );
     }
-    return [
-      for (final message in receipt.messages)
-        ReceivedMessage(
-          body: message.body,
-          redeliveries: message.redeliveries,
-          receipt: message.receipt,
-        ),
-    ];
+    return receipt.messages
+        .map(
+          (message) => ReceivedMessage(
+            body: message.body,
+            redeliveries: message.redeliveries,
+            receipt: message.receipt,
+          ),
+        )
+        .toList();
   }
 
   @override

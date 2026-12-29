@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:meta/meta.dart';
 
 /// The metrics of this process: counters, gauges and histograms, by name,
 /// written in the text format Prometheus reads.
@@ -217,10 +216,6 @@ abstract final class Metrics {
 
 /// A metric of [Metrics]: its name, its help and its label names.
 sealed class Metric {
-  /// The metric the kit numbers [_handle], named [name], described by
-  /// [help], whose series are told apart by the label names [labels].
-  Metric(this._handle, this.name, this.help, List<String> labels) : labels = List.unmodifiable(labels);
-
   /// The name of this metric, such as `scribe_http_requests_total`.
   final String name;
 
@@ -233,6 +228,10 @@ sealed class Metric {
 
   /// The number of this metric in the kit.
   final int _handle;
+
+  /// The metric the kit numbers [_handle], named [name], described by
+  /// [help], whose series are told apart by the label names [labels].
+  Metric(this._handle, this.name, this.help, List<String> labels) : labels = List.unmodifiable(labels);
 
   /// Throws or warns for what recording [amount] in the series of
   /// [values] did.

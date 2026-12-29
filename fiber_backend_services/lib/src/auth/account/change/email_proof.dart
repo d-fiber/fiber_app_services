@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
 import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// Sends [accountId] a link that proves its email, and answers whether one
 /// was sent; the work of `AuthCapability.requestEmailVerification`.

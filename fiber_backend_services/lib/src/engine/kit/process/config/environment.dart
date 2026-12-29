@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -51,43 +50,43 @@ final class SealedFileNothing extends SealedFileReading {
 /// The values the file holds, opened.
 @immutable
 final class SealedFileValues extends SealedFileReading {
-  const SealedFileValues._(this.values) : super._();
-
   /// The values, by variable, in the order of the file.
   final Map<String, String> values;
+
+  const SealedFileValues._(this.values) : super._();
 }
 
 /// A file that is not JSON, or not the JSON of a sealed file.
 @immutable
 final class SealedFileMalformed extends SealedFileReading {
-  const SealedFileMalformed._(this.message) : super._();
-
   /// What is wrong, without quoting the file.
   final String message;
+
+  const SealedFileMalformed._(this.message) : super._();
 }
 
 /// A key that is not one.
 @immutable
 final class SealedFileBadKey extends SealedFileReading {
-  const SealedFileBadKey._(this.variable, this.expected) : super._();
-
   /// The variable of the key, `SCRIBE_PRIVATE_KEY_<ENV>`.
   final String variable;
 
   /// What the key must be.
   final String expected;
+
+  const SealedFileBadKey._(this.variable, this.expected) : super._();
 }
 
 /// A value the key does not open.
 @immutable
 final class SealedFileUnsealed extends SealedFileReading {
-  const SealedFileUnsealed._(this.variable, this.environment) : super._();
-
   /// The variable whose value does not open.
   final String variable;
 
   /// The environment it was opened for.
   final String environment;
+
+  const SealedFileUnsealed._(this.variable, this.environment) : super._();
 }
 
 /// What the sealed file of text [file] gives a server whose variables, of

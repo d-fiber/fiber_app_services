@@ -33,13 +33,9 @@ import 'package:fiber_backend_services/server.dart';
 import 'package:fiber_backend_services/src/http/auth/credentials.dart';
 import 'package:test/test.dart';
 
-Request _request(Map<String, String> headers) {
-  return Request.get(Uri.parse('http://localhost/'), headers: headers);
-}
+Request _request(Map<String, String> headers) => Request.get(Uri.parse('http://localhost/'), headers: headers);
 
-String _basic(String credentials) {
-  return 'Basic ${base64Encode(utf8.encode(credentials))}';
-}
+String _basic(String credentials) => 'Basic ${base64Encode(utf8.encode(credentials))}';
 
 void main() {
   group('BasicCredentials.of', () {
@@ -81,16 +77,17 @@ void main() {
     );
   });
 
-  group('BearerToken.of', () {
-    test('reads the token of a Bearer header, and nothing else', () {
+  group(
+    'BearerToken.of',
+    () => test('reads the token of a Bearer header, and nothing else', () {
       expect(
         BearerToken.of(_request({'Authorization': 'Bearer abc'}))?.token,
         'abc',
       );
       expect(BearerToken.of(_request({'Authorization': 'Basic abc'})), isNull);
       expect(BearerToken.of(_request({})), isNull);
-    });
-  });
+    }),
+  );
 
   group('RequestCookies.of', () {
     test('keeps = signs in values and skips pieces without a name', () {
@@ -101,9 +98,7 @@ void main() {
       expect(cookies?.cookies, {'name': 'ada', 'session': 'a=b'});
     });
 
-    test('is null without a Cookie header', () {
-      expect(RequestCookies.of(_request({})), isNull);
-    });
+    test('is null without a Cookie header', () => expect(RequestCookies.of(_request({})), isNull));
 
     test('splits at every semicolon, with or without a space', () {
       final cookies = RequestCookies.of(

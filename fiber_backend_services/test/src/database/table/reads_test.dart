@@ -105,8 +105,9 @@ void main() {
       },
     );
 
-    test('finds a jsonb value by a key it has, or a value it holds', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'finds a jsonb value by a key it has, or a value it holds',
+      () => asCaller(account(alice), () async {
         ok(
           await orderTable.insert(
             OrderDraft(
@@ -121,9 +122,8 @@ void main() {
           ),
         );
         ok(await orderTable.insert(orderDraft(status: 'plain')));
-        Future<List<String>> statuses(Filter<OrderWhere> filter) async => [
-          for (final order in await orderTable.where(filter).get()) order.status,
-        ];
+        Future<List<String>> statuses(Filter<OrderWhere> filter) async =>
+            (await orderTable.where(filter).get()).map((order) => order.status).toList();
         expect(await statuses((o) => o.extra.hasKey('gift')), ['gift']);
         expect(
           await statuses(
@@ -138,8 +138,8 @@ void main() {
           isEmpty,
         );
         expect(await statuses((o) => o.extra.isNull()), ['plain']);
-      });
-    });
+      }),
+    );
 
     test(
       'finds a text anywhere, with or without its case, taken literally',
@@ -151,9 +151,8 @@ void main() {
             noteDraft('bread'),
           ]),
         );
-        Future<List<String>> bodies(Filter<NoteWhere> filter) async => [
-          for (final note in await noteTable.where(filter).order((o) => o.body).get()) note.body,
-        ];
+        Future<List<String>> bodies(Filter<NoteWhere> filter) async =>
+            (await noteTable.where(filter).order((o) => o.body).get()).map((note) => note.body).toList();
         expect(await bodies((o) => o.body.contains('milk')), [
           'milk_shake 100%',
         ]);
@@ -175,7 +174,7 @@ void main() {
         ]),
       );
       final batches = await noteTable.all.inBatches(3).toList();
-      expect([for (final batch in batches) batch.length], [3, 3, 1]);
+      expect(batches.map((batch) => batch.length).toList(), [3, 3, 1]);
       expect(
         {for (final batch in batches) ...batch.map((note) => note.body)},
         hasLength(7),
@@ -294,12 +293,12 @@ void main() {
           () => orderTable.all.order((o) => o.total).include((o) => o.orderLines).get(),
         );
         expect(
-          [for (final entry in orders) entry.row.id],
+          orders.map((entry) => entry.row.id).toList(),
           [first.id, second.id],
         );
         final firstLines = orders.first.first;
         expect(
-          [for (final line in firstLines) line.quantity],
+          firstLines.map((line) => line.quantity).toList(),
           [3],
           reason: "bob's line on alice's order stays out of her read",
         );
@@ -327,7 +326,7 @@ void main() {
         expect(order.row.id, first.id);
         expect(line.row.quantity, 3);
         expect(line.first?.id, first.id);
-        expect([for (final note in order.second) note.body], ['gift']);
+        expect(order.second.map((note) => note.body).toList(), ['gift']);
         final bobs = await asCaller(
           account(bob),
           () => orderLineTable.all.include((l) => l.order).get(),
@@ -344,95 +343,89 @@ void main() {
 
     test(
       'includes three levels deep and three relations side by side',
-      () async {
-        await asCaller(account(alice), () async {
-          final order = ok(await orderTable.insert(orderDraft()));
-          ok(
-            await orderLineTable.insert(
-              OrderLineDraft(
-                id: OrderLineId(Identifier.next()),
-                orderId: order.id,
-                quantity: 1,
-              ),
+      () => asCaller(account(alice), () async {
+        final order = ok(await orderTable.insert(orderDraft()));
+        ok(
+          await orderLineTable.insert(
+            OrderLineDraft(
+              id: OrderLineId(Identifier.next()),
+              orderId: order.id,
+              quantity: 1,
             ),
-          );
-          ok(await noteTable.insert(noteDraft('deep', orderId: order.id)));
-          final rows = await orderTable.all
-              .include(
-                (o) => o.orderLines.include(
-                  (l) => l.order.include((o) => o.notes),
-                ),
-              )
-              .and((o) => o.notes)
-              .and((o) => o.orderLines)
-              .get();
-          final row = rows.single;
-          final deepNotes = row.first.single.first!.first;
-          expect(deepNotes.single.body, 'deep');
-          expect(row.second.single.body, 'deep');
-          expect(row.third.length, 1);
-        });
-      },
+          ),
+        );
+        ok(await noteTable.insert(noteDraft('deep', orderId: order.id)));
+        final rows = await orderTable.all
+            .include(
+              (o) => o.orderLines.include(
+                (l) => l.order.include((o) => o.notes),
+              ),
+            )
+            .and((o) => o.notes)
+            .and((o) => o.orderLines)
+            .get();
+        final row = rows.single;
+        final deepNotes = row.first.single.first!.first;
+        expect(deepNotes.single.body, 'deep');
+        expect(row.second.single.body, 'deep');
+        expect(row.third.length, 1);
+      }),
     );
 
     test(
       'includes three relations side by side inside a relation',
-      () async {
-        await asCaller(account(alice), () async {
-          final order = ok(await orderTable.insert(orderDraft()));
-          ok(
-            await orderLineTable.insert(
-              OrderLineDraft(
-                id: OrderLineId(Identifier.next()),
-                orderId: order.id,
-                quantity: 4,
-              ),
+      () => asCaller(account(alice), () async {
+        final order = ok(await orderTable.insert(orderDraft()));
+        ok(
+          await orderLineTable.insert(
+            OrderLineDraft(
+              id: OrderLineId(Identifier.next()),
+              orderId: order.id,
+              quantity: 4,
             ),
-          );
-          ok(await noteTable.insert(noteDraft('side', orderId: order.id)));
-          final orders = await orderTable.all
-              .include(
-                (o) => o.orderLines.include((l) => l.order).and((l) => l.owner).and((l) => l.order),
-              )
-              .get();
-          final line = orders.single.first.single;
-          expect(line.row.quantity, 4);
-          expect(line.first?.id, order.id);
-          expect(line.second?.id, alice);
-          expect(line.third?.id, order.id);
-          final linesWithOrder = await orderLineTable.all
-              .include(
-                (l) => l.order.include((o) => o.notes).and((o) => o.orderLines).and((o) => o.orderLines.count),
-              )
-              .get();
-          final included = linesWithOrder.single.first!;
-          expect(included.row.id, order.id);
-          expect(included.first.single.body, 'side');
-          expect(included.second.length, 1);
-          expect(included.third, 1);
-        });
-      },
+          ),
+        );
+        ok(await noteTable.insert(noteDraft('side', orderId: order.id)));
+        final orders = await orderTable.all
+            .include(
+              (o) => o.orderLines.include((l) => l.order).and((l) => l.owner).and((l) => l.order),
+            )
+            .get();
+        final line = orders.single.first.single;
+        expect(line.row.quantity, 4);
+        expect(line.first?.id, order.id);
+        expect(line.second?.id, alice);
+        expect(line.third?.id, order.id);
+        final linesWithOrder = await orderLineTable.all
+            .include(
+              (l) => l.order.include((o) => o.notes).and((o) => o.orderLines).and((o) => o.orderLines.count),
+            )
+            .get();
+        final included = linesWithOrder.single.first!;
+        expect(included.row.id, order.id);
+        expect(included.first.single.body, 'side');
+        expect(included.second.length, 1);
+        expect(included.third, 1);
+      }),
     );
 
     test(
       'selects typed values per row, under the order and the limit',
-      () async {
-        await asCaller(account(alice), () async {
-          ok(await orderTable.insert(orderDraft(total: 30)));
-          ok(await orderTable.insert(orderDraft(status: 'paid', total: 10)));
-          ok(await orderTable.insert(orderDraft(status: 'paid', total: 20)));
-          final rows = await orderTable.all
-              .order((o) => o.total)
-              .limit(2)
-              .select(
-                (r) => _StatusTotal(r.value((o) => o.status), total: r.value((o) => o.total)),
-              );
-          expect(rows, const [
-            _StatusTotal('paid', total: 10),
-            _StatusTotal('paid', total: 20),
-          ]);
-        });
-      },
+      () => asCaller(account(alice), () async {
+        ok(await orderTable.insert(orderDraft(total: 30)));
+        ok(await orderTable.insert(orderDraft(status: 'paid', total: 10)));
+        ok(await orderTable.insert(orderDraft(status: 'paid', total: 20)));
+        final rows = await orderTable.all
+            .order((o) => o.total)
+            .limit(2)
+            .select(
+              (r) => _StatusTotal(r.value((o) => o.status), total: r.value((o) => o.total)),
+            );
+        expect(rows, const [
+          _StatusTotal('paid', total: 10),
+          _StatusTotal('paid', total: 20),
+        ]);
+      }),
     );
 
     test(
@@ -524,19 +517,17 @@ void main() {
 
     test(
       'refuses a select that mixes a value per row with an aggregate',
-      () async {
-        await asCaller(account(alice), () async {
-          ok(await orderTable.insert(orderDraft()));
-          await expectLater(
-            orderTable.all.select((r) => [r.value((o) => o.status), r.count()]),
-            throwsStateError,
-          );
-          await expectLater(
-            orderTable.all.groupBy((o) => o.status).select((g) => g.value((o) => o.total)),
-            throwsStateError,
-          );
-        });
-      },
+      () => asCaller(account(alice), () async {
+        ok(await orderTable.insert(orderDraft()));
+        await expectLater(
+          orderTable.all.select((r) => [r.value((o) => o.status), r.count()]),
+          throwsStateError,
+        );
+        await expectLater(
+          orderTable.all.groupBy((o) => o.status).select((g) => g.value((o) => o.total)),
+          throwsStateError,
+        );
+      }),
     );
 
     test('counts, finds and sums the rows a caller reaches', () async {
@@ -611,20 +602,22 @@ void main() {
       );
     });
 
-    test('orders by a column, newest first', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'orders by a column, newest first',
+      () => asCaller(account(alice), () async {
         for (final status in ['first', 'second']) {
           ok(await orderTable.insert(orderDraft(status: status)));
           await Future<void>.delayed(const Duration(milliseconds: 5));
         }
         final rows = await orderTable.all.order((o) => o.createdAt, descending: true).get();
         expect(rows.map((r) => r.status), ['second', 'first']);
-      });
-    });
+      }),
+    );
   });
 
-  group('samples', () {
-    test(
+  group(
+    'samples',
+    () => test(
       'writes a sample draft as it is, a value given replacing its sample',
       () async {
         await asCaller(account(alice), () async {
@@ -660,18 +653,17 @@ void main() {
           ),
         );
       },
-    );
-  });
+    ),
+  );
 }
 
 /// The status and the total of an order, as a select reads them.
 @immutable
 final class _StatusTotal {
-  const _StatusTotal(this.status, {required this.total});
-
   final String status;
-
   final int total;
+
+  const _StatusTotal(this.status, {required this.total});
 
   @override
   bool operator ==(Object other) => other is _StatusTotal && other.status == status && other.total == total;
@@ -685,28 +677,21 @@ final class _StatusTotal {
 
 /// The aggregates of every order a caller reaches.
 final class _Summary {
-  const _Summary(this.orders, {required this.total, required this.mean, required this.least, required this.latest});
-
   final int orders;
-
   final int total;
-
   final double? mean;
-
   final int? least;
-
   final DateTime? latest;
+
+  const _Summary(this.orders, {required this.total, required this.mean, required this.least, required this.latest});
 }
 
 /// The orders of one status and one owner, counted and summed.
 final class _Group {
-  const _Group(this.status, {required this.owner, required this.orders, required this.total});
-
   final String status;
-
   final CustomerId? owner;
-
   final int orders;
-
   final int total;
+
+  const _Group(this.status, {required this.owner, required this.orders, required this.total});
 }

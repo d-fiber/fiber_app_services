@@ -32,10 +32,6 @@ import 'dart:io';
 
 /// A request a [FakeProvider] received.
 final class ReceivedRequest {
-  /// The request [method] on [uri], with [headers] in lower case and
-  /// [body] as text.
-  const ReceivedRequest(this.method, this.uri, this.headers, this.body);
-
   /// The method of the request.
   final String method;
 
@@ -48,6 +44,10 @@ final class ReceivedRequest {
   /// The body, decoded as UTF-8.
   final String body;
 
+  /// The request [method] on [uri], with [headers] in lower case and
+  /// [body] as text.
+  const ReceivedRequest(this.method, this.uri, this.headers, this.body);
+
   /// The body, read as a form.
   Map<String, String> get form => Uri.splitQueryString(body);
 
@@ -58,14 +58,6 @@ final class ReceivedRequest {
 /// An SMS provider on this machine that records every request and answers
 /// each path with what a test chose, 200 and an empty object otherwise.
 final class FakeProvider {
-  /// A provider answering through [_server].
-  FakeProvider._(this._server) {
-    _server.listen(_answer);
-  }
-
-  /// Starts a provider on a free port of the loopback.
-  static Future<FakeProvider> start() async => FakeProvider._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
-
   /// The server that answers.
   final HttpServer _server;
 
@@ -74,6 +66,14 @@ final class FakeProvider {
 
   /// The status and body to answer, by path.
   final Map<String, ProviderAnswer> answers = {};
+
+  /// A provider answering through [_server].
+  FakeProvider._(this._server) {
+    _server.listen(_answer);
+  }
+
+  /// Starts a provider on a free port of the loopback.
+  static Future<FakeProvider> start() async => FakeProvider._(await HttpServer.bind(InternetAddress.loopbackIPv4, 0));
 
   /// The address of this provider.
   Uri get uri => Uri.parse('http://127.0.0.1:${_server.port}');
@@ -102,12 +102,12 @@ final class FakeProvider {
 
 /// The status and the body a [FakeProvider] answers a path with.
 final class ProviderAnswer {
-  /// The answer of [status], with [body].
-  const ProviderAnswer(this.status, {required this.body});
-
   /// The status code.
   final int status;
 
   /// The body, sent as is.
   final String body;
+
+  /// The answer of [status], with [body].
+  const ProviderAnswer(this.status, {required this.body});
 }

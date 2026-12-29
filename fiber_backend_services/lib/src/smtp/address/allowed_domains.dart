@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// The domains a staging server may send emails to, every other recipient
 /// being held back.
@@ -58,6 +57,9 @@ import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 /// ```
 @immutable
 final class AllowedDomains {
+  /// The domains allowed, in lowercase.
+  final Set<String> domains;
+
   /// The domains [domains], such as `example.com`, in any case.
   ///
   /// Throws an [ArgumentError] for an empty list or a value that is not a
@@ -96,9 +98,6 @@ final class AllowedDomains {
 
   /// The domains [domains], already checked.
   const AllowedDomains._(this.domains);
-
-  /// The domains allowed, in lowercase.
-  final Set<String> domains;
 
   /// Whether [address] may receive an email: its domain is one of [domains]
   /// or a subdomain of one.

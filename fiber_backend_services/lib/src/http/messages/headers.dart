@@ -46,6 +46,23 @@ part of '../runtime.dart';
 /// headers.single['X-ID']; // 1,2
 /// ```
 final class _Headers extends UnmodifiableMapView<String, List<String>> {
+  /// The headers of a message with none.
+  static final _none = _Headers._empty();
+
+  /// The headers of an empty message that announced no length: a
+  /// `Content-Length` of zero.
+  static final _zeroLength = _Headers._([
+    const MapEntry('content-length', ['0']),
+  ]);
+
+  /// The value of each header, its values joined by commas, by a name
+  /// whose case does not matter.
+  late final Map<String, String> single = UnmodifiableMapView(
+    CaseInsensitiveMap.from(
+      map((name, values) => MapEntry(name, _joinedValues(values))),
+    ),
+  );
+
   /// The headers of [values], those without a value left out.
   _Headers._(Iterable<MapEntry<String, List<String>>> values)
     : super(
@@ -68,23 +85,6 @@ final class _Headers extends UnmodifiableMapView<String, List<String>> {
     if (values is _Headers) return values;
     return _Headers._(values.entries);
   }
-
-  /// The headers of a message with none.
-  static final _none = _Headers._empty();
-
-  /// The headers of an empty message that announced no length: a
-  /// `Content-Length` of zero.
-  static final _zeroLength = _Headers._([
-    const MapEntry('content-length', ['0']),
-  ]);
-
-  /// The value of each header, its values joined by commas, by a name
-  /// whose case does not matter.
-  late final Map<String, String> single = UnmodifiableMapView(
-    CaseInsensitiveMap.from(
-      map((name, values) => MapEntry(name, _joinedValues(values))),
-    ),
-  );
 }
 
 /// [values] joined as one header value: by commas, the form HTTP gives a
@@ -154,12 +154,8 @@ _Headers _framed(Map<String, List<String>>? headers, {required _Body body}) {
   final length = body.contentLength;
   final sameEncoding = _namesEncodingOf(headers, body: body);
   if (sameEncoding) {
-    if (length == null || _findHeader(headers, name: 'content-length') == '$length') {
-      return _Headers.of(headers);
-    }
-    if (length == 0 && (headers == null || headers.isEmpty)) {
-      return _Headers._zeroLength;
-    }
+    if (length == null || _findHeader(headers, name: 'content-length') == '$length') return _Headers.of(headers);
+    if (length == 0 && (headers == null || headers.isEmpty)) return _Headers._zeroLength;
   }
   final framed = headers == null ? CaseInsensitiveMap<List<String>>() : CaseInsensitiveMap<List<String>>.from(headers);
   if (!sameEncoding) {

@@ -388,11 +388,9 @@ void main() {
 
 /// An account a test made: email, caller, session.
 final class _SignedUp {
-  const _SignedUp(this.email, {required this.caller, required this.session});
-
   final String email;
-
   final AuthenticatedCaller caller;
-
   final SessionTokens session;
+
+  const _SignedUp(this.email, {required this.caller, required this.session});
 }

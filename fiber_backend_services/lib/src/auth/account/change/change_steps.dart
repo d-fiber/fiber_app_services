@@ -30,16 +30,8 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
-import 'package:fiber_backend_services/src/database/database_capability.dart';
+import 'package:fiber_backend_services/src/auth/account/account_claim.dart';
+import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/contact/contact.dart';
@@ -48,8 +40,16 @@ import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
 import 'package:fiber_backend_services/src/auth/runtime/auth_runtime.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
-import 'package:fiber_backend_services/src/auth/account/account_claim.dart';
-import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
+import 'package:fiber_backend_services/src/database/database_capability.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_limiter.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 const Logger _log = Logger('auth');
 
@@ -114,25 +114,6 @@ Future<AccountChange> runChange(
 /// final decision = run.decision;
 /// ```
 final class ChangeRun {
-  /// The change [entry] in [role], with the inputs of [runChange].
-  ChangeRun(
-    this.entry, {
-    this.role,
-    this.caller,
-    this.text,
-    this.password,
-    this.code,
-    this.link,
-    this.challenge,
-    this.contact,
-    this.account,
-    this.reason = '',
-    this.until,
-    this.credential,
-    this.name,
-    this.passkey,
-  });
-
   /// What the change does.
   final kit.ChangeEntry entry;
 
@@ -183,12 +164,31 @@ final class ChangeRun {
   /// Why the table refused a ban, once it did.
   String? banRefusal;
 
-  /// The name of the role of the change.
-  String get _roleName => role?.name ?? '';
-
   /// The last decision of a limiter, or `Allowed(0)` once a request is
   /// taken.
   RateDecision? decision;
+
+  /// The change [entry] in [role], with the inputs of [runChange].
+  ChangeRun(
+    this.entry, {
+    this.role,
+    this.caller,
+    this.text,
+    this.password,
+    this.code,
+    this.link,
+    this.challenge,
+    this.contact,
+    this.account,
+    this.reason = '',
+    this.until,
+    this.credential,
+    this.name,
+    this.passkey,
+  });
+
+  /// The name of the role of the change.
+  String get _roleName => role?.name ?? '';
 
   /// Runs the change and answers how it ended.
   Future<AccountChange> run() async {
@@ -260,7 +260,7 @@ final class ChangeRun {
           case kit.ChangeRevokeSessionsStep(account: final id, :final keep):
             await runtime.sessions.account(AccountId(id)).revoke(keep: keep == null ? null : SessionId(keep));
           case kit.ChangeRevokeTokensStep(account: final id, :final purposes):
-            await runtime.tokens.revoke(AccountId(id), {for (final name in purposes) TokenPurpose.values.byName(name)});
+            await runtime.tokens.revoke(AccountId(id), purposes.map(TokenPurpose.values.byName).toSet());
           case kit.ChangeTellStep(account: final id, role: final told, :final event, :final method, :final previous):
             final callbacks = AuthCapability.callbacks;
             await callbacks.tell(
@@ -426,7 +426,7 @@ final class ChangeRun {
               account: id,
               email: account?.email,
               phone: account?.phone,
-              excluded: [for (final key in await runtime.passkeys.account(AccountId(id)).get()) key.credentialId],
+              excluded: (await runtime.passkeys.account(AccountId(id)).get()).map((key) => key.credentialId).toList(),
             );
             return PasskeyCreation(jsonDecode(options) as Map<String, Object?>);
           case kit.ChangeOpenPasskeyStep():
@@ -548,7 +548,7 @@ final class ChangeRun {
         if (moved case Written(value: 0)) throw const _RoleMoved();
         final credentials = await credentialTable.where((o) => o.accountId.eq(accountId)).update((o) => o.role(to));
         if (credentials case Rejected()) throw const _RoleTaken();
-        await runtime.tokens.revoke(accountId, {for (final name in purposes) TokenPurpose.values.byName(name)});
+        await runtime.tokens.revoke(accountId, purposes.map(TokenPurpose.values.byName).toSet());
         await runtime.sessions.account(accountId).revoke();
       });
     } on _RoleTaken {

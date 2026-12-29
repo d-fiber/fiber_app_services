@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// A path of literal segments and `{parameters}`, such as
 /// `users/{userId}/documents/{documentId}`.
@@ -46,6 +45,15 @@ import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 /// ```
 @immutable
 final class KeyTemplate {
+  /// The whole template, from the root.
+  final String source;
+
+  /// The segments, from the root.
+  final List<String> segments;
+
+  /// The parameters, in the order their arguments are passed.
+  final List<String> parameters;
+
   /// The template [source], made of [segments], taking [parameters].
   const KeyTemplate._(this.source, this.segments, this.parameters);
 
@@ -66,15 +74,6 @@ final class KeyTemplate {
       parts.parameters,
     );
   }
-
-  /// The whole template, from the root.
-  final String source;
-
-  /// The segments, from the root.
-  final List<String> segments;
-
-  /// The parameters, in the order their arguments are passed.
-  final List<String> parameters;
 
   /// The key this template gives with [arguments].
   ///

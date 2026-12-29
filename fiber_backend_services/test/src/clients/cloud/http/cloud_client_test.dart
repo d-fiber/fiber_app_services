@@ -98,12 +98,13 @@ void main() {
     ]);
   });
 
-  test('throws when the connection is refused', () {
-    expect(
+  test(
+    'throws when the connection is refused',
+    () => expect(
       client.send('GET', Uri.parse('http://127.0.0.1:1/')),
       throwsA(isA<CloudUnavailable>()),
-    );
-  });
+    ),
+  );
 
   test('throws when the answer takes longer than the timeout', () async {
     final endpoint = await FakeEndpoint.start((_) async {
@@ -159,9 +160,7 @@ void main() {
       );
     });
 
-    test('allows sixteen mebibytes by default', () {
-      expect(CloudClient.defaultMaxResponseBytes, 16 * 1024 * 1024);
-    });
+    test('allows sixteen mebibytes by default', () => expect(CloudClient.defaultMaxResponseBytes, 16 * 1024 * 1024));
   });
 
   group('the connections to one host', () {

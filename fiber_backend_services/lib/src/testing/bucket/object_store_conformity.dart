@@ -31,11 +31,10 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:test/test.dart';
-
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:test/test.dart';
 
 /// Registers the tests every [ObjectStore] must pass, against the store
 /// [create] builds.
@@ -61,160 +60,159 @@ void objectStoreConformity(
   bool overHttp = false,
   bool enforcesAccess = false,
   bool takesPartsAgain = true,
-}) {
-  group('$description keeps the promises of ObjectStore:', () {
-    late ObjectStore store;
-    late String key;
-    final bytes = Uint8List.fromList(List.generate(4096, (i) => i % 251));
+}) => group('$description keeps the promises of ObjectStore:', () {
+  late ObjectStore store;
+  late String key;
+  final bytes = Uint8List.fromList(List.generate(4096, (i) => i % 251));
 
-    setUp(() async {
-      store = await create();
-      key = 'conformity/${Identifier.next()}/file';
-    });
-    tearDown(() async {
-      await store.keys([key], visibility: Visibility.public).delete();
-      await store.keys([key], visibility: Visibility.private).delete();
-      await store.dispose();
-    });
+  setUp(() async {
+    store = await create();
+    key = 'conformity/${Identifier.next()}/file';
+  });
+  tearDown(() async {
+    await store.keys([key], visibility: Visibility.public).delete();
+    await store.keys([key], visibility: Visibility.private).delete();
+    await store.dispose();
+  });
 
-    Future<void> put(Visibility visibility, [Uint8List? content]) =>
-        store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', inline: true);
+  Future<void> put(Visibility visibility, [Uint8List? content]) =>
+      store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', inline: true);
 
-    test('reads back byte for byte what it wrote', () async {
-      await put(Visibility.private);
-      expect(await store.key(key, visibility: Visibility.private).get(), bytes);
-    });
+  test('reads back byte for byte what it wrote', () async {
+    await put(Visibility.private);
+    expect(await store.key(key, visibility: Visibility.private).get(), bytes);
+  });
 
-    test('answers null for a key never written', () async {
-      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
-    });
+  test(
+    'answers null for a key never written',
+    () async => expect(await store.key(key, visibility: Visibility.public).get(), isNull),
+  );
 
-    test('keeps the two buckets apart', () async {
-      await put(Visibility.private);
-      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
-    });
+  test('keeps the two buckets apart', () async {
+    await put(Visibility.private);
+    expect(await store.key(key, visibility: Visibility.public).get(), isNull);
+  });
 
-    test('replaces an object written again at the same key', () async {
-      await put(Visibility.public);
-      await put(Visibility.public, Uint8List.fromList([1, 2, 3]));
-      expect(await store.key(key, visibility: Visibility.public).get(), [1, 2, 3]);
-    });
+  test('replaces an object written again at the same key', () async {
+    await put(Visibility.public);
+    await put(Visibility.public, Uint8List.fromList([1, 2, 3]));
+    expect(await store.key(key, visibility: Visibility.public).get(), [1, 2, 3]);
+  });
 
-    test('closes a resumable upload with its last part, sent again or '
-        'not, and reads it back by ranges', () async {
-      final resumable = store;
-      if (resumable is! ResumableObjectStore) {
-        markTestSkipped('$description keeps no resumable upload.');
-        return;
-      }
-      const part = uploadPartBytes;
-      final file = Uint8List.fromList(
-        List.generate(part + 1000, (i) => i * 7 % 251),
-      );
-      final handle = await resumable.openResumable(key);
-      for (var round = 0; round < (takesPartsAgain ? 2 : 1); round++) {
-        await resumable.sendResumable(
-          key,
-          handle,
-          file.sublist(0, part),
-          number: 1,
-          offset: 0,
-          total: file.length,
-        );
-      }
-      for (var round = 0; round < 2; round++) {
-        await resumable.sendResumable(
-          key,
-          handle,
-          file.sublist(part),
-          number: 2,
-          offset: part,
-          total: file.length,
-        );
-      }
-
-      expect(await store.key(key, visibility: Visibility.private).get(), file);
-      expect(
-        await resumable.key(key, visibility: Visibility.private).get(start: part - 10, end: part + 10),
-        file.sublist(part - 10, part + 10),
-      );
-      expect(
-        await resumable.key(key, visibility: Visibility.private).get(start: part, end: part + 5000),
-        file.sublist(part),
-      );
-      expect(
-        await resumable.key('$key-absent', visibility: Visibility.private).get(start: 0, end: 10),
-        isNull,
-      );
-    });
-
-    test('abandons a resumable upload, and one it no longer knows', () async {
-      final resumable = store;
-      if (resumable is! ResumableObjectStore) {
-        markTestSkipped('$description keeps no resumable upload.');
-        return;
-      }
-      final handle = await resumable.openResumable(key);
+  test('closes a resumable upload with its last part, sent again or '
+      'not, and reads it back by ranges', () async {
+    final resumable = store;
+    if (resumable is! ResumableObjectStore) {
+      markTestSkipped('$description keeps no resumable upload.');
+      return;
+    }
+    const part = uploadPartBytes;
+    final file = Uint8List.fromList(
+      List.generate(part + 1000, (i) => i * 7 % 251),
+    );
+    final handle = await resumable.openResumable(key);
+    for (var round = 0; round < (takesPartsAgain ? 2 : 1); round++) {
       await resumable.sendResumable(
         key,
         handle,
-        Uint8List.fromList(List.filled(uploadPartBytes, 1)),
+        file.sublist(0, part),
         number: 1,
         offset: 0,
-        total: uploadPartBytes + 1,
+        total: file.length,
       );
-      await resumable.abortResumable(key, handle);
-      await resumable.abortResumable(key, handle);
-
-      expect(await store.key(key, visibility: Visibility.private).get(), isNull);
-    });
-
-    test('removes an object, and a key without one without failing', () async {
-      await put(Visibility.public);
-      await store.keys([key, '$key-absent'], visibility: Visibility.public).delete();
-      expect(await store.key(key, visibility: Visibility.public).get(), isNull);
-    });
-
-    if (overHttp) {
-      test('serves a public object without a token, with its type', () async {
-        await put(Visibility.public);
-        final fetched = await _fetch(store.publicUrl(key));
-        expect(fetched.status, 200);
-        expect(fetched.type, startsWith('application/pdf'));
-        expect(fetched.body, bytes);
-      });
-
-      test('serves a private object at its signed address', () async {
-        await put(Visibility.private);
-        final fetched = await _fetch(
-          await store.signedUrl(key, const Duration(minutes: 5)),
-        );
-        expect(fetched.status, 200);
-        expect(fetched.body, bytes);
-      });
+    }
+    for (var round = 0; round < 2; round++) {
+      await resumable.sendResumable(
+        key,
+        handle,
+        file.sublist(part),
+        number: 2,
+        offset: part,
+        total: file.length,
+      );
     }
 
-    if (overHttp && enforcesAccess) {
-      test('does not serve a private object at a public address', () async {
-        await put(Visibility.private);
-        final publicAddress = store.publicUrl(key);
-        final privateAddress = publicAddress.replace(
-          path: publicAddress.path.replaceFirst('-public/', '-private/'),
-        );
-        final fetched = await _fetch(privateAddress);
-        expect(fetched.status, isNot(200));
-      });
-
-      test('stops serving a signed address once it has expired', () async {
-        await put(Visibility.private);
-        final address = await store.signedUrl(key, const Duration(seconds: 1));
-        await Future<void>.delayed(const Duration(milliseconds: 2500));
-        final fetched = await _fetch(address);
-        expect(fetched.status, isNot(200));
-      });
-    }
+    expect(await store.key(key, visibility: Visibility.private).get(), file);
+    expect(
+      await resumable.key(key, visibility: Visibility.private).get(start: part - 10, end: part + 10),
+      file.sublist(part - 10, part + 10),
+    );
+    expect(
+      await resumable.key(key, visibility: Visibility.private).get(start: part, end: part + 5000),
+      file.sublist(part),
+    );
+    expect(
+      await resumable.key('$key-absent', visibility: Visibility.private).get(start: 0, end: 10),
+      isNull,
+    );
   });
-}
+
+  test('abandons a resumable upload, and one it no longer knows', () async {
+    final resumable = store;
+    if (resumable is! ResumableObjectStore) {
+      markTestSkipped('$description keeps no resumable upload.');
+      return;
+    }
+    final handle = await resumable.openResumable(key);
+    await resumable.sendResumable(
+      key,
+      handle,
+      Uint8List.fromList(List.filled(uploadPartBytes, 1)),
+      number: 1,
+      offset: 0,
+      total: uploadPartBytes + 1,
+    );
+    await resumable.abortResumable(key, handle);
+    await resumable.abortResumable(key, handle);
+
+    expect(await store.key(key, visibility: Visibility.private).get(), isNull);
+  });
+
+  test('removes an object, and a key without one without failing', () async {
+    await put(Visibility.public);
+    await store.keys([key, '$key-absent'], visibility: Visibility.public).delete();
+    expect(await store.key(key, visibility: Visibility.public).get(), isNull);
+  });
+
+  if (overHttp) {
+    test('serves a public object without a token, with its type', () async {
+      await put(Visibility.public);
+      final fetched = await _fetch(store.publicUrl(key));
+      expect(fetched.status, 200);
+      expect(fetched.type, startsWith('application/pdf'));
+      expect(fetched.body, bytes);
+    });
+
+    test('serves a private object at its signed address', () async {
+      await put(Visibility.private);
+      final fetched = await _fetch(
+        await store.signedUrl(key, const Duration(minutes: 5)),
+      );
+      expect(fetched.status, 200);
+      expect(fetched.body, bytes);
+    });
+  }
+
+  if (overHttp && enforcesAccess) {
+    test('does not serve a private object at a public address', () async {
+      await put(Visibility.private);
+      final publicAddress = store.publicUrl(key);
+      final privateAddress = publicAddress.replace(
+        path: publicAddress.path.replaceFirst('-public/', '-private/'),
+      );
+      final fetched = await _fetch(privateAddress);
+      expect(fetched.status, isNot(200));
+    });
+
+    test('stops serving a signed address once it has expired', () async {
+      await put(Visibility.private);
+      final address = await store.signedUrl(key, const Duration(seconds: 1));
+      await Future<void>.delayed(const Duration(milliseconds: 2500));
+      final fetched = await _fetch(address);
+      expect(fetched.status, isNot(200));
+    });
+  }
+});
 
 /// The status, the media type and the body of a plain GET of [address],
 /// as a browser would send it.
@@ -232,9 +230,6 @@ Future<_Fetched> _fetch(Uri address) async {
 
 /// What a plain GET answered: its status, its media type and its body.
 final class _Fetched {
-  /// The answer of [status], of [type], holding [body].
-  const _Fetched(this.status, {required this.type, required this.body});
-
   /// The status code.
   final int status;
 
@@ -243,4 +238,7 @@ final class _Fetched {
 
   /// The bytes of the body.
   final List<int> body;
+
+  /// The answer of [status], of [type], holding [body].
+  const _Fetched(this.status, {required this.type, required this.body});
 }

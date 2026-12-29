@@ -29,22 +29,16 @@
 
 import 'dart:async';
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/kit.dart'
-    show TableSchema, postgresEstimatedRowsSql, postgresRefreshSql, serializableRetry, sqlVerb;
-import 'package:fiber_backend_services/src/engine/services.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:fiber_backend_services/src/database/connection/database_pools.dart';
 import 'package:fiber_backend_services/src/database/connection/database_session.dart';
 import 'package:fiber_backend_services/src/database/connection/transaction.dart';
+import 'package:fiber_backend_services/src/database/database_addresses.dart';
+import 'package:fiber_backend_services/src/database/database_statements.dart';
 import 'package:fiber_backend_services/src/database/errors/schema_mismatch_error.dart';
 import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
 import 'package:fiber_backend_services/src/database/evolution/migrations/migrator.dart';
 import 'package:fiber_backend_services/src/database/evolution/verification/verification.dart';
+import 'package:fiber_backend_services/src/database/initialized_pools.dart';
 import 'package:fiber_backend_services/src/database/protection/audit/audit_entry.dart';
 import 'package:fiber_backend_services/src/database/protection/audit/audit_history.dart';
 import 'package:fiber_backend_services/src/database/protection/encryption/column_keys.dart';
@@ -56,9 +50,14 @@ import 'package:fiber_backend_services/src/database/reaction/reactions.dart';
 import 'package:fiber_backend_services/src/database/retention/expiry_purge.dart';
 import 'package:fiber_backend_services/src/database/sql/raw/row.dart';
 import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
-import 'package:fiber_backend_services/src/database/database_addresses.dart';
-import 'package:fiber_backend_services/src/database/database_statements.dart';
-import 'package:fiber_backend_services/src/database/initialized_pools.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart'
+    show TableSchema, postgresEstimatedRowsSql, postgresRefreshSql, serializableRetry, sqlVerb;
+import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of the package, whose lines carry the scope `database`.
 const Logger _log = Logger('database');
@@ -93,6 +92,9 @@ const Logger _log = Logger('database');
 /// Postgres.start();
 /// ```
 abstract final class Postgres {
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
   /// The session queries run on, the transaction of the current zone or the
   /// pool, as [DatabaseStatements.session] says.
   ///
@@ -366,13 +368,10 @@ abstract final class Postgres {
   ///
   /// It reads, and changes nothing; `MigrationDraft` turns its answer into
   /// the text of the next migration.
-  static Future<List<String>> differences(List<TableSchema> schemas) async => [
-    for (final difference in await differencesOf(
-      InitializedPools.require().sessionPool,
-      schemas,
-    ))
-      '$difference',
-  ];
+  static Future<List<String>> differences(List<TableSchema> schemas) async => (await differencesOf(
+    InitializedPools.require().sessionPool,
+    schemas,
+  )).map((difference) => '$difference').toList();
 
   /// Whether the current zone runs inside [transaction].
   ///
@@ -554,9 +553,6 @@ abstract final class Postgres {
     _isInitialized.set(false);
     await pools?.dispose();
   }
-
-  /// Whether [initialize] completed and [dispose] has not run since.
-  static final ObservableBoolean _isInitialized = ObservableBoolean();
 
   /// Whether the database is connected, now and as it changes: `false`
   /// before [initialize] completes and after [dispose].

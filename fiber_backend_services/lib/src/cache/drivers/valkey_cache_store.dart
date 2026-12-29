@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/cache/cache_store.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show ValkeyStoreLocks, isValkeyStorePrefix;
 import 'package:fiber_backend_services/src/support/whole_seconds.dart';
-import 'package:fiber_backend_services/src/cache/cache_store.dart';
 
 /// The [CacheStore] of the server, on Valkey.
 ///
@@ -57,6 +57,15 @@ import 'package:fiber_backend_services/src/cache/cache_store.dart';
 /// CacheStore.use(ValkeyCacheStore(Valkey.client, prefix: 'staging-'));
 /// ```
 final class ValkeyCacheStore implements CacheStore {
+  /// The Valkey client every command of this store goes through.
+  final ValkeyClient _client;
+
+  /// What every key of this store starts with in Valkey, empty for none.
+  final String prefix;
+
+  /// The locks of this store, whose commands and scripts the engine sends.
+  final ValkeyStoreLocks _locks;
+
   /// A store on `client`, whose keys all start with [prefix].
   ///
   /// Throws an [ArgumentError] for a [prefix] longer than 16 characters or
@@ -71,15 +80,6 @@ final class ValkeyCacheStore implements CacheStore {
     }
   }
 
-  /// The Valkey client every command of this store goes through.
-  final ValkeyClient _client;
-
-  /// What every key of this store starts with in Valkey, empty for none.
-  final String prefix;
-
-  /// The locks of this store, whose commands and scripts the engine sends.
-  final ValkeyStoreLocks _locks;
-
   /// The key [key] names in Valkey, with [prefix] in front.
   String _named(String key) => '$prefix$key';
 
@@ -91,18 +91,16 @@ final class ValkeyCacheStore implements CacheStore {
   /// holds it. On a single server the batch still costs one round trip.
   Future<List<String?>> _readKeys(List<String> keys) async {
     if (keys.isEmpty) return const [];
-    final replies = await _client.pipeline([
-      for (final key in keys) ['GET', _named(key)],
-    ]);
+    final replies = await _client.pipeline(keys.map((key) => ['GET', _named(key)]).toList());
     return replies.cast<String?>();
   }
 
   Future<void> _write(String key, String value, Duration ttl) =>
       _client.command(['SET', _named(key), value, 'EX', ttl.wholeSeconds]);
 
-  Future<void> _writeEntries(List<CacheWrite> entries) => _client.pipeline([
-    for (final entry in entries) ['SET', _named(entry.key), entry.value, 'EX', entry.ttl.wholeSeconds],
-  ]);
+  Future<void> _writeEntries(List<CacheWrite> entries) => _client.pipeline(
+    entries.map((entry) => ['SET', _named(entry.key), entry.value, 'EX', entry.ttl.wholeSeconds]).toList(),
+  );
 
   /// Runs one script, so that nothing removes the lock between its check
   /// and the write, and a miss costs three round trips rather than four.
@@ -116,9 +114,7 @@ final class ValkeyCacheStore implements CacheStore {
   /// has both.
   Future<void> _remove(List<String> keys) async {
     if (keys.isEmpty) return;
-    await _client.pipeline([
-      for (final key in keys) ['UNLINK', _named(key)],
-    ]);
+    await _client.pipeline(keys.map((key) => ['UNLINK', _named(key)]).toList());
   }
 
   @override

@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/services.dart' as engine;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' as engine;
+import 'package:fiber_backend_services/src/environment/policy.dart';
 
 /// The journal of the subscriber: broken subscriptions and failed
 /// message handlers.
@@ -57,6 +56,28 @@ const Logger _log = Logger('valkey');
 /// await subscriber.close();
 /// ```
 final class ValkeySubscriber {
+  /// Where the subscription connects.
+  final engine.ValkeyUrl url;
+
+  /// The glob of channels listened to, as `PSUBSCRIBE` reads it.
+  final String pattern;
+
+  /// What receives each message, called in the order Valkey sends them.
+  ///
+  /// An exception it throws is logged and does not stop the subscription.
+  final void Function(String channel, String payload) onMessage;
+
+  /// What runs after each subscription that follows a break, the first one
+  /// left out, or null.
+  ///
+  /// The messages published between the break and the new subscription
+  /// are lost, so a listener that holds state built from them, such as the
+  /// open sockets of the realtime bus, learns here that it has a gap.
+  final void Function()? onResubscribed;
+
+  /// The subscription in Rust.
+  final engine.ValkeySubscriber _subscription;
+
   /// A subscriber to the channels of [url] matching [pattern], which hands
   /// each message to [onMessage] with the channel it was published on.
   ///
@@ -82,31 +103,9 @@ final class ValkeySubscriber {
          ),
        );
 
-  /// Where the subscription connects.
-  final engine.ValkeyUrl url;
-
-  /// The glob of channels listened to, as `PSUBSCRIBE` reads it.
-  final String pattern;
-
-  /// What receives each message, called in the order Valkey sends them.
-  ///
-  /// An exception it throws is logged and does not stop the subscription.
-  final void Function(String channel, String payload) onMessage;
-
-  /// What runs after each subscription that follows a break, the first one
-  /// left out, or null.
-  ///
-  /// The messages published between the break and the new subscription
-  /// are lost, so a listener that holds state built from them, such as the
-  /// open sockets of the realtime bus, learns here that it has a gap.
-  final void Function()? onResubscribed;
-
   /// How often an idle subscription asks Valkey for a sign of life, so that a
   /// connection a network device dropped without a word is noticed.
   static Duration get heartbeat => Policy.duration('valkey.heartbeat_ms');
-
-  /// The subscription in Rust.
-  final engine.ValkeySubscriber _subscription;
 
   /// Completes once the subscription is in place, so that a message
   /// published after it is received.

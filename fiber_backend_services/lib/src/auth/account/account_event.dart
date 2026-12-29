@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// What happened to an account, as the callbacks of `AuthCapability` hear
 /// it: who, of which role, and how, never a secret nor an address.
@@ -50,22 +49,6 @@ import 'package:fiber_backend_services/src/types/models/json_model.dart';
 /// ```
 @immutable
 final class AccountEvent implements JsonModel {
-  /// An event about [accountId] of [role], by [method].
-  const AccountEvent({
-    required this.accountId,
-    required this.role,
-    required this.method,
-    this.previousRole,
-  });
-
-  /// The event written in [json], as [toJson] writes it.
-  factory AccountEvent.fromJson(Map<String, Object?> json) => AccountEvent(
-    accountId: json['account_id']! as String,
-    role: json['role']! as String,
-    method: json['method']! as String,
-    previousRole: json['previous_role'] as String?,
-  );
-
   /// The identifier of the account.
   final String accountId;
 
@@ -82,6 +65,22 @@ final class AccountEvent implements JsonModel {
   /// The role the account left, for a move to another role (method
   /// `role`), or null for every other event.
   final String? previousRole;
+
+  /// An event about [accountId] of [role], by [method].
+  const AccountEvent({
+    required this.accountId,
+    required this.role,
+    required this.method,
+    this.previousRole,
+  });
+
+  /// The event written in [json], as [toJson] writes it.
+  factory AccountEvent.fromJson(Map<String, Object?> json) => AccountEvent(
+    accountId: json['account_id']! as String,
+    role: json['role']! as String,
+    method: json['method']! as String,
+    previousRole: json['previous_role'] as String?,
+  );
 
   @override
   Map<String, Object?> toJson() => {

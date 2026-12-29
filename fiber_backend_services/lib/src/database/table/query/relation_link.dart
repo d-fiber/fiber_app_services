@@ -73,17 +73,6 @@ sealed class RelationLink<PW extends Where<PW>, P extends JsonModel, X> {
 /// back to each row, a list or a single row, which [_assemble] says.
 sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends JsonModel, CW extends Where<CW>, E, X>
     extends RelationLink<PW, P, X> {
-  /// The relation of the rows of [P] by [_local] to the rows of [_table] by
-  /// [_remote], turned into entries by [_shape] and kept by [_condition].
-  const _TableLink(
-    this._table,
-    this._local,
-    this._remote,
-    this._shape,
-    this._condition,
-    this._parent,
-  );
-
   /// The table of the related rows.
   final TableClient<C, dynamic, CW, dynamic, dynamic> _table;
 
@@ -104,6 +93,17 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   /// The typed columns this relation was named from, which a condition on
   /// the related rows is added to; null for a relation built elsewhere.
   final PW? _parent;
+
+  /// The relation of the rows of [P] by [_local] to the rows of [_table] by
+  /// [_remote], turned into entries by [_shape] and kept by [_condition].
+  const _TableLink(
+    this._table,
+    this._local,
+    this._remote,
+    this._shape,
+    this._condition,
+    this._parent,
+  );
 
   /// What each of [rows] receives from [found], the related rows read, and
   /// [entries], the entry of each of them in the same order.
@@ -281,7 +281,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
       final child = found[index];
       (byParent[child[_remote]] ??= []).add(entries[index]);
     }
-    return [for (final row in rows) byParent[row[_local]] ?? <E>[]];
+    return rows.map((row) => byParent[row[_local]] ?? <E>[]).toList();
   }
 }
 
@@ -371,7 +371,7 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
     final byKey = {
       for (var index = 0; index < found.length; index++) found[index][_remote]: entries[index],
     };
-    return [for (final row in rows) byKey[row[_local]]];
+    return rows.map((row) => byKey[row[_local]]).toList();
   }
 }
 

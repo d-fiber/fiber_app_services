@@ -88,14 +88,14 @@ bool isValkeyStorePrefix(String prefix) {
 /// await locks.claimOrKeep('q:unique:mail:42', jobId, hold: const Duration(hours: 1)); // true
 /// ```
 final class ValkeyStoreLocks {
-  /// The locks under [prefix], through [client].
-  const ValkeyStoreLocks(this.client, {required this.prefix});
-
   /// The client the commands run on.
   final ValkeyClient client;
 
   /// What every key starts with.
   final String prefix;
+
+  /// The locks under [prefix], through [client].
+  const ValkeyStoreLocks(this.client, {required this.prefix});
 
   /// Takes the lock [key] for [token] for [hold] when it is free, and
   /// answers whether it did.
@@ -110,7 +110,7 @@ final class ValkeyStoreLocks {
 
   /// Frees the lock [key] while [token] holds it, and answers whether it
   /// did.
-  Future<bool> release(String key, String token) => _call(_Op.release, key, token, (arguments) {});
+  Future<bool> release(String key, String token) => _call(_Op.release, key, token, (_) {});
 
   /// Sets the lease of the lock [key] to [hold] while [token] holds it, and
   /// answers whether it did.

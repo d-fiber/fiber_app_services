@@ -62,12 +62,13 @@ void main() {
     expect(OnChange.noAction.clause('DELETE'), isEmpty);
   });
 
-  test('writes each policy test as an IS test', () {
-    expect(PolicyTest.values.map((test) => test.sql), [
+  test(
+    'writes each policy test as an IS test',
+    () => expect(PolicyTest.values.map((test) => test.sql), [
       'IS TRUE',
       'IS FALSE',
       'IS NULL',
       'IS NOT NULL',
-    ]);
-  });
+    ]),
+  );
 }

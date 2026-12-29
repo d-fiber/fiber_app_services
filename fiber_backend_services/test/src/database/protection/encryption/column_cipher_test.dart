@@ -61,8 +61,9 @@ void main() {
     final label = each.label;
     final stored = each.stored;
     final hidden = each.hidden;
-    test('refuses $label, without naming it', () {
-      expect(
+    test(
+      'refuses $label, without naming it',
+      () => expect(
         () => pgDecrypt(stored, 'orders.token'),
         throwsA(
           isA<StateError>().having(
@@ -75,8 +76,8 @@ void main() {
           ),
         ),
         reason: label,
-      );
-    });
+      ),
+    );
   }
 
   test('refuses a value moved into another column', () {
@@ -101,23 +102,22 @@ void main() {
     'a key of 16 bytes': 'k1:${_key(1, 16)}',
     'a key given twice': 'k1:${_key(1)},k1:${_key(2)}',
   }.entries) {
-    test('refuses $label', () {
-      expect(
+    test(
+      'refuses $label',
+      () => expect(
         () => ColumnKeys.use(spec),
         throwsA(isA<ConfigurationError>()),
         reason: label,
-      );
-    });
+      ),
+    );
   }
 }
 
 /// A text planted in an encrypted column, and the part its error must not name.
 final class _Planted {
-  const _Planted(this.label, {required this.stored, required this.hidden});
-
   final String label;
-
   final String stored;
-
   final String? hidden;
+
+  const _Planted(this.label, {required this.stored, required this.hidden});
 }

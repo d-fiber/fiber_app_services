@@ -30,6 +30,7 @@
 import 'dart:convert';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
+import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/queue/addressing/queue_keys.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
 import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.dart';
@@ -37,7 +38,6 @@ import 'package:fiber_backend_services/src/queue/sending/delayed/valkey_delayed_
 import 'package:fiber_backend_services/src/queue/sending/departure.dart';
 import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
 import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
-import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 import '../../../support/clients.dart';
@@ -152,7 +152,7 @@ void main() {
         if (entry['severity'] == 'WARNING') entry,
     ];
     expect(warnings, hasLength(2), reason: 'one line per member floods');
-    expect([for (final entry in warnings) entry['count']], [3, 3]);
+    expect(warnings.map((entry) => entry['count']).toList(), [3, 3]);
   });
 
   test(

@@ -41,11 +41,11 @@ final Object clientClosed = StateError('The Valkey client is closed.');
 /// A cache store that fails every lock and every read with [failure], as
 /// Valkey does when it is down.
 final class BrokenStore implements CacheStore {
-  /// A store that throws [failure], [storeDown] by default.
-  BrokenStore([this.failure = storeDown]);
-
   /// What every call throws.
   final Object failure;
+
+  /// A store that throws [failure], [storeDown] by default.
+  BrokenStore([this.failure = storeDown]);
 
   Future<String?> _read(String key) async => _fail(failure);
 
@@ -66,14 +66,14 @@ final class BrokenStore implements CacheStore {
 /// that the occurrence lock is taken and the pause that follows is the call
 /// that fails.
 final class PauselessStore implements CacheStore {
-  /// A store whose reads throw [failure], [storeDown] by default.
-  PauselessStore([this.failure = storeDown]);
-
   /// What every read throws.
   final Object failure;
 
   /// The store in memory that holds the locks.
   final MemoryCacheStore _locks = MemoryCacheStore();
+
+  /// A store whose reads throw [failure], [storeDown] by default.
+  PauselessStore([this.failure = storeDown]);
 
   Future<String?> _read(String key) async => _fail(failure);
 
@@ -96,14 +96,14 @@ final class PauselessStore implements CacheStore {
 /// A cache store whose reads answer and whose locks fail with [failure], so
 /// that the lock is the call that fails.
 final class LocklessStore implements CacheStore {
-  /// A store whose locks throw [failure], [storeDown] by default.
-  LocklessStore([this.failure = storeDown]);
-
   /// What every lock throws.
   final Object failure;
 
   /// The store in memory that answers the reads.
   final MemoryCacheStore _memory = MemoryCacheStore();
+
+  /// A store whose locks throw [failure], [storeDown] by default.
+  LocklessStore([this.failure = storeDown]);
 
   Future<String?> _read(String key) => _memory.key(key).get();
 
@@ -123,14 +123,14 @@ final class LocklessStore implements CacheStore {
 /// A cache store whose locks work and whose writes fail with [failure], so
 /// that a cron runs without its state being written.
 final class StatelessStore implements CacheStore {
-  /// A store whose writes throw [failure], [storeDown] by default.
-  StatelessStore([this.failure = storeDown]);
-
   /// What every write throws.
   final Object failure;
 
   /// The store in memory that holds the locks.
   final MemoryCacheStore _locks = MemoryCacheStore();
+
+  /// A store whose writes throw [failure], [storeDown] by default.
+  StatelessStore([this.failure = storeDown]);
 
   Future<String?> _read(String key) => _locks.key(key).get();
 
@@ -160,14 +160,14 @@ final class StatelessStore implements CacheStore {
 /// A cache store whose locks are taken and never given back, the release
 /// throwing [failure], as a Valkey client closed mid-run does.
 final class UnreleasableStore implements CacheStore {
-  /// A store whose releases throw [failure].
-  UnreleasableStore(this.failure);
-
   /// What every release throws.
   final Object failure;
 
   /// The store in memory that holds the locks and the states.
   final MemoryCacheStore _memory = MemoryCacheStore();
+
+  /// A store whose releases throw [failure].
+  UnreleasableStore(this.failure);
 
   Future<String?> _read(String key) => _memory.key(key).get();
 

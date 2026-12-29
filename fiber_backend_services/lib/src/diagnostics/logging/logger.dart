@@ -29,14 +29,13 @@
 
 import 'dart:io';
 
+import 'package:fiber_backend_services/src/diagnostics/logging/redaction.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show logLine;
-
+import 'package:fiber_backend_services/src/environment/environment.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/environment/environment.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/redaction.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 
 /// How serious a log line is, named as Cloud Logging reads it.
 enum LogLevel {
@@ -55,11 +54,11 @@ enum LogLevel {
   /// The server cannot do its job.
   critical('CRITICAL');
 
-  /// A level written as [severity].
-  const LogLevel(this.severity);
-
   /// The value written in the `severity` field of a JSON line.
   final String severity;
+
+  /// A level written as [severity].
+  const LogLevel(this.severity);
 
   /// The level named [name], in any case, or `null` when none is.
   static LogLevel? named(String name) => values.asNameMap()[name.toLowerCase()];
@@ -98,9 +97,6 @@ typedef LogSink = void Function(String line);
 /// log.info('session issued', fields: {'account_id': id});
 /// ```
 final class Logger {
-  /// A logger whose lines carry [scope].
-  const Logger(this.scope);
-
   /// The package and subject this logger writes for, in lower case.
   final String scope;
 
@@ -112,6 +108,9 @@ final class Logger {
 
   /// Where every line goes, standard output until [configure] changes it.
   static LogSink _sink = stdout.writeln;
+
+  /// A logger whose lines carry [scope].
+  const Logger(this.scope);
 
   /// Sets the lowest level written, the line format and where lines go.
   ///

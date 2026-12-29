@@ -177,7 +177,7 @@ void main() {
           'SELECT body FROM notes',
         );
         expect(
-          [for (final row in bodies) row.get(const Column<String>('body'))],
+          bodies.map((row) => row.get(const Column<String>('body'))).toList(),
           ['kept'],
         );
       },
@@ -306,9 +306,7 @@ void main() {
         void count() => calls++;
         await Postgres.transaction(() async {
           ok(await noteTable.insert(noteDraft('kept')));
-          await Postgres.transaction(() async {
-            ZoneTransaction.current!.whenCommitted(count);
-          });
+          await Postgres.transaction(() async => ZoneTransaction.current!.whenCommitted(count));
           ZoneTransaction.current!.whenCommitted(count);
           expect(calls, 0, reason: 'nothing is committed yet');
         });
@@ -330,8 +328,9 @@ void main() {
     });
   });
 
-  group('rolled back', () {
-    test(
+  group(
+    'rolled back',
+    () => test(
       'forgets every row a test wrote in a rolled back transaction',
       () async {
         final seen = await TestDatabase.rolledBack(
@@ -347,8 +346,8 @@ void main() {
           reason: 'nothing outlives the transaction',
         );
       },
-    );
-  });
+    ),
+  );
 
   group('scope of each statement in a transaction', () {
     Future<String?> ownerSeenBy(RowScope scope) async {

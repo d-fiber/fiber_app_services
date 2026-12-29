@@ -61,19 +61,6 @@ abstract final class _Op {
 
 /// A cron as the scheduler is given it.
 final class CronDeclared {
-  /// The cron [name], firing on the schedule of [schedule], null when it has
-  /// none, its tries timing out after [timeout], a failed one tried again
-  /// [retries] times, its first occurrence up to [catchUp] before the
-  /// opening, each start delayed by up to [jitter].
-  const CronDeclared({
-    required this.name,
-    required this.schedule,
-    required this.timeout,
-    this.retries = 0,
-    this.catchUp = Duration.zero,
-    this.jitter = Duration.zero,
-  });
-
   /// The name, the key of its locks and of its state.
   final String name;
 
@@ -92,6 +79,19 @@ final class CronDeclared {
 
   /// The longest delay of a start after its occurrence, none when zero.
   final Duration jitter;
+
+  /// The cron [name], firing on the schedule of [schedule], null when it has
+  /// none, its tries timing out after [timeout], a failed one tried again
+  /// [retries] times, its first occurrence up to [catchUp] before the
+  /// opening, each start delayed by up to [jitter].
+  const CronDeclared({
+    required this.name,
+    required this.schedule,
+    required this.timeout,
+    this.retries = 0,
+    this.catchUp = Duration.zero,
+    this.jitter = Duration.zero,
+  });
 }
 
 /// Why the scheduler was not opened.
@@ -111,14 +111,14 @@ enum CronRefusal {
 
 /// A scheduler [CronHandle.initialize] refused, thrown.
 final class CronRefused implements Exception {
-  /// Refused for [reason], about the cron at [cron].
-  const CronRefused(this.reason, this.cron);
-
   /// Why.
   final CronRefusal reason;
 
   /// The place of the cron it is about, 0 for [CronRefusal.concurrency].
   final int cron;
+
+  /// Refused for [reason], about the cron at [cron].
+  const CronRefused(this.reason, this.cron);
 
   @override
   String toString() => 'CronRefused: ${reason.name} (cron $cron)';
@@ -126,27 +126,27 @@ final class CronRefused implements Exception {
 
 /// What the store holds of a cron, which [CronHandle.view] reads.
 final class CronStored {
-  /// A cron paused when [isPaused], whose last try was of [last].
-  const CronStored({required this.isPaused, this.last});
-
   /// Whether it is paused.
   final bool isPaused;
 
   /// The occurrence of its last try, null when none is recorded.
   final DateTime? last;
+
+  /// A cron paused when [isPaused], whose last try was of [last].
+  const CronStored({required this.isPaused, this.last});
 }
 
 /// Where a cron stands, as [CronHandle.view] answers.
 final class CronView {
-  /// The next occurrence [next], overdue when [isOverdue].
-  const CronView({required this.next, required this.isOverdue});
-
   /// The next occurrence on this instance, before any jitter.
   final DateTime next;
 
   /// Whether the occurrence after the last try should have started more
   /// than two minutes ago.
   final bool isOverdue;
+
+  /// The next occurrence [next], overdue when [isOverdue].
+  const CronView({required this.next, required this.isOverdue});
 }
 
 /// What the observers of a try hear.
@@ -178,23 +178,6 @@ enum CronEnd {
 
 /// News of a try of the cron at [cron], told to the observers of the host.
 final class CronHeard {
-  /// The news [kind] of the try [attempt] of [occurrence] of the cron at
-  /// [cron].
-  const CronHeard({
-    required this.kind,
-    required this.cron,
-    required this.occurrence,
-    required this.attempt,
-    this.at,
-    this.startedAt,
-    this.endedAt,
-    this.end,
-    this.retryAt,
-    this.skip,
-    this.error,
-    this.stackTrace,
-  });
-
   /// What it says.
   final CronHeardKind kind;
 
@@ -230,6 +213,23 @@ final class CronHeard {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The news [kind] of the try [attempt] of [occurrence] of the cron at
+  /// [cron].
+  const CronHeard({
+    required this.kind,
+    required this.cron,
+    required this.occurrence,
+    required this.attempt,
+    this.at,
+    this.startedAt,
+    this.endedAt,
+    this.end,
+    this.retryAt,
+    this.skip,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// How a line of the crons is written.
@@ -249,16 +249,6 @@ enum CronLevel {
 
 /// A line the scheduler asks the host to log.
 final class CronLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const CronLine({
-    required this.scope,
-    required this.level,
-    required this.message,
-    required this.fields,
-    this.error,
-    this.stackTrace,
-  });
-
   /// The scope of the logger, `cron`.
   final String scope;
 
@@ -276,6 +266,16 @@ final class CronLine {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const CronLine({
+    required this.scope,
+    required this.level,
+    required this.message,
+    required this.fields,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// What the scheduler asks of the host that keeps the crons.
@@ -320,6 +320,25 @@ abstract interface class CronHost {
 /// final scheduler = await CronHandle.initialize(host, concurrency: 20, now: DateTime.now(), crons: crons);
 /// ```
 final class CronHandle {
+  /// The handle in the engine.
+  final int _handle;
+
+  /// The host.
+  final CronHost _host;
+
+  /// The lane the host serves.
+  late final ServiceLane _lane;
+
+  /// The errors the host threw, by token, with their traces, until the
+  /// engine reports or lets go of them.
+  final Map<int, _Thrown> _errors = {};
+
+  /// The token of the next error.
+  int _next = 0;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   CronHandle._(this._handle, int lane, this._host) {
     _lane = ServiceMailbox.serve(lane, _serve);
   }
@@ -363,25 +382,6 @@ final class CronHandle {
     initialized.end();
     throw CronRefused(CronRefusal.values[outcome - 1], cron);
   }
-
-  /// The handle in the engine.
-  final int _handle;
-
-  /// The host.
-  final CronHost _host;
-
-  /// The lane the host serves.
-  late final ServiceLane _lane;
-
-  /// The errors the host threw, by token, with their traces, until the
-  /// engine reports or lets go of them.
-  final Map<int, _Thrown> _errors = {};
-
-  /// The token of the next error.
-  int _next = 0;
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Starts every occurrence and every retry due at [now], renews the leases
   /// due, and answers how many it started.
@@ -643,12 +643,12 @@ final class CronHandle {
 }
 
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown(this.error, this.stackTrace);
 }

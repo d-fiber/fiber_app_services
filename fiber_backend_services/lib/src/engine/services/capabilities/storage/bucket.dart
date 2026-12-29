@@ -95,14 +95,14 @@ abstract final class _Op {
 /// if (!page.isComplete) await store.listAfter(page.objects.last.key, ...);
 /// ```
 final class ObjectPage {
-  /// The [objects] of one page, the last page when [isComplete].
-  const ObjectPage(this.objects, {required this.isComplete});
-
   /// The objects, in the order of their keys.
   final List<ObjectEntry> objects;
 
   /// Whether no object follows the last of [objects].
   final bool isComplete;
+
+  /// The [objects] of one page, the last page when [isComplete].
+  const ObjectPage(this.objects, {required this.isComplete});
 }
 
 /// An object a page lists: its [key] and when it last changed.
@@ -111,14 +111,14 @@ final class ObjectPage {
 /// final old = page.objects.where((object) => object.changed.isBefore(cutoff));
 /// ```
 final class ObjectEntry {
-  /// The object of [key], last changed at [changed].
-  const ObjectEntry(this.key, {required this.changed});
-
   /// The key of the object.
   final String key;
 
   /// When the object last changed, in UTC.
   final DateTime changed;
+
+  /// The object of [key], last changed at [changed].
+  const ObjectEntry(this.key, {required this.changed});
 }
 
 /// The object store of a bucket, run in Rust by `fiber_scribe_core/services`: S3
@@ -135,6 +135,9 @@ final class ObjectEntry {
 /// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', inline: true);
 /// ```
 final class ObjectStoreHandle {
+  /// The number of the store in Rust.
+  final int _handle;
+
   /// The store of S3 over [api], in [region], at [endpoint] for a store
   /// that speaks its API.
   ObjectStoreHandle.s3(
@@ -173,9 +176,6 @@ final class ObjectStoreHandle {
     kitHandles.attach(this, _handle);
   }
 
-  /// The number of the store in Rust.
-  final int _handle;
-
   /// The address where anyone reads the public object [key].
   Uri publicUrl(String key) => Uri.parse(
     kitCall(
@@ -196,15 +196,18 @@ final class ObjectStoreHandle {
     required String contentType,
     required bool inline,
     String? sha256,
-  }) => _call(_Op.put, now, (arguments) {
-    arguments
+  }) => _call(
+    _Op.put,
+    now,
+    (arguments) => arguments
       ..u8(private ? 1 : 0)
       ..text(key)
       ..text(contentType)
       ..u8(inline ? 1 : 0)
       ..bytes(bytes)
-      ..optionalText(sha256);
-  }, (_) {});
+      ..optionalText(sha256),
+    (_) {},
+  );
 
   /// The bytes of [key], at most [maxBytes] when given, or null when there
   /// is no such object.
@@ -404,13 +407,13 @@ final class ObjectStoreHandle {
 /// An upload in parts, opened by [ObjectStoreHandle.openUpload]: its parts
 /// sent in order, then the last, which closes the object.
 final class PartUploadHandle {
+  /// The number of the upload in Rust.
+  final int _handle;
+
   /// The upload numbered [_handle] in Rust.
   PartUploadHandle._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the upload in Rust.
-  final int _handle;
 
   /// Sends the next [part], hashed [sha256].
   Future<void> send(

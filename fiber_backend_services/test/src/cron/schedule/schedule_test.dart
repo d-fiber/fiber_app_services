@@ -76,14 +76,15 @@ void main() {
       );
     });
 
-    test('reads the minute on the clocks of its zone', () {
-      expect(
+    test(
+      'reads the minute on the clocks of its zone',
+      () => expect(
         Schedule.hourly(
           zone: TimeZone.asiaKolkata,
         ).next(DateTime.utc(2026, 10, 1, 9)),
         DateTime.utc(2026, 10, 1, 9, 30),
-      );
-    });
+      ),
+    );
 
     test('refuses a minute outside 0 to 59', () {
       expect(() => Schedule.hourly(minute: 60), throwsArgumentError);
@@ -113,9 +114,7 @@ void main() {
       expect(schedule.next(morning), DateTime.utc(2026, 10, 1, 20));
     });
 
-    test('refuses an empty list', () {
-      expect(() => Schedule.daily(const []), throwsArgumentError);
-    });
+    test('refuses an empty list', () => expect(() => Schedule.daily(const []), throwsArgumentError));
   });
 
   group('Schedule.weekdays and Schedule.weekly', () {
@@ -136,12 +135,13 @@ void main() {
       expect(schedule.next(sunday), DateTime.utc(2026, 10, 6, 7, 30));
     });
 
-    test('refuses an empty list of days', () {
-      expect(
+    test(
+      'refuses an empty list of days',
+      () => expect(
         () => Schedule.weekly(const [], at: const TimeOfDay(9)),
         throwsArgumentError,
-      );
-    });
+      ),
+    );
   });
 
   group('Schedule.monthly', () {
@@ -162,16 +162,17 @@ void main() {
       );
     });
 
-    test('reads its time on the clocks of its zone', () {
-      expect(
+    test(
+      'reads its time on the clocks of its zone',
+      () => expect(
         Schedule.monthly(
           const MonthDay.on(1),
           at: TimeOfDay.midnight,
           zone: TimeZone.europeParis,
         ).next(DateTime.utc(2026, 10, 5)),
         DateTime.utc(2026, 10, 31, 23),
-      );
-    });
+      ),
+    );
   });
 
   group('the walk of the clocks', () {
@@ -232,14 +233,15 @@ void main() {
       expect(eight.next(DateTime.utc(2026, 12)), DateTime.utc(2026, 12, 1, 7));
     });
 
-    test('skips a local time the change to summer time removes', () {
-      expect(
+    test(
+      'skips a local time the change to summer time removes',
+      () => expect(
         Schedule.daily(const [
           TimeOfDay(2, 30),
         ], zone: TimeZone.europeParis).next(DateTime.utc(2026, 3, 28, 12)),
         DateTime.utc(2026, 3, 30, 0, 30),
-      );
-    });
+      ),
+    );
 
     test('fires once at a local time the change back repeats', () {
       final schedule = Schedule.daily(const [

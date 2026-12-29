@@ -48,11 +48,11 @@ void main() {
 
   test('refuses a setting given twice', () {
     final role = AuthClientBuilder('user')
-      ..admits((account) async => const Admitted())
+      ..admits((_) async => const Admitted())
       ..trustNewDevices()
       ..emails(signInCode: signInCodeEmail);
     expect(
-      () => role.admits((account) async => const Admitted()),
+      () => role.admits((_) async => const Admitted()),
       throwsA(isA<DuplicateDeclarationError>()),
     );
     expect(role.trustNewDevices, throwsA(isA<DuplicateDeclarationError>()));
@@ -94,7 +94,7 @@ void main() {
 
   test("writes with the templates the role gives, scribe's for the rest", () {
     final reworded = SmtpClientBuilder<AuthMail>('reworded-reset')
-      ..subject((mail) => 'Nouveau mot de passe')
+      ..subject((_) => 'Nouveau mot de passe')
       ..text((mail) => '${mail.link}');
     final role = AuthClientBuilder('user')..emails(passwordReset: reworded);
     expect(role.emailOf(TokenPurpose.passwordReset), same(reworded));
@@ -107,15 +107,17 @@ void main() {
     setUp(() => openAuth([role]));
     tearDown(closeAuth);
 
-    test('refuses a setting', () {
-      expect(
+    test(
+      'refuses a setting',
+      () => expect(
         () => (role as AuthClientBuilder).trustNewDevices(),
         throwsStateError,
-      );
-    });
+      ),
+    );
 
-    test('refuses a role whose OpenID Connect provider has no issuer', () async {
-      await expectLater(
+    test(
+      'refuses a role whose OpenID Connect provider has no issuer',
+      () => expectLater(
         () => AuthCapability.initialize(
           testSettings(),
           roles: [AuthClientBuilder('staff')..openId('azure-ad')],
@@ -127,17 +129,18 @@ void main() {
             contains('OPENID_AZURE_AD_ISSUER'),
           ),
         ),
-      );
-    });
+      ),
+    );
 
-    test('refuses two roles of one name', () async {
-      await expectLater(
+    test(
+      'refuses two roles of one name',
+      () => expectLater(
         () => AuthCapability.initialize(
           testSettings(),
           roles: [testRole('twin'), testRole('twin')],
         ),
         throwsA(isA<DuplicateDeclarationError>()),
-      );
-    });
+      ),
+    );
   });
 }

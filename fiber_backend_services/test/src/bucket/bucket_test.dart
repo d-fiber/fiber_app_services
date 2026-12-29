@@ -115,9 +115,8 @@ void main() {
 
 /// The status and the body a plain GET answered.
 final class _Fetched {
-  const _Fetched(this.status, {required this.body});
-
   final int status;
-
   final List<int> body;
+
+  const _Fetched(this.status, {required this.body});
 }

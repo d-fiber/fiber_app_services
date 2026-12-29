@@ -59,9 +59,7 @@ void main() {
           () => orderTotalTable.all.get(),
         );
         expect(
-          [
-            for (final row in mine) [row.ownerId, row.orders],
-          ],
+          mine.map((row) => [row.ownerId, row.orders]).toList(),
           [
             [alice, 2],
           ],

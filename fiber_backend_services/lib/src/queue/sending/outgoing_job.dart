@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/services.dart' show DepartingJob;
 import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
+import 'package:meta/meta.dart';
 
 /// A job ready to leave: its identifier, its envelope, and the gate it
 /// passes.
@@ -39,9 +38,6 @@ import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
 /// the outbox and the sending code carry text and a gate, never a model.
 @immutable
 final class OutgoingJob {
-  /// The job [id], carried as [body], passing [gate] when it leaves.
-  const OutgoingJob(this.id, this.body, this.gate);
-
   /// The identifier written in [body].
   final String id;
 
@@ -50,6 +46,9 @@ final class OutgoingJob {
 
   /// The gate of the job, or `null` when it leaves freely.
   final JobGate? gate;
+
+  /// The job [id], carried as [body], passing [gate] when it leaves.
+  const OutgoingJob(this.id, this.body, this.gate);
 
   /// This job as the engine sends it.
   DepartingJob get departing => DepartingJob(body, gate: gate?.engineGate);

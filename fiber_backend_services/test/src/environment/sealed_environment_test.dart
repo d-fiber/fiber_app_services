@@ -67,9 +67,7 @@ void main() {
 
   final withKey = {'SCRIBE_PRIVATE_KEY_PRODUCTION': keys.privateKey};
 
-  test('gives nothing without a sealed file', () {
-    expect(read(withKey), isEmpty);
-  });
+  test('gives nothing without a sealed file', () => expect(read(withKey), isEmpty));
 
   test('opens each value of the file with the key of its environment', () {
     writeSealed({

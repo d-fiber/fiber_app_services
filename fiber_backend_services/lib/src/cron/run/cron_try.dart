@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/cron/cron_client.dart';
+import 'package:meta/meta.dart';
 
 /// One try of an occurrence of a cron, as the loop and its observers name it.
 ///
@@ -50,9 +49,6 @@ import 'package:fiber_backend_services/src/cron/cron_client.dart';
 /// ```
 @immutable
 final class CronTry {
-  /// The try numbered [number] of [occurrence] of [cron].
-  const CronTry(this.cron, this.occurrence, {this.number = 1});
-
   /// The cron tried.
   final CronClient cron;
 
@@ -61,6 +57,9 @@ final class CronTry {
 
   /// The number of this try within its occurrence, starting at one.
   final int number;
+
+  /// The try numbered [number] of [occurrence] of [cron].
+  const CronTry(this.cron, this.occurrence, {this.number = 1});
 
   /// The try after this one, of the same occurrence, which a retry runs.
   CronTry get next => CronTry(cron, occurrence, number: number + 1);

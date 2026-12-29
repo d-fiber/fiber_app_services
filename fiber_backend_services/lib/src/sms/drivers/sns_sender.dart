@@ -30,9 +30,9 @@
 import 'package:fiber_backend_services/src/clients/cloud/aws/aws_api.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show SmsDriverHandle;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The SMS of Amazon SNS, sent by publishing to a phone number.
 ///
@@ -50,6 +50,19 @@ import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
 /// final sender = await SnsSender.initialize(api, region: 'eu-west-3', senderId: 'Scribe');
 /// ```
 final class SnsSender implements SmsSender {
+  /// The alphanumeric name shown as the sender where the country allows
+  /// it, 3 to 11 letters, digits or dashes, or null.
+  final String? senderId;
+
+  /// The number the messages come from, or null for the pool of AWS.
+  final String? origination;
+
+  /// SNS in its region, every call signed.
+  final AwsApi _api;
+
+  /// The driver in Rust that writes, sends and reads each call.
+  final SmsDriverHandle _driver;
+
   SnsSender._(this._api, this._driver, {required this.senderId, required this.origination});
 
   /// A sender through the signed API it is given, SNS in [region], naming
@@ -73,19 +86,6 @@ final class SnsSender implements SmsSender {
     senderId: senderId,
     origination: origination,
   );
-
-  /// The alphanumeric name shown as the sender where the country allows
-  /// it, 3 to 11 letters, digits or dashes, or null.
-  final String? senderId;
-
-  /// The number the messages come from, or null for the pool of AWS.
-  final String? origination;
-
-  /// SNS in its region, every call signed.
-  final AwsApi _api;
-
-  /// The driver in Rust that writes, sends and reads each call.
-  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(

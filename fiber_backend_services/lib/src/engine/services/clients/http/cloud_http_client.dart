@@ -29,11 +29,10 @@
 
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -52,11 +51,11 @@ abstract final class _Op {
 /// None quotes the body or the headers of the call, which may carry a
 /// credential.
 sealed class CloudHttpFailure implements Exception {
-  /// A failure said by [message].
-  const CloudHttpFailure(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// A failure said by [message].
+  const CloudHttpFailure(this.message);
 
   @override
   String toString() => 'CloudHttpFailure: $message';
@@ -65,11 +64,11 @@ sealed class CloudHttpFailure implements Exception {
 /// An answer larger than the call allows; the same call will meet it
 /// again.
 final class CloudHttpRefused extends CloudHttpFailure {
-  /// The refusal of an answer of [status], said by [message].
-  const CloudHttpRefused(this.status, super.message);
-
   /// The status of the answer.
   final int status;
+
+  /// The refusal of an answer of [status], said by [message].
+  const CloudHttpRefused(this.status, super.message);
 }
 
 /// A provider that could not be reached, failed TLS or broke the exchange;
@@ -94,9 +93,6 @@ final class CloudHttpTimedOut extends CloudHttpFailure {
 /// if (answer.status == 200) utf8.decode(answer.body);
 /// ```
 final class CloudHttpAnswer {
-  /// The answer of [status] with [headers] and [body].
-  const CloudHttpAnswer(this.status, {required this.headers, required this.body});
-
   /// The status of the answer.
   final int status;
 
@@ -105,6 +101,9 @@ final class CloudHttpAnswer {
 
   /// The body, inflated when it came in gzip.
   final Uint8List body;
+
+  /// The answer of [status] with [headers] and [body].
+  const CloudHttpAnswer(this.status, {required this.headers, required this.body});
 }
 
 /// The HTTP client of the calls to the clouds, run in Rust by
@@ -124,6 +123,22 @@ final class CloudHttpAnswer {
 /// client.dispose();
 /// ```
 final class CloudHttpClient {
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
+  /// How long a call may take, from its start to the last byte of its
+  /// answer.
+  final Duration timeout;
+
+  /// How many calls go to one host at once.
+  final int maxPerHost;
+
+  /// The largest answer a call reads, in bytes, inflated.
+  final int maxBytes;
+
+  /// The number of the client in Rust.
+  final int _handle;
+
   CloudHttpClient._({
     Duration connectTimeout = const Duration(seconds: 5),
     this.timeout = const Duration(seconds: 30),
@@ -155,24 +170,8 @@ final class CloudHttpClient {
     maxBytes: maxBytes,
   );
 
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
-
   /// Whether [dispose] ran, after which every call throws.
   bool get isDisposed => _isDisposed;
-
-  /// How long a call may take, from its start to the last byte of its
-  /// answer.
-  final Duration timeout;
-
-  /// How many calls go to one host at once.
-  final int maxPerHost;
-
-  /// The largest answer a call reads, in bytes, inflated.
-  final int maxBytes;
-
-  /// The number of the client in Rust.
-  final int _handle;
 
   /// The number of the client in Rust, which the signed calls to AWS and
   /// Google, sent through this client, name it by.

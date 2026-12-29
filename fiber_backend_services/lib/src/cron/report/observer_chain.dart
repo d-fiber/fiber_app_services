@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/cron/report/cron_news.dart';
 import 'package:fiber_backend_services/src/cron/report/cron_observer.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 
 /// The logger of the crons, whose lines carry the scope `cron`.
 const Logger _log = Logger('cron');
@@ -52,11 +52,11 @@ const Logger _log = Logger('cron');
 /// await observer.hear(TryEnded(attempt, outcome));
 /// ```
 final class ObserverChain implements CronObserver {
-  /// The chain of [observers], told in their order.
-  const ObserverChain(List<CronObserver> observers) : _observers = observers;
-
   /// The observers, in the order they are told.
   final List<CronObserver> _observers;
+
+  /// The chain of [observers], told in their order.
+  const ObserverChain(List<CronObserver> observers) : _observers = observers;
 
   /// Gives each observer in turn [news], logging what one throws rather than
   /// letting it stop the others.

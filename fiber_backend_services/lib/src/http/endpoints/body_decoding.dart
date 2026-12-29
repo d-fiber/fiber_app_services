@@ -92,13 +92,12 @@ T _fromJson<T>(Object? json) {
 
 /// Whether [T] is a type JSON decodes to by itself, which a body of
 /// another shape does not match.
-bool _isPlainJson<T>() {
-  return <T>[] is List<num?> ||
-      <T>[] is List<bool?> ||
-      <T>[] is List<String?> ||
-      <T>[] is List<Map<String, Object?>?> ||
-      <T>[] is List<List<Object?>?>;
-}
+bool _isPlainJson<T>() =>
+    <T>[] is List<num?> ||
+    <T>[] is List<bool?> ||
+    <T>[] is List<String?> ||
+    <T>[] is List<Map<String, Object?>?> ||
+    <T>[] is List<List<Object?>?>;
 
 /// The type [X], to compare a type parameter with `void`, which has no
 /// literal.

@@ -33,11 +33,10 @@ library;
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/types/scope/caller.dart';
 import 'package:fiber_backend_services/src/types/scope/request_scope.dart';
+import 'package:meta/meta.dart';
 
 /// The reads a change of a realtime table asks for, one per caller that
 /// follows it, run together in one transaction.
@@ -92,7 +91,7 @@ abstract final class CallerReads {
     _waiting.clear();
     try {
       await Postgres.transaction(
-        () => Future.wait([for (final read in reads) read.run()]),
+        () => Future.wait(reads.map((read) => read.run()).toList()),
       );
     } on Object catch (error, stackTrace) {
       for (final read in reads) {
@@ -104,9 +103,6 @@ abstract final class CallerReads {
 
 /// One read under the rights of a caller, and its answer.
 final class _Read<R> {
-  /// The read [run] does under the rights of [caller].
-  _Read(this.caller, this._body);
-
   /// The caller whose rights the read runs under.
   final Caller caller;
 
@@ -115,6 +111,9 @@ final class _Read<R> {
 
   /// The answer, once the read ran.
   final Completer<R> done = Completer();
+
+  /// The read [run] does under the rights of [caller].
+  _Read(this.caller, this._body);
 
   /// Runs the read in a request scope of [caller], and keeps its answer.
   Future<void> run() async {

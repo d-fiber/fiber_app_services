@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/engine/services.dart' show DeadSweep, queueDeadTake;
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show DeadSweep, queueDeadTake;
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
 import 'package:fiber_backend_services/src/queue/job/job_id.dart';
 import 'package:fiber_backend_services/src/queue/queue_capability.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of the package, for the line that counts what [DeadLetters]
 /// handled.
@@ -68,12 +67,12 @@ const Logger _log = Logger('queue');
 /// await welcomeEmails.deadLetters.all.retry();
 /// ```
 final class DeadLetters<T extends JsonModel> {
+  /// The queue whose dead-letter queue this is.
+  final QueueClient<T> _queue;
+
   /// The dead-letter queue of [_queue].
   @internal
   DeadLetters(this._queue);
-
-  /// The queue whose dead-letter queue this is.
-  final QueueClient<T> _queue;
 
   /// The most jobs one call to [take] hands out, what SQS returns at once.
   static int get maxTake => Policy.count('queue.dead_max_take');
@@ -95,7 +94,7 @@ final class DeadLetters<T extends JsonModel> {
       visibility: hold,
       wait: Duration.zero,
     );
-    return [for (final message in messages) DeadJob._read(_queue, message)];
+    return messages.map((message) => DeadJob._read(_queue, message)).toList();
   }
 
   /// Every dead job of the queue, which [DeadLetterJobs.retry] runs again.
@@ -140,7 +139,7 @@ final class DeadLetters<T extends JsonModel> {
       while (isMore) {
         final batch = await take();
         if (batch.isEmpty) break;
-        final verdict = sweep.next([for (final dead in batch) dead.id?.value ?? dead.body]);
+        final verdict = sweep.next(batch.map((dead) => dead.id?.value ?? dead.body).toList());
         for (var index = 0; index < batch.length; index++) {
           if (verdict.acts[index] && await act(batch[index])) acted++;
         }
@@ -161,11 +160,11 @@ final class DeadLetters<T extends JsonModel> {
 
 /// Every dead job of a queue, as [DeadLetters.all] selects them.
 final class DeadLetterJobs<T extends JsonModel> {
-  /// Every dead job of [_letters].
-  const DeadLetterJobs._(this._letters);
-
   /// The dead letters of the queue.
   final DeadLetters<T> _letters;
+
+  /// Every dead job of [_letters].
+  const DeadLetterJobs._(this._letters);
 
   /// Runs every dead job again from its first attempt, and answers how
   /// many.
@@ -204,6 +203,21 @@ final class DeadLetterJobs<T extends JsonModel> {
 /// }
 /// ```
 final class DeadJob<T extends JsonModel> {
+  /// The queue the job is retried to.
+  final QueueClient<T> _queue;
+
+  /// The message of the dead-letter queue, which [retry] and [discard]
+  /// acknowledge.
+  final ReceivedMessage _message;
+
+  /// The identifier and the attempt the envelope of the job carries, or
+  /// `null` when the message is not a job envelope at all: the two are
+  /// known together or not at all.
+  final _Envelope<T>? _envelope;
+
+  /// The job, or `null` when its data no longer reads as a `T`.
+  final T? data;
+
   /// The dead job of [_queue] carried by [_message], with the identifier
   /// and the attempt of its [_envelope] and its [data].
   DeadJob._(this._queue, this._message, this._envelope, this.data);
@@ -225,24 +239,9 @@ final class DeadJob<T extends JsonModel> {
     }
   }
 
-  /// The queue the job is retried to.
-  final QueueClient<T> _queue;
-
-  /// The message of the dead-letter queue, which [retry] and [discard]
-  /// acknowledge.
-  final ReceivedMessage _message;
-
-  /// The identifier and the attempt the envelope of the job carries, or
-  /// `null` when the message is not a job envelope at all: the two are
-  /// known together or not at all.
-  final _Envelope<T>? _envelope;
-
   /// The identifier the job had in its queue, or `null` when the message is
   /// not a job envelope at all.
   JobId<T>? get id => _envelope?.id;
-
-  /// The job, or `null` when its data no longer reads as a `T`.
-  final T? data;
 
   /// The attempt the job was at when it died, or `null` for a message that
   /// is not a job envelope.
@@ -272,12 +271,12 @@ final class DeadJob<T extends JsonModel> {
 /// The identifier and the attempt the envelope of a dead job carries,
 /// known together or not at all.
 final class _Envelope<T> {
-  /// The job [id], at its [attempt].
-  const _Envelope(this.id, {required this.attempt});
-
   /// The identifier the job had in its queue.
   final JobId<T> id;
 
   /// The attempt that failed last.
   final int attempt;
+
+  /// The job [id], at its [attempt].
+  const _Envelope(this.id, {required this.attempt});
 }

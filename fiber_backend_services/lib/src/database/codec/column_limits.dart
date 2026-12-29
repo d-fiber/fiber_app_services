@@ -28,8 +28,6 @@
 // in legal action.
 
 import 'package:decimal/decimal.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         columnBitsProblem,
@@ -40,6 +38,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         columnNumericProblem,
         columnOneOfProblem,
         columnRangeProblem;
+import 'package:meta/meta.dart';
 
 /// A value that its column cannot hold, found before the write is sent.
 ///
@@ -49,15 +48,15 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
 /// too many decimals, does not come at all: Postgres rounds.
 @internal
 final class ColumnValueError implements Exception {
-  /// An error on [field], which [message] explains.
-  const ColumnValueError(this.field, this.message);
-
   /// The Dart name of the field whose value does not fit.
   final String field;
 
   /// The reason the value does not fit, in words a client can read, such
   /// as `holds at most 20 characters, not 24`.
   final String message;
+
+  /// An error on [field], which [message] explains.
+  const ColumnValueError(this.field, this.message);
 
   @override
   String toString() => 'ColumnValueError: $field $message';

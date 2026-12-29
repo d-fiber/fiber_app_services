@@ -68,6 +68,25 @@ enum CapturedOperation {
 /// capture.rowType; // 5
 /// ```
 final class CaptureSql {
+  /// The name of the function, `__trigger_<table>__`.
+  final String function;
+
+  /// The name of the sequence that says until when the table is followed,
+  /// `__follow_<table>__`.
+  final String followSequence;
+
+  /// The type of the trigger as `pg_trigger.tgtype` stores it.
+  final int rowType;
+
+  /// The body of the function, as `pg_proc.prosrc` holds it.
+  final String source;
+
+  /// The statement that creates or replaces the function.
+  final String createFunction;
+
+  /// The statement that creates the trigger on each row.
+  final String createTrigger;
+
   /// The capture of [operations] on [table] in [schema], whose
   /// [textColumns] are copied as text, those of [followed] only while the
   /// table is followed.
@@ -116,25 +135,6 @@ final class CaptureSql {
     required this.createFunction,
     required this.createTrigger,
   });
-
-  /// The name of the function, `__trigger_<table>__`.
-  final String function;
-
-  /// The name of the sequence that says until when the table is followed,
-  /// `__follow_<table>__`.
-  final String followSequence;
-
-  /// The type of the trigger as `pg_trigger.tgtype` stores it.
-  final int rowType;
-
-  /// The body of the function, as `pg_proc.prosrc` holds it.
-  final String source;
-
-  /// The statement that creates or replaces the function.
-  final String createFunction;
-
-  /// The statement that creates the trigger on each row.
-  final String createTrigger;
 
   /// The set of [operations] as the kit reads it, one bit per case.
   static int _bits(Set<CapturedOperation> operations) => operations.fold(

@@ -61,13 +61,14 @@ PasskeyDomain passkeyDomainOf(
   }
   final listed = environment.get<List<String>>('PASSKEY_ORIGINS', fallback: const []).toSet();
   final origins = listed.isNotEmpty ? listed : {if (appUrl != null && appUrl.host.isNotEmpty) appUrl.origin};
-  final read = [
-    for (final origin in origins)
-      switch (Uri.tryParse(origin)) {
-        final uri? => kit.PasskeyOrigin(origin, scheme: uri.scheme, host: uri.host),
-        null => kit.PasskeyOrigin(origin, scheme: '', host: ''),
-      },
-  ];
+  final read = origins
+      .map(
+        (origin) => switch (Uri.tryParse(origin)) {
+          final uri? => kit.PasskeyOrigin(origin, scheme: uri.scheme, host: uri.host),
+          null => kit.PasskeyOrigin(origin, scheme: '', host: ''),
+        },
+      )
+      .toList();
   if (!kit.passkeyOriginsHold(rpId!, origins: read)) {
     throw ConfigurationError.invalid(
       'PASSKEY_ORIGINS',
@@ -80,12 +81,12 @@ PasskeyDomain passkeyDomainOf(
 /// The domain the passkeys of a project belong to, and the origins of the
 /// pages that may use them, as [passkeyDomainOf] reads them.
 final class PasskeyDomain {
-  /// The passkeys of [rpId], used from [origins].
-  const PasskeyDomain(this.rpId, {required this.origins});
-
   /// The domain of the passkeys, null when the project has none.
   final String? rpId;
 
   /// The origins of the pages that may use the passkeys.
   final Set<String> origins;
+
+  /// The passkeys of [rpId], used from [origins].
+  const PasskeyDomain(this.rpId, {required this.origins});
 }

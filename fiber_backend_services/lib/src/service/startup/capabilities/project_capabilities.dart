@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/database/table/field/field.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/cron/cron_client.dart';
-import 'package:fiber_backend_services/src/queue/queue_client.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
+import 'package:fiber_backend_services/src/cron/cron_client.dart';
 import 'package:fiber_backend_services/src/database/realtime/table_realtime.dart';
+import 'package:fiber_backend_services/src/database/table/field/field.dart';
+import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
 
 /// What a project declares of its capabilities, which the generated
 /// `Services` gives `Services.initialize()`: its queues, its crons, its
@@ -53,18 +53,6 @@ import 'package:fiber_backend_services/src/database/realtime/table_realtime.dart
 /// );
 /// ```
 final class ProjectCapabilities {
-  /// The capabilities of a project that declares [queues], [crons],
-  /// [roles] and [realtimes], whose models [registerModels] registers and whose migrations
-  /// [registerMigrations] registers.
-  const ProjectCapabilities({
-    this.queues = const [],
-    this.crons = const [],
-    this.roles = const [],
-    this.realtimes = const [],
-    this.registerModels,
-    this.registerMigrations,
-  });
-
   /// The queues of the project, consumed once the queues are initialized.
   final List<QueueClient<JsonModel>> queues;
 
@@ -85,4 +73,16 @@ final class ProjectCapabilities {
   /// Registers the migrations of the project under `app`; null for a
   /// project without any.
   final void Function()? registerMigrations;
+
+  /// The capabilities of a project that declares [queues], [crons],
+  /// [roles] and [realtimes], whose models [registerModels] registers and whose migrations
+  /// [registerMigrations] registers.
+  const ProjectCapabilities({
+    this.queues = const [],
+    this.crons = const [],
+    this.roles = const [],
+    this.realtimes = const [],
+    this.registerModels,
+    this.registerMigrations,
+  });
 }

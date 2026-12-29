@@ -91,14 +91,15 @@ void main() {
     expect(readPadded, throwsA(saying('32 characters at least')));
   });
 
-  test('refuses one secret used for both', () {
-    expect(
+  test(
+    'refuses one secret used for both',
+    () => expect(
       () => AuthSettings.from(
         Environment({'SESSION_SECRET': _session, 'TOKEN_SECRET': _session}),
       ),
       throwsA(_naming('TOKEN_SECRET')),
-    );
-  });
+    ),
+  );
 
   test(
     'reads the secret a rotation replaces, refusing a short or reused one',
@@ -217,8 +218,9 @@ void main() {
     );
   });
 
-  test('refuses a key of Sign in with Apple without all three variables', () {
-    expect(
+  test(
+    'refuses a key of Sign in with Apple without all three variables',
+    () => expect(
       () => AuthSettings.from(
         Environment({
           'SESSION_SECRET': _session,
@@ -228,11 +230,12 @@ void main() {
         }),
       ),
       throwsA(_naming('APPLE_KEY_ID')),
-    );
-  });
+    ),
+  );
 
-  test('refuses an Apple key that does not read, without quoting it', () {
-    expect(
+  test(
+    'refuses an Apple key that does not read, without quoting it',
+    () => expect(
       () => AuthSettings.from(
         Environment({
           'SESSION_SECRET': _session,
@@ -252,8 +255,8 @@ void main() {
           ),
         ),
       ),
-    );
-  });
+    ),
+  );
 
   test('reads an OpenID Connect provider by the name a role gives it', () {
     final settings = AuthSettings.from(

@@ -64,9 +64,6 @@ enum Weekday {
   /// Sunday.
   sunday(0);
 
-  /// The day numbered [number], 0 for Sunday to 6 for Saturday.
-  const Weekday(this.number);
-
   /// Monday to Friday, the days `Schedule.weekdays` fires on.
   static const List<Weekday> workdays = [
     monday,
@@ -78,4 +75,7 @@ enum Weekday {
 
   /// The number cron gives this day, 0 for Sunday to 6 for Saturday.
   final int number;
+
+  /// The day numbered [number], 0 for Sunday to 6 for Saturday.
+  const Weekday(this.number);
 }

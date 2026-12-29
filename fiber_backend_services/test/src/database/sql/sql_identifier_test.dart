@@ -30,26 +30,24 @@
 import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:test/test.dart';
 
-void main() {
-  group('SqlIdentifier', () {
-    test('quotes a plain name and a schema-qualified one', () {
-      expect(SqlIdentifier.quote('orders'), '"orders"');
-      expect(SqlIdentifier.quote('billing.invoices'), '"billing"."invoices"');
-    });
-
-    test('refuses anything that could carry SQL', () {
-      for (final name in [
-        '',
-        'Orders',
-        'orders; drop table x',
-        'or"ders',
-        'a.b.c',
-        '1orders',
-        'x' * 64,
-      ]) {
-        expect(SqlIdentifier.isValid(name), isFalse, reason: name);
-        expect(() => SqlIdentifier.quote(name), throwsArgumentError);
-      }
-    });
+void main() => group('SqlIdentifier', () {
+  test('quotes a plain name and a schema-qualified one', () {
+    expect(SqlIdentifier.quote('orders'), '"orders"');
+    expect(SqlIdentifier.quote('billing.invoices'), '"billing"."invoices"');
   });
-}
+
+  test('refuses anything that could carry SQL', () {
+    for (final name in [
+      '',
+      'Orders',
+      'orders; drop table x',
+      'or"ders',
+      'a.b.c',
+      '1orders',
+      'x' * 64,
+    ]) {
+      expect(SqlIdentifier.isValid(name), isFalse, reason: name);
+      expect(() => SqlIdentifier.quote(name), throwsArgumentError);
+    }
+  });
+});

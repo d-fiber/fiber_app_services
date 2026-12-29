@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/auth/credential/provider/identity_provider.dart';
 
 /// The journal of `auth`, which names a provider whose discovery document
 /// cannot be used.
@@ -63,22 +63,6 @@ const Logger _log = Logger('auth');
 /// }
 /// ```
 final class ProviderKeySet {
-  ProviderKeySet._(this.provider, this._client)
-    : _cache = KeyCache(
-        ProviderProfile(
-          name: provider.name,
-          keys: provider.keys?.toString(),
-          discovery: provider.profile.discovery,
-          issuers: provider.profile.issuers,
-          algorithms: provider.profile.algorithms,
-        ),
-      );
-
-  /// The keys of [provider], fetched through [client], by default one that
-  /// gives up after ten seconds.
-  static Future<ProviderKeySet> initialize(IdentityProvider provider, {CloudClient? client}) async =>
-      ProviderKeySet._(provider, client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)));
-
   /// The provider whose keys these are.
   final IdentityProvider provider;
 
@@ -95,6 +79,22 @@ final class ProviderKeySet {
   /// The fetch of the keys in progress, which the requests that need them
   /// at the same moment wait for, or null.
   Future<void>? _fetching;
+
+  ProviderKeySet._(this.provider, this._client)
+    : _cache = KeyCache(
+        ProviderProfile(
+          name: provider.name,
+          keys: provider.keys?.toString(),
+          discovery: provider.profile.discovery,
+          issuers: provider.profile.issuers,
+          algorithms: provider.profile.algorithms,
+        ),
+      );
+
+  /// The keys of [provider], fetched through [client], by default one that
+  /// gives up after ten seconds.
+  static Future<ProviderKeySet> initialize(IdentityProvider provider, {CloudClient? client}) async =>
+      ProviderKeySet._(provider, client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)));
 
   /// Releases the connections of the client.
   void dispose() => _client.dispose();

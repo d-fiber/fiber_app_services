@@ -50,11 +50,11 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class Identity {
-  /// An identity column, `GENERATED ALWAYS` when [always], `BY DEFAULT`
-  /// otherwise.
-  const Identity({this.always = true});
-
   /// Whether a value given by a statement is refused, rather than taken in
   /// place of the next number of the sequence.
   final bool always;
+
+  /// An identity column, `GENERATED ALWAYS` when [always], `BY DEFAULT`
+  /// otherwise.
+  const Identity({this.always = true});
 }

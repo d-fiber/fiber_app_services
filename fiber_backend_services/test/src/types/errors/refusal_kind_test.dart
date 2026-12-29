@@ -33,17 +33,15 @@ import 'dart:io';
 import 'package:fiber_backend_services/types.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('every kind of refusal is the one the contract of the engine gives a route', () {
-    final ops = File('native/ops.json');
-    final manifest = jsonDecode(ops.readAsStringSync()) as Map<String, Object?>;
-    final contract = [
-      for (final refusal in (manifest['refusals']! as List<Object?>).cast<Map<String, Object?>>())
-        if (refusal['forRoutes'] == true) '${refusal['kind']} ${refusal['status']}',
-    ];
+void main() => test('every kind of refusal is the one the contract of the engine gives a route', () {
+  final ops = File('native/ops.json');
+  final manifest = jsonDecode(ops.readAsStringSync()) as Map<String, Object?>;
+  final contract = [
+    for (final refusal in (manifest['refusals']! as List<Object?>).cast<Map<String, Object?>>())
+      if (refusal['forRoutes'] == true) '${refusal['kind']} ${refusal['status']}',
+  ];
 
-    final dart = [for (final kind in RefusalKind.values) '${kind.name} ${kind.statusCode}'];
+  final dart = RefusalKind.values.map((kind) => '${kind.name} ${kind.statusCode}').toList();
 
-    expect(dart, unorderedEquals(contract));
-  });
-}
+  expect(dart, unorderedEquals(contract));
+});

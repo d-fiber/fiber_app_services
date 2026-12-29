@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// The fixed values of the background work of scribe: the waits, tries,
 /// leases and batches of the reactions, the queues, the cache, the

@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -70,22 +69,23 @@ enum SmsVerdict {
 /// checkSms(to: '+33 6 12 34 56 78', text: 'Hello'); // SmsVerdict.number
 /// ```
 SmsVerdict checkSms({required String to, required String text}) =>
-    SmsVerdict.values[kitCall(_Op.check, (arguments) {
-      arguments
+    SmsVerdict.values[kitCall(
+      _Op.check,
+      (arguments) => arguments
         ..text(to)
-        ..text(text);
-    }).u8()];
+        ..text(text),
+    ).u8()];
 
 /// The prefixes of `SMS_ALLOW`, as [readSmsAllow] reads them.
 @immutable
 final class SmsAllowReading {
-  const SmsAllowReading._({required this.isValid, this.prefixes});
-
   /// Whether every prefix is `+` then 1 to 14 digits.
   final bool isValid;
 
   /// The prefixes a number must start with, or null for every number.
   final List<String>? prefixes;
+
+  const SmsAllowReading._({required this.isValid, this.prefixes});
 }
 
 /// Reads the prefixes of `SMS_ALLOW` from [prefixes]: as given, or, when
@@ -98,11 +98,12 @@ final class SmsAllowReading {
 /// readSmsAllow(['33'], isTrimmed: false).isValid; // false
 /// ```
 SmsAllowReading readSmsAllow(List<String> prefixes, {required bool isTrimmed}) {
-  final answer = kitCall(_Op.allow, (arguments) {
-    arguments
+  final answer = kitCall(
+    _Op.allow,
+    (arguments) => arguments
       ..texts(prefixes)
-      ..u8(isTrimmed ? 1 : 0);
-  });
+      ..u8(isTrimmed ? 1 : 0),
+  );
   return switch (answer.u8()) {
     0 => const SmsAllowReading._(isValid: true),
     1 => SmsAllowReading._(isValid: true, prefixes: answer.texts()),
@@ -126,6 +127,10 @@ enum SmsDeliveryLevel {
 /// ```
 @immutable
 final class SmsDeliveryAnswer {
+  final int _code;
+  final String? _text;
+  final int _status;
+
   /// Nothing to say: the first call, and after a step that asks nothing.
   const SmsDeliveryAnswer.nothing() : this._(0);
 
@@ -150,12 +155,6 @@ final class SmsDeliveryAnswer {
   const SmsDeliveryAnswer.unavailable(String message) : this._(6, text: message);
 
   const SmsDeliveryAnswer._(this._code, {this._text, this._status = 0});
-
-  final int _code;
-
-  final String? _text;
-
-  final int _status;
 }
 
 /// What the host does next, as [SmsDelivery.next] gives it.
@@ -167,19 +166,16 @@ sealed class SmsDeliveryStep {
 /// [SmsDeliveryAnswer.missing], [SmsDeliveryAnswer.found] or
 /// [SmsDeliveryAnswer.failed].
 final class SmsDeliveryReadMarker extends SmsDeliveryStep {
-  /// The read of the marker [key].
-  const SmsDeliveryReadMarker(this.key);
-
   /// The key of the marker.
   final String key;
+
+  /// The read of the marker [key].
+  const SmsDeliveryReadMarker(this.key);
 }
 
 /// Writes a line of the log of the SMS, which never holds a text nor a
 /// whole number; answer [SmsDeliveryAnswer.nothing].
 final class SmsDeliveryLog extends SmsDeliveryStep {
-  /// The line [message] at [level], with [fields].
-  const SmsDeliveryLog(this.message, {required this.level, required this.fields});
-
   /// How much it matters.
   final SmsDeliveryLevel level;
 
@@ -188,6 +184,9 @@ final class SmsDeliveryLog extends SmsDeliveryStep {
 
   /// Its fields, in order, each a text or a number.
   final Map<String, Object> fields;
+
+  /// The line [message] at [level], with [fields].
+  const SmsDeliveryLog(this.message, {required this.level, required this.fields});
 }
 
 /// Hands the message to the provider: answer [SmsDeliveryAnswer.sent],
@@ -200,32 +199,29 @@ final class SmsDeliverySend extends SmsDeliveryStep {
 /// Writes the marker [key], kept [lifetime]: answer
 /// [SmsDeliveryAnswer.nothing] or [SmsDeliveryAnswer.failed].
 final class SmsDeliveryWriteMarker extends SmsDeliveryStep {
-  /// The write of the marker [key].
-  const SmsDeliveryWriteMarker(this.key, {required this.lifetime});
-
   /// The key of the marker.
   final String key;
 
   /// How long the marker lasts.
   final Duration lifetime;
+
+  /// The write of the marker [key].
+  const SmsDeliveryWriteMarker(this.key, {required this.lifetime});
 }
 
 /// The delivery is over; with [isRethrown], the host throws the failure of
 /// the provider again, so the queue tries the message later.
 final class SmsDeliveryEnd extends SmsDeliveryStep {
-  /// The end of the delivery.
-  const SmsDeliveryEnd({required this.isRethrown});
-
   /// Whether the failure of the provider is thrown again.
   final bool isRethrown;
+
+  /// The end of the delivery.
+  const SmsDeliveryEnd({required this.isRethrown});
 }
 
 /// A line the rules of the engine write, after the fields of the message.
 final class _Said {
-  const _Said(this.message, {required this.level, required this.isStatus, required this.reason});
-
   final SmsDeliveryLevel level;
-
   final String message;
 
   /// Whether the status of a refusal follows.
@@ -233,25 +229,43 @@ final class _Said {
 
   /// 0 the reason left out, 2 masked by the engine; 1 is no longer given.
   final int reason;
+
+  const _Said(this.message, {required this.level, required this.isStatus, required this.reason});
 }
 
 /// What the host does once it heard something at a stage.
 final class _Rule {
-  const _Rule({required this.next, this.said});
-
   final _Said? said;
 
   /// 0 read the marker, 1 send, 2 write the marker, 3 end, 4 end and throw again.
   final int next;
+
+  const _Rule({required this.next, this.said});
 }
 
 /// The rules of a delivery, the same for every message, read from the
 /// engine once.
 final class _Rules {
+  static final _Rules current = _Rules._read();
+
+  /// The prefix of the key of the marker of a message, before its
+  /// identifier.
+  final String markerPrefix;
+
+  /// How long the marker of a sent message lasts.
+  final Duration lifetime;
+
+  /// The names of the fields every line starts with: the identifier, the
+  /// template when the message has one, the number masked.
+  final List<String> fields;
+
+  /// The rules by `stage * 16 + heard`.
+  final List<_Rule?> _table;
+
   _Rules._({required this.markerPrefix, required this.lifetime, required this.fields, required this._table});
 
   factory _Rules._read() {
-    final answer = kitCall(_Op.rules, (arguments) {});
+    final answer = kitCall(_Op.rules, (_) {});
     final markerPrefix = answer.text();
     final lifetime = Duration(milliseconds: answer.i64());
     final fields = answer.texts();
@@ -271,22 +285,6 @@ final class _Rules {
     }
     return _Rules._(markerPrefix: markerPrefix, lifetime: lifetime, fields: fields, table: table);
   }
-
-  static final _Rules current = _Rules._read();
-
-  /// The prefix of the key of the marker of a message, before its
-  /// identifier.
-  final String markerPrefix;
-
-  /// How long the marker of a sent message lasts.
-  final Duration lifetime;
-
-  /// The names of the fields every line starts with: the identifier, the
-  /// template when the message has one, the number masked.
-  final List<String> fields;
-
-  /// The rules by `stage * 16 + heard`.
-  final List<_Rule?> _table;
 
   _Rule? at(int stage, int heard) => heard < 0 || heard > 15 || stage > 3 ? null : _table[stage * 16 + heard];
 }
@@ -308,6 +306,17 @@ final class _Rules {
 /// var step = delivery.next(const SmsDeliveryAnswer.nothing());
 /// ```
 final class SmsDelivery {
+  final bool _isHeld;
+  final String _key;
+  final Map<String, Object> _fields;
+
+  /// 0 start, 1 marker read, 2 sent, 3 marker written.
+  int _stage = 0;
+
+  /// The step that follows the line given last, if any.
+  int? _then;
+  bool _isOver = false;
+
   /// The delivery of the message [id] to [to], a number in the form E.164,
   /// written by [template] unless null, texted only when it starts with
   /// one of [allowed] unless null.
@@ -326,20 +335,6 @@ final class SmsDelivery {
   }
 
   SmsDelivery._({required this._isHeld, required this._key, required this._fields});
-
-  final bool _isHeld;
-
-  final String _key;
-
-  final Map<String, Object> _fields;
-
-  /// 0 start, 1 marker read, 2 sent, 3 marker written.
-  int _stage = 0;
-
-  /// The step that follows the line given last, if any.
-  int? _then;
-
-  bool _isOver = false;
 
   /// Takes [answer] to the last step and gives the next one.
   ///

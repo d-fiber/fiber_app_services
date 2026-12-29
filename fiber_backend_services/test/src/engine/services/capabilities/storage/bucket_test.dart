@@ -49,7 +49,7 @@ void main() {
       } else if (request.uri.queryParameters.containsKey('list-type')) {
         response.write(
           '<ListBucketResult><IsTruncated>false</IsTruncated>'
-          '${[for (final name in objects.keys) '<Contents><Key>${name.split('/').last}</Key><LastModified>2026-10-22T12:00:00.000Z</LastModified></Contents>'].join()}'
+          '${objects.keys.map((name) => '<Contents><Key>${name.split('/').last}</Key><LastModified>2026-10-22T12:00:00.000Z</LastModified></Contents>').toList().join()}'
           '</ListBucketResult>',
         );
       } else if (objects[key] case final bytes?) {

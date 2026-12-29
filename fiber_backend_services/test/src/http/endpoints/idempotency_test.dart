@@ -43,7 +43,6 @@ import '../../support/serving.dart';
 
 final class _Orders extends Post<String> {
   int runs = 0;
-
   Completer<void>? hold;
 
   @override
@@ -94,11 +93,10 @@ final class _Refresh extends Post<void> {
 }
 
 final class _Feed extends Post<void> {
-  _Feed(this.rest);
-
   final Completer<void> rest;
-
   int runs = 0;
+
+  _Feed(this.rest);
 
   @override
   Result<String> call(RequestContext<void> context) {
@@ -149,11 +147,11 @@ Future<Reply> _post(
 );
 
 void main() {
-  setUpAll(() async {
-    await Valkey.initialize(
+  setUpAll(
+    () => Valkey.initialize(
       Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
-    );
-  });
+    ),
+  );
 
   tearDownAll(Valkey.dispose);
 

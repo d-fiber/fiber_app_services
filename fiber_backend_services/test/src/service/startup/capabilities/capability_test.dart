@@ -28,17 +28,17 @@
 // in legal action.
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
-import 'package:fiber_backend_services/src/service/startup/capabilities/server_capabilities.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show InitializeCapabilityStep, SetupCapability, capabilitiesPlan;
+import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/server_capabilities.dart';
 import 'package:test/test.dart';
 
 void main() {
   group('CapabilitySetup', () {
     test('puts the queues of the capabilities before those of the project', () {
       // Arrange
-      final project = QueueClientBuilder<Never>('setup-project')..handle((message) async {});
+      final project = QueueClientBuilder<Never>('setup-project')..handle((_) async {});
       final setup = CapabilitySetup(
         Environment(const {}),
         isolates: 1,
@@ -82,7 +82,7 @@ void main() {
       }
 
       // Assert
-      expect(names, [for (final capability in SetupCapability.values) capability.name]);
+      expect(names, SetupCapability.values.map((capability) => capability.name).toList());
       expect(names, ['valkey', 'database', 'mail', 'sms', 'bucket', 'auth', 'queue', 'cron']);
     });
 
@@ -91,9 +91,7 @@ void main() {
       final capabilities = serverCapabilities().reversed.toList();
 
       // Act
-      final disposal = Future.wait([
-        for (final capability in capabilities) capability.dispose(),
-      ]);
+      final disposal = Future.wait(capabilities.map((capability) => capability.dispose()).toList());
 
       // Assert
       await expectLater(disposal, completes);

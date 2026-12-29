@@ -47,32 +47,31 @@ Future<String> _ready(EngineServer server) async {
   }
 }
 
-void main() {
-  test('the readiness probe of the engine checks the database and Valkey this process opened, the last ones '
-      'opened after a reopen', () async {
-    final server = EngineServer.start(
-      settings: const EngineSettings(address: '127.0.0.1', port: 0, accessLog: false),
-      routes: const [
-        EngineRoute(['GET'], '/_health/ready', answer: EngineAnswer.health),
-      ],
-      onRequest: (request) => request.respond(500),
-    );
-    addTearDown(() => server.shutdown(grace: const Duration(seconds: 1)));
-    addTearDown(Postgres.dispose);
-    addTearDown(Valkey.dispose);
-    await Postgres.initialize(_required('DATABASE_TEST_URL'));
-    await Valkey.initialize(_required('VALKEY_TEST_URL'));
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
+void main() =>
+    test('the readiness probe of the engine checks the database and Valkey this process opened, the last ones '
+        'opened after a reopen', () async {
+      final server = EngineServer.start(
+        settings: const EngineSettings(address: '127.0.0.1', port: 0, accessLog: false),
+        routes: const [
+          EngineRoute(['GET'], '/_health/ready', answer: EngineAnswer.health),
+        ],
+        onRequest: (request) => request.respond(500),
+      );
+      addTearDown(() => server.shutdown(grace: const Duration(seconds: 1)));
+      addTearDown(Postgres.dispose);
+      addTearDown(Valkey.dispose);
+      await Postgres.initialize(_required('DATABASE_TEST_URL'));
+      await Valkey.initialize(_required('VALKEY_TEST_URL'));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
 
-    final opened = await _ready(server);
-    await Postgres.dispose();
-    await Postgres.initialize(_required('DATABASE_TEST_URL'));
-    await Valkey.dispose();
-    await Valkey.initialize(_required('VALKEY_TEST_URL'));
-    await Future<void>.delayed(const Duration(milliseconds: 1100));
-    final reopened = await _ready(server);
+      final opened = await _ready(server);
+      await Postgres.dispose();
+      await Postgres.initialize(_required('DATABASE_TEST_URL'));
+      await Valkey.dispose();
+      await Valkey.initialize(_required('VALKEY_TEST_URL'));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
+      final reopened = await _ready(server);
 
-    expect(opened, '200 {"status":"ready"}');
-    expect(reopened, '200 {"status":"ready"}');
-  });
-}
+      expect(opened, '200 {"status":"ready"}');
+      expect(reopened, '200 {"status":"ready"}');
+    });

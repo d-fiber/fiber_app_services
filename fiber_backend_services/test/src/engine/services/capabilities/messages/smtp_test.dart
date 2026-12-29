@@ -38,13 +38,11 @@ import 'package:test/test.dart';
 
 /// A fake SMTP server, the lines it received and the messages it took.
 final class _FakeSmtp {
-  const _FakeSmtp(this.server, {required this.received, required this.messages});
-
   final ServerSocket server;
-
   final List<String> received;
-
   final List<List<String>> messages;
+
+  const _FakeSmtp(this.server, {required this.received, required this.messages});
 }
 
 Future<_FakeSmtp> _server(

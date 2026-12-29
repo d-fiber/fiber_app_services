@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show GoogleSignedApi;
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
-import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
+import 'package:meta/meta.dart';
 
 /// The HTTP API of one Google service, every call carrying the access
 /// token of the service account, or no token against an emulator.
@@ -47,6 +46,18 @@ import 'package:fiber_backend_services/src/clients/cloud/google/google_service_a
 /// final response = await api.send('GET', api.at('topics'));
 /// ```
 final class GoogleApi {
+  /// Where the calls go, such as `https://pubsub.googleapis.com/v1/projects/p`.
+  final Uri root;
+
+  /// The account whose token the calls carry, or null against an emulator.
+  final GoogleServiceAccount? account;
+
+  /// The client that sends every call.
+  final CloudClient client;
+
+  /// The API in Rust, which adds the token and sends each call.
+  final GoogleSignedApi _api;
+
   /// The API at [root], with the token of [account], through [client].
   GoogleApi._(this.root, this.account, this.client) : _api = GoogleSignedApi(client.engine, account?.engine);
 
@@ -63,18 +74,6 @@ final class GoogleApi {
     emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
     client ?? await CloudClient.initialize(),
   );
-
-  /// Where the calls go, such as `https://pubsub.googleapis.com/v1/projects/p`.
-  final Uri root;
-
-  /// The account whose token the calls carry, or null against an emulator.
-  final GoogleServiceAccount? account;
-
-  /// The client that sends every call.
-  final CloudClient client;
-
-  /// The API in Rust, which adds the token and sends each call.
-  final GoogleSignedApi _api;
 
   /// The API in Rust, which the object store of Cloud Storage sends its
   /// calls through.

@@ -44,8 +44,6 @@ part of '../server.dart';
 /// }
 /// ```
 final class EngineRequest {
-  EngineRequest._(this._worker, this._id, this.head, this._inline);
-
   /// The worker this request reached.
   final EngineWorker _worker;
 
@@ -80,6 +78,8 @@ final class EngineRequest {
 
   /// Whether this request was answered, or its socket accepted.
   var _answered = false;
+
+  EngineRequest._(this._worker, this._id, this.head, this._inline);
 
   /// Whether this request was answered, by one of the `respond` calls, or
   /// by [acceptWebSocket], after which every other answer is refused.

@@ -30,12 +30,11 @@
 import 'dart:convert';
 import 'dart:math' as math;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/table_schema.dart';
+import 'package:meta/meta.dart';
 
 part 'query_statement.dart';
 
@@ -88,6 +87,15 @@ abstract final class _Op {
 /// final caller = AccessCaller.account('a1', 'admin');
 /// ```
 final class AccessCaller {
+  /// 0 outside, 1 anonymous, 2 an account.
+  final int _kind;
+
+  /// The account, for an account.
+  final String? _id;
+
+  /// Its role, for an account.
+  final String? _role;
+
   /// Code outside any request: a cron, a job, a start-up.
   const AccessCaller.outside() : this._(0, null, null);
 
@@ -98,15 +106,6 @@ final class AccessCaller {
   const AccessCaller.account(String id, String role) : this._(2, id, role);
 
   const AccessCaller._(this._kind, this._id, this._role);
-
-  /// 0 outside, 1 anonymous, 2 an account.
-  final int _kind;
-
-  /// The account, for an account.
-  final String? _id;
-
-  /// Its role, for an account.
-  final String? _role;
 
   /// Writes this caller in the layout of the shape `caller`.
   void _write(KitWriter arguments) {
@@ -127,30 +126,30 @@ sealed class SqlSegment {
 
 /// SQL, copied as it is.
 final class SqlText extends SqlSegment {
-  /// The SQL [sql].
-  const SqlText(this.sql);
-
   /// The SQL.
   final String sql;
+
+  /// The SQL [sql].
+  const SqlText(this.sql);
 }
 
 /// The parameter of the value the host holds at [index], such as the JSON
 /// of the rows of a write.
 final class SqlValue extends SqlSegment {
-  /// The value at [index].
-  const SqlValue(this.index);
-
   /// Its index among the values the host passes.
   final int index;
+
+  /// The value at [index].
+  const SqlValue(this.index);
 }
 
 /// A parameter of the text [text], such as the account of the caller.
 final class SqlParameter extends SqlSegment {
-  /// The text [text].
-  const SqlParameter(this.text);
-
   /// The text.
   final String text;
+
+  /// The text [text].
+  const SqlParameter(this.text);
 }
 
 /// A statement, or a condition of one, whose parameters the host numbers
@@ -166,6 +165,9 @@ final class SqlParameter extends SqlSegment {
 /// }
 /// ```
 final class SqlTemplate {
+  /// Its pieces, in order.
+  final List<SqlSegment> segments;
+
   /// The template of [segments].
   const SqlTemplate(this.segments);
 
@@ -179,9 +181,6 @@ final class SqlTemplate {
             _ => SqlParameter(answer.text()),
           },
       ];
-
-  /// Its pieces, in order.
-  final List<SqlSegment> segments;
 
   /// Whether it holds nothing.
   bool get isEmpty => segments.isEmpty;
@@ -215,11 +214,11 @@ final class UnscopedReach extends AccessReach {
 
 /// The rows that meet [condition].
 final class ReachedRows extends AccessReach {
-  /// The rows of [condition].
-  const ReachedRows(this.condition);
-
   /// Their condition.
   final SqlTemplate condition;
+
+  /// The rows of [condition].
+  const ReachedRows(this.condition);
 }
 
 /// What becomes of a row a caller writes, which [TableAccess.claim]
@@ -237,24 +236,24 @@ final class KeptRow extends AccessClaim {
 
 /// The row receives [owner], the caller, in [column].
 final class FilledRow extends AccessClaim {
-  /// [owner] in [column].
-  const FilledRow(this.column, this.owner);
-
   /// The owner column.
   final String column;
 
   /// The account of the caller.
   final String owner;
+
+  /// [owner] in [column].
+  const FilledRow(this.column, this.owner);
 }
 
 /// The row is refused, as [message] says: it names another owner, or the
 /// caller may write no row.
 final class RefusedRow extends AccessClaim {
-  /// Refused, as [message] says.
-  const RefusedRow(this.message);
-
   /// The reason, which names no value.
   final String message;
+
+  /// Refused, as [message] says.
+  const RefusedRow(this.message);
 }
 
 /// Code outside a request wrote to a table that belongs to its owners.
@@ -266,22 +265,18 @@ final class UnscopedClaim extends AccessClaim {
 /// A setting of the transaction the row-level security reads, such as
 /// `fiber.owner`, with its value, empty for none.
 final class AccessSetting {
-  /// [name] set to [value].
-  const AccessSetting(this.name, this.value);
-
   /// The name of the setting.
   final String name;
 
   /// Its value.
   final String value;
+
+  /// [name] set to [value].
+  const AccessSetting(this.name, this.value);
 }
 
 /// How a statement runs, which [TableAccess.run] decides.
 final class AccessRun {
-  /// A statement that reads when [isRead], under [settings], journaled as
-  /// a bypass when [isBypass].
-  const AccessRun({required this.isRead, required this.settings, required this.isBypass});
-
   /// Whether it only reads, by its first word.
   final bool isRead;
 
@@ -291,6 +286,10 @@ final class AccessRun {
 
   /// Whether it runs past the owner filter, which the host journals.
   final bool isBypass;
+
+  /// A statement that reads when [isRead], under [settings], journaled as
+  /// a bypass when [isBypass].
+  const AccessRun({required this.isRead, required this.settings, required this.isBypass});
 }
 
 /// A write on the rows of a query, for [TableAccess.write].
@@ -335,30 +334,30 @@ sealed class AccessWritten {
 /// An error of the program, which [message] explains: a write on a view,
 /// a transfer on a table without owner.
 final class WriteError extends AccessWritten {
-  /// The error [message].
-  const WriteError(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// The error [message].
+  const WriteError(this.message);
 }
 
 /// An argument the program got wrong, which [message] explains: an update
 /// that sets nothing.
 final class WriteInvalid extends AccessWritten {
-  /// The wrong argument, as [message] says.
-  const WriteInvalid(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// The wrong argument, as [message] says.
+  const WriteInvalid(this.message);
 }
 
 /// A denial: the caller reaches no row to write.
 final class WriteDenied extends AccessWritten {
-  /// Denied, as [message] says.
-  const WriteDenied(this.message);
-
   /// The reason, which names no value.
   final String message;
+
+  /// Denied, as [message] says.
+  const WriteDenied(this.message);
 }
 
 /// Nothing written: a restore on a table without a deletion mark.
@@ -376,9 +375,6 @@ final class WriteUnscoped extends AccessWritten {
 /// The statement of the write: [head], then the conditions of the query,
 /// [also], [reach] and [deleted], each empty when it adds nothing.
 final class WriteStatement extends AccessWritten {
-  /// The statement [head] and its conditions.
-  const WriteStatement(this.head, {required this.also, required this.reach, required this.deleted});
-
   /// The statement before its `WHERE`, or the whole statement of an
   /// insert, an upsert or an update by keys.
   final SqlTemplate head;
@@ -391,6 +387,9 @@ final class WriteStatement extends AccessWritten {
 
   /// The condition that leaves out the rows marked deleted.
   final SqlTemplate deleted;
+
+  /// The statement [head] and its conditions.
+  const WriteStatement(this.head, {required this.also, required this.reach, required this.deleted});
 }
 
 /// The owner filter of one table and the statements of its writes,
@@ -412,6 +411,17 @@ final class WriteStatement extends AccessWritten {
 /// }
 /// ```
 final class TableAccess {
+  /// The handle of the access in the kit.
+  final int _handle;
+
+  /// The error of any write on the table, a view, or null when it takes
+  /// writes; a table checks it before it reads the values of a write.
+  final String? writeRefusal;
+
+  /// The JSON of a row under the alias `t`, with each `numeric` column as
+  /// text and each column of limited readers null for any other caller.
+  final String row;
+
   /// The access of [schema], whose client names [owner] as its owner
   /// column and [keys] as its key.
   ///
@@ -430,17 +440,6 @@ final class TableAccess {
   TableAccess._(this._handle, this.writeRefusal, this.row) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the access in the kit.
-  final int _handle;
-
-  /// The error of any write on the table, a view, or null when it takes
-  /// writes; a table checks it before it reads the values of a write.
-  final String? writeRefusal;
-
-  /// The JSON of a row under the alias `t`, with each `numeric` column as
-  /// text and each column of limited readers null for any other caller.
-  final String row;
 
   /// The rows [caller] reaches, to read, or to write when [write], past the
   /// owner filter when [unscoped].
@@ -482,11 +481,14 @@ final class TableAccess {
   /// row-level security.
   AccessRun run(AccessCaller caller, {required bool system, required bool scoped, required String sql}) {
     final head = sql.substring(0, math.min(8, sql.length));
-    final answer = _decide(_Op.run, caller, system, (arguments) {
-      arguments
+    final answer = _decide(
+      _Op.run,
+      caller,
+      system,
+      (arguments) => arguments
         ..u8(scoped ? 1 : 0)
-        ..text(head);
-    });
+        ..text(head),
+    );
     final isRead = answer.boolean();
     if (answer.u8() == 0) return AccessRun(isRead: isRead, settings: null, isBypass: false);
     final isBypass = answer.boolean();
@@ -536,11 +538,14 @@ final class TableAccess {
     required InsertConflict conflict,
     required List<String> columns,
   }) => _written(
-    _decide(_Op.insert, caller, unscoped, (arguments) {
-      arguments
+    _decide(
+      _Op.insert,
+      caller,
+      unscoped,
+      (arguments) => arguments
         ..u8(conflict.index)
-        ..texts(columns);
-    }),
+        ..texts(columns),
+    ),
   );
 
   /// The statement that inserts a row setting [columns], claimed first, or
@@ -552,11 +557,14 @@ final class TableAccess {
     required List<String> conflict,
     required List<String> columns,
   }) => _written(
-    _decide(_Op.upsert, caller, unscoped, (arguments) {
-      arguments
+    _decide(
+      _Op.upsert,
+      caller,
+      unscoped,
+      (arguments) => arguments
         ..texts(conflict)
-        ..texts(columns);
-    }),
+        ..texts(columns),
+    ),
   );
 
   /// The rows of the table named by their keys, the values of which the
@@ -615,14 +623,14 @@ List<AccessSetting> accessSettings(AccessCaller caller, {required bool system}) 
 
 /// A column of the rows an export gives.
 final class ExportColumn {
-  /// The column [name], decrypted when [isDecrypted].
-  const ExportColumn(this.name, {required this.isDecrypted});
-
   /// Its name.
   final String name;
 
   /// Whether its value is decrypted: the person it is about receives it.
   final bool isDecrypted;
+
+  /// The column [name], decrypted when [isDecrypted].
+  const ExportColumn(this.name, {required this.isDecrypted});
 }
 
 /// How the rows of one table an account owns are exported, page after
@@ -635,15 +643,6 @@ final class ExportColumn {
 /// final export = tableExport(schema);
 /// ```
 final class TableExport {
-  /// The export of a table.
-  const TableExport({
-    required this.first,
-    required this.after,
-    required this.page,
-    required this.keys,
-    required this.columns,
-  });
-
   /// The statement of the first page.
   final String first;
 
@@ -658,6 +657,15 @@ final class TableExport {
 
   /// The columns of an exported row, in order, without the secrets.
   final List<ExportColumn> columns;
+
+  /// The export of a table.
+  const TableExport({
+    required this.first,
+    required this.after,
+    required this.page,
+    required this.keys,
+    required this.columns,
+  });
 }
 
 /// The export of [schema], or null when it has no owner column or no key:
@@ -682,19 +690,21 @@ TableExport? tableExport(TableSchema schema) {
 /// ```dart
 /// columnLengthProblem('𝔸𝔹𝔸', 2); // holds at most 2 characters, not 3
 /// ```
-String? columnLengthProblem(String value, int length) => _bound(0, (arguments) {
-  arguments
+String? columnLengthProblem(String value, int length) => _bound(
+  0,
+  (arguments) => arguments
     ..text(value)
-    ..u32(length);
-});
+    ..u32(length),
+);
 
 /// Why [value] does not fit a `numeric([precision], [scale])`, or null.
-String? columnNumericProblem(String value, int precision, int scale) => _bound(1, (arguments) {
-  arguments
+String? columnNumericProblem(String value, int precision, int scale) => _bound(
+  1,
+  (arguments) => arguments
     ..text(value)
     ..u32(precision)
-    ..u32(scale);
-});
+    ..u32(scale),
+);
 
 /// Why [value] does not fit a `bit` of exactly [length] bits when
 /// [exact], or a `bit varying` of at most [length], or null.
@@ -711,11 +721,12 @@ String? columnBitsProblem(String value, int? length, {required bool exact}) => _
 });
 
 /// Why [value] does not fit an integer of [bits] bits, or null.
-String? columnIntProblem(int value, int bits) => _bound(3, (arguments) {
-  arguments
+String? columnIntProblem(int value, int bits) => _bound(
+  3,
+  (arguments) => arguments
     ..i64(value)
-    ..u32(bits);
-});
+    ..u32(bits),
+);
 
 /// Why [value] is not from [min] to [max], or null; each bound is
 /// optional.
@@ -732,22 +743,24 @@ String? columnRangeProblem(num value, num? min, num? max) => _bound(4, (argument
 });
 
 /// Why [value] is not one of [values], or null.
-String? columnOneOfProblem(String value, List<String> values) => _bound(5, (arguments) {
-  arguments
+String? columnOneOfProblem(String value, List<String> values) => _bound(
+  5,
+  (arguments) => arguments
     ..text(value)
-    ..texts(values);
-});
+    ..texts(values),
+);
 
 /// Why [value] is blank, or null.
 String? columnBlankProblem(String value) => _bound(6, (arguments) => arguments.text(value));
 
 /// Why [value] does not hold [min] to [max] characters, or null.
-String? columnCharactersProblem(String value, int min, int max) => _bound(7, (arguments) {
-  arguments
+String? columnCharactersProblem(String value, int min, int max) => _bound(
+  7,
+  (arguments) => arguments
     ..text(value)
     ..u32(min)
-    ..u32(max);
-});
+    ..u32(max),
+);
 
 /// The answer of the bound [kind] with the arguments [write] adds.
 String? _bound(int kind, void Function(KitWriter arguments) write) => kitCall(_Op.bound, (arguments) {
@@ -771,10 +784,10 @@ void _writeNumber(KitWriter arguments, num value) {
 /// The rows of a [TableAccess] named by their keys, which
 /// [TableAccess.keys] gives.
 final class TableAccessKeys {
-  const TableAccessKeys._(this._access);
-
   /// The access of the table.
   final TableAccess _access;
+
+  const TableAccessKeys._(this._access);
 
   /// The statement that updates the rows by their keys, each setting
   /// [columns], for [caller], past the owner filter when [unscoped]; the

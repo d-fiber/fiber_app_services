@@ -136,12 +136,13 @@ void main() {
     expect(FileType.text.matches(Uint8List.fromList([0xC3, 0x28])), isFalse);
   });
 
-  test('names a sample for every type but binary', () {
-    expect(
+  test(
+    'names a sample for every type but binary',
+    () => expect(
       FileType.values.where((type) => !samples.containsKey(type)),
       [FileType.binary],
-    );
-  });
+    ),
+  );
 
   test('takes the new formats from their extensions', () {
     expect(FileType.forName('clip.3gp', FileType.values), FileType.mp4);

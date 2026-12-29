@@ -70,8 +70,8 @@ void main() {
       'calls the start, then the end, after the log line of the try',
       () async {
         final order = <String>[];
-        CronCapability.onStarted((event) async => order.add('started'));
-        CronCapability.onSucceeded((event) async {
+        CronCapability.onStarted((_) async => order.add('started'));
+        CronCapability.onSucceeded((_) async {
           order.add('succeeded');
           if (harness.messages.contains('occurrence ran')) order.add('logged');
         });
@@ -88,8 +88,8 @@ void main() {
 
     test('calls several callbacks in the order they were given', () async {
       final order = <int>[];
-      CronCapability.onSucceeded((event) async => order.add(1));
-      CronCapability.onSucceeded((event) async => order.add(2));
+      CronCapability.onSucceeded((_) async => order.add(1));
+      CronCapability.onSucceeded((_) async => order.add(2));
       await runOnce(await Scheduler.initialize([everyMinute('twice', () async {})]));
       expect(order, [1, 2]);
     });
@@ -99,7 +99,7 @@ void main() {
       () async {
         final failed = record(CronCapability.onFailed);
         final order = <String>[];
-        CronCapability.onFailed((event) async => order.add('callback'));
+        CronCapability.onFailed((_) async => order.add('callback'));
         final reactions = <CronEvent>[];
         final scheduler = await Scheduler.initialize([
           CronClientBuilder('sinking')

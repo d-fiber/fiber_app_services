@@ -56,10 +56,10 @@ final class Admitted extends Admission {
 
 /// The session may not open, for [reason].
 final class NotAdmitted extends Admission {
-  /// A refusal for [reason], a word the project chose.
-  const NotAdmitted(this.reason);
-
   /// Why, in a word the project can turn into a message, such as
   /// `region_unavailable`.
   final String reason;
+
+  /// A refusal for [reason], a word the project chose.
+  const NotAdmitted(this.reason);
 }

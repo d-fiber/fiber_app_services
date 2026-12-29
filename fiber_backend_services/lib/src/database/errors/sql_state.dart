@@ -43,9 +43,6 @@ import 'package:fiber_backend_services/src/engine/services.dart';
 /// state?.isIntegrityViolation; // true for any 23 code
 /// ```
 extension type const SqlState(String code) {
-  /// The code of [error].
-  SqlState.of(PostgresServerError error) : code = error.code;
-
   /// A row with the same unique values exists.
   static const SqlState uniqueViolation = SqlState('23505');
 
@@ -78,6 +75,9 @@ extension type const SqlState(String code) {
   /// A statement ran past the timeout of its query, and Postgres cancelled
   /// it.
   static const SqlState queryCanceled = SqlState('57014');
+
+  /// The code of [error].
+  SqlState.of(PostgresServerError error) : code = error.code;
 
   /// Whether this code is of class `23`, an integrity constraint violation.
   bool get isIntegrityViolation => code.startsWith('23');

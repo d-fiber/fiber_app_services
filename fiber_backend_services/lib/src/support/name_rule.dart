@@ -47,9 +47,6 @@
 /// rule.check('Daily Digest'); // throws an ArgumentError
 /// ```
 final class NameRule {
-  /// The rule of names of [min] to [max] characters.
-  const NameRule({required this.min, required this.max});
-
   /// The fewest characters a name has.
   final int min;
 
@@ -59,6 +56,9 @@ final class NameRule {
   /// The characters of a name: a lowercase letter, then lowercase letters,
   /// digits or dashes.
   static final RegExp _shape = RegExp(r'^[a-z][a-z0-9-]*$');
+
+  /// The rule of names of [min] to [max] characters.
+  const NameRule({required this.min, required this.max});
 
   /// The rule in words, for the message of an error that refuses a name.
   String get description =>

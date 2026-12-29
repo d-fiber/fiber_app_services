@@ -54,6 +54,25 @@ part of '../server.dart';
 /// await server.shutdown();
 /// ```
 final class EngineServer {
+  /// The server, as the engine holds it.
+  final Pointer<Void> _server;
+
+  /// The port the engine wakes for its lines to log.
+  final RawReceivePort? _logger;
+
+  /// The worker of the isolate that started the server.
+  final EngineWorker _worker;
+
+  /// The port the server listens on.
+  final int port;
+
+  /// The stop of the server, once [shutdown] started it.
+  Future<void>? _stopped;
+
+  /// Whether the reference of this isolate was given back, after which the
+  /// server may be freed.
+  var _freed = false;
+
   EngineServer._(this._server, this._logger, this.port, this._worker);
 
   /// Starts a server with [settings], the configuration the engine reads,
@@ -93,7 +112,7 @@ final class EngineServer {
     final config = utf8.encode(
       jsonEncode({
         'server': settings.toJson(),
-        'routes': [for (final route in routes) route.toJson()],
+        'routes': routes.map((route) => route.toJson()).toList(),
         'threads': ?threads,
         'metricsToken': ?metricsToken,
       }),
@@ -103,7 +122,7 @@ final class EngineServer {
         ? null
         : engineReceivePort((kind) {
             if (kind != _Event.wake || started == nullptr) return;
-            _drain(started, 0, (kind, id, bytes) {
+            _drain(started, 0, (kind, _, bytes) {
               if (kind == _Event.log) onLog(readLog(bytes));
             }, onError);
           }, 'engine logger');
@@ -139,25 +158,6 @@ final class EngineServer {
         ..free(errorLength);
     }
   }
-
-  /// The server, as the engine holds it.
-  final Pointer<Void> _server;
-
-  /// The port the engine wakes for its lines to log.
-  final RawReceivePort? _logger;
-
-  /// The worker of the isolate that started the server.
-  final EngineWorker _worker;
-
-  /// The port the server listens on.
-  final int port;
-
-  /// The stop of the server, once [shutdown] started it.
-  Future<void>? _stopped;
-
-  /// Whether the reference of this isolate was given back, after which the
-  /// server may be freed.
-  var _freed = false;
 
   /// The address of the server, which another isolate hands to
   /// [EngineWorker.attach] to serve requests too.
@@ -202,7 +202,7 @@ final class EngineServer {
   /// isolate, once.
   Future<void> _stop(Duration grace) async {
     final stopped = Completer<void>();
-    final done = engineReceivePort((kind) {
+    final done = engineReceivePort((_) {
       if (!stopped.isCompleted) stopped.complete();
     }, 'engine shutdown');
     engineServerShutdown(_server, grace.inMilliseconds, enginePort(done));

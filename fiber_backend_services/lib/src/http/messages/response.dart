@@ -50,6 +50,23 @@ part of '../runtime.dart';
 /// }
 /// ```
 class Response with _MessageBody implements Result<Never> {
+  /// The encoder of JSON straight to UTF-8 bytes, shared by every reply.
+  static final _jsonUtf8 = JsonUtf8Encoder();
+
+  /// The body of this response, read once.
+  final _Body _body;
+
+  /// The headers of this response, its length among them when its body
+  /// knows it.
+  final _Headers _headers;
+
+  /// The text [body] read and keeps, null before the first read; a copy
+  /// with the same body keeps it too.
+  Completer<String>? _keptText;
+
+  /// The status code of this response.
+  final int statusCode;
+
   /// A response with a text [body], encoded with [encoding], UTF-8 by
   /// default.
   ///
@@ -158,24 +175,10 @@ class Response with _MessageBody implements Result<Never> {
     });
   }
 
-  /// The encoder of JSON straight to UTF-8 bytes, shared by every reply.
-  static final _jsonUtf8 = JsonUtf8Encoder();
-
   /// This response itself: a route that builds its own response returns
   /// it as its result.
   @override
   Response toResponse() => this;
-
-  /// The body of this response, read once.
-  final _Body _body;
-
-  /// The headers of this response, its length among them when its body
-  /// knows it.
-  final _Headers _headers;
-
-  /// The text [body] read and keeps, null before the first read; a copy
-  /// with the same body keeps it too.
-  Completer<String>? _keptText;
 
   @override
   Stream<List<int>> _readBody() => _body.read();
@@ -188,9 +191,6 @@ class Response with _MessageBody implements Result<Never> {
 
   @override
   void _keepBody(Completer<String> body) => _keptText = body;
-
-  /// The status code of this response.
-  final int statusCode;
 
   /// The headers of this response, with case-insensitive names, and values
   /// of a repeated header joined by commas.
@@ -227,11 +227,9 @@ class Response with _MessageBody implements Result<Never> {
   );
 
   /// Whether [headers] set a content type, whatever the case of its name.
-  static bool _namesContentType(Map<String, Object> headers) {
-    return headers.keys.any(
-      (name) => name.toLowerCase() == HttpHeaders.contentTypeHeader,
-    );
-  }
+  static bool _namesContentType(Map<String, Object> headers) => headers.keys.any(
+    (name) => name.toLowerCase() == HttpHeaders.contentTypeHeader,
+  );
 }
 
 /// A response that one instance answers many requests with, such as
@@ -241,6 +239,12 @@ class Response with _MessageBody implements Result<Never> {
 /// each reader a fresh body built from [_textBytes] instead of the one the
 /// first reader drained; its status and headers are the ones built once.
 final class _FixedResponse extends Response {
+  /// The text this response always carries.
+  final String _text;
+
+  /// [_text] encoded once, in UTF-8.
+  final List<int> _textBytes;
+
   /// A response with [statusCode] and the text [message] as its body, of
   /// [contentType] when given.
   _FixedResponse(
@@ -277,12 +281,6 @@ final class _FixedResponse extends Response {
          contentType: ContentType.json.value,
        );
 
-  /// The text this response always carries.
-  final String _text;
-
-  /// [_text] encoded once, in UTF-8.
-  final List<int> _textBytes;
-
   /// A body no one has read yet, for each reader.
   @override
   _Body get _body => _Body(_textBytes);
@@ -296,9 +294,8 @@ final class _FixedResponse extends Response {
   /// A copy of this response, which keeps [_text] as its body unless
   /// [body] gives another.
   @override
-  Response copyWith({Map<String, Object?>? headers, Object? body}) {
-    return super.copyWith(headers: headers, body: body ?? _text);
-  }
+  Response copyWith({Map<String, Object?>? headers, Object? body}) =>
+      super.copyWith(headers: headers, body: body ?? _text);
 }
 
 /// The 404 of a path nothing serves, in the JSON of the engine's own 404,

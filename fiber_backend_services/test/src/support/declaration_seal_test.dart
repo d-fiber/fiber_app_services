@@ -34,7 +34,7 @@ import 'package:test/test.dart';
 void main() {
   test('refuses a setting given twice on a queue', () {
     final queue = QueueClientBuilder<Never>('sealing-twice')
-      ..handle((message) async {})
+      ..handle((_) async {})
       ..timeout(const Duration(seconds: 5));
 
     expect(
@@ -45,7 +45,7 @@ void main() {
 
   test('refuses a setting once a queue is open, naming what opened it', () {
     final queue = QueueClientBuilder<Never>('sealing-open')
-      ..handle((message) async {})
+      ..handle((_) async {})
       ..seal();
 
     expect(

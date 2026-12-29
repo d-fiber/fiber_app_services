@@ -41,8 +41,6 @@ part of '../server.dart';
 /// await sink?.close();
 /// ```
 final class EngineBodySink {
-  EngineBodySink._(this._request);
-
   /// The request this body answers.
   final EngineRequest _request;
 
@@ -52,6 +50,8 @@ final class EngineBodySink {
   /// The end of the last write asked, failed or not, which the next one
   /// waits for while any is pending.
   Future<void> _last = Future<void>.value();
+
+  EngineBodySink._(this._request);
 
   /// Writes [chunk], waiting while the engine holds as many chunks as it
   /// may.

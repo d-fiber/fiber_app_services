@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -46,14 +45,14 @@ abstract final class _Op {
 /// Two are the same recipient when both the address and the name are.
 @immutable
 final class MailDeliveryAddress {
-  /// The address [email] shown as [name], if any.
-  const MailDeliveryAddress(this.email, {this.name});
-
   /// The address, as written.
   final String email;
 
   /// The display name, or none.
   final String? name;
+
+  /// The address [email] shown as [name], if any.
+  const MailDeliveryAddress(this.email, {this.name});
 }
 
 /// How much a line the delivery logs matters.
@@ -87,6 +86,10 @@ enum MailDeliveryOutcome {
 /// ```
 @immutable
 final class MailDeliveryAnswer {
+  final int _code;
+  final String? _text;
+  final List<MailDeliveryAddress> _addresses;
+
   /// Nothing to say: the first call, and after a step that asks nothing.
   const MailDeliveryAnswer.nothing() : this._(0);
 
@@ -121,12 +124,6 @@ final class MailDeliveryAnswer {
 
   const MailDeliveryAnswer._(this._code, {this._text, this._addresses = const []});
 
-  final int _code;
-
-  final String? _text;
-
-  final List<MailDeliveryAddress> _addresses;
-
   void _write(KitWriter arguments) {
     arguments.u8(_code);
     if (_text case final text?) arguments.text(text);
@@ -143,19 +140,16 @@ sealed class MailDeliveryStep {
 /// [MailDeliveryAnswer.missing], [MailDeliveryAnswer.found] or
 /// [MailDeliveryAnswer.failed].
 final class MailDeliveryReadMarker extends MailDeliveryStep {
-  /// The read of the marker [key].
-  const MailDeliveryReadMarker(this.key);
-
   /// The key of the marker.
   final String key;
+
+  /// The read of the marker [key].
+  const MailDeliveryReadMarker(this.key);
 }
 
 /// Writes a line of the log of the mail, which never holds an address;
 /// answer [MailDeliveryAnswer.nothing].
 final class MailDeliveryLog extends MailDeliveryStep {
-  /// The line [message] at [level], with [fields].
-  const MailDeliveryLog(this.message, {required this.level, required this.fields});
-
   /// How much it matters.
   final MailDeliveryLevel level;
 
@@ -164,16 +158,19 @@ final class MailDeliveryLog extends MailDeliveryStep {
 
   /// Its fields, in order, each a text or a count.
   final Map<String, Object> fields;
+
+  /// The line [message] at [level], with [fields].
+  const MailDeliveryLog(this.message, {required this.level, required this.fields});
 }
 
 /// Asks the suppression list which of the [recipients] it holds: answer
 /// [MailDeliveryAnswer.suppressed] or [MailDeliveryAnswer.failed].
 final class MailDeliveryReadSuppressed extends MailDeliveryStep {
-  /// The read of the list for [recipients].
-  const MailDeliveryReadSuppressed(this.recipients);
-
   /// The positions of the recipients, in order.
   final List<int> recipients;
+
+  /// The read of the list for [recipients].
+  const MailDeliveryReadSuppressed(this.recipients);
 }
 
 /// Reads the attachments, in order, until one is gone: answer
@@ -186,46 +183,43 @@ final class MailDeliveryLoadFiles extends MailDeliveryStep {
 /// Sends the email to the [recipients]: answer [MailDeliveryAnswer.sent],
 /// [MailDeliveryAnswer.refused] or [MailDeliveryAnswer.unavailable].
 final class MailDeliverySend extends MailDeliveryStep {
-  /// The send to [recipients].
-  const MailDeliverySend(this.recipients);
-
   /// The positions of the recipients, in order.
   final List<int> recipients;
+
+  /// The send to [recipients].
+  const MailDeliverySend(this.recipients);
 }
 
 /// Writes the marker [key], kept [lifetime]: answer
 /// [MailDeliveryAnswer.nothing] or [MailDeliveryAnswer.failed].
 final class MailDeliveryWriteMarker extends MailDeliveryStep {
-  /// The write of the marker [key].
-  const MailDeliveryWriteMarker(this.key, {required this.lifetime});
-
   /// The key of the marker.
   final String key;
 
   /// How long the marker lasts.
   final Duration lifetime;
+
+  /// The write of the marker [key].
+  const MailDeliveryWriteMarker(this.key, {required this.lifetime});
 }
 
 /// Puts the address at [refused] among those of the last refusal on the
 /// suppression list, for [reason]: answer [MailDeliveryAnswer.nothing] or
 /// [MailDeliveryAnswer.failed].
 final class MailDeliverySuppress extends MailDeliveryStep {
-  /// The suppression of the address at [refused].
-  const MailDeliverySuppress(this.refused, {required this.reason});
-
   /// The position of the address in the last refusal.
   final int refused;
 
   /// Why, the words of the server.
   final String reason;
+
+  /// The suppression of the address at [refused].
+  const MailDeliverySuppress(this.refused, {required this.reason});
 }
 
 /// Tells the callbacks of [outcome] the email sent to the [recipients];
 /// answer [MailDeliveryAnswer.nothing].
 final class MailDeliveryTell extends MailDeliveryStep {
-  /// The [outcome] for [recipients], because of [reason].
-  const MailDeliveryTell(this.outcome, {required this.recipients, this.reason});
-
   /// How the send ended.
   final MailDeliveryOutcome outcome;
 
@@ -234,16 +228,19 @@ final class MailDeliveryTell extends MailDeliveryStep {
 
   /// Why, for a refusal or a failure.
   final String? reason;
+
+  /// The [outcome] for [recipients], because of [reason].
+  const MailDeliveryTell(this.outcome, {required this.recipients, this.reason});
 }
 
 /// The delivery is over; with [isRethrown], the host throws the failure of
 /// the server again, so the job is tried later.
 final class MailDeliveryEnd extends MailDeliveryStep {
-  /// The end of the delivery.
-  const MailDeliveryEnd({required this.isRethrown});
-
   /// Whether the failure of the server is thrown again.
   final bool isRethrown;
+
+  /// The end of the delivery.
+  const MailDeliveryEnd({required this.isRethrown});
 }
 
 /// The delivery of one email, decided by the engine step by step: which
@@ -265,6 +262,9 @@ final class MailDeliveryEnd extends MailDeliveryStep {
 /// var step = delivery.next(const MailDeliveryAnswer.nothing());
 /// ```
 final class MailDelivery {
+  final int _handle;
+  bool _isClosed = false;
+
   /// The delivery of the email [id] to [recipients], only to the domains
   /// [allowed] unless null, as `readMailDomains` gives them, and through
   /// the suppression list when [isSuppressed].
@@ -286,10 +286,6 @@ final class MailDelivery {
   MailDelivery._(this._handle) {
     kitHandles.attach(this, _handle, detach: this);
   }
-
-  final int _handle;
-
-  bool _isClosed = false;
 
   /// Takes [answer] to the last step and gives the next one.
   ///

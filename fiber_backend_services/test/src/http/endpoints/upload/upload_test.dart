@@ -40,14 +40,14 @@ import '../../../support/clients.dart';
 const int _part = 8 * 1024 * 1024;
 
 final class _Note implements JsonModel {
+  final String caption;
+
   const _Note(this.caption);
 
   factory _Note.fromJson(Map<String, Object?> json) => switch (json) {
     {'caption': final String caption} => _Note(caption),
     _ => throw const FormatException('Expected a caption.'),
   };
-
-  final String caption;
 
   @override
   Map<String, Object?> toJson() => {'caption': caption};
@@ -93,14 +93,16 @@ final class _Required extends Upload<_Note> {
 
 /// The status of an answer and its body, read as JSON, or null when empty.
 final class _Answer {
-  const _Answer(this.status, {required this.body});
-
   final int status;
-
   final Object? body;
+
+  const _Answer(this.status, {required this.body});
 }
 
 final class _Server {
+  final HttpServer _server;
+  final HttpClient _client;
+
   _Server._(this._server, {required this._client});
 
   static Future<_Server> start(Map<String, Endpoints> routes) async {
@@ -110,9 +112,6 @@ final class _Server {
     final server = await serve(table.call, address: InternetAddress.loopbackIPv4, port: 0);
     return _Server._(server, client: HttpClient());
   }
-
-  final HttpServer _server;
-  final HttpClient _client;
 
   Future<_Answer> post(
     String path, {
@@ -450,9 +449,10 @@ void main() {
     },
   );
 
-  test('refuses a route whose largest file the store cannot take', () {
-    expect(() => Endpoints([_Huge()]), throwsArgumentError);
-  });
+  test(
+    'refuses a route whose largest file the store cannot take',
+    () => expect(() => Endpoints([_Huge()]), throwsArgumentError),
+  );
 }
 
 final class _Huge extends Upload<void> {

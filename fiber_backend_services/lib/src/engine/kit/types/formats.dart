@@ -74,19 +74,17 @@ String keysetCursor(List<Object?> values) =>
 /// keysetValues('WyJhZGEiLDEsdHJ1ZV0=', 3); // [ada, 1, true]
 /// ```
 List<Object?>? keysetValues(String cursor, int count) {
-  final values = kitCall(_Op.cursorDecode, (arguments) {
-    arguments
+  final values = kitCall(
+    _Op.cursorDecode,
+    (arguments) => arguments
       ..text(cursor)
-      ..u32(count);
-  }).optionalText();
+      ..u32(count),
+  ).optionalText();
   return values == null ? null : jsonDecode(values) as List<Object?>;
 }
 
 /// The answer of a refusal, as `engine_kit` writes it.
 final class RefusalAnswer {
-  /// The answer of [status] with [body], and the `Retry-After` of a wait.
-  const RefusalAnswer(this.status, this.body, this.retryAfter);
-
   /// The HTTP status of the kind.
   final int status;
 
@@ -96,6 +94,9 @@ final class RefusalAnswer {
   /// The `Retry-After` header, whole seconds rounded up, when a wait was
   /// given.
   final String? retryAfter;
+
+  /// The answer of [status] with [body], and the `Retry-After` of a wait.
+  const RefusalAnswer(this.status, this.body, this.retryAfter);
 }
 
 /// The answer of a refusal of [kind], the name its body carries, with
@@ -149,33 +150,31 @@ String logLine({
   Map<String, Object?> fields = const {},
   String? error,
   String? stackTrace,
-}) {
-  return kitCall(_Op.logLine, (arguments) {
+}) => kitCall(_Op.logLine, (arguments) {
+  arguments
+    ..u8(json ? 1 : 0)
+    ..text(severity)
+    ..i64(time.microsecondsSinceEpoch)
+    ..text(scope)
+    ..text(message)
+    ..optionalText(requestId);
+  if (traceId == null || spanId == null) {
+    arguments.u8(0);
+  } else {
     arguments
-      ..u8(json ? 1 : 0)
-      ..text(severity)
-      ..i64(time.microsecondsSinceEpoch)
-      ..text(scope)
-      ..text(message)
-      ..optionalText(requestId);
-    if (traceId == null || spanId == null) {
-      arguments.u8(0);
-    } else {
-      arguments
-        ..u8(1)
-        ..text(traceId)
-        ..text(spanId);
-    }
-    arguments.u32(fields.length);
-    for (final MapEntry(:key, :value) in fields.entries) {
-      arguments.text(key);
-      _writeValue(arguments, value);
-    }
-    arguments
-      ..optionalText(error)
-      ..optionalText(stackTrace);
-  }).text();
-}
+      ..u8(1)
+      ..text(traceId)
+      ..text(spanId);
+  }
+  arguments.u32(fields.length);
+  for (final MapEntry(:key, :value) in fields.entries) {
+    arguments.text(key);
+    _writeValue(arguments, value);
+  }
+  arguments
+    ..optionalText(error)
+    ..optionalText(stackTrace);
+}).text();
 
 /// Writes [value] as a value of a log entry.
 void _writeValue(KitWriter arguments, Object? value) {
@@ -239,18 +238,16 @@ String _textOf(Object value) {
 
 /// The body of the envelope of the job [id] on [attempt], with [data], the
 /// JSON of its data, as `engine_kit` writes it.
-String envelopeBody(String id, int attempt, String data) => kitCall(_Op.envelopeWrite, (arguments) {
-  arguments
+String envelopeBody(String id, int attempt, String data) => kitCall(
+  _Op.envelopeWrite,
+  (arguments) => arguments
     ..text(id)
     ..i64(attempt)
-    ..text(data);
-}).text();
+    ..text(data),
+).text();
 
 /// The envelope of a job read back.
 final class EnvelopeRead {
-  /// The envelope of the job [id] on [attempt] with [data].
-  const EnvelopeRead(this.id, this.attempt, this.data);
-
   /// The identifier of the job.
   final String id;
 
@@ -259,6 +256,9 @@ final class EnvelopeRead {
 
   /// The JSON of the data.
   final String data;
+
+  /// The envelope of the job [id] on [attempt] with [data].
+  const EnvelopeRead(this.id, this.attempt, this.data);
 }
 
 /// The envelope [body] holds, or null when it holds none.

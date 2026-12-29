@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' show AccessCaller, AccessSetting, accessSettings;
 import 'package:fiber_backend_services/src/engine/services.dart' show PostgresSetting;
+import 'package:meta/meta.dart';
 
 /// Whose rows a statement may reach, as the row-level security of Postgres
 /// reads it from the settings `fiber.owner`, `fiber.scope` and
@@ -54,22 +53,6 @@ import 'package:fiber_backend_services/src/engine/services.dart' show PostgresSe
 @internal
 @immutable
 final class RowScope {
-  /// The scope under [settings], as the kit decided them for a statement
-  /// of a table.
-  RowScope.of(List<AccessSetting> settings)
-    : settings = List.unmodifiable([for (final setting in settings) PostgresSetting(setting.name, setting.value)]);
-
-  /// The rows of the account [owner], whose role is [role], and the rows
-  /// the policies grant it.
-  factory RowScope.owner(String owner, {String? role}) =>
-      RowScope.of(accessSettings(AccessCaller.account(owner, role ?? ''), system: false));
-
-  /// Every row, for code that proved it serves no account.
-  factory RowScope.system() => _system;
-
-  /// No row of an owned table, only those a policy grants to anyone.
-  factory RowScope.nobody() => _nobody;
-
   /// The scope past the owner filter, read from the kit once.
   static final RowScope _system = RowScope.of(accessSettings(const AccessCaller.outside(), system: true));
 
@@ -84,4 +67,20 @@ final class RowScope {
   /// // [fiber.owner=, fiber.scope=system, fiber.role=]
   /// ```
   final List<PostgresSetting> settings;
+
+  /// The scope under [settings], as the kit decided them for a statement
+  /// of a table.
+  RowScope.of(List<AccessSetting> settings)
+    : settings = List.unmodifiable(settings.map((setting) => PostgresSetting(setting.name, setting.value)));
+
+  /// The rows of the account [owner], whose role is [role], and the rows
+  /// the policies grant it.
+  factory RowScope.owner(String owner, {String? role}) =>
+      RowScope.of(accessSettings(AccessCaller.account(owner, role ?? ''), system: false));
+
+  /// Every row, for code that proved it serves no account.
+  factory RowScope.system() => _system;
+
+  /// No row of an owned table, only those a policy grants to anyone.
+  factory RowScope.nobody() => _nobody;
 }

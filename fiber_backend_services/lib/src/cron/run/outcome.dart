@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
+import 'package:meta/meta.dart';
 
 /// How a try of a cron ended, with when it started and ended.
 ///
@@ -58,14 +57,14 @@ import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
 /// ```
 @immutable
 sealed class Outcome {
-  /// An outcome of a try that started at [startedAt] and ended at [endedAt].
-  const Outcome(this.startedAt, this.endedAt);
-
   /// When the work started, on the clock of the instance that ran it.
   final DateTime startedAt;
 
   /// When the work returned, threw, or was given up.
   final DateTime endedAt;
+
+  /// An outcome of a try that started at [startedAt] and ended at [endedAt].
+  const Outcome(this.startedAt, this.endedAt);
 
   /// How long the work ran, or was waited for when it timed out.
   Duration get duration => endedAt.difference(startedAt);
@@ -91,14 +90,14 @@ final class Succeeded extends Outcome {
 /// It is the only outcome a cron with `CronClient.retry` tries again; the type of
 /// [error] reaches the state and the callbacks, its message only the log.
 final class Failed extends Outcome {
-  /// A try that threw [error], with [stackTrace], at [endedAt].
-  const Failed(super.startedAt, super.endedAt, this.error, this.stackTrace);
-
   @override
   final Object error;
 
   /// Where [error] was thrown, written to the log.
   final StackTrace stackTrace;
+
+  /// A try that threw [error], with [stackTrace], at [endedAt].
+  const Failed(super.startedAt, super.endedAt, this.error, this.stackTrace);
 
   @override
   CronStatus get status => CronStatus.failed;

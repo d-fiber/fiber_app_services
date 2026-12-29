@@ -50,15 +50,15 @@ import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 /// }
 /// ```
 final class KitFailure implements Exception {
-  /// A failure of [kind] saying [message].
-  const KitFailure(this.kind, this.message);
-
   /// What kind of failure it is.
   final KitFailureKind kind;
 
   /// What went wrong; for a setting, what was expected, such as `the key k1
   /// of 32 bytes`.
   final String message;
+
+  /// A failure of [kind] saying [message].
+  const KitFailure(this.kind, this.message);
 
   @override
   String toString() => 'KitFailure (${kind.name}): $message';

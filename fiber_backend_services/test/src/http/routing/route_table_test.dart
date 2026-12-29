@@ -33,9 +33,9 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Echo extends Get<void> {
-  _Echo(this.name);
-
   final String name;
+
+  _Echo(this.name);
 
   @override
   Result<String> call(RequestContext<void> context) => Ok(
@@ -53,12 +53,11 @@ final class _Posted extends Post<void> {
       Ok('${context.request.params['id']} ${await context.request.body()}');
 }
 
-Middleware _counting(List<String> calls, {required String name}) {
-  return (handler) => (context) {
-    calls.add(name);
-    return handler(context);
-  };
-}
+Middleware _counting(List<String> calls, {required String name}) =>
+    (handler) => (context) {
+      calls.add(name);
+      return handler(context);
+    };
 
 void main() {
   group('RouteTable', () {
@@ -196,15 +195,16 @@ void main() {
       expect(reply.body, 'b');
     });
 
-    test('refuses two routes with the same pattern', () {
-      expect(
+    test(
+      'refuses two routes with the same pattern',
+      () => expect(
         () => RouteTable([
           ScribeRoute('/a', endpoints: _echo('a')),
           ScribeRoute('/a', endpoints: _echo('b')),
         ]),
         throwsArgumentError,
-      );
-    });
+      ),
+    );
   });
 
   group('ScribeRoute', () {

@@ -97,10 +97,6 @@ abstract final class _Op {
 /// }
 /// ```
 final class BrokerMessage {
-  /// The message of [body], handed out [redeliveries] times before, which
-  /// [receipt] extends or acknowledges.
-  const BrokerMessage(this.body, {required this.redeliveries, required this.receipt});
-
   /// The body its producer published.
   final String body;
 
@@ -109,6 +105,10 @@ final class BrokerMessage {
 
   /// The receipt that extends or acknowledges it.
   final String receipt;
+
+  /// The message of [body], handed out [redeliveries] times before, which
+  /// [receipt] extends or acknowledges.
+  const BrokerMessage(this.body, {required this.redeliveries, required this.receipt});
 }
 
 /// The broker of a queue on a cloud, run in Rust by `fiber_scribe_core/services`:
@@ -123,6 +123,9 @@ final class BrokerMessage {
 /// await broker.publish('mail', body, now: DateTime.now());
 /// ```
 final class QueueBrokerHandle {
+  /// The number of the broker in Rust.
+  final int _handle;
+
   /// The broker of SQS at [endpoint] of [region], its calls signed by
   /// [api], its queue names after [prefix], creating a missing queue when
   /// [create].
@@ -163,9 +166,6 @@ final class QueueBrokerHandle {
        ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the broker in Rust.
-  final int _handle;
 
   /// Declares [queue], creating it when the broker may; [dead] names its
   /// queue of dead letters, null for a queue of dead letters itself.
@@ -295,15 +295,6 @@ final class QueueBrokerHandle {
 /// What a receive on Valkey handed out, and what it did besides, for the
 /// host to warn of.
 final class ValkeyReceipt {
-  /// The [messages] a receive handed out, whether it made the consumer
-  /// group again ([isRegrouped]), and how many entries without a body it
-  /// [dropped].
-  const ValkeyReceipt({
-    required this.messages,
-    required this.isRegrouped,
-    required this.dropped,
-  });
-
   /// The messages handed out.
   final List<BrokerMessage> messages;
 
@@ -312,6 +303,15 @@ final class ValkeyReceipt {
 
   /// How many entries without a body were dropped.
   final int dropped;
+
+  /// The [messages] a receive handed out, whether it made the consumer
+  /// group again ([isRegrouped]), and how many entries without a body it
+  /// [dropped].
+  const ValkeyReceipt({
+    required this.messages,
+    required this.isRegrouped,
+    required this.dropped,
+  });
 }
 
 /// The broker of the queues on one Valkey, written once in
@@ -332,6 +332,12 @@ final class ValkeyReceipt {
 /// await broker.publish('emails', '{"id":"a"}');
 /// ```
 final class ValkeyBrokerHandle {
+  /// The number of this broker in Rust.
+  final int _handle;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   ValkeyBrokerHandle._(
     ValkeyUrl url, {
     required String prefix,
@@ -353,9 +359,6 @@ final class ValkeyBrokerHandle {
     required String prefix,
     required String consumer,
   }) async => ValkeyBrokerHandle._(url, prefix: prefix, consumer: consumer);
-
-  /// The number of this broker in Rust.
-  final int _handle;
 
   /// Makes the consumer group of [queue], and its stream when missing.
   Future<void> declare(String queue) => _call(_Op.valkeyDeclare, queue, (_) {}, (_) {});
@@ -419,9 +422,6 @@ final class ValkeyBrokerHandle {
     (_) {},
     (answer) => answer.boolean() ? answer.u64() : null,
   );
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Whether [dispose] ran, after which every call throws.
   bool get isDisposed => _isDisposed;

@@ -57,12 +57,9 @@ const String _moveToVersion7 = 'ALTER TABLE "stamped" ALTER COLUMN "id" SET DEFA
 Future<List<Row>> _sql(String text, [List<Object?> parameters = const []]) =>
     Postgres.unscopedSql(_system, text, parameters);
 
-Future<List<String>> _keysByPosition() async => [
-  for (final row in await _sql(
-    'SELECT id::text AS id FROM stamped ORDER BY position',
-  ))
-    row.get(const Column<String>('id')),
-];
+Future<List<String>> _keysByPosition() async => (await _sql(
+  'SELECT id::text AS id FROM stamped ORDER BY position',
+)).map((row) => row.get(const Column<String>('id'))).toList();
 
 void main() {
   late LogRecorder recorder;

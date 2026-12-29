@@ -42,9 +42,10 @@ void main() {
     RateLimiter.refundPort = null;
   });
 
-  test('refuses to hand out the limiter before it is opened', () {
-    expect(() => RateLimiter.current, throwsA(isA<NotInitializedError>()));
-  });
+  test(
+    'refuses to hand out the limiter before it is opened',
+    () => expect(() => RateLimiter.current, throwsA(isA<NotInitializedError>())),
+  );
 
   test('counts in memory before it is opened', () async {
     const limit = RateLimit(

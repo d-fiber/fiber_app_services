@@ -81,11 +81,11 @@ part of '../../runtime.dart';
 /// }
 /// ```
 abstract class Upload<T> extends Endpoint<T> {
-  /// An upload endpoint.
-  const Upload();
-
   /// The largest first request, the name, the size and the data, 1 MiB.
   static const int _maxStartBytes = 1 << 20;
+
+  /// An upload endpoint.
+  const Upload();
 
   @override
   HttpMethod get method => HttpMethod.post;
@@ -141,14 +141,12 @@ abstract class Upload<T> extends Endpoint<T> {
   ///
   /// Throws an [ArgumentError] when [maxFileBytes] is outside 1 to
   /// `uploadMaxFileBytes`.
-  void _check() {
-    RangeError.checkValueInInterval(
-      maxFileBytes,
-      1,
-      uploadMaxFileBytes,
-      '$runtimeType.maxFileBytes',
-    );
-  }
+  void _check() => RangeError.checkValueInInterval(
+    maxFileBytes,
+    1,
+    uploadMaxFileBytes,
+    '$runtimeType.maxFileBytes',
+  );
 
   /// Answers one request of an upload: its start, a part, its state or its
   /// cancellation, as its headers say.
@@ -335,13 +333,6 @@ const Logger _uploadLog = Logger('http:upload');
 /// final result = await Bucket.videos.uploadStream(file.bytes(), [id], filename: file.name, length: file.size);
 /// ```
 final class ReceivedFile {
-  /// The file [name] of [size] bytes, whose bytes `read` streams.
-  ReceivedFile(this.name, {required this.size, required this._read});
-
-  /// The file [name] whose bytes are [bytes], for a test.
-  ReceivedFile.fromBytes(String name, {required List<int> bytes})
-    : this(name, size: bytes.length, read: () => Stream.value(bytes));
-
   /// The name of the file, as the client sent it.
   final String name;
 
@@ -350,6 +341,13 @@ final class ReceivedFile {
 
   /// Streams the bytes of the file.
   final Stream<List<int>> Function() _read;
+
+  /// The file [name] of [size] bytes, whose bytes `read` streams.
+  ReceivedFile(this.name, {required this.size, required this._read});
+
+  /// The file [name] whose bytes are [bytes], for a test.
+  ReceivedFile.fromBytes(String name, {required List<int> bytes})
+    : this(name, size: bytes.length, read: () => Stream.value(bytes));
 
   /// The bytes of the file, a part at a time.
   Stream<List<int>> bytes() => _read();
@@ -366,15 +364,15 @@ final class ReceivedFile {
 /// }
 /// ```
 final class UploadStartContext<T> extends _DecodedContext<T> {
-  /// The context of a request, wrapped, that starts an upload of [size]
-  /// bytes named [name] with the data [body].
-  UploadStartContext(super.context, {required super.body, required this.name, required this.size});
-
   /// The name of the file to come, not checked yet.
   final String name;
 
   /// The size of the file to come, in bytes, not checked yet.
   final int size;
+
+  /// The context of a request, wrapped, that starts an upload of [size]
+  /// bytes named [name] with the data [body].
+  UploadStartContext(super.context, {required super.body, required this.name, required this.size});
 }
 
 /// What [Upload.call] receives once the last part arrived: the request of
@@ -385,10 +383,10 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
 /// final file = context.file; // clip.mp4, 52428800 bytes
 /// ```
 final class UploadContext<T> extends _DecodedContext<T> {
+  /// The file the parts made.
+  final ReceivedFile file;
+
   /// The context of the last request, wrapped, with the data [body] and
   /// [file].
   UploadContext(super.context, {required super.body, required this.file});
-
-  /// The file the parts made.
-  final ReceivedFile file;
 }

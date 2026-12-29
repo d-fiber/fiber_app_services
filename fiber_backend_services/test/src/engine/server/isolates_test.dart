@@ -132,11 +132,10 @@ void _attachThenEnd(List<Object> start) {
 /// The address of the server a worker attaches to, and the port it hands
 /// back the port that stops it on.
 final class _WorkerStart {
-  const _WorkerStart(this.address, {required this.ready});
-
   final int address;
-
   final SendPort ready;
+
+  const _WorkerStart(this.address, {required this.ready});
 }
 
 void _attachWorker(_WorkerStart start) {

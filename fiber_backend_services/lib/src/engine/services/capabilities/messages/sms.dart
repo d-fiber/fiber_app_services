@@ -69,6 +69,12 @@ abstract final class _Op {
 /// await driver.send(to: '+33612345678', text: 'Your code is 4242', now: DateTime.now());
 /// ```
 final class SmsDriverHandle {
+  /// The number of the driver in Rust.
+  final int _handle;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   SmsDriverHandle._(this._handle) {
     kitHandles.attach(this, _handle);
   }
@@ -183,9 +189,6 @@ final class SmsDriverHandle {
     ).u64(),
   );
 
-  /// The number of the driver in Rust.
-  final int _handle;
-
   /// Sends [text] to [to], a number in E.164, at [now], with the headers
   /// of the [trace] the call joins, `traceparent` and `tracestate`, which
   /// a driver of SNS leaves out of its signature.
@@ -195,16 +198,17 @@ final class SmsDriverHandle {
     required DateTime now,
     Map<String, String> trace = const {},
   }) async {
-    final answer = await ServiceMailbox.call(_Op.send, (arguments) {
-      arguments
+    final answer = await ServiceMailbox.call(
+      _Op.send,
+      (arguments) => arguments
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch)
         ..text(to)
         ..text(text)
         ..texts([
           for (final MapEntry(:key, :value) in trace.entries) ...[key, value],
-        ]);
-    });
+        ]),
+    );
     switch (answer.u8()) {
       case 0:
         answer.end();
@@ -222,9 +226,6 @@ final class SmsDriverHandle {
         throw StateError(answer.text());
     }
   }
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Whether [dispose] ran, after which every send throws.
   bool get isDisposed => _isDisposed;

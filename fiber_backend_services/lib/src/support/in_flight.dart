@@ -48,15 +48,15 @@
 /// await running.settled();
 /// ```
 final class InFlight {
-  /// An empty set of work, calling `onDone` each time a future completes.
-  InFlight({this._onDone});
-
   /// What runs when a future completes, such as waking a loop that waits
   /// for a free slot.
   final void Function()? _onDone;
 
   /// The futures added and not yet completed.
   final Set<Future<void>> _futures = {};
+
+  /// An empty set of work, calling `onDone` each time a future completes.
+  InFlight({this._onDone});
 
   /// How many futures added have not completed.
   int get length => _futures.length;

@@ -27,30 +27,21 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
-import 'package:fiber_backend_services/src/database/database_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/device/device_proof.dart';
 import 'package:fiber_backend_services/src/auth/session/session_opening.dart';
 import 'package:fiber_backend_services/src/auth/sign_in/sign_in_result.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/database/database_capability.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:meta/meta.dart';
 
 /// The way into a new account that a sign-up writes with it: a password
 /// hash, or an identity at Google, Apple or an OpenID Connect provider.
 @immutable
 final class NewCredential {
-  /// The credential of [provider], `password`, `google`, `apple` or
-  /// `openid:` and the name of a provider, naming
-  /// the person [subject] there, with the [secret] it keeps.
-  ///
-  /// A password has no subject of its own: it is stored under the
-  /// identifier of the account.
-  const NewCredential(this.provider, {this.subject, this.secret});
-
   /// The provider, as the check of `__credentials__` names it.
   final String provider;
 
@@ -60,6 +51,14 @@ final class NewCredential {
   /// The hash of a password, the sealed refresh token of Apple, or null
   /// for Google and for Apple without a key of Sign in with Apple.
   final String? secret;
+
+  /// The credential of [provider], `password`, `google`, `apple` or
+  /// `openid:` and the name of a provider, naming
+  /// the person [subject] there, with the [secret] it keeps.
+  ///
+  /// A password has no subject of its own: it is stored under the
+  /// identifier of the account.
+  const NewCredential(this.provider, {this.subject, this.secret});
 }
 
 /// Creates [account] in [role] with [credential], writes the rows of the
@@ -128,9 +127,7 @@ Future<SignInResult> createAccount(
     });
     final callbacks = AuthCapability.callbacks;
     await callbacks.tell(callbacks.created, account.id, role.name, method);
-    if (session == null) {
-      return (await secondFactorGate(role, account, device, method))!;
-    }
+    if (session == null) return (await secondFactorGate(role, account, device, method))!;
     return SignedIn(session, created: true);
   } on _AddressTaken {
     return const SignInRefused(SignInRefusal.unavailable);

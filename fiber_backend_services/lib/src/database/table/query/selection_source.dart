@@ -70,11 +70,11 @@ sealed class _SelectionSource {
 /// and a value asked for stops the run with a [_ReadsRows]: the select then
 /// reads one entry per row.
 final class _Recording extends _SelectionSource {
-  /// The recording run, with the keys of a first group when grouped.
-  const _Recording([this.groupKeys]);
-
   @override
   final Map<String, Object?>? groupKeys;
+
+  /// The recording run, with the keys of a first group when grouped.
+  const _Recording([this.groupKeys]);
 
   @override
   Object? valueOf(String name) => switch (groupKeys) {
@@ -94,11 +94,11 @@ final class _Recording extends _SelectionSource {
 /// The source of a run over one row of a select that reads values per
 /// row.
 final class _FromRow extends _SelectionSource {
-  /// The run over [row], the JSON of the row by column name.
-  const _FromRow(this.row);
-
   /// The row the values are read from, by column name.
   final Map<String, Object?> row;
+
+  /// The run over [row], the JSON of the row by column name.
+  const _FromRow(this.row);
 
   @override
   Map<String, Object?>? get groupKeys => null;
@@ -122,19 +122,18 @@ final class _FromRow extends _SelectionSource {
 /// The source of a run over the aggregates read: those of one group, or
 /// those of every row of a select that is not grouped.
 final class _FromAggregates extends _SelectionSource {
-  /// The run over [values], the aggregates [recorded] asked for read in
-  /// the same order, with the [groupKeys] of the group when grouped.
-  const _FromAggregates(this.values, this.recorded, [this.groupKeys]);
-
   /// The values of the aggregates, in the order they were recorded.
   final List<Object?> values;
 
   /// What the recording run asked for, which each later run must ask in
   /// the same order.
   final List<_Aggregate> recorded;
-
   @override
   final Map<String, Object?>? groupKeys;
+
+  /// The run over [values], the aggregates [recorded] asked for read in
+  /// the same order, with the [groupKeys] of the group when grouped.
+  const _FromAggregates(this.values, this.recorded, [this.groupKeys]);
 
   @override
   Object? valueOf(String name) => switch (groupKeys) {

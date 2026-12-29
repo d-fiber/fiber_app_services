@@ -29,9 +29,9 @@
 
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show SmsDriverHandle;
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/sms/message/sms_message.dart';
 import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The SMS of Brevo, sent through its transactional SMS endpoint.
 ///
@@ -45,6 +45,16 @@ import 'package:fiber_backend_services/src/sms/transport/sms_sender.dart';
 /// final sender = await BrevoSender.initialize(key: 'xkeysib-...', sender: 'Scribe');
 /// ```
 final class BrevoSender implements SmsSender {
+  /// The name the messages come from, 11 letters or digits at most, or a
+  /// number of 15 digits at most.
+  final String sender;
+
+  /// The client each call goes through.
+  final CloudClient _client;
+
+  /// The driver in Rust that writes, sends and reads each call.
+  final SmsDriverHandle _driver;
+
   BrevoSender._(this._client, this._driver, {required this.sender});
 
   /// A sender signing in with [key], naming itself [sender], at [base].
@@ -63,16 +73,6 @@ final class BrevoSender implements SmsSender {
     );
     return BrevoSender._(cloud, driver, sender: sender);
   }
-
-  /// The name the messages come from, 11 letters or digits at most, or a
-  /// number of 15 digits at most.
-  final String sender;
-
-  /// The client each call goes through.
-  final CloudClient _client;
-
-  /// The driver in Rust that writes, sends and reads each call.
-  final SmsDriverHandle _driver;
 
   @override
   Future<void> send(SmsMessage message) => cloudCall(

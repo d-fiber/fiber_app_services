@@ -171,12 +171,13 @@ void main() {
     );
   });
 
-  test('cannot be written for the queue before the mail is open', () {
-    expect(
+  test(
+    'cannot be written for the queue before the mail is open',
+    () => expect(
       () => Email(to: [ada], subject: 'Hello', text: 'Hi').toJson(),
       throwsA(isA<NotInitializedError>()),
-    );
-  });
+    ),
+  );
 
   test(
     'refuses a subject on two lines, no recipient, too many, or no text',

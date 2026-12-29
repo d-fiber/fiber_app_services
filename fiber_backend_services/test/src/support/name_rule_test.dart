@@ -46,8 +46,9 @@ void main() {
     }
   });
 
-  test('names the rule in the message of its refusal', () {
-    expect(
+  test(
+    'names the rule in the message of its refusal',
+    () => expect(
       () => rule.check('A'),
       throwsA(
         isA<ArgumentError>().having(
@@ -57,6 +58,6 @@ void main() {
               'letter',
         ),
       ),
-    );
-  });
+    ),
+  );
 }

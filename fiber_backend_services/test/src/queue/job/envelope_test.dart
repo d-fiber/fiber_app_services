@@ -30,49 +30,47 @@
 import 'package:fiber_backend_services/src/queue/job/envelope.dart';
 import 'package:test/test.dart';
 
-void main() {
-  group('Envelope', () {
-    test('reads back what it wrote', () {
-      const envelope = Envelope(id: 'job-1', data: {'n': 1}, attempt: 2);
-      final read = Envelope.decode(envelope.encode());
-      expect(read.id, 'job-1');
-      expect(read.attempt, 2);
-      expect(read.data, {'n': 1});
-    });
-
-    test('keeps its identifier and data at another attempt', () {
-      final next = const Envelope(id: 'job-1', data: 'x', attempt: 1).at(3);
-      expect(next.id, 'job-1');
-      expect(next.data, 'x');
-      expect(next.attempt, 3);
-    });
-
-    test('writes the noncharacters SQS refuses as escapes it reads back', () {
-      const text = 'a￾b￿c';
-      final body = const Envelope(
-        id: 'job-1',
-        data: {'text': text},
-        attempt: 1,
-      ).encode();
-      expect(body, isNot(contains('￾')));
-      expect(body, isNot(contains('￿')));
-      expect(Envelope.decode(body).data, {'text': text});
-    });
-
-    test('refuses a body that is not an envelope', () {
-      for (final body in [
-        '{}',
-        '[]',
-        'nope',
-        '{"id":"a","attempt":0,"data":1}',
-        '{"id":1,"attempt":1,"data":1}',
-      ]) {
-        expect(
-          () => Envelope.decode(body),
-          throwsFormatException,
-          reason: body,
-        );
-      }
-    });
+void main() => group('Envelope', () {
+  test('reads back what it wrote', () {
+    const envelope = Envelope(id: 'job-1', data: {'n': 1}, attempt: 2);
+    final read = Envelope.decode(envelope.encode());
+    expect(read.id, 'job-1');
+    expect(read.attempt, 2);
+    expect(read.data, {'n': 1});
   });
-}
+
+  test('keeps its identifier and data at another attempt', () {
+    final next = const Envelope(id: 'job-1', data: 'x', attempt: 1).at(3);
+    expect(next.id, 'job-1');
+    expect(next.data, 'x');
+    expect(next.attempt, 3);
+  });
+
+  test('writes the noncharacters SQS refuses as escapes it reads back', () {
+    const text = 'a￾b￿c';
+    final body = const Envelope(
+      id: 'job-1',
+      data: {'text': text},
+      attempt: 1,
+    ).encode();
+    expect(body, isNot(contains('￾')));
+    expect(body, isNot(contains('￿')));
+    expect(Envelope.decode(body).data, {'text': text});
+  });
+
+  test('refuses a body that is not an envelope', () {
+    for (final body in [
+      '{}',
+      '[]',
+      'nope',
+      '{"id":"a","attempt":0,"data":1}',
+      '{"id":1,"attempt":1,"data":1}',
+    ]) {
+      expect(
+        () => Envelope.decode(body),
+        throwsFormatException,
+        reason: body,
+      );
+    }
+  });
+});

@@ -28,8 +28,19 @@
 // in legal action.
 
 import 'package:decimal/decimal.dart';
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/codec/column_limits.dart';
+import 'package:fiber_backend_services/src/database/connection/transaction.dart';
+import 'package:fiber_backend_services/src/database/database.dart';
+import 'package:fiber_backend_services/src/database/errors/sql_state.dart';
+import 'package:fiber_backend_services/src/database/errors/unsafe_query_error.dart';
+import 'package:fiber_backend_services/src/database/errors/write_failure.dart';
+import 'package:fiber_backend_services/src/database/table/condition/condition.dart';
+import 'package:fiber_backend_services/src/database/table/field/field.dart';
+import 'package:fiber_backend_services/src/database/table/session/table_session.dart';
+import 'package:fiber_backend_services/src/database/table/table.dart';
+import 'package:fiber_backend_services/src/database/table/updates.dart';
+import 'package:fiber_backend_services/src/database/table/write/keyed_update.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         AccessWrite,
@@ -60,19 +71,7 @@ import 'package:fiber_backend_services/src/types/pagination/cursor_page.dart';
 import 'package:fiber_backend_services/src/types/pagination/page.dart';
 import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
 import 'package:fiber_backend_services/src/types/scope/system.dart';
-import 'package:fiber_backend_services/src/database/codec/column_limits.dart';
-import 'package:fiber_backend_services/src/database/connection/transaction.dart';
-import 'package:fiber_backend_services/src/database/database.dart';
-import 'package:fiber_backend_services/src/database/errors/sql_state.dart';
-import 'package:fiber_backend_services/src/database/errors/unsafe_query_error.dart';
-import 'package:fiber_backend_services/src/database/errors/write_failure.dart';
-import 'package:fiber_backend_services/src/database/table/condition/condition.dart';
-import 'package:fiber_backend_services/src/database/table/field/field.dart';
-import 'package:fiber_backend_services/src/database/table/session/table_session.dart';
-import 'package:fiber_backend_services/src/database/table/table.dart';
-import 'package:fiber_backend_services/src/database/table/updates.dart';
-import 'package:fiber_backend_services/src/database/table/write/keyed_update.dart';
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:meta/meta.dart';
 
 part 'generated_members.dart';
 part 'grouped_query.dart';
@@ -137,10 +136,6 @@ part 'writes.dart';
 /// ```
 @immutable
 sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Updates<U>, Q extends QueryBase<T, W, U, Q>> {
-  /// A query of the step of the subclass on [state], for the constructors
-  /// of the four steps.
-  const QueryBase._(_QueryState<T, W, U> state) : _state = state;
-
   /// The most rows [get] reads when no limit is given.
   ///
   /// A read that finds more throws rather than answering a truncated list:
@@ -150,6 +145,10 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// What this query holds: its session, conditions, order, bounds and
   /// lock, shared by every step.
   final _QueryState<T, W, U> _state;
+
+  /// A query of the step of the subclass on [state], for the constructors
+  /// of the four steps.
+  const QueryBase._(_QueryState<T, W, U> state) : _state = state;
 
   /// The session this query runs on, scoped to the caller or unscoped.
   TableSession<T, Object, W, U, Object> get _session => _state.session;
@@ -227,9 +226,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   ///
   /// Without a [limit], at most [maxRows] rows are read, and finding more
   /// throws an [UnsafeQueryError] rather than answering part of the list.
-  Future<List<T>> get() async => [
-    for (final row in await _rows()) _session.read(row),
-  ];
+  Future<List<T>> get() async => (await _rows()).map((row) => _session.read(row)).toList();
 
   /// The plan Postgres chooses for the rows of this query, as `EXPLAIN`
   /// writes it, one line per step.
@@ -245,7 +242,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     final plan = await _session.executeCompiled(
       compiledOf(_compile(_rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset, isExplain: true))),
     );
-    return [for (final row in plan) row[0]! as String].join('\n');
+    return plan.map((row) => row[0]! as String).toList().join('\n');
   }
 
   /// [count] rows of this query taken at random, from 1 to [maxRows].
@@ -260,7 +257,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// Throws an [ArgumentError] for a [count] out of bounds.
   Future<List<T>> sample(int count) async {
     _rowCount(count, 'count');
-    return [for (final row in await _read(QuerySample(count))) _session.read(row)];
+    return (await _read(QuerySample(count))).map((row) => _session.read(row)).toList();
   }
 
   /// The values [read] takes from each row of this query, or from all of
@@ -479,13 +476,11 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
       }
       throw _forgedCursor;
     }
-    final json = [
-      for (final row in rows) row.toColumnMap()['row']! as Map<String, Object?>,
-    ];
+    final json = rows.map((row) => row.toColumnMap()['row']! as Map<String, Object?>).toList();
     final more = json.length > request.size;
     final items = more ? json.sublist(0, request.size) : json;
     return CursorPage(
-      List.unmodifiable([for (final row in items) table.read(row)]),
+      List.unmodifiable(items.map(table.read)),
       more ? _encodeCursor(items.last, columns) : null,
     );
   }
@@ -525,8 +520,8 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
       unscoped: _session.system != null,
       transaction: ZoneTransaction.current != null,
       distinct: _state.distinctOn,
-      orderColumns: [for (final entry in _order) entry.column],
-      orderDescending: [for (final entry in _order) entry.isDescending],
+      orderColumns: _order.map((entry) => entry.column).toList(),
+      orderDescending: _order.map((entry) => entry.isDescending).toList(),
       nullsFirst: {for (final entry in _state.nulls.entries) entry.key: entry.value == Nulls.first},
       withDeleted: _state.withDeleted,
       values: values,

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 import 'package:fiber_backend_services/src/auth/session/token/session_tokens.dart';
+import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 
 /// What a sign-in, a sign-up or a confirmation ended as.
 sealed class SignInResult {
@@ -38,11 +38,6 @@ sealed class SignInResult {
 
 /// A session is open.
 final class SignedIn extends SignInResult {
-  /// A sign-in that opened [session], for an account [created] by it or
-  /// not, with the [recoveryCodes] of an authenticator app it just
-  /// confirmed.
-  const SignedIn(this.session, {this.created = false, this.recoveryCodes});
-
   /// The tokens of the session.
   final SessionTokens session;
 
@@ -52,27 +47,29 @@ final class SignedIn extends SignInResult {
   /// The recovery codes of the authenticator app this sign-in confirmed,
   /// shown to their owner once and never again, or null.
   final List<String>? recoveryCodes;
+
+  /// A sign-in that opened [session], for an account [created] by it or
+  /// not, with the [recoveryCodes] of an authenticator app it just
+  /// confirmed.
+  const SignedIn(this.session, {this.created = false, this.recoveryCodes});
 }
 
 /// The options a passkey needs to sign in, which the client hands to
 /// `navigator.credentials.get` or to the passkey API of its platform.
 final class PasskeyChallenge extends SignInResult {
-  /// The challenge of [options].
-  const PasskeyChallenge(this.options);
-
   /// The `publicKey` options of WebAuthn, in their JSON form: the
   /// challenge, the domain, the timeout and the verification of the user,
   /// with no credential listed, so the platform offers every passkey it
   /// holds for the domain.
   final Map<String, Object?> options;
+
+  /// The challenge of [options].
+  const PasskeyChallenge(this.options);
 }
 
 /// The nonce a device hands the provider before a sign-in through Google,
 /// Apple or an OpenID Connect provider, which `signIn.nonce` answers.
 final class NonceIssued extends SignInResult {
-  /// The nonce [nonce].
-  const NonceIssued(this.nonce);
-
   /// The nonce, 43 characters of base64url, spent by one sign-in from the
   /// same device within ten minutes.
   ///
@@ -80,31 +77,27 @@ final class NonceIssued extends SignInResult {
   /// its SHA-256 in hexadecimal to Apple, and sends it as is to the server
   /// with the identity token.
   final String nonce;
+
+  /// The nonce [nonce].
+  const NonceIssued(this.nonce);
 }
 
 /// The first factor passed, and the account asks for the code of its
 /// authenticator app, or one of its recovery codes, before a session
 /// opens.
 final class MfaRequired extends SignInResult {
-  /// A sign-in that waits for the second factor of [challenge].
-  const MfaRequired(this.challenge);
-
   /// The ticket to send back with the code, through `signIn.secondFactor`,
   /// within five minutes, from the same device.
   final String challenge;
+
+  /// A sign-in that waits for the second factor of [challenge].
+  const MfaRequired(this.challenge);
 }
 
 /// The first factor passed, in a role that requires a second factor, for
 /// an account that has none: its owner adds [secret] to an authenticator
 /// app, then sends a first code before a session opens.
 final class MfaEnrollmentRequired extends SignInResult {
-  /// A sign-in that waits for the first code of the app of [secret].
-  const MfaEnrollmentRequired(
-    this.challenge, {
-    required this.secret,
-    required this.uri,
-  });
-
   /// The ticket to send back with the first code, through
   /// `signIn.secondFactor`, within ten minutes, from the same device.
   final String challenge;
@@ -114,16 +107,23 @@ final class MfaEnrollmentRequired extends SignInResult {
 
   /// The `otpauth://` address a QR code carries, for an app that reads it.
   final Uri uri;
+
+  /// A sign-in that waits for the first code of the app of [secret].
+  const MfaEnrollmentRequired(
+    this.challenge, {
+    required this.secret,
+    required this.uri,
+  });
 }
 
 /// The identity is proven, but the device must confirm the code sent to
 /// the owner of the account.
 final class ChallengeRequired extends SignInResult {
-  /// A challenge named [challenge].
-  const ChallengeRequired(this.challenge);
-
   /// The identifier to send back with the code.
   final String challenge;
+
+  /// A challenge named [challenge].
+  const ChallengeRequired(this.challenge);
 }
 
 /// No session opens.
@@ -140,19 +140,6 @@ final class ChallengeRequired extends SignInResult {
 ///       : Refusal.tooManyRequests('Too many attempts.', retryAfter: retryAfter)),
 /// ```
 final class SignInRefused extends SignInResult {
-  /// A refusal for [reason], with [retryAfter] when trying again later may
-  /// work, and [detail] when the ban or the role gave a word.
-  const SignInRefused(this.reason, {this.retryAfter, this.detail}) : limiterUnavailable = false;
-
-  /// The refusal of a limit that refused the call with [decision], a
-  /// [SignInRefusal.tooManyAttempts] that keeps its wait and whether the
-  /// limit could count at all.
-  SignInRefused.limited(Limited decision)
-    : reason = SignInRefusal.tooManyAttempts,
-      retryAfter = decision.retryAfter,
-      limiterUnavailable = decision.unavailable,
-      detail = null;
-
   /// Why no session opens.
   final SignInRefusal reason;
 
@@ -171,6 +158,19 @@ final class SignInRefused extends SignInResult {
   /// outage never lets a guesser through. The caller did nothing wrong,
   /// and a route answers it 503 rather than 429.
   final bool limiterUnavailable;
+
+  /// A refusal for [reason], with [retryAfter] when trying again later may
+  /// work, and [detail] when the ban or the role gave a word.
+  const SignInRefused(this.reason, {this.retryAfter, this.detail}) : limiterUnavailable = false;
+
+  /// The refusal of a limit that refused the call with [decision], a
+  /// [SignInRefusal.tooManyAttempts] that keeps its wait and whether the
+  /// limit could count at all.
+  SignInRefused.limited(Limited decision)
+    : reason = SignInRefusal.tooManyAttempts,
+      retryAfter = decision.retryAfter,
+      limiterUnavailable = decision.unavailable,
+      detail = null;
 }
 
 /// Why no session opens.

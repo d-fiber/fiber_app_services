@@ -56,12 +56,12 @@ sealed class FormEncoding {
 
 /// A body that is not a form.
 final class NotAForm extends FormEncoding {
-  /// A body whose content type names [mimeType].
-  const NotAForm(this.mimeType);
-
   /// The MIME type its content type names, lowercased, such as
   /// `application/json`; empty when the body has no content type.
   final String mimeType;
+
+  /// A body whose content type names [mimeType].
+  const NotAForm(this.mimeType);
 }
 
 /// A form sent as `application/x-www-form-urlencoded`, read whole by
@@ -74,11 +74,11 @@ final class UrlEncodedForm extends FormEncoding {
 /// A form sent as `multipart/form-data`, read by its [parser] as its bytes
 /// arrive.
 final class MultipartForm extends FormEncoding {
-  /// The form read by [parser].
-  const MultipartForm(this.parser);
-
   /// The parser of this body, opened on its boundary.
   final MultipartParser parser;
+
+  /// The form read by [parser].
+  const MultipartForm(this.parser);
 }
 
 /// A `multipart/form-data` content type without a boundary it can be read
@@ -127,21 +127,21 @@ sealed class UrlEncodedFields {
 
 /// The fields of a URL-encoded form.
 final class ReadUrlEncoded extends UrlEncodedFields {
-  /// The form of [fields].
-  const ReadUrlEncoded(this.fields);
-
   /// The fields by name, in the order each name first came; a name sent
   /// twice keeps its last value.
   final Map<String, String> fields;
+
+  /// The form of [fields].
+  const ReadUrlEncoded(this.fields);
 }
 
 /// A URL-encoded body that does not read.
 final class RefusedUrlEncoded extends UrlEncodedFields {
-  /// The body refused for [reason].
-  const RefusedUrlEncoded(this.reason);
-
   /// Why it does not read.
   final UrlEncodedRefusal reason;
+
+  /// The body refused for [reason].
+  const RefusedUrlEncoded(this.reason);
 }
 
 /// Why a URL-encoded body does not read, in the order the kit numbers
@@ -179,9 +179,7 @@ enum UrlEncodedRefusal {
 UrlEncodedFields readUrlEncoded(String body) {
   final reader = kitCall(_Op.urlEncoded, (arguments) => arguments.text(body));
   final outcome = reader.u8();
-  if (outcome != 0) {
-    return RefusedUrlEncoded(UrlEncodedRefusal.values[outcome - 1]);
-  }
+  if (outcome != 0) return RefusedUrlEncoded(UrlEncodedRefusal.values[outcome - 1]);
   final count = reader.u32();
   return ReadUrlEncoded({
     for (var index = 0; index < count; index++) reader.text(): reader.text(),
@@ -215,16 +213,16 @@ UrlEncodedFields readUrlEncoded(String body) {
 /// }
 /// ```
 final class MultipartParser {
-  /// A parser on the parser of [_handle] in the kit.
-  MultipartParser._(this._handle) {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The handle of the parser in the kit.
   final int _handle;
 
   /// Whether the parser was released.
   bool _closed = false;
+
+  /// A parser on the parser of [_handle] in the kit.
+  MultipartParser._(this._handle) {
+    kitHandles.attach(this, _handle);
+  }
 
   /// The events [chunk], the next bytes of the body, completes.
   ///
@@ -301,21 +299,18 @@ sealed class FormEvent {
 
 /// A text field, its value whole.
 final class FormField extends FormEvent {
-  /// The field [name] holding [value].
-  const FormField(this.name, this.value);
-
   /// The name of the field.
   final String name;
 
   /// Its value, read as UTF-8.
   final String value;
+
+  /// The field [name] holding [value].
+  const FormField(this.name, this.value);
 }
 
 /// The start of a file; its bytes follow, then [FormFileEnd].
 final class FormFileStart extends FormEvent {
-  /// The file [fileName] of the field [name], of [contentType].
-  const FormFileStart(this.name, this.fileName, this.contentType);
-
   /// The name of the field that carries the file.
   final String name;
 
@@ -324,15 +319,18 @@ final class FormFileStart extends FormEvent {
 
   /// The `Content-Type` header of the part, as sent, or null without one.
   final String? contentType;
+
+  /// The file [fileName] of the field [name], of [contentType].
+  const FormFileStart(this.name, this.fileName, this.contentType);
 }
 
 /// Bytes of the current file.
 final class FormFileBytes extends FormEvent {
-  /// The [bytes] of the file.
-  const FormFileBytes(this.bytes);
-
   /// The bytes, often a view of the chunk that carried them.
   final Uint8List bytes;
+
+  /// The [bytes] of the file.
+  const FormFileBytes(this.bytes);
 }
 
 /// The end of the current file.
@@ -343,9 +341,6 @@ final class FormFileEnd extends FormEvent {
 
 /// The refusal of the body; nothing more is read.
 final class FormRefused extends FormEvent {
-  /// The refusal of [kind], with its [detail].
-  const FormRefused(this.kind, this.detail);
-
   /// Why the body is refused.
   final FormRefusal kind;
 
@@ -354,6 +349,9 @@ final class FormRefused extends FormEvent {
   /// [FormRefusal.overBound], which bound, such as `a field over 1048576
   /// bytes`.
   final String detail;
+
+  /// The refusal of [kind], with its [detail].
+  const FormRefused(this.kind, this.detail);
 }
 
 /// Why a multipart body is refused.

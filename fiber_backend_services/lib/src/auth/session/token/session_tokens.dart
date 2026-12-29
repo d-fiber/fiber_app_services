@@ -27,24 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:meta/meta.dart';
 
 /// What a client keeps once a session is open.
 @immutable
 final class SessionTokens {
-  /// Tokens of the session [sessionId] of [accountId].
-  const SessionTokens({
-    required this.accountId,
-    required this.sessionId,
-    required this.accessToken,
-    required this.accessExpiresAt,
-    required this.refreshToken,
-    required this.refreshExpiresAt,
-    this.deviceToken,
-  });
-
   /// The account the session belongs to.
   final AccountId accountId;
 
@@ -66,6 +54,17 @@ final class SessionTokens {
   /// The proof that this device is trusted, sent with the next sign-in, or
   /// null when it did not change.
   final String? deviceToken;
+
+  /// Tokens of the session [sessionId] of [accountId].
+  const SessionTokens({
+    required this.accountId,
+    required this.sessionId,
+    required this.accessToken,
+    required this.accessExpiresAt,
+    required this.refreshToken,
+    required this.refreshExpiresAt,
+    this.deviceToken,
+  });
 
   /// These tokens as a response body carries them.
   Map<String, Object?> toJson() => {

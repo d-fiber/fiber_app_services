@@ -32,14 +32,13 @@ library;
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show PresenceBoardHandle, PresenceHost, PresenceLevel, PresenceLine, readPresenceHeard;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/realtime/presence.dart';
 import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of the presences, whose lines carry the scope `realtime`.
 const Logger _log = Logger('realtime');
@@ -73,6 +72,15 @@ const Logger _log = Logger('realtime');
 /// ```
 @internal
 final class PresenceBoard {
+  /// The presences of this instance in the engine.
+  final PresenceBoardHandle _board;
+
+  /// The listeners of the changes of each topic.
+  final Map<String, Set<StreamController<PresenceChange>>> _listeners = {};
+
+  /// The timer that holds the presences again, while one is held.
+  Timer? _renewing;
+
   PresenceBoard._(this._board);
 
   /// The board over [transport], ready.
@@ -87,15 +95,6 @@ final class PresenceBoard {
   /// How often this instance holds its presences again and looks for the
   /// lapsed ones, fifteen seconds.
   static Duration get renewal => Policy.duration('presence.renewal_ms');
-
-  /// The presences of this instance in the engine.
-  final PresenceBoardHandle _board;
-
-  /// The listeners of the changes of each topic.
-  final Map<String, Set<StreamController<PresenceChange>>> _listeners = {};
-
-  /// The timer that holds the presences again, while one is held.
-  Timer? _renewing;
 
   /// Holds [presence] for the socket [ref], tells its arrival, and answers
   /// who is on its topic now, this socket included, by reference.
@@ -192,11 +191,11 @@ final class PresenceBoard {
 
 /// The transport and the log of a board, as the engine asks them.
 final class _Host implements PresenceHost {
-  /// The host over [_transport].
-  _Host(this._transport);
-
   /// Where presences are held and changes go.
   final RealtimeTransport _transport;
+
+  /// The host over [_transport].
+  _Host(this._transport);
 
   @override
   Future<void> hold(String topic, Map<String, String> fields, Duration keep) =>

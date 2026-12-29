@@ -40,10 +40,11 @@ void main() {
 
   tearDown(Clock.reset);
 
-  group('MemoryCacheStore', () {
-    cacheStoreConformity(
+  group(
+    'MemoryCacheStore',
+    () => cacheStoreConformity(
       MemoryCacheStore.new,
       elapse: (duration) async => clock.advance(duration),
-    );
-  });
+    ),
+  );
 }

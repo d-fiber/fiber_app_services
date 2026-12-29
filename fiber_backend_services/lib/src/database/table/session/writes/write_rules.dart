@@ -49,7 +49,7 @@ void _requireBatch(int length, String name) {
 /// Throws an [ArgumentError] when no column is written, or when two rows
 /// write different columns.
 List<String> _set(List<Map<String, Object?>> rows) {
-  final columns = [for (final name in rows.first.keys) columnName(name)];
+  final columns = rows.first.keys.map(columnName).toList();
   if (columns.isEmpty) {
     throw ArgumentError('A row to write sets at least one column.');
   }
@@ -64,9 +64,9 @@ List<String> _set(List<Map<String, Object?>> rows) {
 /// The refusal that rolls back the transaction of a write of several rows
 /// when one of them is refused.
 final class _Refused implements Exception {
-  /// The refusal [refusal] of the whole write.
-  const _Refused(this.refusal);
-
   /// What the caller is answered.
   final Refusal refusal;
+
+  /// The refusal [refusal] of the whole write.
+  const _Refused(this.refusal);
 }

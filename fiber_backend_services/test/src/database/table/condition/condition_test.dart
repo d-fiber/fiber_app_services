@@ -48,29 +48,32 @@ void _expectSql(
 
 void main() {
   group('Where', () {
-    test('puts every value in a parameter, never in the text', () {
-      _expectSql(
+    test(
+      'puts every value in a parameter, never in the text',
+      () => _expectSql(
         (o) => o.name.eq("x'; drop table orders; --"),
         r'"name" = $1',
         ["x'; drop table orders; --"],
-      );
-    });
+      ),
+    );
 
-    test('joins conditions written in cascade with and', () {
-      _expectSql(
+    test(
+      'joins conditions written in cascade with and',
+      () => _expectSql(
         (o) => o.name.eq('paid')..count.gte(10),
         r'("name" = $1 AND "count" >= $2)',
         ['paid', 10],
-      );
-    });
+      ),
+    );
 
-    test('groups the conditions of any with or', () {
-      _expectSql(
+    test(
+      'groups the conditions of any with or',
+      () => _expectSql(
         (o) => o.name.eq('paid')..any((o) => o.count.gte(10)..note.isNull()),
         r'("name" = $1 AND ("count" >= $2 OR "note" IS NULL))',
         ['paid', 10],
-      );
-    });
+      ),
+    );
 
     test('turns equality with null into IS NULL', () {
       _expectSql((o) => o.note.eq(null), '"note" IS NULL', const []);
@@ -116,13 +119,14 @@ void main() {
       );
     });
 
-    test('escapes pattern characters in a prefix', () {
-      _expectSql(
+    test(
+      'escapes pattern characters in a prefix',
+      () => _expectSql(
         (o) => o.name.startsWith(r'50%_off\'),
         r""""name" LIKE $1 ESCAPE '\'""",
         [r'50\%\_off\\%'],
-      );
-    });
+      ),
+    );
 
     test('searches a text anywhere, with or without the case', () {
       _expectSql(
@@ -159,16 +163,17 @@ void main() {
       );
     });
 
-    test('refuses a list of array values longer than the bound', () {
-      expect(
+    test(
+      'refuses a list of array values longer than the bound',
+      () => expect(
         () => _expectSql(
           (o) => o.tags.hasAny(List.filled(Field.maxInValues + 1, 'x')),
           '',
           const [],
         ),
         throwsArgumentError,
-      );
-    });
+      ),
+    );
   });
 
   test('gives each column the conditions its type allows, and no other', () {

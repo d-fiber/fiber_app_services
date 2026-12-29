@@ -30,8 +30,6 @@
 import 'dart:io';
 import 'dart:math';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/backend.dart';
 import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 import 'package:fiber_backend_services/src/http/auth/account_authentication.dart';
@@ -40,6 +38,7 @@ import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/server/engine_table.dart';
 import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:meta/meta.dart';
 
 /// What a [ScribeServer] does once [ScribeServer.run] is called: it sets
 /// the environment, initializes the services of an isolate, and starts, reloads
@@ -59,11 +58,15 @@ import 'package:fiber_backend_services/src/server/scribe_server.dart';
 /// ```
 @internal
 final class ServerBoot {
-  /// The steps of [server].
-  const ServerBoot(this.server);
-
   /// The server of the project, whose members say what it declares.
   final ScribeServer server;
+
+  /// The highest `MAX_CONCURRENT_REQUESTS` accepted, 65536 per isolate,
+  /// past which the cap would no longer bound the memory of a server.
+  static const _maxRequestCap = 65536;
+
+  /// The steps of [server].
+  const ServerBoot(this.server);
 
   /// Initializes the capabilities and starts the services of this isolate,
   /// then runs [ScribeServer.initialize], for a server of [isolates] isolates
@@ -121,10 +124,6 @@ final class ServerBoot {
     }
     return set;
   }
-
-  /// The highest `MAX_CONCURRENT_REQUESTS` accepted, 65536 per isolate,
-  /// past which the cap would no longer bound the memory of a server.
-  static const _maxRequestCap = 65536;
 
   /// The middleware of scribe around each route, in this order:
   /// [requestScope], so an authentication middleware records the caller
@@ -261,12 +260,10 @@ final class ServerBoot {
     int engineAddress, {
     required InternetAddress address,
     required int port,
-  }) {
-    return attachEngine(
-      engineAddress,
-      address: address,
-      port: port,
-      dispatch: EngineTable.of(this, development: false).dispatch,
-    );
-  }
+  }) => attachEngine(
+    engineAddress,
+    address: address,
+    port: port,
+    dispatch: EngineTable.of(this, development: false).dispatch,
+  );
 }

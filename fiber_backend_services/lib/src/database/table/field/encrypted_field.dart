@@ -76,11 +76,11 @@ final class NullableOpaqueField<W extends Where<W>> extends _Column<W> with _Nul
 /// articleTable.where((a) => a.code.eq('SUMMER-26'))
 /// ```
 base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
-  /// The blind index column [name] of [where], whose values [blind] writes.
-  BlindField._(super.where, super.name, String Function(V value) blind) : _blind = blind;
-
   /// The blind index of a value, as the column holds it.
   final String Function(V value) _blind;
+
+  /// The blind index column [name] of [where], whose values [blind] writes.
+  BlindField._(super.where, super.name, String Function(V value) blind) : _blind = blind;
 
   /// The rows whose value equals [value].
   W eq(V value) => _where._add(Comparison(name, ComparisonOperator.equal, _blind(value)));
@@ -89,7 +89,7 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
   ///
   /// An empty list matches nothing. Throws an [ArgumentError] past
   /// [Field.maxInValues] values.
-  W isIn(Iterable<V> values) => _isOneOf([for (final value in values) _blind(value)]);
+  W isIn(Iterable<V> values) => _isOneOf(values.map<Object?>(_blind).toList());
 }
 
 /// An encrypted column found through its blind index, that accepts null.

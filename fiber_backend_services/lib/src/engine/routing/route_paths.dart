@@ -74,6 +74,9 @@ List<String> routePatternNames(String pattern) => _refusing(
 /// paths.find('/teams'); // null
 /// ```
 final class RoutePaths {
+  /// The number of the table in Rust.
+  final int _handle;
+
   /// The table of [patterns].
   ///
   /// Throws an [ArgumentError] naming the fault of the first pattern the
@@ -88,9 +91,6 @@ final class RoutePaths {
       ) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the table in Rust.
-  final int _handle;
 
   /// The rank of the pattern [path] matches and the values of its
   /// parameters, in the order of the pattern and still percent-encoded, or
@@ -120,15 +120,15 @@ final class RoutePaths {
 /// if (paths.find(path) case final match?) routes[match.rank];
 /// ```
 final class RouteMatch {
-  /// The match of the pattern at [rank] with its parameter [values].
-  const RouteMatch(this.rank, {required this.values});
-
   /// The rank of the pattern, its position in the patterns of [RoutePaths].
   final int rank;
 
   /// The values of the parameters, in the order of the pattern and still
   /// percent-encoded.
   final List<String> values;
+
+  /// The match of the pattern at [rank] with its parameter [values].
+  const RouteMatch(this.rank, {required this.values});
 }
 
 /// What [call] gives, its refusal by the engine thrown as an

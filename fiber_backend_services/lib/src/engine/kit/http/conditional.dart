@@ -48,9 +48,6 @@ abstract final class _Op {
 /// if (read.isHeld) return Response(statusCode: 304, headers: {'etag': read.tag});
 /// ```
 final class ConditionalRead {
-  /// A read tagged [tag], held by the request when [isHeld].
-  const ConditionalRead({required this.tag, required this.isHeld});
-
   /// The `ETag` of the answer: the one the endpoint set, or the SHA-256 of
   /// the body in lowercase hex, between quotes, the same on every instance.
   final String tag;
@@ -59,6 +56,9 @@ final class ConditionalRead {
   /// of its list, trimmed, is `*`, or [tag] once the `W/` of either is
   /// left out.
   final bool isHeld;
+
+  /// A read tagged [tag], held by the request when [isHeld].
+  const ConditionalRead({required this.tag, required this.isHeld});
 }
 
 /// The headers of a `200`, in lowercase, that a `304` answered in its place
@@ -68,7 +68,7 @@ final class ConditionalRead {
 /// ```dart
 /// final kept = {for (final name in notModifiedHeaders) if (headers[name] case final value?) name: value};
 /// ```
-final List<String> notModifiedHeaders = List.unmodifiable(kitCall(_Op.kept, (arguments) {}).texts());
+final List<String> notModifiedHeaders = List.unmodifiable(kitCall(_Op.kept, (_) {}).texts());
 
 /// The tag of [body] and whether [presented], the `If-None-Match` of the
 /// request with its repeated values joined by `,`, holds it, in one call

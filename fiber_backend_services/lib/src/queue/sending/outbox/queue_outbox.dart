@@ -62,6 +62,19 @@ import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
 /// });
 /// ```
 final class QueueOutbox {
+  /// The [turnTimeout] of the outbox `QueueCapability.initialize` builds, thirty seconds.
+  static const Duration defaultTurnTimeout = Duration(seconds: 30);
+
+  /// The longest one turn may send before it stops, leaving the jobs it
+  /// did not send to the next turn.
+  final Duration turnTimeout;
+
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
+
+  /// Whether [write] ran since the last [relay], which [written] reads.
+  bool _written = false;
+
   QueueOutbox._(this._handle, {required this.turnTimeout});
 
   /// An outbox whose jobs leave by [departure], one turn giving up
@@ -77,9 +90,6 @@ final class QueueOutbox {
         turnTimeout: turnTimeout,
       );
 
-  /// The [turnTimeout] of the outbox `QueueCapability.initialize` builds, thirty seconds.
-  static const Duration defaultTurnTimeout = Duration(seconds: 30);
-
   /// How many times a job fails to leave before its next failure buries it
   /// in the dead-letter queue of its queue, ten.
   ///
@@ -87,21 +97,11 @@ final class QueueOutbox {
   /// failure that buries a job comes about thirteen minutes after its first.
   static int get maxFailures => Policy.count('queue.outbox_max_failures');
 
-  /// The longest one turn may send before it stops, leaving the jobs it
-  /// did not send to the next turn.
-  final Duration turnTimeout;
-
-  /// The turns and the loop of the engine.
-  final QueueSendingHandle _handle;
-
   /// Whether this instance wrote to the outbox since its last relay.
   ///
   /// `QueueCapability.drain` relays only then: a test that never opens a
   /// transaction does not need a database to drain its queues.
   bool get written => _written;
-
-  /// Whether [write] ran since the last [relay], which [written] reads.
-  bool _written = false;
 
   /// Writes [jobs] for [queue], due after [delay], in the transaction of
   /// the current zone, in one statement and in their order.
@@ -121,7 +121,7 @@ final class QueueOutbox {
     if (!Postgres.inTransaction) {
       throw StateError('The outbox is written inside a transaction.');
     }
-    final statement = QueueStatement.writeOutbox(queue, [for (final job in jobs) job.departing], delay: delay);
+    final statement = QueueStatement.writeOutbox(queue, jobs.map((job) => job.departing).toList(), delay: delay);
     await Postgres.internalSql(statement.sql, statement.parameters);
     _written = true;
   }

@@ -39,6 +39,17 @@ enum Mood { calm, busy }
 
 @GenModel()
 final class Receipt with _$Receipt {
+  final String id;
+  final int total;
+  final DateTime at;
+  final Duration wait;
+  final Mood mood;
+  final List<Mood> moods;
+  final Uint8List bytes;
+  final Address address;
+  final Map<String, Object?> extra;
+  final String? note;
+
   const Receipt({
     required this.id,
     required this.total,
@@ -53,17 +64,6 @@ final class Receipt with _$Receipt {
   });
 
   factory Receipt.fromJson(Map<String, Object?> json) => _$ReceiptFromJson(json);
-
-  final String id;
-  final int total;
-  final DateTime at;
-  final Duration wait;
-  final Mood mood;
-  final List<Mood> moods;
-  final Uint8List bytes;
-  final Address address;
-  final Map<String, Object?> extra;
-  final String? note;
 
   @override
   Map<String, Object?> toJson() => _$ReceiptToJson(this);

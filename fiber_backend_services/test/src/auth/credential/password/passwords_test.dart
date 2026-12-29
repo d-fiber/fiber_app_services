@@ -285,11 +285,9 @@ void main() {
 
 /// An account a test made: email, device, session.
 final class _SignedUp {
-  const _SignedUp(this.email, {required this.device, required this.session});
-
   final String email;
-
   final DeviceProof device;
-
   final SessionTokens session;
+
+  const _SignedUp(this.email, {required this.device, required this.session});
 }

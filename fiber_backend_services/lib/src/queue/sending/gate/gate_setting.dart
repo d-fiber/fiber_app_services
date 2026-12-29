@@ -43,11 +43,11 @@ import 'package:fiber_backend_services/src/queue/sending/gate/job_gate.dart';
 /// setting.acceptsDelay; // false
 /// ```
 sealed class GateSetting<T> {
-  /// A setting keyed by [key].
-  const GateSetting(this.key);
-
   /// The key of a job: two jobs with the same key share the gate.
   final String Function(T job) key;
+
+  /// A setting keyed by [key].
+  const GateSetting(this.key);
 
   /// The gate [job] passes through.
   ///
@@ -61,11 +61,11 @@ sealed class GateSetting<T> {
 /// The setting of `QueueClient.unique`: a second job with the same key, pushed
 /// within [within] of the first, is dropped.
 final class UniqueSetting<T> extends GateSetting<T> {
-  /// The setting that keeps one job per key for [within].
-  const UniqueSetting(super.key, {required this.within});
-
   /// How long a key stays taken after its job is pushed.
   final Duration within;
+
+  /// The setting that keeps one job per key for [within].
+  const UniqueSetting(super.key, {required this.within});
 
   @override
   JobGate gateOf(T job) => UniqueGate(JobGate.checked(key(job)), within);
@@ -77,11 +77,11 @@ final class UniqueSetting<T> extends GateSetting<T> {
 /// The setting of `QueueClient.debounce`: jobs with the same key wait [quiet]
 /// after the last one, and only that last one runs.
 final class DebounceSetting<T> extends GateSetting<T> {
-  /// The setting that runs the last job of a key once [quiet] passed.
-  const DebounceSetting(super.key, {required this.quiet});
-
   /// How long a key must stay quiet before its last job runs.
   final Duration quiet;
+
+  /// The setting that runs the last job of a key once [quiet] passed.
+  const DebounceSetting(super.key, {required this.quiet});
 
   @override
   JobGate gateOf(T job) => DebounceGate(JobGate.checked(key(job)), quiet);

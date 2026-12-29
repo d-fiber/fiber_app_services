@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/database/evolution/schema_difference.dart';
+import 'package:meta/meta.dart';
 
 /// The draft of the next migration, written from the differences
 /// `Postgres.differences` names between the models and the database.
@@ -52,6 +51,12 @@ import 'package:fiber_backend_services/src/database/evolution/schema_difference.
 /// ```
 @immutable
 final class MigrationDraft {
+  /// The SQL of each difference that has one, in order.
+  final List<String> sql;
+
+  /// The differences that have no SQL, each a sentence.
+  final List<String> notes;
+
   /// The draft of [differences], each `- what:` then its SQL, if any, as
   /// `Postgres.differences` answers them.
   factory MigrationDraft.of(List<String> differences) {
@@ -70,12 +75,6 @@ final class MigrationDraft {
 
   /// A draft of [sql] and [notes], already split by [MigrationDraft.of].
   const MigrationDraft._(this.sql, this.notes);
-
-  /// The SQL of each difference that has one, in order.
-  final List<String> sql;
-
-  /// The differences that have no SQL, each a sentence.
-  final List<String> notes;
 
   /// Whether the database already matches the models.
   bool get isEmpty => sql.isEmpty && notes.isEmpty;

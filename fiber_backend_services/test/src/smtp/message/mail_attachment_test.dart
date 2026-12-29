@@ -52,12 +52,12 @@ MailAttachment _receiptOf(String order) => MailAttachment(
 );
 
 final SmtpClient<String> _receipt = SmtpClientBuilder<String>('receipt')
-  ..subject((order) => 'Your receipt')
+  ..subject((_) => 'Your receipt')
   ..text((order) => 'Thank you for order $order.')
   ..attach(_receiptOf);
 
 final SmtpClient<String> _invoiced = SmtpClientBuilder<String>('invoiced')
-  ..subject((order) => 'Your invoice')
+  ..subject((_) => 'Your invoice')
   ..text((order) => 'Your invoice for order $order.')
   ..attach(_receiptOf)
   ..attach(
@@ -122,13 +122,9 @@ void main() {
 
       await SmtpCapability.deliver(_throughQueue(email));
 
-      final files = [
-        for (final file in mailer.sent.single.attachments) file as BytesAttachment,
-      ];
+      final files = mailer.sent.single.attachments.map((file) => file as BytesAttachment).toList();
       expect(
-        [
-          for (final file in files) [file.filename, file.contentType],
-        ],
+        files.map((file) => [file.filename, file.contentType]).toList(),
         [
           ['receipt-order-2.pdf', 'application/pdf'],
           ['invoice-order-2.pdf', 'application/pdf'],
@@ -165,10 +161,10 @@ void main() {
 
   test('refuses bytes heavier than a queue message takes', () async {
     final heavy = SmtpClientBuilder<String>('heavy')
-      ..subject((order) => 'Your archive')
-      ..text((order) => 'Attached.')
+      ..subject((_) => 'Your archive')
+      ..text((_) => 'Attached.')
       ..attach(
-        (order) => MailAttachment(
+        (_) => MailAttachment(
           Uint8List(MailAttachment.maxBytesInQueue + 1),
           filename: 'archive.pdf',
           contentType: 'application/pdf',
@@ -186,8 +182,8 @@ void main() {
     final archive = Uint8List(MailAttachment.maxTotalBytes + 1)..setRange(0, 5, utf8.encode('%PDF-'));
     await _archive.upload(archive, ['order-6'], filename: 'archive.pdf');
     final archived = SmtpClientBuilder<String>('archived')
-      ..subject((order) => 'Your archive')
-      ..text((order) => 'Attached.')
+      ..subject((_) => 'Your archive')
+      ..text((_) => 'Attached.')
       ..attach(
         (order) => MailAttachment.stored(_archive, [order], filename: 'a.pdf'),
       );

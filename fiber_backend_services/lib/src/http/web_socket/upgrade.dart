@@ -30,13 +30,12 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/engine.dart'
     show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
 import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 import 'package:fiber_backend_services/src/http/runtime.dart';
 import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
+import 'package:meta/meta.dart';
 
 /// A handler that upgrades a request to a WebSocket and hands the
 /// [RouteSocket] to [onConnection].
@@ -93,15 +92,13 @@ Handler webSocketHandler(
   Iterable<String>? allowedOrigins,
   Duration pingInterval = const Duration(seconds: 15),
   int maxMessageBytes = 64 * 1024,
-}) {
-  return _upgrader(
-    (socket) => onConnection(_track(socket)),
-    allowedOrigins: allowedOrigins?.toList(),
-    protocols: protocols ?? const {subscriptionProtocol},
-    pingInterval: pingInterval,
-    maxMessageBytes: maxMessageBytes,
-  );
-}
+}) => _upgrader(
+  (socket) => onConnection(_track(socket)),
+  allowedOrigins: allowedOrigins?.toList(),
+  protocols: protocols ?? const {subscriptionProtocol},
+  pingInterval: pingInterval,
+  maxMessageBytes: maxMessageBytes,
+);
 
 /// The handler of a `Subscription`: [webSocketHandler] with a socket that
 /// refuses to hold more than [maxBufferedBytes] for its client, for the
@@ -127,16 +124,14 @@ Handler subscriptionUpgrade(
   required Duration pingInterval,
   required int maxMessageBytes,
   required int maxBufferedBytes,
-}) {
-  return _upgrader(
-    onConnection,
-    allowedOrigins: allowedOrigins,
-    protocols: const {subscriptionProtocol},
-    pingInterval: pingInterval,
-    maxMessageBytes: maxMessageBytes,
-    maxBufferedBytes: maxBufferedBytes,
-  );
-}
+}) => _upgrader(
+  onConnection,
+  allowedOrigins: allowedOrigins,
+  protocols: const {subscriptionProtocol},
+  pingInterval: pingInterval,
+  maxMessageBytes: maxMessageBytes,
+  maxBufferedBytes: maxBufferedBytes,
+);
 
 /// The subprotocol a socket of a `Subscription` agrees on, `scribe`, the only
 /// one its upgrade answers, and the one [webSocketHandler] agrees on when
@@ -214,9 +209,7 @@ Handler _upgrader(
         message: 'WebSocket upgrade refused: invalid origin "$origin".',
       );
     }
-    if (!exchange.head.opensWebSocket) {
-      return _badRequest('a header misses or is not what RFC 6455 asks.');
-    }
+    if (!exchange.head.opensWebSocket) return _badRequest('a header misses or is not what RFC 6455 asks.');
     final protocol = webSocketProtocol(
       headers['sec-websocket-protocol'],
       preferred,
@@ -270,11 +263,9 @@ RouteSocket _track(RouteSocket socket) {
 /// await closeWebSockets(code: 4503, reason: 'going away');
 /// ```
 @internal
-Future<void> closeWebSockets({required int code, required String reason}) async {
-  await Future.wait([
-    for (final socket in [..._liveSockets]) socket.close(code, reason).then<void>((_) {}, onError: (Object _) {}),
-  ]);
-}
+Future<void> closeWebSockets({required int code, required String reason}) => Future.wait(
+  [..._liveSockets].map((socket) => socket.close(code, reason).then<void>((_) {}, onError: (Object _) {})).toList(),
+);
 
 /// The 404 of a request that is not a WebSocket upgrade.
 Response _notFound() => _response(

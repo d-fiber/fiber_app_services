@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/sms/address/phone_number.dart';
-import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/limits/auth_limits.dart';
 import 'package:fiber_backend_services/src/auth/message/auth_messages.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
+import 'package:fiber_backend_services/src/sms/address/phone_number.dart';
 
 part 'email_contact.dart';
 part 'phone_contact.dart';
@@ -61,9 +61,6 @@ part 'phone_contact.dart';
 /// final holder = await Contact.phone.holder('user', address!);
 /// ```
 sealed class Contact {
-  /// A contact, one of [email] and [phone].
-  const Contact();
-
   /// The email of an account, proven by a code sent by email.
   static const Contact email = EmailContact._();
 
@@ -72,6 +69,9 @@ sealed class Contact {
 
   /// The contacts, in the order an account is reached through them.
   static const List<Contact> all = [email, phone];
+
+  /// A contact, one of [email] and [phone].
+  const Contact();
 
   /// The contact a code of [purpose] was sent to: the phone for the codes
   /// of a sign-in, a sign-up or a change by SMS, the email otherwise.
@@ -85,9 +85,7 @@ sealed class Contact {
   /// account with neither.
   static ReachedContact? reaching(Account account) {
     for (final contact in all) {
-      if (contact.addressOf(account) case final address?) {
-        return ReachedContact(contact, address: address);
-      }
+      if (contact.addressOf(account) case final address?) return ReachedContact(contact, address: address);
     }
     return null;
   }
@@ -172,12 +170,12 @@ sealed class Contact {
 /// The contact of an account a code can reach, and its address there, as
 /// [Contact.reaching] finds it.
 final class ReachedContact {
-  /// The [contact] of the account, at [address].
-  const ReachedContact(this.contact, {required this.address});
-
   /// The contact, email or phone.
   final Contact contact;
 
   /// The address of the account on [contact].
   final String address;
+
+  /// The [contact] of the account, at [address].
+  const ReachedContact(this.contact, {required this.address});
 }

@@ -57,12 +57,12 @@ import 'package:fiber_backend_services/src/engine/services.dart' show ValkeyQueu
 /// keys.unique('reminders', 'account-1'); // staging-q:unique:reminders:account-1
 /// ```
 final class QueueKeys {
-  /// The keys of the environment whose names start with [prefix].
-  const QueueKeys(this.prefix);
-
   /// What every key starts with, the `prefix` of `QUEUE_URL`: at most 16
   /// lowercase letters, digits or dashes, empty when absent.
   final String prefix;
+
+  /// The keys of the environment whose names start with [prefix].
+  const QueueKeys(this.prefix);
 
   /// The sorted set every parked job lives in, scored by its due time.
   String get delayed => _names.delayed;

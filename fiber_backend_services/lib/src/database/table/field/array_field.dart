@@ -84,6 +84,9 @@ base mixin _ArrayConditions<W extends Where<W>, E> on _Column<W> {
 /// everythingTable.where((e) => e.tags.hasAny(['red', 'blue']))
 /// ```
 final class ArrayField<W extends Where<W>, E> extends Field<W, List<E>> with _ArrayConditions<W, E> {
+  @override
+  final Object? Function(E value)? _encodeItem;
+
   /// The array column [name] of [where], whose JSON [decode] reads and each
   /// value of which [encodeItem] writes.
   ArrayField._(
@@ -96,20 +99,16 @@ final class ArrayField<W extends Where<W>, E> extends Field<W, List<E>> with _Ar
         where,
         name,
         decode,
-        encodeItem == null
-            ? null
-            : (values) => [
-                for (final value in values) encodeItem(value),
-              ],
+        encodeItem == null ? null : (values) => values.map((value) => encodeItem(value)).toList(),
       );
-
-  @override
-  final Object? Function(E value)? _encodeItem;
 }
 
 /// A column that holds a list of [E], or null.
 final class NullableArrayField<W extends Where<W>, E> extends Field<W, List<E>?>
     with _NullChecks<W>, _ArrayConditions<W, E> {
+  @override
+  final Object? Function(E value)? _encodeItem;
+
   /// The array column [name] of [where] that accepts null, whose JSON
   /// [decode] reads and each value of which [encodeItem] writes.
   NullableArrayField._(
@@ -122,13 +121,6 @@ final class NullableArrayField<W extends Where<W>, E> extends Field<W, List<E>?>
         where,
         name,
         decode,
-        encodeItem == null
-            ? null
-            : (values) => [
-                for (final value in values!) encodeItem(value),
-              ],
+        encodeItem == null ? null : (values) => values!.map((value) => encodeItem(value)).toList(),
       );
-
-  @override
-  final Object? Function(E value)? _encodeItem;
 }

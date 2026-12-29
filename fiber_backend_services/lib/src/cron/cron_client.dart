@@ -27,16 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
-import 'package:fiber_backend_services/src/support/name_rule.dart';
 import 'package:fiber_backend_services/src/cron/cron_event.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_retry.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_run.dart';
 import 'package:fiber_backend_services/src/cron/schedule/jitter.dart';
 import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/support/name_rule.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// A task that runs on a schedule, once per occurrence across the fleet.
 ///
@@ -83,13 +82,6 @@ import 'package:fiber_backend_services/src/cron/schedule/schedule.dart';
 ///   ..onFailure((failure) async => alerts.send('digest failed: ${failure.error}'));
 /// ```
 final class CronClient {
-  /// A task named [name], which only [CronClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
-  /// letters, digits or dashes starting with a letter: the name is the key of
-  /// the locks in Valkey.
-  CronClient._(String name) : name = _name.check(name);
-
   /// The rule of a name: 3 to 63 lowercase letters, digits or dashes,
   /// starting with a letter.
   static const NameRule _name = NameRule(min: 3, max: 63);
@@ -108,28 +100,6 @@ final class CronClient {
   /// The work of one occurrence, given the [CronRun] of its try, or null
   /// until [CronClientBuilder.run] gives it.
   Future<void> Function(CronRun run)? _work;
-
-  /// When this task fires, as [CronClientBuilder.schedule] gave it.
-  ///
-  /// Throws a [StateError] for a cron without a schedule, which
-  /// `CronCapability.initialize` checks before the loop reads it.
-  @internal
-  Schedule get scheduled => _schedule ?? (throw _missing('schedule'));
-
-  /// Throws a [StateError] unless [CronClientBuilder.schedule] and
-  /// [CronClientBuilder.run] were given, so that a cron declared without them
-  /// fails when the crons open rather than at its first occurrence.
-  @internal
-  void requireDeclared() {
-    if (_schedule == null) throw _missing('schedule');
-    if (_work == null) throw _missing('run');
-  }
-
-  /// The error of a cron read without the setting [method] gives, which
-  /// names the method to call.
-  StateError _missing(String method) => StateError(
-    'The cron $name has no $method: give it one with ..$method(...).',
-  );
 
   /// The timeout given to [CronClientBuilder.timeout], or null for
   /// [defaultTimeout].
@@ -162,6 +132,35 @@ final class CronClient {
   /// The timeout of one try when [CronClientBuilder.timeout] is not called: ten
   /// minutes.
   static const Duration defaultTimeout = Duration(minutes: 10);
+
+  /// A task named [name], which only [CronClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
+  /// letters, digits or dashes starting with a letter: the name is the key of
+  /// the locks in Valkey.
+  CronClient._(String name) : name = _name.check(name);
+
+  /// When this task fires, as [CronClientBuilder.schedule] gave it.
+  ///
+  /// Throws a [StateError] for a cron without a schedule, which
+  /// `CronCapability.initialize` checks before the loop reads it.
+  @internal
+  Schedule get scheduled => _schedule ?? (throw _missing('schedule'));
+
+  /// Throws a [StateError] unless [CronClientBuilder.schedule] and
+  /// [CronClientBuilder.run] were given, so that a cron declared without them
+  /// fails when the crons open rather than at its first occurrence.
+  @internal
+  void requireDeclared() {
+    if (_schedule == null) throw _missing('schedule');
+    if (_work == null) throw _missing('run');
+  }
+
+  /// The error of a cron read without the setting [method] gives, which
+  /// names the method to call.
+  StateError _missing(String method) => StateError(
+    'The cron $name has no $method: give it one with ..$method(...).',
+  );
 
   /// Runs the reaction given to [CronClientBuilder.onFailure], if any, to
   /// [failure].

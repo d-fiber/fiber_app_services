@@ -158,12 +158,10 @@ void main() {
 
     test(
       'refuses an argument that is neither text, integer nor bytes',
-      () async {
-        await expectLater(
-          (await live()).command(['SET', 'engine-test:x', 1.5]),
-          throwsArgumentError,
-        );
-      },
+      () async => expectLater(
+        (await live()).command(['SET', 'engine-test:x', 1.5]),
+        throwsArgumentError,
+      ),
     );
 
     test('throws a StateError once closed', () async {

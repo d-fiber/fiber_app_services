@@ -109,13 +109,13 @@ enum TokenPurpose {
   /// sign-in carries, spent by it within ten minutes.
   providerNonce('tokens.provider_nonce_lifetime_ms');
 
-  /// A purpose whose tokens live as long as the engine holds under
-  /// [_lifetime].
-  const TokenPurpose(this._lifetime);
-
   /// The name of the lifetime of this purpose in the policy table of the
   /// engine.
   final String _lifetime;
+
+  /// A purpose whose tokens live as long as the engine holds under
+  /// [_lifetime].
+  const TokenPurpose(this._lifetime);
 
   /// How long a token of this purpose can be spent, as the engine holds
   /// it, so that every instance issues tokens that end at the same time.

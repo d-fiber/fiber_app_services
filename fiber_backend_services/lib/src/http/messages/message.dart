@@ -242,9 +242,7 @@ mixin _MessageBody {
   ///
   /// Throws a [StateError] when the content type is neither
   /// `application/x-www-form-urlencoded` nor `multipart/form-data`.
-  Future<FormData> formData() {
-    return parseFormData(headers: headers, body: body, bytes: bytes);
-  }
+  Future<FormData> formData() => parseFormData(headers: headers, body: body, bytes: bytes);
 
   /// The body of this message decoded as JSON: a map, a list, a string, a
   /// number, a boolean or null.

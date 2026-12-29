@@ -76,6 +76,13 @@ import 'package:fiber_backend_services/src/types/models/json_model.dart';
 /// seal.open(sealed, 'mail'); // throws a FormatException
 /// ```
 final class JobSeal {
+  /// The variable the keys are read from.
+  static const String variable = 'DATABASE_ENCRYPTION_KEYS';
+
+  /// The derived keys, kept by the kit of the engine, which seals and
+  /// opens.
+  final JobCipher _cipher;
+
   /// A seal on [_cipher].
   JobSeal._(this._cipher);
 
@@ -108,13 +115,6 @@ final class JobSeal {
   /// A job it seals opens on no other instance, so it serves a test or a
   /// server of one process, never a deployment of several instances.
   factory JobSeal.ephemeral() => JobSeal._(JobCipher.ephemeral());
-
-  /// The variable the keys are read from.
-  static const String variable = 'DATABASE_ENCRYPTION_KEYS';
-
-  /// The derived keys, kept by the kit of the engine, which seals and
-  /// opens.
-  final JobCipher _cipher;
 
   /// [plain] sealed for [purpose], the name of the queue it waits in:
   /// `<key>.<nonce, ciphertext and tag in base64url>`.
@@ -185,11 +185,11 @@ final class JobSeal {
 /// }
 /// ```
 final class UnknownSealKey implements NotReadableYet {
-  /// The refusal of a job of [purpose] sealed under a key not held.
-  const UnknownSealKey(this.purpose);
-
   /// The name of the queue the job waits in, `mail` or `sms`.
   final String purpose;
+
+  /// The refusal of a job of [purpose] sealed under a key not held.
+  const UnknownSealKey(this.purpose);
 
   @override
   String toString() =>

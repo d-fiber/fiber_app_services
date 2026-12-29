@@ -75,9 +75,7 @@ void main() {
     final id = issued.challenge;
     final code = issued.code;
     final guesses = [for (var i = 0; i < 30; i++) wrongFor(code), code];
-    final answers = await Future.wait([
-      for (final guess in guesses) spend(id, guess, 'device-b'),
-    ]);
+    final answers = await Future.wait(guesses.map((guess) => spend(id, guess, 'device-b')).toList());
     expect(
       answers.whereType<PendingToken>(),
       isEmpty,

@@ -37,13 +37,13 @@
 /// ]);
 /// ```
 final class KeyedUpdate<K, U> {
-  /// The change of the row of [key] by [values].
-  const KeyedUpdate(this.key, {required this.values});
-
   /// The key of the row changed.
   final K key;
 
   /// The values set on the row: every function of one `all.update` sets
   /// the same columns.
   final U Function(U o) values;
+
+  /// The change of the row of [key] by [values].
+  const KeyedUpdate(this.key, {required this.values});
 }

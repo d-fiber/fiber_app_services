@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:test/test.dart';
-
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
+import 'package:test/test.dart';
 
 /// Checks that a [CacheStore] keeps the promises the cache is written
 /// against, so that the in-memory store and Valkey are interchangeable.

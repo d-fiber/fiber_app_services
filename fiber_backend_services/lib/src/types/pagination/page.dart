@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
+import 'package:meta/meta.dart';
 
 /// A page of a list, and whether another one follows.
 ///
@@ -48,6 +47,18 @@ import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
 /// ```
 @immutable
 final class Page<T> {
+  /// The rows of this page, at most [size] of them.
+  final List<T> items;
+
+  /// How many rows come before this page.
+  final int offset;
+
+  /// How many rows were asked for.
+  final int size;
+
+  /// Whether a page follows this one.
+  final bool hasMore;
+
   /// The page of [items] at [offset], [size] asked for.
   const Page._(this.items, this.offset, this.size, {required this.hasMore});
 
@@ -72,18 +83,6 @@ final class Page<T> {
       hasMore: hasMore,
     );
   }
-
-  /// The rows of this page, at most [size] of them.
-  final List<T> items;
-
-  /// How many rows come before this page.
-  final int offset;
-
-  /// How many rows were asked for.
-  final int size;
-
-  /// Whether a page follows this one.
-  final bool hasMore;
 
   /// This page with each item turned by [convert], the same position and
   /// the same answer to [hasMore].

@@ -154,7 +154,6 @@ linter:
     - secure_pubspec_urls
     - slash_for_doc_comments
     - sort_child_properties_last
-    - sort_constructors_first
     - sort_pub_dependencies
     - sort_unnamed_constructors_first
     - strict_top_level_inference

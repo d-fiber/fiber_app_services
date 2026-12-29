@@ -82,7 +82,7 @@ void main() {
       );
       expect(answer.parameters, [3, 'a1', 21, 40]);
       expect(answer.run.isRead, isTrue);
-      expect([for (final setting in answer.run.settings!) setting.value], ['a1', '', 'member']);
+      expect(answer.run.settings!.map((setting) => setting.value).toList(), ['a1', '', 'member']);
       expect(answer.run.isBypass, isFalse);
     });
 

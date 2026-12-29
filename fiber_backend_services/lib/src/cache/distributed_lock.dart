@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// A lock shared by every instance of the server, on the cache store.
 ///
@@ -45,9 +45,6 @@ import 'package:fiber_backend_services/src/cache/cache_store.dart';
 /// }
 /// ```
 final class DistributedLock {
-  /// A lock under [key], held for [hold] once claimed.
-  DistributedLock(this.key, {required this.hold}) : _token = Identifier.next();
-
   /// The key the lock lives under.
   final String key;
 
@@ -57,6 +54,9 @@ final class DistributedLock {
   /// The random token this holder writes under [key], which [release] and
   /// [extend] compare.
   final String _token;
+
+  /// A lock under [key], held for [hold] once claimed.
+  DistributedLock(this.key, {required this.hold}) : _token = Identifier.next();
 
   /// Takes the lock, and answers whether it was free.
   Future<bool> claim() => CacheStore.current.claim(key, _token, hold);

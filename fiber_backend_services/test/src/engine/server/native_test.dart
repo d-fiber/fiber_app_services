@@ -38,28 +38,26 @@ import 'package:test/test.dart';
 
 import '../../support/executable.dart';
 
-void main() {
-  test(
-    'a native build serves a burst on four isolates without a stall',
-    () async {
-      final burstServer = await buildExecutable('tool/engine/burst_server.dart');
-      final server = await Process.start(
-        burstServer,
-        ['4'],
-      );
-      addTearDown(server.kill);
-      final port = int.parse(
-        await server.stdout.transform(utf8.decoder).transform(const LineSplitter()).first,
-      );
-      final answered = await Future.wait([
-        for (var connection = 0; connection < 64; connection++) _pipeline(port, 2000),
-      ]).timeout(const Duration(seconds: 90));
-      expect(answered, everyElement(2000));
-      await server.stdin.close();
-      expect(await server.exitCode.timeout(const Duration(seconds: 10)), 0);
-    },
-  );
-}
+void main() => test(
+  'a native build serves a burst on four isolates without a stall',
+  () async {
+    final burstServer = await buildExecutable('tool/engine/burst_server.dart');
+    final server = await Process.start(
+      burstServer,
+      ['4'],
+    );
+    addTearDown(server.kill);
+    final port = int.parse(
+      await server.stdout.transform(utf8.decoder).transform(const LineSplitter()).first,
+    );
+    final answered = await Future.wait([
+      for (var connection = 0; connection < 64; connection++) _pipeline(port, 2000),
+    ]).timeout(const Duration(seconds: 90));
+    expect(answered, everyElement(2000));
+    await server.stdin.close();
+    expect(await server.exitCode.timeout(const Duration(seconds: 10)), 0);
+  },
+);
 
 /// Sends [count] pipelined requests on one connection to [port], and gives
 /// how many answers 200 came back, closing the connection at the last.

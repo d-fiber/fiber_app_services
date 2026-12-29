@@ -29,10 +29,10 @@
 
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show PartUploadHandle;
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/bucket/object_store.dart';
 
 /// A [PartUpload] whose parts go through an upload of the object store of
 /// the services of the engine, to S3 or to Cloud Storage, each call carrying the
@@ -43,11 +43,11 @@ import 'package:fiber_backend_services/src/bucket/object_store.dart';
 /// await upload.complete(bytes, sha256: checksum);
 /// ```
 final class ServicePartUpload implements PartUpload {
-  /// The upload of [_upload].
-  ServicePartUpload(this._upload);
-
   /// The upload in Rust.
   final PartUploadHandle _upload;
+
+  /// The upload of [_upload].
+  ServicePartUpload(this._upload);
 
   @override
   Future<void> send(Uint8List part, {required String sha256}) => cloudCall(

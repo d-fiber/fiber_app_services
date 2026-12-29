@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/environment/environment.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/cron/cron_client.dart';
+import 'package:fiber_backend_services/src/environment/environment.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 /// One capability a scribe server initializes from its environment: how it
 /// is initialized, how its background work starts, and how it is disposed
@@ -91,16 +90,6 @@ abstract interface class Capability {
 /// ```
 @internal
 final class CapabilitySetup {
-  /// What a server of [isolates] isolates is initialized with, reading
-  /// [environment], with the [queues] and the [crons] of the project.
-  CapabilitySetup(
-    this.environment, {
-    required this.isolates,
-    List<QueueClient<JsonModel>> queues = const [],
-    List<CronClient> crons = const [],
-  }) : _projectQueues = queues,
-       _projectCrons = crons;
-
   /// The variables of the server.
   final Environment environment;
 
@@ -119,6 +108,16 @@ final class CapabilitySetup {
 
   /// The crons the capabilities initialized so far brought.
   final List<CronClient> _crons = [];
+
+  /// What a server of [isolates] isolates is initialized with, reading
+  /// [environment], with the [queues] and the [crons] of the project.
+  CapabilitySetup(
+    this.environment, {
+    required this.isolates,
+    List<QueueClient<JsonModel>> queues = const [],
+    List<CronClient> crons = const [],
+  }) : _projectQueues = queues,
+       _projectCrons = crons;
 
   /// The queues to consume: those the capabilities brought, then those of
   /// the project.

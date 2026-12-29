@@ -71,14 +71,14 @@ part of '../runtime.dart';
 /// return ledger.answer(() => _resultOf(endpoint, context: context));
 /// ```
 final class _IdempotencyLedger {
-  /// The entry [key] of a write whose body hashes to [fingerprint].
-  _IdempotencyLedger._(this.key, {required this.fingerprint});
-
   /// The Valkey key of this write.
   final String key;
 
   /// The SHA-256 of the body of the request, as the client sent it.
   final String fingerprint;
+
+  /// The entry [key] of a write whose body hashes to [fingerprint].
+  _IdempotencyLedger._(this.key, {required this.fingerprint});
 
   /// The answers kept in Valkey, through the services.
   static IdempotencyKeys get _keys => IdempotencyKeys(Valkey.client);
@@ -134,12 +134,8 @@ final class _IdempotencyLedger {
   /// Throws a [Refusal.tooLarge] for a body over the bound of the route,
   /// and a [Refusal.invalid] for one that does not arrive in time.
   static Future<String> _fingerprintOf(Request request) async {
-    if (request._keptText case final kept?) {
-      return sha256Hex(utf8.encode(await kept.future));
-    }
-    if (!request._source.carriesBody || request._source.bodyTaken) {
-      return sha256Hex(const []);
-    }
+    if (request._keptText case final kept?) return sha256Hex(utf8.encode(await kept.future));
+    if (!request._source.carriesBody || request._source.bodyTaken) return sha256Hex(const []);
     final maxBytes = request._maxBodyBytes ?? Request.defaultMaxBodyBytes;
     if (request._declaredOver(maxBytes)) throw _tooLarge(maxBytes);
     final bytes = await request._boundedBytes(maxBytes);

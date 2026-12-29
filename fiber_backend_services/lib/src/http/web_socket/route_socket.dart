@@ -33,9 +33,8 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:meta/meta.dart';
 
 /// A WebSocket open with one client: the messages it sends, what the route
 /// sends back, and the close of either side.
@@ -61,9 +60,6 @@ import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 /// });
 /// ```
 final class RouteSocket {
-  /// The socket of [_socket], which agreed on [protocol] with its client.
-  RouteSocket._(this._socket, {required this.protocol});
-
   /// The socket the engine accepted.
   final engine.EngineSocket _socket;
 
@@ -74,6 +70,9 @@ final class RouteSocket {
   /// The close code of a socket whose client does not take what the server
   /// sends, 4408, the code `Subscription.slowReaderCode` names.
   static const _slowReaderCode = 4408;
+
+  /// The socket of [_socket], which agreed on [protocol] with its client.
+  RouteSocket._(this._socket, {required this.protocol});
 
   /// The messages of the client, in the order they came: a [String] for a
   /// text message, a [Uint8List] for a binary one.

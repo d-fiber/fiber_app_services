@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -67,11 +66,11 @@ abstract final class _Op {
 /// A configuration a signed call needs and the environment does not hold:
 /// [variables] names what to set.
 final class CloudConfigurationMissing implements Exception {
-  /// The missing configuration of [variables].
-  const CloudConfigurationMissing(this.variables);
-
   /// The variables to set, such as `AWS_ACCESS_KEY_ID`.
   final String variables;
+
+  /// The missing configuration of [variables].
+  const CloudConfigurationMissing(this.variables);
 
   @override
   String toString() => 'CloudConfigurationMissing: $variables is not set';
@@ -80,14 +79,14 @@ final class CloudConfigurationMissing implements Exception {
 /// A variable whose value a signed call refuses, such as an address of the
 /// credentials endpoint that would carry its token off the machine.
 final class CloudConfigurationInvalid implements Exception {
-  /// The refusal of [variable], which should hold [expected].
-  const CloudConfigurationInvalid(this.variable, this.expected);
-
   /// The variable.
   final String variable;
 
   /// What it should hold.
   final String expected;
+
+  /// The refusal of [variable], which should hold [expected].
+  const CloudConfigurationInvalid(this.variable, this.expected);
 
   @override
   String toString() => 'CloudConfigurationInvalid: $variable should be $expected';
@@ -100,15 +99,6 @@ final class CloudConfigurationInvalid implements Exception {
 /// set.expiration; // 2026-12-23 12:00:00.000Z, or null for keys of the environment
 /// ```
 final class AwsCredentialSet {
-  /// The credentials of [accessKeyId] and [secretAccessKey], with the
-  /// [sessionToken] of temporary ones, valid until [expiration].
-  const AwsCredentialSet(
-    this.accessKeyId, {
-    required this.secretAccessKey,
-    required this.sessionToken,
-    required this.expiration,
-  });
-
   /// The access key id.
   final String accessKeyId;
 
@@ -120,6 +110,15 @@ final class AwsCredentialSet {
 
   /// When the credentials expire, or null when they do not.
   final DateTime? expiration;
+
+  /// The credentials of [accessKeyId] and [secretAccessKey], with the
+  /// [sessionToken] of temporary ones, valid until [expiration].
+  const AwsCredentialSet(
+    this.accessKeyId, {
+    required this.secretAccessKey,
+    required this.sessionToken,
+    required this.expiration,
+  });
 }
 
 /// The AWS credentials of the process, run in Rust by
@@ -135,6 +134,20 @@ final class AwsCredentialSet {
 /// final credentials = await chain.current(DateTime.now());
 /// ```
 final class AwsCredentialChainHandle {
+  /// The variables the chain reads.
+  static const _variables = [
+    'AWS_ACCESS_KEY_ID',
+    'AWS_SECRET_ACCESS_KEY',
+    'AWS_SESSION_TOKEN',
+    'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
+    'AWS_CONTAINER_CREDENTIALS_FULL_URI',
+    'AWS_CONTAINER_AUTHORIZATION_TOKEN',
+    'AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE',
+  ];
+
+  /// The number of the chain in Rust.
+  final int _handle;
+
   /// The chain over [variables], calling the endpoint through [client].
   AwsCredentialChainHandle(
     Map<String, String> variables,
@@ -155,20 +168,6 @@ final class AwsCredentialChainHandle {
       }).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The variables the chain reads.
-  static const _variables = [
-    'AWS_ACCESS_KEY_ID',
-    'AWS_SECRET_ACCESS_KEY',
-    'AWS_SESSION_TOKEN',
-    'AWS_CONTAINER_CREDENTIALS_RELATIVE_URI',
-    'AWS_CONTAINER_CREDENTIALS_FULL_URI',
-    'AWS_CONTAINER_AUTHORIZATION_TOKEN',
-    'AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE',
-  ];
-
-  /// The number of the chain in Rust.
-  final int _handle;
 
   /// Valid credentials at [now], renewed when they are about to expire.
   ///
@@ -209,6 +208,9 @@ final class AwsCredentialChainHandle {
 /// final answer = await sqs.send('POST', endpoint, now: DateTime.now(), body: body);
 /// ```
 final class AwsSignedApi {
+  /// The number of the API in Rust.
+  final int _handle;
+
   /// The service [service] of [region], its credentials from [chain], its
   /// calls through [client].
   AwsSignedApi(
@@ -228,9 +230,6 @@ final class AwsSignedApi {
        ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the API in Rust.
-  final int _handle;
 
   /// The number of the API in Rust, which the object store of S3 names it
   /// by.
@@ -292,6 +291,9 @@ final class AwsSignedApi {
 /// final token = await account.token(DateTime.now());
 /// ```
 final class GoogleMetadataAccount {
+  /// The number of the account in Rust.
+  final int _handle;
+
   /// The account of the metadata server at [host], called through
   /// [client].
   GoogleMetadataAccount(CloudHttpClient client, {required String host})
@@ -303,9 +305,6 @@ final class GoogleMetadataAccount {
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the account in Rust.
-  final int _handle;
 
   /// A valid token at [now].
   ///
@@ -342,6 +341,9 @@ final class GoogleMetadataAccount {
 /// final answer = await storage.send('GET', uri, now: DateTime.now());
 /// ```
 final class GoogleSignedApi {
+  /// The number of the API in Rust.
+  final int _handle;
+
   /// The API whose calls carry the token of [account], through [client].
   GoogleSignedApi(CloudHttpClient client, GoogleMetadataAccount? account)
     : _handle = kitCall(_Op.googleApi, (arguments) {
@@ -352,9 +354,6 @@ final class GoogleSignedApi {
       }).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the API in Rust.
-  final int _handle;
 
   /// The number of the API in Rust, which the object store of Cloud
   /// Storage names it by.

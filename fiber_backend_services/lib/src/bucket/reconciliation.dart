@@ -27,15 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
 import 'package:fiber_backend_services/src/bucket/index/object_index.dart';
 import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The journal of `bucket`, which counts what each step of a
 /// reconciliation found and what a removal of orphans removed.
@@ -66,13 +65,6 @@ const Logger _log = Logger('bucket');
 /// }
 /// ```
 final class Reconciliation {
-  /// A step that found [orphans] and [missing], and stopped at [next].
-  const Reconciliation({
-    required this.orphans,
-    required this.missing,
-    required this.next,
-  });
-
   /// The keys of the objects of the bucket that no index row of this
   /// bucket knows, older than the grace period, in key order and kept in
   /// the bucket.
@@ -85,6 +77,13 @@ final class Reconciliation {
   /// The key the next step starts after, or null once this step reached
   /// the end of the bucket and the next walk starts over.
   final String? next;
+
+  /// A step that found [orphans] and [missing], and stopped at [next].
+  const Reconciliation({
+    required this.orphans,
+    required this.missing,
+    required this.next,
+  });
 }
 
 /// Walks the slice of the bucket of [bucket] in [store] after [after], at
@@ -139,14 +138,13 @@ Future<Reconciliation> reconcileSlice(
     limit: limit,
     end: end,
     cutoffUs: Clock.now().subtract(grace).microsecondsSinceEpoch,
-    listed: [
-      for (final object in listing.objects)
-        kit.ListedKey(object.key, modifiedUs: object.modified.microsecondsSinceEpoch),
-    ],
-    rows: [for (final row in rows) _indexed(row)],
+    listed: listing.objects
+        .map((object) => kit.ListedKey(object.key, modifiedUs: object.modified.microsecondsSinceEpoch))
+        .toList(),
+    rows: rows.map(_indexed).toList(),
   );
-  final orphans = [for (final place in step.orphans) listing.objects[place].key];
-  final missing = [for (final place in step.missing) rows[place].key];
+  final orphans = step.orphans.map((place) => listing.objects[place].key).toList();
+  final missing = step.missing.map((place) => rows[place].key).toList();
   if (orphans.isNotEmpty || missing.isNotEmpty) {
     _log.warning(
       'reconciled',
@@ -180,9 +178,9 @@ Future<List<String>> removeOrphanKeys(
   List<String> keys,
 ) async {
   if (keys.isEmpty) return const [];
-  final rows = await indexedObjectTable.where((o) => o.key.isIn([for (final key in keys) ObjectKey(key)])).get();
-  final found = kit.removableOrphans(bucket: bucket.index, keys: keys, rows: [for (final row in rows) _indexed(row)]);
-  final orphans = [for (final place in found.places) keys[place]];
+  final rows = await indexedObjectTable.where((o) => o.key.isIn(keys.map(ObjectKey.new).toList())).get();
+  final found = kit.removableOrphans(bucket: bucket.index, keys: keys, rows: rows.map(_indexed).toList());
+  final orphans = found.places.map((place) => keys[place]).toList();
   if (orphans.isEmpty) return const [];
   if (found.isIndexChecked && (await firstObjectsUnder('', 1)).isEmpty) {
     _log.warning(

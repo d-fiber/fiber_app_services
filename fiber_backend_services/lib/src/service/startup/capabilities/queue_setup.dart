@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/queue/queue_capability.dart';
 import 'package:fiber_backend_services/src/service/startup/capabilities/capability.dart';
+import 'package:meta/meta.dart';
 
 /// The queues, which are initialized on the broker of `QUEUE_URL` when there is one
 /// to consume: a queue of the project, or the queue of the mail or of the
@@ -48,12 +47,10 @@ final class QueueSetup implements Capability {
   String get name => 'queue';
 
   @override
-  Future<void> initialize(CapabilitySetup setup) async {
-    await QueueCapability.initialize(
-      setup.environment.get<String>('QUEUE_URL'),
-      queues: setup.queues,
-    );
-  }
+  Future<void> initialize(CapabilitySetup setup) => QueueCapability.initialize(
+    setup.environment.get<String>('QUEUE_URL'),
+    queues: setup.queues,
+  );
 
   @override
   void start() => QueueCapability.start();

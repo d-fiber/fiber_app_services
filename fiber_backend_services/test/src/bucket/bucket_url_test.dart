@@ -56,9 +56,7 @@ void main() {
     },
   );
 
-  test('reads a Cloud Storage address', () {
-    expect(BucketUrl.parse('gs://files'), isA<GcsBucketUrl>());
-  });
+  test('reads a Cloud Storage address', () => expect(BucketUrl.parse('gs://files'), isA<GcsBucketUrl>()));
 
   test('refuses what it cannot use, without quoting the address', () {
     for (final raw in [

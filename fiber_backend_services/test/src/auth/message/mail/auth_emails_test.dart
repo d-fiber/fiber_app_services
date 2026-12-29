@@ -64,7 +64,7 @@ Future<Map<String, Object?>> _receivedBy(String address) async {
 
 void main() {
   final reworded = SmtpClientBuilder<AuthMail>('reworded-verification')
-    ..subject((mail) => 'Confirme ton adresse')
+    ..subject((_) => 'Confirme ton adresse')
     ..text((mail) => 'Ouvre ${mail.link} (${mail.role})');
   final user = testRole('user');
   final staff = AuthClientBuilder('staff')..emails(emailVerification: reworded);

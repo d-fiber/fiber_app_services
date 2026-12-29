@@ -29,10 +29,9 @@
 
 import 'dart:async';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 import 'package:fiber_backend_services/src/realtime/transport/realtime_transport.dart';
+import 'package:meta/meta.dart';
 
 /// The transport of a single process: an event goes straight back to it,
 /// in a later microtask, as it would come back from Valkey, and the events
@@ -46,14 +45,8 @@ import 'package:fiber_backend_services/src/realtime/transport/realtime_transport
 /// ```
 @internal
 final class MemoryTransport implements RealtimeTransport {
-  /// A transport that hands every event to [_listener].
-  MemoryTransport(this._listener);
-
   /// What hears each event.
   final TransportListener _listener;
-
-  @override
-  Future<void> get ready => Future.value();
 
   /// The events each family keeps, oldest first; a gap is an entry
   /// without a topic.
@@ -71,10 +64,18 @@ final class MemoryTransport implements RealtimeTransport {
   /// The rank of the last place in [_lastMillisecond].
   int _rank = 0;
 
+  /// The presences held on each topic, by the reference of their socket.
+  final Map<String, Map<String, String>> _presence = {};
+
+  /// A transport that hands every event to [_listener].
+  MemoryTransport(this._listener);
+
   @override
-  Future<void> publish(String topicId, String payload) async {
-    scheduleMicrotask(() => _listener.onMessage(topicId, payload, null));
-  }
+  Future<void> get ready => Future.value();
+
+  @override
+  Future<void> publish(String topicId, String payload) async =>
+      scheduleMicrotask(() => _listener.onMessage(topicId, payload, null));
 
   @override
   Future<String> publishKept(
@@ -105,26 +106,18 @@ final class MemoryTransport implements RealtimeTransport {
       final id = places[index];
       if (RealtimeEvent.compareIds(id, after) <= 0) continue;
       final event = kept[index];
-      if (event == null || events.length == limit) {
-        return KeptEvents(events, isComplete: false);
-      }
+      if (event == null || events.length == limit) return KeptEvents(events, isComplete: false);
       events.add(RealtimeEvent(event.topicId, event.data, id: id));
     }
     return KeptEvents(events, isComplete: true);
   }
 
   @override
-  Future<void> markGap(String family, {required int keep}) async {
-    _keep(family, null, keep);
-  }
-
-  /// The presences held on each topic, by the reference of their socket.
-  final Map<String, Map<String, String>> _presence = {};
+  Future<void> markGap(String family, {required int keep}) async => _keep(family, null, keep);
 
   @override
-  Future<void> publishPresence(String topicId, String payload) async {
-    scheduleMicrotask(() => _listener.onPresence(topicId, payload));
-  }
+  Future<void> publishPresence(String topicId, String payload) async =>
+      scheduleMicrotask(() => _listener.onPresence(topicId, payload));
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) async => Map.of(_presence[topicId] ?? const {});
@@ -134,9 +127,7 @@ final class MemoryTransport implements RealtimeTransport {
     String topicId,
     Map<String, String> entries, {
     required Duration keep,
-  }) async {
-    _presence.putIfAbsent(topicId, () => {}).addAll(entries);
-  }
+  }) async => _presence.putIfAbsent(topicId, () => {}).addAll(entries);
 
   @override
   Future<bool> dropPresence(String topicId, String ref) async {

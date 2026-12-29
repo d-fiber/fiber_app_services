@@ -63,29 +63,6 @@ part of '../runtime.dart';
 /// // GET /users/ada/posts: context.param('id') is ada, request.url is posts
 /// ```
 final class ScribeRoute {
-  /// The route of [endpoints] on [pattern], below [folder] and wrapped in
-  /// [middleware], the outermost first.
-  ///
-  /// Throws an [ArgumentError] when [pattern] is not one the engine
-  /// accepts, or when [folder] is not the start of [pattern], segment for
-  /// segment.
-  ScribeRoute(
-    this.pattern, {
-    required this.endpoints,
-    this.folder = '/',
-    this.middleware = const [],
-  }) : _names = routePatternNames(pattern),
-       _folderNames = routePatternNames(folder).toSet(),
-       _folderSegments = folder == '/' ? 0 : '/'.allMatches(folder).length {
-    if (folder != '/' && !(pattern == folder || pattern.startsWith('$folder/'))) {
-      throw ArgumentError.value(
-        folder,
-        'folder',
-        'must be the start of the pattern $pattern',
-      );
-    }
-  }
-
   /// The path this route answers, its parameters written `<name>`, such as
   /// `/users/<id>/posts`.
   final String pattern;
@@ -119,6 +96,29 @@ final class ScribeRoute {
   /// The table of this route alone, which matches a request the engine did
   /// not route to it.
   late final RouteTable _alone = RouteTable([this]);
+
+  /// The route of [endpoints] on [pattern], below [folder] and wrapped in
+  /// [middleware], the outermost first.
+  ///
+  /// Throws an [ArgumentError] when [pattern] is not one the engine
+  /// accepts, or when [folder] is not the start of [pattern], segment for
+  /// segment.
+  ScribeRoute(
+    this.pattern, {
+    required this.endpoints,
+    this.folder = '/',
+    this.middleware = const [],
+  }) : _names = routePatternNames(pattern),
+       _folderNames = routePatternNames(folder).toSet(),
+       _folderSegments = folder == '/' ? 0 : '/'.allMatches(folder).length {
+    if (folder != '/' && !(pattern == folder || pattern.startsWith('$folder/'))) {
+      throw ArgumentError.value(
+        folder,
+        'folder',
+        'must be the start of the pattern $pattern',
+      );
+    }
+  }
 
   /// The response of this route to [context], whose path [routingPath]
   /// gave the parameters [values], in the order of the pattern's names:
@@ -172,14 +172,6 @@ final class ScribeRoute {
 /// await serve(routes.call, address: InternetAddress.anyIPv4, port: 8080);
 /// ```
 final class RouteTable {
-  /// The table of [routes], in the order they are tried.
-  ///
-  /// Throws an [ArgumentError] when two routes have the same pattern, which
-  /// the engine refuses too: the second could never answer.
-  RouteTable(Iterable<ScribeRoute> routes)
-    : _routes = List.unmodifiable(routes),
-      _paths = RoutePaths([for (final route in routes) route.pattern]);
-
   /// The 404 of a path no route matches, `{"error":{"kind":"missing",...}}`
   /// as the engine writes it; the server answers a handler that returns
   /// this very response with the engine's own 404.
@@ -203,12 +195,18 @@ final class RouteTable {
   /// route a path matches as it routes a request.
   final RoutePaths _paths;
 
+  /// The table of [routes], in the order they are tried.
+  ///
+  /// Throws an [ArgumentError] when two routes have the same pattern, which
+  /// the engine refuses too: the second could never answer.
+  RouteTable(Iterable<ScribeRoute> routes)
+    : _routes = List.unmodifiable(routes),
+      _paths = RoutePaths(routes.map((route) => route.pattern).toList());
+
   /// The response of the route that matches the request of [context].
   Future<Response> call(RequestContext context) async {
     final request = context.request;
-    if (request._supportedMethod == null) {
-      return _routes.isEmpty ? routeNotFound : methodNotAllowed;
-    }
+    if (request._supportedMethod == null) return _routes.isEmpty ? routeNotFound : methodNotAllowed;
     final path = request._routingPath;
     if (_paths.find(path) case final match?) {
       return _routes[match.rank]._answer(context, values: match.values, routingPath: path);
@@ -242,17 +240,15 @@ final class RouteTable {
 /// // GET /_alchemy/index.html reaches files with the url index.html
 /// ```
 @internal
-Handler mountedAt(String prefix, {required Handler handler}) {
-  return (context) {
-    final request = context.request;
-    final path = request._routingPath;
-    if (path != prefix && !path.startsWith('$prefix/')) return RouteTable.routeNotFound;
-    final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
-    return handler(
-      RequestContext._sharing(
-        request._mountedAt(request.uri.path.length - rest.length, params: const {}),
-        state: context._state,
-      ),
-    );
-  };
-}
+Handler mountedAt(String prefix, {required Handler handler}) => (context) {
+  final request = context.request;
+  final path = request._routingPath;
+  if (path != prefix && !path.startsWith('$prefix/')) return RouteTable.routeNotFound;
+  final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
+  return handler(
+    RequestContext._sharing(
+      request._mountedAt(request.uri.path.length - rest.length, params: const {}),
+      state: context._state,
+    ),
+  );
+};

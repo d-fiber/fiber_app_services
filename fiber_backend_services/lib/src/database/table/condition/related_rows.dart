@@ -43,16 +43,6 @@ part of 'condition.dart';
 /// whose [target] is null: a single null in the list would make `NOT IN`
 /// match no row at all.
 final class RelatedRows extends Condition {
-  /// The rows whose [column] is, or is not when not [exists], a [target]
-  /// of the rows of [table] that meet [conditions].
-  const RelatedRows({
-    required this.table,
-    required this.column,
-    required this.target,
-    required this.conditions,
-    this.exists = true,
-  });
-
   /// The table of the related rows.
   final TableClient<dynamic, dynamic, dynamic, dynamic, dynamic> table;
 
@@ -70,6 +60,16 @@ final class RelatedRows extends Condition {
 
   /// Whether a related row is required, rather than refused.
   final bool exists;
+
+  /// The rows whose [column] is, or is not when not [exists], a [target]
+  /// of the rows of [table] that meet [conditions].
+  const RelatedRows({
+    required this.table,
+    required this.column,
+    required this.target,
+    required this.conditions,
+    this.exists = true,
+  });
 
   @override
   void encode(QueryWriter writer) {

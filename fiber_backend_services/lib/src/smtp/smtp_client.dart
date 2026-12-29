@@ -27,16 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_attachment.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_language.g.dart';
 import 'package:fiber_backend_services/src/smtp/message/mail_tag.dart';
 import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// An email the project writes once and sends with different data.
 ///
@@ -70,20 +69,6 @@ import 'package:fiber_backend_services/src/smtp/smtp_capability.dart';
 /// await Smtp.welcome.send(account, to: MailAddress(account.email));
 /// ```
 final class SmtpClient<T> {
-  /// A template named [name], which only [SmtpClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
-  /// letters, digits or dashes starting with a letter.
-  SmtpClient._(this.name) {
-    if (!_name.hasMatch(name)) {
-      throw ArgumentError.value(
-        name,
-        'name',
-        'must be 3 to 63 lowercase letters, digits or dashes, starting with a letter',
-      );
-    }
-  }
-
   /// A valid name: 3 to 63 lowercase letters, digits or dashes, starting
   /// with a letter.
   static final RegExp _name = RegExp(r'^[a-z][a-z0-9-]{2,62}$');
@@ -125,6 +110,20 @@ final class SmtpClient<T> {
     name,
     sealed: 'has sent an email',
   );
+
+  /// A template named [name], which only [SmtpClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] for a name that is not 3 to 63 lowercase
+  /// letters, digits or dashes starting with a letter.
+  SmtpClient._(this.name) {
+    if (!_name.hasMatch(name)) {
+      throw ArgumentError.value(
+        name,
+        'name',
+        'must be 3 to 63 lowercase letters, digits or dashes, starting with a letter',
+      );
+    }
+  }
 
   /// Renders this template with [data] for [to], with a copy to each of
   /// [cc] and a blind copy to each of [bcc], and pushes the email to the
@@ -171,9 +170,7 @@ final class SmtpClient<T> {
       replyTo: replyTo,
       language: language,
     );
-    final attachments = [
-      for (final attachment in _attachments) attachment(data),
-    ];
+    final attachments = _attachments.map((attachment) => attachment(data)).toList();
     final email = attachments.isEmpty
         ? rendered
         : rendered.withAttachments(
@@ -463,9 +460,6 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
 
 /// The words of a template in one language.
 final class _Translation<T> {
-  /// The [subject], [text] and [html] of the translation.
-  const _Translation(this.subject, this.text, this.html);
-
   /// The subject, from the data.
   final String Function(T data) subject;
 
@@ -474,4 +468,7 @@ final class _Translation<T> {
 
   /// The HTML, from the data, or null for text only.
   final String Function(T data)? html;
+
+  /// The [subject], [text] and [html] of the translation.
+  const _Translation(this.subject, this.text, this.html);
 }

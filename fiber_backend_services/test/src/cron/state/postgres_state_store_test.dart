@@ -109,8 +109,8 @@ void main() {
       await CronCapability.initialize(crons: [fresh, seen], durable: true);
       await CronCapability.pause(seen);
       final states = await CronCapability.states();
-      expect([for (final state in states) state.name], ['fresh', 'seen']);
-      expect([for (final state in states) state.paused], [false, true]);
+      expect(states.map((state) => state.name).toList(), ['fresh', 'seen']);
+      expect(states.map((state) => state.paused).toList(), [false, true]);
       expect(states.first.lastStatus, isNull);
     },
   );

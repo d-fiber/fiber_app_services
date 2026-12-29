@@ -90,14 +90,15 @@ void main() {
     expect(served, ['/']);
   });
 
-  test('a token under 32 characters stops the start without being quoted', () {
-    expect(
+  test(
+    'a token under 32 characters stops the start without being quoted',
+    () => expect(
       () => EngineServer.start(settings: local, metricsToken: 'short-token-4b1e', onRequest: (_) {}),
       throwsA(
         isA<EngineStartError>()
             .having((error) => error.message, 'message', contains('METRICS_TOKEN'))
             .having((error) => error.message, 'message', isNot(contains('short-token-4b1e'))),
       ),
-    );
-  });
+    ),
+  );
 }

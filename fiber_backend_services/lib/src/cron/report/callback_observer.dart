@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/support/callbacks.dart';
 import 'package:fiber_backend_services/src/cron/cron_event.dart';
+import 'package:fiber_backend_services/src/cron/report/cron_news.dart';
+import 'package:fiber_backend_services/src/cron/report/cron_observer.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_status.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_try.dart';
 import 'package:fiber_backend_services/src/cron/run/outcome.dart';
-import 'package:fiber_backend_services/src/cron/report/cron_news.dart';
-import 'package:fiber_backend_services/src/cron/report/cron_observer.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/support/callbacks.dart';
 
 /// The logger of the crons, whose lines carry the scope `cron`.
 const Logger _log = Logger('cron');
@@ -69,9 +69,6 @@ const Logger _log = Logger('cron');
 /// CronCapability.onFailed((event) async => alerts.send(event.cron));
 /// ```
 final class CallbackObserver implements CronObserver {
-  /// The observer of the callbacks, which holds nothing of its own.
-  const CallbackObserver();
-
   /// The callbacks told when a try starts.
   static final Callbacks<CronEvent> started = Callbacks('started', _log);
 
@@ -83,6 +80,9 @@ final class CallbackObserver implements CronObserver {
 
   /// The callbacks told when an occurrence does not run.
   static final Callbacks<CronEvent> skipped = Callbacks('skipped', _log);
+
+  /// The observer of the callbacks, which holds nothing of its own.
+  const CallbackObserver();
 
   /// Forgets every callback, for the reset of tests.
   static void clear() {

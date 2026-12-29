@@ -39,75 +39,74 @@ String get _databaseUrl =>
 
 const _system = System.trusted('test:postgres');
 
-void main() {
-  group('Postgres', () {
-    setUpAll(() async {
-      Migrations.reset();
-      Migrations.register('scribe_test', const [
-        Migration(
-          'create_scribe_test_notes',
-          'CREATE TABLE scribe_test_notes (id text PRIMARY KEY, body text NOT NULL)',
-        ),
-      ]);
-      await Postgres.initialize(_databaseUrl);
-      await Postgres.migrate();
-    });
+void main() => group('Postgres', () {
+  setUpAll(() async {
+    Migrations.reset();
+    Migrations.register('scribe_test', const [
+      Migration(
+        'create_scribe_test_notes',
+        'CREATE TABLE scribe_test_notes (id text PRIMARY KEY, body text NOT NULL)',
+      ),
+    ]);
+    await Postgres.initialize(_databaseUrl);
+    await Postgres.migrate();
+  });
 
-    tearDownAll(() async {
-      await Postgres.unscopedSql(_system, 'DELETE FROM scribe_test_notes');
-      await Postgres.dispose();
-      Migrations.reset();
-    });
+  tearDownAll(() async {
+    await Postgres.unscopedSql(_system, 'DELETE FROM scribe_test_notes');
+    await Postgres.dispose();
+    Migrations.reset();
+  });
 
-    test('opens, migrates, writes and reads back a row', () async {
+  test('opens, migrates, writes and reads back a row', () async {
+    await Postgres.unscopedSql(
+      _system,
+      r'INSERT INTO scribe_test_notes (id, body) VALUES ($1, $2) '
+      'ON CONFLICT (id) DO UPDATE SET body = excluded.body',
+      ['n1', 'hello'],
+    );
+
+    final rows = await Postgres.unscopedSql(
+      _system,
+      r'SELECT body FROM scribe_test_notes WHERE id = $1',
+      ['n1'],
+    );
+
+    expect(rows.single.get(const Column<String>('body')), 'hello');
+  });
+
+  test(
+    'reads many rows of an enum created after the pool opened, as its '
+    'labels',
+    () async {
+      final type = 'scribe_test_mood_${DateTime.now().microsecondsSinceEpoch}';
       await Postgres.unscopedSql(
         _system,
-        r'INSERT INTO scribe_test_notes (id, body) VALUES ($1, $2) '
-        'ON CONFLICT (id) DO UPDATE SET body = excluded.body',
-        ['n1', 'hello'],
+        "CREATE TYPE $type AS ENUM ('calm', 'busy')",
       );
+      addTearDown(() => Postgres.unscopedSql(_system, 'DROP TYPE $type'));
 
       final rows = await Postgres.unscopedSql(
         _system,
-        r'SELECT body FROM scribe_test_notes WHERE id = $1',
-        ['n1'],
+        "SELECT 'busy'::$type AS mood, n "
+        r'FROM generate_series(1, $1::int) AS n',
+        [1000],
       );
 
-      expect(rows.single.get(const Column<String>('body')), 'hello');
-    });
+      expect(rows, hasLength(1000));
+      expect(rows.last.get(const Column<String>('mood')), 'busy');
+      expect(rows.last.get(const Column<int>('n')), 1000);
+    },
+    timeout: const Timeout(Duration(minutes: 1)),
+  );
 
-    test(
-      'reads many rows of an enum created after the pool opened, as its '
-      'labels',
-      () async {
-        final type = 'scribe_test_mood_${DateTime.now().microsecondsSinceEpoch}';
-        await Postgres.unscopedSql(
-          _system,
-          "CREATE TYPE $type AS ENUM ('calm', 'busy')",
-        );
-        addTearDown(() => Postgres.unscopedSql(_system, 'DROP TYPE $type'));
-
-        final rows = await Postgres.unscopedSql(
-          _system,
-          "SELECT 'busy'::$type AS mood, n "
-          r'FROM generate_series(1, $1::int) AS n',
-          [1000],
-        );
-
-        expect(rows, hasLength(1000));
-        expect(rows.last.get(const Column<String>('mood')), 'busy');
-        expect(rows.last.get(const Column<int>('n')), 1000);
-      },
-      timeout: const Timeout(Duration(minutes: 1)),
-    );
-
-    test('refuses to open a database that does not answer', () async {
-      await expectLater(
-        Postgres.initialize(
-          'postgres://nobody:x@127.0.0.1:1/none?sslmode=disable',
-        ),
-        throwsA(anything),
-      );
-    });
-  });
-}
+  test(
+    'refuses to open a database that does not answer',
+    () => expectLater(
+      Postgres.initialize(
+        'postgres://nobody:x@127.0.0.1:1/none?sslmode=disable',
+      ),
+      throwsA(anything),
+    ),
+  );
+});

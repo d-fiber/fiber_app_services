@@ -63,17 +63,18 @@ enum PostgresRangeKind {
   /// `tstzrange`, its bounds in UTC.
   instants(8);
 
-  const PostgresRangeKind(this._number);
-
   final int _number;
+
+  const PostgresRangeKind(this._number);
 }
 
 /// The answer of `VALUE_DECODE` on [text] of [kind].
-KitReader _decode(int kind, String text) => kitCall(_Op.decode, (arguments) {
-  arguments
+KitReader _decode(int kind, String text) => kitCall(
+  _Op.decode,
+  (arguments) => arguments
     ..u8(kind)
-    ..text(text);
-});
+    ..text(text),
+);
 
 /// A text the kit wrote by its UTF-16 code units, little-endian, which
 /// keep a leading byte order mark and a lone surrogate as they were.
@@ -249,12 +250,7 @@ String writePostgresBytea(Uint8List bytes) => kitCall(_Op.encodeBytea, (argument
 /// bounds are read in order, the lower one first, as a failure of the
 /// lower bound comes before one of the upper bound.
 final class PostgresRangeReading {
-  PostgresRangeReading._(this._answer, this._text, {required this.isEmpty})
-    : lowerInclusive = !isEmpty && _answer.boolean(),
-      upperInclusive = !isEmpty && _answer.boolean();
-
   final KitReader _answer;
-
   final String _text;
 
   /// Whether the range holds nothing.
@@ -265,6 +261,10 @@ final class PostgresRangeReading {
 
   /// Whether the upper bound belongs to the range, as written.
   final bool upperInclusive;
+
+  PostgresRangeReading._(this._answer, this._text, {required this.isEmpty})
+    : lowerInclusive = !isEmpty && _answer.boolean(),
+      upperInclusive = !isEmpty && _answer.boolean();
 
   /// The lower bound in UTC, or null for an open side.
   ///

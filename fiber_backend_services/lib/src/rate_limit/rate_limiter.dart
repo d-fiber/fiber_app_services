@@ -27,9 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show RateCounter;
 import 'package:fiber_backend_services/src/rate_limit/drivers/local_rate_limiter.dart';
@@ -38,6 +35,8 @@ import 'package:fiber_backend_services/src/rate_limit/drivers/rate_limit_driver.
 import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_limit.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The decision of the rate limiter on one call of `bucket` under `limit`.
 ///
@@ -87,15 +86,6 @@ abstract final class RateLimiter {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether the limiter counts in Valkey, now and as it changes: `false`
-  /// before [initialize] and after [dispose].
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
-  /// The limiter, for code that counts outside a route, such as sign-in.
-  ///
-  /// Throws a [NotInitializedError] before [initialize].
-  static ValkeyRateLimiter get current => _limiter ?? (throw NotInitializedError(name: 'RateLimiter'));
-
   /// The counting port, null until [initialize] or a test sets it.
   static RateLimiterPort? _port;
 
@@ -104,6 +94,22 @@ abstract final class RateLimiter {
 
   /// The refunding port, null until [initialize] or a test sets it.
   static RateRefundPort? _refundPort;
+
+  /// The limiter of a process that never called [initialize], built at its
+  /// first use.
+  static final LocalRateLimiter _local = LocalRateLimiter();
+
+  /// The counter of the last driver put in place, or null.
+  static RateCounter? _counter;
+
+  /// Whether the limiter counts in Valkey, now and as it changes: `false`
+  /// before [initialize] and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
+
+  /// The limiter, for code that counts outside a route, such as sign-in.
+  ///
+  /// Throws a [NotInitializedError] before [initialize].
+  static ValkeyRateLimiter get current => _limiter ?? (throw NotInitializedError(name: 'RateLimiter'));
 
   /// The port that counts the calls of every route declaring a limit, and
   /// of every job of a queue declaring one.
@@ -160,10 +166,6 @@ abstract final class RateLimiter {
 
   static set refundPort(RateRefundPort? port) => _refundPort = port;
 
-  /// The limiter of a process that never called [initialize], built at its
-  /// first use.
-  static final LocalRateLimiter _local = LocalRateLimiter();
-
   /// Counts every call in a fresh [MemoryRateLimiter] from now on, and
   /// returns it, for a test that checks what a route counted.
   ///
@@ -189,9 +191,6 @@ abstract final class RateLimiter {
   /// null. The server of this package (`server.dart`) reads it; a project does
   /// not.
   static RateCounter get counter => _counter ?? _local.counter;
-
-  /// The counter of the last driver put in place, or null.
-  static RateCounter? _counter;
 
   /// Builds the limiter on `Valkey.client` and fills the three ports,
   /// so that every route is counted in Valkey, across the instances.

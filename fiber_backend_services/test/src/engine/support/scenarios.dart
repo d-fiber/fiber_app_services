@@ -110,7 +110,7 @@ Future<void> afterShutdown() async {
     _ignored(WebSocket.connect('ws://127.0.0.1:${server.port}/socket')),
   );
   await arrived.future;
-  final extra = EngineWorker.attach(server.address, (request) {});
+  final extra = EngineWorker.attach(server.address, (_) {});
   await server.shutdown(grace: Duration.zero);
   extra
     ..close()
@@ -142,7 +142,7 @@ Future<void> routeThrows() async {
     routes: const [
       EngineRoute(['GET'], '/'),
     ],
-    onRequest: (request) => throw StateError('the route failed'),
+    onRequest: (_) => throw StateError('the route failed'),
   );
   final client = HttpClient();
   for (var attempt = 0; attempt < 2; attempt++) {

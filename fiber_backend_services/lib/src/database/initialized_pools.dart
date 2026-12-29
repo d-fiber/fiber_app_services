@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/database/connection/database_pools.dart';
 import 'package:fiber_observable/fiber_observable.dart';
 import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/connection/database_pools.dart';
 
 /// The pools of the database `Postgres.initialize` connected in this
 /// isolate.

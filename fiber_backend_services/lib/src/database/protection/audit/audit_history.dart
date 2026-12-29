@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' show postgresHistoryReadSql;
-import 'package:fiber_backend_services/src/engine/services.dart';
-
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/protection/audit/audit_entry.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show postgresHistoryReadSql;
+import 'package:fiber_backend_services/src/engine/services.dart';
 
 /// The last [limit] changes of the row of [table] whose key is [key],
 /// newest first.
@@ -61,15 +60,16 @@ Future<List<AuditEntry>> readHistory(
       PostgresTypes.integer,
     ],
   );
-  return [
-    for (final row in answer)
-      AuditEntry(
-        operation: AuditOperation.fromSql(row[0]! as String),
-        actor: row[1] as String?,
-        bySystem: row[2]! as bool,
-        before: row[3] as Map<String, Object?>?,
-        after: row[4] as Map<String, Object?>?,
-        at: row[5]! as DateTime,
-      ),
-  ];
+  return answer
+      .map(
+        (row) => AuditEntry(
+          operation: AuditOperation.fromSql(row[0]! as String),
+          actor: row[1] as String?,
+          bySystem: row[2]! as bool,
+          before: row[3] as Map<String, Object?>?,
+          after: row[4] as Map<String, Object?>?,
+          at: row[5]! as DateTime,
+        ),
+      )
+      .toList();
 }

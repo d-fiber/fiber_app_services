@@ -50,15 +50,15 @@ Future<int> _freePort() async {
 }
 
 final class _Started {
+  final Process process;
+  final int port;
+  final StringBuffer output;
+
   _Started(
     this.process, {
     required this.port,
     required this.output,
   });
-
-  final Process process;
-  final int port;
-  final StringBuffer output;
 
   Future<Map<String, Object?>> state() => read('/state');
 
@@ -132,26 +132,24 @@ Future<Process> _launch(
   bool declaresQueue = false,
   bool declaresRole = false,
   String? migrationOwner,
-}) {
-  return Process.start(
-    _projectServer,
-    [
-      if (declaresQueue) '--queue',
-      if (declaresRole) '--role',
-      if (migrationOwner != null) ...['--migrate', migrationOwner],
-    ],
-    includeParentEnvironment: false,
-    environment: {
-      'HOME': ?Platform.environment['HOME'],
-      'PUB_CACHE': ?Platform.environment['PUB_CACHE'],
-      'PATH': ?Platform.environment['PATH'],
-      'PORT': '$port',
-      'VALKEY_URL': _required('VALKEY_TEST_URL'),
-      'DATABASE_URL': _required('DATABASE_TEST_URL'),
-      ...variables,
-    },
-  );
-}
+}) => Process.start(
+  _projectServer,
+  [
+    if (declaresQueue) '--queue',
+    if (declaresRole) '--role',
+    if (migrationOwner != null) ...['--migrate', migrationOwner],
+  ],
+  includeParentEnvironment: false,
+  environment: {
+    'HOME': ?Platform.environment['HOME'],
+    'PUB_CACHE': ?Platform.environment['PUB_CACHE'],
+    'PATH': ?Platform.environment['PATH'],
+    'PORT': '$port',
+    'VALKEY_URL': _required('VALKEY_TEST_URL'),
+    'DATABASE_URL': _required('DATABASE_TEST_URL'),
+    ...variables,
+  },
+);
 
 Future<_Started> _start(
   Map<String, String> variables, {
@@ -192,21 +190,19 @@ Future<_Started> _start(
 
 /// The exit code of a server that refused to start, and what it wrote.
 final class _Refusal {
-  const _Refusal(this.code, {required this.output});
-
   final int code;
-
   final String output;
+
+  const _Refusal(this.code, {required this.output});
 }
 
 /// The status and the body of an answer of a started server.
 @immutable
 final class _Fetched {
-  const _Fetched(this.status, {required this.body});
-
   final int status;
-
   final String body;
+
+  const _Fetched(this.status, {required this.body});
 
   @override
   bool operator ==(Object other) => other is _Fetched && other.status == status && other.body == body;

@@ -30,15 +30,14 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:fiber_backend_services/src/engine/services.dart' show CacheCall, CacheHandle, CacheLevel, CacheLine;
-
+import 'package:fiber_backend_services/src/cache/cache_capability.dart';
+import 'package:fiber_backend_services/src/cache/cache_store.dart';
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show CacheCall, CacheHandle, CacheLevel, CacheLine;
+import 'package:fiber_backend_services/src/support/declaration_seal.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/support/declaration_seal.dart';
-import 'package:fiber_backend_services/src/cache/cache_capability.dart';
-import 'package:fiber_backend_services/src/cache/cache_store.dart';
 
 /// The log every cache writes its store failures to.
 const Logger _log = Logger('cache');
@@ -102,17 +101,6 @@ final RegExp _namespaceShape = RegExp(r'^[a-z0-9][a-z0-9:_-]{0,99}$');
 /// final profile = await Cache.profiles.key(id).getOrSave(() => loadProfile(id));
 /// ```
 final class CacheClient<T extends JsonModel> {
-  /// A cache of the namespace [namespace], which only
-  /// [CacheClientBuilder.new] builds.
-  ///
-  /// Throws an [ArgumentError] when [namespace] is not lower-case letters,
-  /// digits, `:`, `_` or `-`, up to a hundred characters.
-  CacheClient._(this.namespace) {
-    if (!_namespaceShape.hasMatch(namespace)) {
-      throw ArgumentError.value(namespace, 'namespace', 'is not a cache namespace');
-    }
-  }
-
   /// The namespace of every key of this cache.
   final String namespace;
 
@@ -131,6 +119,17 @@ final class CacheClient<T extends JsonModel> {
     namespace,
     sealed: 'is in use',
   );
+
+  /// A cache of the namespace [namespace], which only
+  /// [CacheClientBuilder.new] builds.
+  ///
+  /// Throws an [ArgumentError] when [namespace] is not lower-case letters,
+  /// digits, `:`, `_` or `-`, up to a hundred characters.
+  CacheClient._(this.namespace) {
+    if (!_namespaceShape.hasMatch(namespace)) {
+      throw ArgumentError.value(namespace, 'namespace', 'is not a cache namespace');
+    }
+  }
 
   /// The lifetime of an entry, before jitter.
   Duration get ttl => _ttl ?? CacheCapability.defaultTtl;
@@ -168,13 +167,14 @@ final class CacheClient<T extends JsonModel> {
       generation: texts.first,
       entries: texts.sublist(1),
     );
-    return [
-      for (final look in looks)
-        switch (look.json) {
-          null => null,
-          final json => _decode(json),
-        },
-    ];
+    return looks
+        .map(
+          (look) => switch (look.json) {
+            null => null,
+            final json => _decode(json),
+          },
+        )
+        .toList();
   }
 
   /// Stores every value of [values], as [CacheNamespace.save] says.
@@ -280,14 +280,14 @@ final class CacheClient<T extends JsonModel> {
 /// [CacheStore.current], the clock, the model of the cache and the
 /// computation of the caller.
 final class _Call<T extends JsonModel> implements CacheCall {
-  /// A call of [cache], computing with [_compute] when it computes.
-  _Call(this.cache, this._compute);
-
   /// The cache of the call.
   final CacheClient<T> cache;
 
   /// The computation of the caller, null for a write.
   final Future<T> Function()? _compute;
+
+  /// A call of [cache], computing with [_compute] when it computes.
+  _Call(this.cache, this._compute);
 
   @override
   DateTime now() => Clock.now();
@@ -411,14 +411,14 @@ final class CacheClientBuilder<T extends JsonModel> extends CacheClient<T> {
 /// The entry of a [CacheClient] under one id, as [CacheClient.key] selects
 /// it.
 final class CacheKey<T extends JsonModel> {
-  /// The entry `id` of [_cache].
-  const CacheKey._(this._cache, {required this._id});
-
   /// The cache the entry belongs to.
   final CacheClient<T> _cache;
 
   /// The id of the entry in its namespace.
   final String _id;
+
+  /// The entry `id` of [_cache].
+  const CacheKey._(this._cache, {required this._id});
 
   /// The value of the entry, or `null` on a miss.
   ///
@@ -461,14 +461,14 @@ final class CacheKey<T extends JsonModel> {
 /// The entries of a [CacheClient] under several ids, as [CacheClient.keys]
 /// selects them.
 final class CacheKeys<T extends JsonModel> {
-  /// The entries `ids` of [_cache].
-  const CacheKeys._(this._cache, {required this._ids});
-
   /// The cache the entries belong to.
   final CacheClient<T> _cache;
 
   /// The ids of the entries in their namespace.
   final List<String> _ids;
+
+  /// The entries `ids` of [_cache].
+  const CacheKeys._(this._cache, {required this._ids});
 
   /// The values of the entries, in the order of their ids, in one round
   /// trip; `null` for a miss.
@@ -495,11 +495,11 @@ final class CacheKeys<T extends JsonModel> {
 
 /// Every entry of a [CacheClient], as [CacheClient.all] selects them.
 final class CacheNamespace<T extends JsonModel> {
-  /// Every entry of [_cache].
-  const CacheNamespace._(this._cache);
-
   /// The cache of the namespace.
   final CacheClient<T> _cache;
+
+  /// Every entry of [_cache].
+  const CacheNamespace._(this._cache);
 
   /// Stores every value of [values], by id, in two round trips whatever
   /// their number: the locks are removed while the generation of the

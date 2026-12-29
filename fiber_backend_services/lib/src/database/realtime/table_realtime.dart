@@ -34,13 +34,14 @@ library;
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError, Observable, ObservableBoolean;
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/database/reaction/reactions.dart';
 import 'package:fiber_backend_services/src/database/reaction/row_change.dart';
+import 'package:fiber_backend_services/src/database/realtime/caller_reads.dart';
+import 'package:fiber_backend_services/src/database/realtime/table_topic.dart';
 import 'package:fiber_backend_services/src/database/table/condition/condition.dart';
 import 'package:fiber_backend_services/src/database/table/field/field.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/diagnostics/metrics/metrics.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show
         TableChangeKind,
@@ -54,16 +55,14 @@ import 'package:fiber_backend_services/src/engine/services.dart'
         TableRealtimeRead,
         TableRealtimeSame,
         TableRealtimeSettings;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/diagnostics/metrics/metrics.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 import 'package:fiber_backend_services/src/realtime/topic.dart';
-import 'package:fiber_backend_services/src/database/realtime/caller_reads.dart';
-import 'package:fiber_backend_services/src/database/realtime/table_topic.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_observable/fiber_observable.dart' show NotInitializedError, Observable, ObservableBoolean;
+import 'package:meta/meta.dart';
 
 /// The logger of the realtime of the tables, whose lines carry the scope
 /// `realtime`.
@@ -153,34 +152,6 @@ const Logger _log = Logger('realtime');
 ///     [Database.todos.topic(TodoId(context.param('id')))];
 /// ```
 final class TableRealtime<T extends JsonModel, W extends Where<W>> {
-  /// The realtime of the Postgres table [table] whose topics are named
-  /// [name], keyed by the column [key], whose rows are identified by the
-  /// columns [primaryKey] and read again by [read].
-  ///
-  /// It makes [follow] what a socket following one of its topics waits for
-  /// before it opens (`RealtimeBus.prepareWith`), and, when [perCaller],
-  /// the read of the row under the rights of each follower how a socket
-  /// shows its events (`RealtimeBus.viewWith`).
-  ///
-  /// Throws an [ArgumentError] when [name] is not lower-case letters,
-  /// digits and dashes, up to 64 characters.
-  TableRealtime(
-    this.name, {
-    required this.table,
-    required this.key,
-    required this.primaryKey,
-    required this.read,
-    required this.columns,
-    this.wholeTable = false,
-    this.perCaller = false,
-    this.replay,
-  }) {
-    Topic.checkName(name);
-    RealtimeBus.prepareWith(name, follow);
-    RealtimeBus.viewWith(name, view);
-    if (replay case final keep?) RealtimeBus.keepFor(name, keep);
-  }
-
   /// The name of the topics of the table, such as `todos`: the function
   /// that declares it, in kebab case.
   final String name;
@@ -226,6 +197,54 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// sockets of one caller.
   final Expando<Map<String, Future<RealtimeEvent?>>> _seen = Expando();
 
+  /// The realtime of each table in the engine, by the name of its topics,
+  /// from [initialize] until [dispose].
+  static final Map<String, TableRealtimeHandle> _handles = {};
+
+  /// Whether [initialize] completed and [dispose] has not run since.
+  static final ObservableBoolean _isInitialized = ObservableBoolean();
+
+  /// The waits before each new try of an event Valkey did not take: 50,
+  /// 200 and 800 milliseconds, a little over a second in all.
+  ///
+  /// A blip of Valkey, a failover or a full connection, passes in that
+  /// time, and an event a second late is still one the client orders by
+  /// its change number; longer, the delivery would hold every other change
+  /// of its batch back.
+  static const List<Duration> retryWaits = [
+    Duration(milliseconds: 50),
+    Duration(milliseconds: 200),
+    Duration(milliseconds: 800),
+  ];
+
+  /// The realtime of the Postgres table [table] whose topics are named
+  /// [name], keyed by the column [key], whose rows are identified by the
+  /// columns [primaryKey] and read again by [read].
+  ///
+  /// It makes [follow] what a socket following one of its topics waits for
+  /// before it opens (`RealtimeBus.prepareWith`), and, when [perCaller],
+  /// the read of the row under the rights of each follower how a socket
+  /// shows its events (`RealtimeBus.viewWith`).
+  ///
+  /// Throws an [ArgumentError] when [name] is not lower-case letters,
+  /// digits and dashes, up to 64 characters.
+  TableRealtime(
+    this.name, {
+    required this.table,
+    required this.key,
+    required this.primaryKey,
+    required this.read,
+    required this.columns,
+    this.wholeTable = false,
+    this.perCaller = false,
+    this.replay,
+  }) {
+    Topic.checkName(name);
+    RealtimeBus.prepareWith(name, follow);
+    RealtimeBus.viewWith(name, view);
+    if (replay case final keep?) RealtimeBus.keepFor(name, keep);
+  }
+
   /// The settings of the realtime of this table in the engine.
   TableRealtimeSettings get _settings => TableRealtimeSettings(
     name: name,
@@ -235,13 +254,6 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     isPerCaller: perCaller,
     retryWaits: retryWaits,
   );
-
-  /// The realtime of each table in the engine, by the name of its topics,
-  /// from [initialize] until [dispose].
-  static final Map<String, TableRealtimeHandle> _handles = {};
-
-  /// Whether [initialize] completed and [dispose] has not run since.
-  static final ObservableBoolean _isInitialized = ObservableBoolean();
 
   /// Whether the realtimes of the tables are initialized, now and as it
   /// changes.
@@ -294,19 +306,6 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
         name: 'TableRealtime',
         remedy: 'await Services.initialize() first, or in a test await TableRealtime.initialize([$name])',
       ));
-
-  /// The waits before each new try of an event Valkey did not take: 50,
-  /// 200 and 800 milliseconds, a little over a second in all.
-  ///
-  /// A blip of Valkey, a failover or a full connection, passes in that
-  /// time, and an event a second late is still one the client orders by
-  /// its change number; longer, the delivery would hold every other change
-  /// of its batch back.
-  static const List<Duration> retryWaits = [
-    Duration(milliseconds: 50),
-    Duration(milliseconds: 200),
-    Duration(milliseconds: 800),
-  ];
 
   /// The topic of every change of the table, or of those whose [key] holds
   /// [value] when given, such as `todos:7` for the value `7`.
@@ -533,11 +532,11 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
 /// The bus, the log and the metrics of the realtime of the table [_name],
 /// as the engine asks them.
 final class _Host implements TableRealtimeHost {
-  /// The host of the topics named [_name].
-  _Host(this._name);
-
   /// The name of the topics, the family of the metrics.
   final String _name;
+
+  /// The host of the topics named [_name].
+  _Host(this._name);
 
   @override
   Future<void> publish(String name, String? key, String payload) =>

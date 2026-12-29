@@ -66,40 +66,38 @@ import 'package:hooks/hooks.dart';
 
 /// Adds the library for the target of the build as the code asset of
 /// `package:fiber_backend_services/src/engine/native.dart`.
-void main(List<String> arguments) async {
-  await build(arguments, (input, output) async {
-    if (!input.config.buildCodeAssets) return;
-    final code = input.config.code;
-    final source = input.userDefines.path('source');
-    final File library;
-    if (source != null) {
-      final triple = rustTarget(code.targetOS, code.targetArchitecture);
-      final fileName = code.targetOS.dylibFileName('engine_ffi');
-      final clone = source.path.endsWith('/') ? source : Uri.directory(source.toFilePath());
-      library = await compileFromSource(
-        clone,
-        cargo: findCargo(Platform.environment),
-        triple: triple,
-        targetDirectory: input.outputDirectoryShared.resolve('cargo/'),
-        fileName: fileName,
-      );
-      output.dependencies.addAll(engineSources(clone));
-    } else {
-      final prebuilt = Directory.fromUri(input.packageRoot.resolve('native/prebuilt/'));
-      final target = prebuiltTarget(code.targetOS, code.targetArchitecture);
-      library = prebuiltLibrary(prebuilt, target: target);
-      output.dependencies.addAll([
-        library.uri,
-        input.packageRoot.resolve('native/prebuilt/$target/manifest.json'),
-      ]);
-    }
-    output.assets.code.add(
-      CodeAsset(
-        package: input.packageName,
-        name: 'src/engine/native.dart',
-        linkMode: DynamicLoadingBundled(),
-        file: library.uri,
-      ),
+void main(List<String> arguments) => build(arguments, (input, output) async {
+  if (!input.config.buildCodeAssets) return;
+  final code = input.config.code;
+  final source = input.userDefines.path('source');
+  final File library;
+  if (source != null) {
+    final triple = rustTarget(code.targetOS, code.targetArchitecture);
+    final fileName = code.targetOS.dylibFileName('engine_ffi');
+    final clone = source.path.endsWith('/') ? source : Uri.directory(source.toFilePath());
+    library = await compileFromSource(
+      clone,
+      cargo: findCargo(Platform.environment),
+      triple: triple,
+      targetDirectory: input.outputDirectoryShared.resolve('cargo/'),
+      fileName: fileName,
     );
-  });
-}
+    output.dependencies.addAll(engineSources(clone));
+  } else {
+    final prebuilt = Directory.fromUri(input.packageRoot.resolve('native/prebuilt/'));
+    final target = prebuiltTarget(code.targetOS, code.targetArchitecture);
+    library = prebuiltLibrary(prebuilt, target: target);
+    output.dependencies.addAll([
+      library.uri,
+      input.packageRoot.resolve('native/prebuilt/$target/manifest.json'),
+    ]);
+  }
+  output.assets.code.add(
+    CodeAsset(
+      package: input.packageName,
+      name: 'src/engine/native.dart',
+      linkMode: DynamicLoadingBundled(),
+      file: library.uri,
+    ),
+  );
+});

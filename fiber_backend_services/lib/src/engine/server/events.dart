@@ -64,9 +64,7 @@ abstract final class _Event {
 
 /// Where a failure of a route or of an event goes when the host gives no
 /// `onError`: its standard error, the error then its stack.
-void _writeError(Object error, StackTrace stackTrace) {
-  stderr.writeln('$error\n$stackTrace');
-}
+void _writeError(Object error, StackTrace stackTrace) => stderr.writeln('$error\n$stackTrace');
 
 /// Hands [error] and [stackTrace] to [onError], and to [_writeError] what
 /// [onError] itself throws, so that no failure reaches the zone of the

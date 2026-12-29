@@ -59,16 +59,6 @@ enum QueryLock {
 /// A page by cursor, [isKeyset], follows the order with the key and reads
 /// after the row of [after] when it is given.
 final class QueryRows extends QueryEnd {
-  /// The rows of a query.
-  const QueryRows({
-    required this.limit,
-    this.offset = 0,
-    this.isExplain = false,
-    this.lock = QueryLock.none,
-    this.isKeyset = false,
-    this.after,
-  });
-
   /// The most rows read.
   final int limit;
 
@@ -86,6 +76,16 @@ final class QueryRows extends QueryEnd {
 
   /// The cursor of the row the page starts after.
   final String? after;
+
+  /// The rows of a query.
+  const QueryRows({
+    required this.limit,
+    this.offset = 0,
+    this.isExplain = false,
+    this.lock = QueryLock.none,
+    this.isKeyset = false,
+    this.after,
+  });
 
   @override
   void _write(KitWriter arguments, List<Object?> values) {
@@ -107,11 +107,11 @@ final class QueryRows extends QueryEnd {
 
 /// [count] rows of a query at random.
 final class QuerySample extends QueryEnd {
-  /// [count] rows at random.
-  const QuerySample(this.count);
-
   /// How many rows.
   final int count;
+
+  /// [count] rows at random.
+  const QuerySample(this.count);
 
   @override
   void _write(KitWriter arguments, List<Object?> values) => arguments
@@ -121,11 +121,11 @@ final class QuerySample extends QueryEnd {
 
 /// The [aggregates] of every row of a query.
 final class QueryAggregates extends QueryEnd {
-  /// The [aggregates] of the rows.
-  const QueryAggregates(this.aggregates);
-
   /// The aggregates read, in order.
   final List<QueryAggregate> aggregates;
+
+  /// The [aggregates] of the rows.
+  const QueryAggregates(this.aggregates);
 
   @override
   void _write(KitWriter arguments, List<Object?> values) {
@@ -145,11 +145,11 @@ final class QueryExists extends QueryEnd {
 
 /// How many rows of a query hold each value of [column].
 final class QueryCounts extends QueryEnd {
-  /// The counts by value of [column].
-  const QueryCounts(this.column);
-
   /// The column counted by.
   final String column;
+
+  /// The counts by value of [column].
+  const QueryCounts(this.column);
 
   @override
   void _write(KitWriter arguments, List<Object?> values) => arguments
@@ -160,9 +160,6 @@ final class QueryCounts extends QueryEnd {
 /// The groups of a query made by [keys], each reading [aggregates], kept
 /// by [having], at most [limit] of them.
 final class QueryGroups extends QueryEnd {
-  /// The groups of a query.
-  const QueryGroups({required this.keys, required this.aggregates, required this.having, required this.limit});
-
   /// What the groups are made by.
   final List<QueryGroupKey> keys;
 
@@ -174,6 +171,9 @@ final class QueryGroups extends QueryEnd {
 
   /// The most groups read.
   final int limit;
+
+  /// The groups of a query.
+  const QueryGroups({required this.keys, required this.aggregates, required this.having, required this.limit});
 
   @override
   void _write(KitWriter arguments, List<Object?> values) {
@@ -203,9 +203,6 @@ final class QueryGroups extends QueryEnd {
 /// [QueryWriter]: the JSON of the columns, then the number of each
 /// increment.
 final class QueryWrites extends QueryEnd {
-  /// The write [write].
-  const QueryWrites(this.write, {this.columns = const [], this.increments = const [], this.isReturning = false});
-
   /// The write.
   final AccessWrite write;
 
@@ -217,6 +214,9 @@ final class QueryWrites extends QueryEnd {
 
   /// Whether the rows written are read back.
   final bool isReturning;
+
+  /// The write [write].
+  const QueryWrites(this.write, {this.columns = const [], this.increments = const [], this.isReturning = false});
 
   @override
   void _write(KitWriter arguments, List<Object?> values) {
@@ -272,14 +272,14 @@ enum QueryAggregateKind {
 /// something else.
 @immutable
 final class QueryAggregate {
-  /// The aggregate [kind] of [column], empty for a count.
-  const QueryAggregate(this.kind, [this.column = '']);
-
   /// What it computes.
   final QueryAggregateKind kind;
 
   /// The column it reads.
   final String column;
+
+  /// The aggregate [kind] of [column], empty for a count.
+  const QueryAggregate(this.kind, [this.column = '']);
 
   /// Writes this aggregate in the layout of the shape `aggregate`.
   void _write(KitWriter arguments) => arguments
@@ -295,18 +295,18 @@ final class QueryAggregate {
 
 /// What a group is made by: a column, or a time cut to a unit.
 final class QueryGroupKey {
+  /// The column.
+  final String column;
+
+  /// The unit of a time, or null for a column.
+  final int? unit;
+
   /// The column [column], as it is.
   const QueryGroupKey.column(this.column) : unit = null;
 
   /// The time [column] cut to [unit], 0 an hour, 1 a day, 2 a week, 3 a
   /// month, 4 a year.
   const QueryGroupKey.time(this.column, int this.unit);
-
-  /// The column.
-  final String column;
-
-  /// The unit of a time, or null for a column.
-  final int? unit;
 
   /// Writes this key: a `u8` 0 and its column, or 1, its column and its
   /// unit.
@@ -328,9 +328,6 @@ final class QueryGroupKey {
 /// A condition on an aggregate of a group: [aggregate] compared by
 /// [operator] with [value].
 final class QueryHaving {
-  /// The condition on [aggregate].
-  const QueryHaving(this.aggregate, this.operator, this.value);
-
   /// The aggregate compared.
   final QueryAggregate aggregate;
 
@@ -339,6 +336,9 @@ final class QueryHaving {
 
   /// The value, sent as a parameter.
   final Object? value;
+
+  /// The condition on [aggregate].
+  const QueryHaving(this.aggregate, this.operator, this.value);
 }
 
 /// Writes [aggregates] behind their count.
@@ -359,9 +359,6 @@ sealed class QueryAnswer {
 /// A statement ready to run: [sql] with its [parameters], run as [run]
 /// says.
 final class QueryCompiled extends QueryAnswer {
-  /// The statement.
-  const QueryCompiled(this.sql, this.parameters, this.run);
-
   /// Its SQL, each parameter `$n`.
   final String sql;
 
@@ -371,31 +368,31 @@ final class QueryCompiled extends QueryAnswer {
   /// Whether it only reads, the settings it runs under and whether it is
   /// journaled as a bypass.
   final AccessRun run;
+
+  /// The statement.
+  const QueryCompiled(this.sql, this.parameters, this.run);
 }
 
 /// An error of the program, which a `StateError` of [message] reports.
 final class QueryStateError extends QueryAnswer {
-  /// The error [message].
-  const QueryStateError(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// The error [message].
+  const QueryStateError(this.message);
 }
 
 /// A wrong argument, which an `ArgumentError` of [message] reports.
 final class QueryArgumentError extends QueryAnswer {
-  /// The wrong argument [message].
-  const QueryArgumentError(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// The wrong argument [message].
+  const QueryArgumentError(this.message);
 }
 
 /// A wrong [value] of the argument [name], as [message] says.
 final class QueryValueError extends QueryAnswer {
-  /// The wrong [value].
-  const QueryValueError(this.value, this.name, this.message);
-
   /// The value refused.
   final String value;
 
@@ -404,24 +401,27 @@ final class QueryValueError extends QueryAnswer {
 
   /// Why it is refused.
   final String message;
+
+  /// The wrong [value].
+  const QueryValueError(this.value, this.name, this.message);
 }
 
 /// A table of owners, [table], reached outside a request.
 final class QueryUnscoped extends QueryAnswer {
-  /// The table [table].
-  const QueryUnscoped(this.table);
-
   /// Its name.
   final String table;
+
+  /// The table [table].
+  const QueryUnscoped(this.table);
 }
 
 /// A write the caller may not make, as [message] says.
 final class QueryDenied extends QueryAnswer {
-  /// Denied, as [message] says.
-  const QueryDenied(this.message);
-
   /// The reason, which names no value.
   final String message;
+
+  /// Denied, as [message] says.
+  const QueryDenied(this.message);
 }
 
 /// A write that writes nothing.
@@ -453,6 +453,15 @@ final class QueryForgedCursor extends QueryAnswer {
 /// answer.sql; // SELECT ... WHERE ((("status" = $1 AND "note" IS NULL))) LIMIT $2
 /// ```
 final class QueryWriter {
+  /// The arguments written so far.
+  final KitWriter _arguments = KitWriter();
+
+  /// The values the statement names, in the order they were added.
+  final List<Object?> values;
+
+  /// Whether a node of the condition was written.
+  bool _hasCondition = false;
+
   /// The statement [end] of a query on the table of [access], or of a
   /// condition alone without it, for [caller], past the owner filter when
   /// [unscoped], inside a transaction when [transaction].
@@ -486,22 +495,13 @@ final class QueryWriter {
         ..u8(orderDescending[index] ? 1 : 0);
     }
     _arguments.u32(nullsFirst.length);
-    nullsFirst.forEach((column, first) {
-      _arguments
+    nullsFirst.forEach(
+      (column, first) => _arguments
         ..text(column)
-        ..u8(first ? 1 : 0);
-    });
+        ..u8(first ? 1 : 0),
+    );
     _arguments.u8(withDeleted ? 1 : 0);
   }
-
-  /// The arguments written so far.
-  final KitWriter _arguments = KitWriter();
-
-  /// The values the statement names, in the order they were added.
-  final List<Object?> values;
-
-  /// Whether a node of the condition was written.
-  bool _hasCondition = false;
 
   /// Marks the presence of a condition before its first node.
   KitWriter _node(int tag) {

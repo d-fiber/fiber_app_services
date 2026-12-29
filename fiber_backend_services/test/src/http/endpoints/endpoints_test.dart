@@ -35,10 +35,10 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Todo {
-  const _Todo(this.id, {required this.title});
-
   final int id;
   final String title;
+
+  const _Todo(this.id, {required this.title});
 
   Map<String, Object> toJson() => {'id': id, 'title': title};
 }
@@ -54,9 +54,7 @@ final class _TodoGet extends Get<void> {
 
 final class _TodoPost extends Post<String> {
   @override
-  Future<Result> call(RequestContext<String> context) async {
-    return Ok(context.body, status: 201);
-  }
+  Future<Result> call(RequestContext<String> context) async => Ok(context.body, status: 201);
 }
 
 final class _TodoDelete extends Delete<void> {
@@ -66,9 +64,7 @@ final class _TodoDelete extends Delete<void> {
 
 final class _Thrower extends Put<void> {
   @override
-  Result call(RequestContext<void> context) {
-    throw const Refusal.invalid('Expected a title.', field: 'title');
-  }
+  Result call(RequestContext<void> context) => throw const Refusal.invalid('Expected a title.', field: 'title');
 }
 
 final class _Raw extends Patch<void> {
@@ -92,11 +88,11 @@ final class _OwnHead extends Head<void> {
 }
 
 final class _User extends JsonModel {
+  final String name;
+
   const _User(this.name);
 
   factory _User.fromJson(Map<String, Object?> json) => _User(json['name']! as String);
-
-  final String name;
 
   @override
   Map<String, Object?> toJson() => {'name': name};
@@ -274,17 +270,16 @@ void main() {
       );
     });
 
-    test('refuses two endpoints of one method', () {
-      expect(() => Endpoints([_TodoGet(), _Rest()]), throwsArgumentError);
-    });
+    test(
+      'refuses two endpoints of one method',
+      () => expect(() => Endpoints([_TodoGet(), _Rest()]), throwsArgumentError),
+    );
   });
 
   group('the body', () {
     setUpAll(() => Models.register<_User>(_User.fromJson));
 
-    test('is the text as it is for String', () async {
-      expect(_got(await _post<String>('hello')), 'hello');
-    });
+    test('is the text as it is for String', () async => expect(_got(await _post<String>('hello')), 'hello'));
 
     test('is decoded JSON when it already has the type', () async {
       expect(_got(await _post<Map<String, Object?>>('{"a":1}')), {'a': 1});
@@ -293,18 +288,17 @@ void main() {
       expect(_got(await _post<List<Object?>>('[1,"x"]')), [1, 'x']);
     });
 
-    test('is read as a registered JsonModel', () async {
-      expect(_got(await _post<_User>('{"name":"Ana"}')), {'name': 'Ana'});
-    });
+    test(
+      'is read as a registered JsonModel',
+      () async => expect(_got(await _post<_User>('{"name":"Ana"}')), {'name': 'Ana'}),
+    );
 
     test('is null when empty for a nullable type', () async {
       expect(_got(await _post<_User?>('')), isNull);
       expect(_got(await _post<_User?>('{"name":"Ana"}')), {'name': 'Ana'});
     });
 
-    test('is ignored for void', () async {
-      expect(_got(await _post<void>('{"anything":true}')), isNull);
-    });
+    test('is ignored for void', () async => expect(_got(await _post<void>('{"anything":true}')), isNull));
 
     test('is refused with a 400 before call when it does not fit', () async {
       final cases = {
@@ -398,9 +392,10 @@ void main() {
       ]);
     });
 
-    test('fails with a 500 for a model no one registered', () async {
-      expect((await _post<_Stranger>('{}')).status, 500);
-    });
+    test(
+      'fails with a 500 for a model no one registered',
+      () async => expect((await _post<_Stranger>('{}')).status, 500),
+    );
   });
 
   group('Pagination', () {
@@ -473,11 +468,12 @@ void main() {
     });
   });
 
-  group('RequestContext.param', () {
-    test('fails the request for a parameter the route lacks', () async {
+  group(
+    'RequestContext.param',
+    () => test('fails the request for a parameter the route lacks', () async {
       final reply = await send(_todos([_Rest()]), method: 'GET', path: '/todos/1');
 
       expect(reply.status, 500);
-    });
-  });
+    }),
+  );
 }

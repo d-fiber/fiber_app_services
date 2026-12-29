@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
+import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
 import 'package:fiber_backend_services/src/types/pagination/page.dart';
 import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
-import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
-import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 
 /// The object indexed at [key], or null.
 Future<IndexedObject?> findObject(ObjectKey key) => indexedObjectTable.key(key).get();

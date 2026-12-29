@@ -69,20 +69,6 @@ abstract final class _Op {
 /// );
 /// ```
 final class CountedRule {
-  /// The rule [key], allowing [limit] calls a [window], blocking for
-  /// [penalty] past it, doubled at each repeat within [strikeMemory] up to
-  /// [maxPenalty], and counting in memory while Valkey cannot when
-  /// [failOpen].
-  const CountedRule({
-    required this.key,
-    required this.limit,
-    required this.window,
-    required this.penalty,
-    required this.maxPenalty,
-    required this.strikeMemory,
-    required this.failOpen,
-  });
-
   /// The name of the limit, which keeps its buckets apart.
   final String key;
 
@@ -105,6 +91,20 @@ final class CountedRule {
   /// refusing the call.
   final bool failOpen;
 
+  /// The rule [key], allowing [limit] calls a [window], blocking for
+  /// [penalty] past it, doubled at each repeat within [strikeMemory] up to
+  /// [maxPenalty], and counting in memory while Valkey cannot when
+  /// [failOpen].
+  const CountedRule({
+    required this.key,
+    required this.limit,
+    required this.window,
+    required this.penalty,
+    required this.maxPenalty,
+    required this.strikeMemory,
+    required this.failOpen,
+  });
+
   /// The [ArgumentError] of a rule that cannot count, or null.
   ///
   /// A rule allows one call at least, has a window and a penalty of a
@@ -126,30 +126,30 @@ sealed class RateCount {
 
 /// The call goes on, with [remaining] calls left in the window.
 final class RateCountAllowed extends RateCount {
-  /// A call allowed with [remaining] calls left.
-  const RateCountAllowed(this.remaining);
-
   /// The calls the window still allows.
   final int remaining;
+
+  /// A call allowed with [remaining] calls left.
+  const RateCountAllowed(this.remaining);
 }
 
 /// The caller is over its limit until [wait] has passed.
 final class RateCountLimited extends RateCount {
-  /// A call refused for [wait].
-  const RateCountLimited(this.wait);
-
   /// How long the caller waits before another call.
   final Duration wait;
+
+  /// A call refused for [wait].
+  const RateCountLimited(this.wait);
 }
 
 /// The counter cannot count the call of a rule that fails closed; the
 /// caller may try again after [wait].
 final class RateCountUnavailable extends RateCount {
-  /// A call that cannot be counted, to try again after [wait].
-  const RateCountUnavailable(this.wait);
-
   /// How long the caller waits before another try.
   final Duration wait;
+
+  /// A call that cannot be counted, to try again after [wait].
+  const RateCountUnavailable(this.wait);
 }
 
 /// A change of the reach of Valkey a [RateCounter] saw, for the log.
@@ -161,11 +161,11 @@ sealed class RateEvent {
 /// Valkey stopped answering, for [reason]; the counter counts in its own
 /// memory meanwhile.
 final class RateOutage extends RateEvent {
-  /// An outage for [reason].
-  const RateOutage(this.reason);
-
   /// Why the call to Valkey failed.
   final String reason;
+
+  /// An outage for [reason].
+  const RateOutage(this.reason);
 }
 
 /// Valkey answers again.
@@ -192,6 +192,12 @@ final class RateRecovered extends RateEvent {
 /// }
 /// ```
 final class RateCounter {
+  /// Where the changes of the reach of Valkey go.
+  final void Function(RateEvent event)? onEvent;
+
+  /// The handle of the counter in the engine.
+  final int _handle;
+
   /// A counter in the memory of the process.
   RateCounter.local({this.onEvent}) : _handle = _initialize(0, 0, '') {
     kitHandles.attach(this, _handle);
@@ -209,12 +215,6 @@ final class RateCounter {
     kitHandles.attach(this, _handle);
   }
 
-  /// Where the changes of the reach of Valkey go.
-  final void Function(RateEvent event)? onEvent;
-
-  /// The handle of the counter in the engine.
-  final int _handle;
-
   /// The handle of the counter, for the admission of a call.
   int get handle => _handle;
 
@@ -230,9 +230,7 @@ final class RateCounter {
 
   /// Gives back a call of [bucket] under [rule]; a blocked bucket stays
   /// blocked.
-  Future<void> refund(CountedRule rule, String bucket) async {
-    await _count(_Op.refund, rule, bucket);
-  }
+  Future<void> refund(CountedRule rule, String bucket) => _count(_Op.refund, rule, bucket);
 
   /// The counts of a [RateCounter.memory], by `<limit key>:<bucket>`;
   /// empty for another counter.

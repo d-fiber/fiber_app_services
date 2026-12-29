@@ -60,15 +60,15 @@ enum SmtpProtection {
 
 /// A refusal for good of an email by an SMTP server.
 final class SmtpSendRefused implements Exception {
-  /// A refusal saying [message], naming the [recipients] refused.
-  const SmtpSendRefused(this.message, this.recipients);
-
   /// The reply quoted, every address masked.
   final String message;
 
   /// The index in the envelope of each recipient refused as an address
   /// that does not exist; empty for a refusal of the message itself.
   final List<int> recipients;
+
+  /// A refusal saying [message], naming the [recipients] refused.
+  const SmtpSendRefused(this.message, this.recipients);
 
   @override
   String toString() => 'SmtpSendRefused: $message';
@@ -78,11 +78,11 @@ final class SmtpSendRefused implements Exception {
 /// cannot be reached, a 4xx, or a refusal of the settings, such as a
 /// sender or a password the server does not take.
 final class SmtpSendUnavailable implements Exception {
-  /// A failure saying [message].
-  const SmtpSendUnavailable(this.message);
-
   /// What went wrong, every address masked.
   final String message;
+
+  /// A failure saying [message].
+  const SmtpSendUnavailable(this.message);
 
   @override
   String toString() => 'SmtpSendUnavailable: $message';
@@ -104,6 +104,9 @@ final class SmtpSendUnavailable implements Exception {
 /// await mailer.dispose();
 /// ```
 final class SmtpMailerHandle {
+  /// The number of the mailer in Rust.
+  final int _handle;
+
   SmtpMailerHandle._({
     required String host,
     required int port,
@@ -161,9 +164,6 @@ final class SmtpMailerHandle {
     acceptAnyCertificate: acceptAnyCertificate,
   );
 
-  /// The number of the mailer in Rust.
-  final int _handle;
-
   /// Sends [email] from [sender] to [recipients], the envelope, which
   /// holds the blind copies the message never names, with the bytes of
   /// each of its attachments in [files], in their order.
@@ -212,10 +212,8 @@ final class SmtpMailerHandle {
 
   /// Closes the sessions this mailer keeps, saying `QUIT` to each; a
   /// later [send] opens a new one.
-  Future<void> dispose() async {
-    (await ServiceMailbox.call(
-      _Op.dispose,
-      (arguments) => arguments.u64(_handle),
-    )).u8();
-  }
+  Future<void> dispose() async => (await ServiceMailbox.call(
+    _Op.dispose,
+    (arguments) => arguments.u64(_handle),
+  )).u8();
 }

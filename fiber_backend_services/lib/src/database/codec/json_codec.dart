@@ -30,8 +30,6 @@
 import 'dart:typed_data';
 
 import 'package:decimal/decimal.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         readPostgresBytea,
@@ -41,6 +39,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
         readPostgresTimestamp,
         readPostgresTimestamptz,
         writePostgresBytea;
+import 'package:meta/meta.dart';
 
 /// A value of a `point` column.
 ///
@@ -59,6 +58,12 @@ import 'package:fiber_backend_services/src/engine/kit.dart'
 /// ```
 @immutable
 final class PgPoint {
+  /// The abscissa.
+  final double x;
+
+  /// The ordinate.
+  final double y;
+
   /// The point at [x], [y].
   const PgPoint(this.x, this.y);
 
@@ -72,12 +77,6 @@ final class PgPoint {
     if (x == null || y == null) throw FormatException('Not a point', text);
     return PgPoint(x, y);
   }
-
-  /// The abscissa.
-  final double x;
-
-  /// The ordinate.
-  final double y;
 
   @override
   bool operator ==(Object other) => other is PgPoint && other.x == x && other.y == y;

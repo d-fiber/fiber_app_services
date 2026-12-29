@@ -30,12 +30,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/bucket/bucket_capability.dart';
 import 'package:fiber_backend_services/src/bucket/bucket_client.dart';
 import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:meta/meta.dart';
 
 part 'attachment/bytes_attachment.dart';
 part 'attachment/stored_attachment.dart';
@@ -73,6 +72,28 @@ part 'attachment/stored_attachment.dart';
 /// ```
 @immutable
 sealed class MailAttachment {
+  /// A character a file name must not hold: a control character, a slash
+  /// or a backslash, which a client would read as a path.
+  static final RegExp _unsafe = RegExp(r'[\x00-\x1f\x7f/\\]');
+
+  /// The most bytes the attachments carried in the queue may weigh
+  /// together, before base64: 120 KiB.
+  ///
+  /// They are encoded twice on the way, once in base64 inside the email and
+  /// once more when the sealed email is written in base64url, so they grow
+  /// to about 213 KiB, which leaves some 30 KiB for the words of the email
+  /// under the 256 KiB of an SQS message.
+  static const int maxBytesInQueue = 120 * 1024;
+
+  /// The most bytes the attachments of one email may weigh together, stored
+  /// files included, before base64: 10 MiB, well under the 25 MB Gmail
+  /// takes and the 40 MB of SES, both counted after an encoding that adds a
+  /// third.
+  static const int maxTotalBytes = 10 * 1024 * 1024;
+
+  /// The name of the file in the email, as the recipient sees it.
+  final String filename;
+
   /// The file made of [bytes], named [filename] in the email, of
   /// [contentType], carried in the queue message.
   ///
@@ -125,28 +146,6 @@ sealed class MailAttachment {
       byteSize: json['byte_size']! as int,
     ),
   };
-
-  /// A character a file name must not hold: a control character, a slash
-  /// or a backslash, which a client would read as a path.
-  static final RegExp _unsafe = RegExp(r'[\x00-\x1f\x7f/\\]');
-
-  /// The most bytes the attachments carried in the queue may weigh
-  /// together, before base64: 120 KiB.
-  ///
-  /// They are encoded twice on the way, once in base64 inside the email and
-  /// once more when the sealed email is written in base64url, so they grow
-  /// to about 213 KiB, which leaves some 30 KiB for the words of the email
-  /// under the 256 KiB of an SQS message.
-  static const int maxBytesInQueue = 120 * 1024;
-
-  /// The most bytes the attachments of one email may weigh together, stored
-  /// files included, before base64: 10 MiB, well under the 25 MB Gmail
-  /// takes and the 40 MB of SES, both counted after an encoding that adds a
-  /// third.
-  static const int maxTotalBytes = 10 * 1024 * 1024;
-
-  /// The name of the file in the email, as the recipient sees it.
-  final String filename;
 
   /// [attachments] as the queue carries them: each stored file found in the
   /// index of the storage, the others as they are.

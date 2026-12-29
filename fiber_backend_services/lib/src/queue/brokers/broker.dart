@@ -113,14 +113,6 @@ abstract interface class Broker {
 /// its visibility runs out.
 @immutable
 final class ReceivedMessage {
-  /// A message of [body], handed out [redeliveries] times before, which
-  /// [receipt] acknowledges.
-  const ReceivedMessage({
-    required this.body,
-    required this.redeliveries,
-    required this.receipt,
-  });
-
   /// The text that was published.
   final String body;
 
@@ -134,4 +126,12 @@ final class ReceivedMessage {
   /// What the broker needs to acknowledge this message: a stream entry, a
   /// receipt handle, an acknowledgement identifier.
   final Object receipt;
+
+  /// A message of [body], handed out [redeliveries] times before, which
+  /// [receipt] acknowledges.
+  const ReceivedMessage({
+    required this.body,
+    required this.redeliveries,
+    required this.receipt,
+  });
 }

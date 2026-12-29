@@ -66,15 +66,15 @@ sealed class JobInterruption implements Exception {
 /// the outside world said no for good; the dead-letter queue keeps the job
 /// for someone to look at. In a batched queue, it discards the whole batch.
 final class JobDiscarded extends JobInterruption {
-  /// A discard explained by [reason].
-  const JobDiscarded(this.reason);
-
   /// Why the job cannot succeed, written to the log next to the job's
   /// identifier.
   ///
   /// It is read by whoever opens the dead-letter queue, so it names the
   /// cause and carries no personal data.
   final String reason;
+
+  /// A discard explained by [reason].
+  const JobDiscarded(this.reason);
 
   @override
   String toString() => 'JobDiscarded: $reason';
@@ -89,6 +89,9 @@ final class JobDiscarded extends JobInterruption {
 /// never ends, so the handler bounds it itself, with a date in the job for
 /// instance. In a batched queue, it puts off the whole batch.
 final class JobSnoozed extends JobInterruption {
+  /// How long the job waits before its next run.
+  final Duration delay;
+
   /// A snooze of [delay].
   ///
   /// Throws an [ArgumentError] when [delay] is not positive: a job runs
@@ -98,9 +101,6 @@ final class JobSnoozed extends JobInterruption {
       throw ArgumentError.value(delay, 'delay', 'must be positive');
     }
   }
-
-  /// How long the job waits before its next run.
-  final Duration delay;
 
   @override
   String toString() => 'JobSnoozed: $delay';

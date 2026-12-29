@@ -47,10 +47,9 @@
 /// ```
 library;
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:meta/meta.dart';
 
 /// The numbers of the operations of the one-time tokens.
 abstract final class _Op {
@@ -83,10 +82,6 @@ enum TokenKind {
 /// A new token, for the host to write.
 @immutable
 final class IssuedToken {
-  /// The token [id], keeping [secretHash], ending at [expiresAt], whose
-  /// holder is handed [presented].
-  const IssuedToken(this.id, {required this.secretHash, required this.expiresAt, required this.presented});
-
   /// The identifier of its row.
   final String id;
 
@@ -99,6 +94,10 @@ final class IssuedToken {
   /// What its holder is handed: the code, `<id>.<secret>`, or the
   /// challenge.
   final String presented;
+
+  /// The token [id], keeping [secretHash], ending at [expiresAt], whose
+  /// holder is handed [presented].
+  const IssuedToken(this.id, {required this.secretHash, required this.expiresAt, required this.presented});
 }
 
 /// A new token of [kind] for [purpose], the name its rows keep, whose
@@ -111,13 +110,14 @@ final class IssuedToken {
 /// issued.presented.startsWith('${issued.id}.'); // true
 /// ```
 IssuedToken issueToken(TokenKind kind, {required String purpose, required List<int> key, required DateTime now}) {
-  final issued = kitCall(_Op.issue, (arguments) {
-    arguments
+  final issued = kitCall(
+    _Op.issue,
+    (arguments) => arguments
       ..u8(kind.index)
       ..text(purpose)
       ..bytes(key)
-      ..i64(now.microsecondsSinceEpoch);
-  });
+      ..i64(now.microsecondsSinceEpoch),
+  );
   return IssuedToken(
     issued.text(),
     secretHash: issued.text(),
@@ -140,6 +140,30 @@ String tokenDecoy() => kitCall(_Op.decoy, (_) {}).text();
 /// ```
 @immutable
 final class TokenSpendAnswer {
+  /// The number of the answer.
+  final int _code;
+
+  /// The HMAC of the secret of the row.
+  final String? _hash;
+
+  /// The attempts of the row.
+  final int _attempts;
+
+  /// The purpose of the ticket.
+  final String _purpose;
+
+  /// The role of the ticket.
+  final String _role;
+
+  /// The device of the ticket.
+  final String? _deviceKey;
+
+  /// When the ticket ends.
+  final DateTime? _expiresAt;
+
+  /// Whether the removal removed one row.
+  final bool _isRemoved;
+
   /// Nothing to say: the first call.
   const TokenSpendAnswer.nothing() : this._(0);
 
@@ -188,30 +212,6 @@ final class TokenSpendAnswer {
     this._isRemoved = false,
   });
 
-  /// The number of the answer.
-  final int _code;
-
-  /// The HMAC of the secret of the row.
-  final String? _hash;
-
-  /// The attempts of the row.
-  final int _attempts;
-
-  /// The purpose of the ticket.
-  final String _purpose;
-
-  /// The role of the ticket.
-  final String _role;
-
-  /// The device of the ticket.
-  final String? _deviceKey;
-
-  /// When the ticket ends.
-  final DateTime? _expiresAt;
-
-  /// Whether the removal removed one row.
-  final bool _isRemoved;
-
   /// Writes this answer, as the kit reads it.
   void _write(KitWriter arguments) {
     arguments.u8(_code);
@@ -248,16 +248,6 @@ sealed class TokenSpendStep {
 /// [belowAttempts] and it ends after [after], and reads the row back;
 /// answer [TokenSpendAnswer.reserved] or [TokenSpendAnswer.missing].
 final class TokenSpendReserve extends TokenSpendStep {
-  /// Reserves an attempt on the token [id].
-  const TokenSpendReserve(
-    this.id, {
-    required this.purposes,
-    required this.role,
-    required this.deviceKey,
-    required this.belowAttempts,
-    required this.after,
-  });
-
   /// The identifier of the token.
   final String id;
 
@@ -275,36 +265,46 @@ final class TokenSpendReserve extends TokenSpendStep {
 
   /// The instant it must end after.
   final DateTime after;
+
+  /// Reserves an attempt on the token [id].
+  const TokenSpendReserve(
+    this.id, {
+    required this.purposes,
+    required this.role,
+    required this.deviceKey,
+    required this.belowAttempts,
+    required this.after,
+  });
 }
 
 /// Reads the ticket [id]; answer [TokenSpendAnswer.found] or
 /// [TokenSpendAnswer.missing].
 final class TokenSpendFind extends TokenSpendStep {
-  /// Reads the ticket [id].
-  const TokenSpendFind(this.id);
-
   /// The identifier of the ticket.
   final String id;
+
+  /// Reads the ticket [id].
+  const TokenSpendFind(this.id);
 }
 
 /// Adds one attempt to the ticket [id]; answer [TokenSpendAnswer.missed]
 /// with its attempts after, or [TokenSpendAnswer.missing] when no row
 /// changed.
 final class TokenSpendMiss extends TokenSpendStep {
-  /// Counts a miss on the ticket [id].
-  const TokenSpendMiss(this.id);
-
   /// The identifier of the ticket.
   final String id;
+
+  /// Counts a miss on the ticket [id].
+  const TokenSpendMiss(this.id);
 }
 
 /// Removes the token [id]; answer [TokenSpendAnswer.removed].
 final class TokenSpendRemove extends TokenSpendStep {
-  /// Removes the token [id].
-  const TokenSpendRemove(this.id);
-
   /// The identifier of the token.
   final String id;
+
+  /// Removes the token [id].
+  const TokenSpendRemove(this.id);
 }
 
 /// The guess holds: the token is the row read.
@@ -325,6 +325,12 @@ final class TokenSpendRefuse extends TokenSpendStep {
 /// until [TokenSpendAccept] or [TokenSpendRefuse]; [close] frees it in the
 /// kit, which a collection of the object also does.
 final class TokenSpend {
+  /// The handle of the guess in the kit.
+  final int _handle;
+
+  /// Whether [close] ran.
+  bool _isClosed = false;
+
   /// A guess at the token [id] with its [secret], a code or the secret of
   /// a link, of one of [purposes], of [role] when given, held by
   /// [deviceKey] (null: by no device), keyed with [key], at [now].
@@ -430,12 +436,6 @@ final class TokenSpend {
   TokenSpend._(this._handle) {
     kitHandles.attach(this, _handle, detach: this);
   }
-
-  /// The handle of the guess in the kit.
-  final int _handle;
-
-  /// Whether [close] ran.
-  bool _isClosed = false;
 
   /// Takes [answer] to the last step and gives the next one.
   ///

@@ -67,13 +67,13 @@ final _UploadLimits _limits = () {
 
 /// The bounds of an upload sent in parts.
 final class _UploadLimits {
-  const _UploadLimits(this.chunkBytes, {required this.maxFileBytes});
-
   /// The size of every part but the last.
   final int chunkBytes;
 
   /// The largest file an upload takes.
   final int maxFileBytes;
+
+  const _UploadLimits(this.chunkBytes, {required this.maxFileBytes});
 }
 
 /// The size of every part of an upload but the last, 8 MiB.
@@ -85,16 +85,6 @@ int get uploadMaxFileBytes => _limits.maxFileBytes;
 /// Why the server turns down the start or a part of an upload, in words
 /// the client may show.
 final class UploadRefusal {
-  /// A refusal of [kind] saying [message], about [field] when given.
-  const UploadRefusal(this.kind, this.message, {this.field});
-
-  /// The refusal [answer] holds, after its tag.
-  factory UploadRefusal._read(KitReader answer) {
-    final kind = answer.text();
-    final message = answer.text();
-    return UploadRefusal(kind, message, field: answer.optionalText());
-  }
-
   /// The kind, as scribe names its refusals: `invalid`, `tooLarge` or
   /// `conflict`.
   final String kind;
@@ -105,6 +95,16 @@ final class UploadRefusal {
   /// The field of the request it is about, `name`, `size`, `offset` or
   /// `length`, or null.
   final String? field;
+
+  /// A refusal of [kind] saying [message], about [field] when given.
+  const UploadRefusal(this.kind, this.message, {this.field});
+
+  /// The refusal [answer] holds, after its tag.
+  factory UploadRefusal._read(KitReader answer) {
+    final kind = answer.text();
+    final message = answer.text();
+    return UploadRefusal(kind, message, field: answer.optionalText());
+  }
 }
 
 /// The refusal of the start of an upload of [size] bytes named [name],
@@ -141,33 +141,33 @@ sealed class UploadChunk {
 
 /// The part is the next one, stored as part [part] from 1.
 final class UploadAppend extends UploadChunk {
-  /// The part numbered [part], ending the file when [last].
-  const UploadAppend(this.part, {required this.last});
-
   /// The number of the part in the store, from 1.
   final int part;
 
   /// Whether the part ends the file.
   final bool last;
+
+  /// The part numbered [part], ending the file when [last].
+  const UploadAppend(this.part, {required this.last});
 }
 
 /// The server holds the part already, sent again after its answer was
 /// lost.
 final class UploadHeld extends UploadChunk {
-  /// A part held already, ending the file when [last].
-  const UploadHeld({required this.last});
-
   /// Whether the part ends the file, which finishes the upload again.
   final bool last;
+
+  /// A part held already, ending the file when [last].
+  const UploadHeld({required this.last});
 }
 
 /// The part is not one the upload takes.
 final class UploadRefused extends UploadChunk {
-  /// A part refused for [refusal].
-  const UploadRefused(this.refusal);
-
   /// Why.
   final UploadRefusal refusal;
+
+  /// A part refused for [refusal].
+  const UploadRefused(this.refusal);
 }
 
 /// What the server does with a part of [length] bytes starting at
@@ -210,14 +210,14 @@ UploadChunk planUploadChunk({
 /// session?.stagingKey; // uploads/staging/9f2c...
 /// ```
 final class UploadSession {
-  /// The session of [id] whose parts go to [stagingKey].
-  const UploadSession(this.id, {required this.stagingKey});
-
   /// The SHA-256 of the token, which the database keeps.
   final String id;
 
   /// The key the parts of the upload go to.
   final String stagingKey;
+
+  /// The session of [id] whose parts go to [stagingKey].
+  const UploadSession(this.id, {required this.stagingKey});
 }
 
 /// The session [token] names, or null for a text that is not a token, 43
@@ -245,10 +245,6 @@ UploadSession? uploadSessionOf(String token) {
 /// uploadSessionOf(upload.token)?.id == upload.id; // true
 /// ```
 final class NewUploadSession {
-  /// The upload of [token], whose row is keyed by [id] and whose parts wait
-  /// at [stagingKey].
-  const NewUploadSession(this.token, {required this.id, required this.stagingKey});
-
   /// The bearer of the upload, 32 random bytes in unpadded base64url, which
   /// only its client holds.
   final String token;
@@ -258,6 +254,10 @@ final class NewUploadSession {
 
   /// The key of the object its parts go to, under `.uploads/`.
   final String stagingKey;
+
+  /// The upload of [token], whose row is keyed by [id] and whose parts wait
+  /// at [stagingKey].
+  const NewUploadSession(this.token, {required this.id, required this.stagingKey});
 }
 
 /// Opens a new upload in parts, its token drawn from the random bytes of
@@ -296,11 +296,11 @@ sealed class UploadStreamStep {
 
 /// The parts to send now, in order; the first opens the upload in parts.
 final class UploadStreamParts extends UploadStreamStep {
-  /// The parts [parts].
-  const UploadStreamParts(this.parts);
-
   /// The parts, each of [uploadChunkBytes].
   final List<Uint8List> parts;
+
+  /// The parts [parts].
+  const UploadStreamParts(this.parts);
 }
 
 /// How the stream of an [UploadStream] ended.
@@ -311,19 +311,16 @@ sealed class UploadStreamEnding {
 
 /// The file is turned down for [rejection]; the parts sent are abandoned.
 final class UploadStreamRejected implements UploadStreamStep, UploadStreamEnding {
-  /// A file turned down for [rejection].
-  const UploadStreamRejected(this.rejection);
-
   /// Why the file is turned down.
   final UploadRejection rejection;
+
+  /// A file turned down for [rejection].
+  const UploadStreamRejected(this.rejection);
 }
 
 /// A file that ended: the parts to send first, its SHA-256 and its size as
 /// stored.
 sealed class UploadStreamWritten extends UploadStreamEnding {
-  /// A file whose [sent] parts go first, of [checksum] and [stored] bytes.
-  const UploadStreamWritten(this.sent, {required this.checksum, required this.stored});
-
   /// The parts to send before anything else, in order.
   final List<Uint8List> sent;
 
@@ -332,10 +329,20 @@ sealed class UploadStreamWritten extends UploadStreamEnding {
 
   /// The size of the file as stored, its metadata removed.
   final int stored;
+
+  /// A file whose [sent] parts go first, of [checksum] and [stored] bytes.
+  const UploadStreamWritten(this.sent, {required this.checksum, required this.stored});
 }
 
 /// A file no larger than one part, written in one call once [isOfType].
 final class UploadStreamWhole extends UploadStreamWritten {
+  /// The whole file.
+  final Uint8List bytes;
+
+  /// Whether the file carries the signature of its type; the file is
+  /// turned down otherwise.
+  final bool isOfType;
+
   /// The file [bytes], which carries the signature of its type when
   /// [isOfType].
   const UploadStreamWhole(
@@ -345,18 +352,17 @@ final class UploadStreamWhole extends UploadStreamWritten {
     required super.checksum,
     required super.stored,
   });
-
-  /// The whole file.
-  final Uint8List bytes;
-
-  /// Whether the file carries the signature of its type; the file is
-  /// turned down otherwise.
-  final bool isOfType;
 }
 
 /// A file written in parts: [then], when there is one, then [complete],
 /// which completes the upload.
 final class UploadStreamInParts extends UploadStreamWritten {
+  /// The part to send before the last, or null.
+  final Uint8List? then;
+
+  /// The part that completes the upload.
+  final Uint8List complete;
+
   /// The parts [then] and [complete], after [sent].
   const UploadStreamInParts(
     super.sent,
@@ -365,12 +371,6 @@ final class UploadStreamInParts extends UploadStreamWritten {
     required super.checksum,
     required super.stored,
   });
-
-  /// The part to send before the last, or null.
-  final Uint8List? then;
-
-  /// The part that completes the upload.
-  final Uint8List complete;
 }
 
 /// A file streamed to a bucket, fed chunk by chunk: the kit counts its
@@ -400,6 +400,12 @@ final class UploadStreamInParts extends UploadStreamWritten {
 /// }
 /// ```
 final class UploadStream {
+  /// The handle of the stream in the kit.
+  final int _handle;
+
+  /// Whether the stream was released.
+  bool _isClosed = false;
+
   /// A stream of a file of the kind [kind], as `fileMatches` names it, of
   /// at most [largest] bytes, announced as [length] bytes unless null, its
   /// metadata removed when [clean].
@@ -423,12 +429,6 @@ final class UploadStream {
   UploadStream._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the stream in the kit.
-  final int _handle;
-
-  /// Whether the stream was released.
-  bool _isClosed = false;
 
   /// Takes [chunk], the next bytes that arrived, and answers the parts to
   /// send or why the file is turned down.

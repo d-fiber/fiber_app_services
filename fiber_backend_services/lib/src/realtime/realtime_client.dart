@@ -31,9 +31,9 @@
 library;
 
 import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
+import 'package:fiber_backend_services/src/realtime/realtime_capability.dart';
 import 'package:fiber_backend_services/src/realtime/realtime_event.dart';
 import 'package:fiber_backend_services/src/realtime/topic.dart';
-import 'package:fiber_backend_services/src/realtime/realtime_capability.dart';
 
 /// A family of realtime topics named [name], on which every event is a
 /// [T].
@@ -66,6 +66,9 @@ import 'package:fiber_backend_services/src/realtime/realtime_capability.dart';
 ///     [Realtime.todo.topic(context.param('id'))];
 /// ```
 final class RealtimeClient<T> {
+  /// The name of this family, such as `todo`.
+  final String name;
+
   /// The family [name], which only [RealtimeClientBuilder.new] builds:
   /// lower-case letters, digits and dashes, up to 64 characters.
   ///
@@ -73,9 +76,6 @@ final class RealtimeClient<T> {
   RealtimeClient._(this.name) {
     Topic.checkName(name);
   }
-
-  /// The name of this family, such as `todo`.
-  final String name;
 
   /// The topic of this whole family, or of its [key] when given, such as
   /// `todo:7` for the key `7`.

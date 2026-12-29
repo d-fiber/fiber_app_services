@@ -42,30 +42,27 @@ const _settings = engine.EngineSettings(
 );
 
 final class _Reply extends Get<void> {
-  _Reply(this.body, {this.maxBodyBytes = 1024});
-
   final String body;
-
   @override
   final int maxBodyBytes;
+
+  _Reply(this.body, {this.maxBodyBytes = 1024});
 
   @override
   Result call(RequestContext<void> context) => Ok(body);
 }
 
 final class _Slow extends Get<void> {
+  final Duration delay;
+  @override
+  final Duration? deadline;
+  final Duration _bodyTimeout;
+
   _Slow(
     this.delay, {
     required this.deadline,
     Duration? bodyTimeout,
   }) : _bodyTimeout = bodyTimeout ?? Request.defaultBodyTimeout;
-
-  final Duration delay;
-
-  @override
-  final Duration? deadline;
-
-  final Duration _bodyTimeout;
 
   @override
   Duration get bodyTimeout => _bodyTimeout;
@@ -110,9 +107,9 @@ Future<String> _get(HttpClient client, {required int port}) async {
 }
 
 final class _Named extends Get<void> {
-  _Named(this.reached);
-
   final List<String> reached;
+
+  _Named(this.reached);
 
   @override
   Result call(RequestContext<void> context) {
@@ -238,12 +235,13 @@ void main() {
     );
   });
 
-  test('refuses a route whose deadline is not positive', () {
-    expect(
+  test(
+    'refuses a route whose deadline is not positive',
+    () => expect(
       () => Endpoints([_Slow(Duration.zero, deadline: Duration.zero)]),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 
   test('answers 503 to a route that outlives its deadline', () async {
     final table = engineTableOf([

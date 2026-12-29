@@ -126,13 +126,11 @@ const defaultMaxConcurrentRequests = 1024;
 /// response whose body fails while it is written, a client gone before the
 /// end of its response. The request was answered, or cannot be any more,
 /// so the server goes on.
-void _escaped(Object error, StackTrace stackTrace) {
-  _serveLog.error(
-    'an error escaped the handling of a request',
-    error: error,
-    stackTrace: stackTrace,
-  );
-}
+void _escaped(Object error, StackTrace stackTrace) => _serveLog.error(
+  'an error escaped the handling of a request',
+  error: error,
+  stackTrace: stackTrace,
+);
 
 /// The log of the errors the server meets while it answers.
 const _serveLog = Logger('http');

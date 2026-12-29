@@ -38,9 +38,9 @@ enum RowOperation {
   /// A row was deleted.
   delete('DELETE');
 
-  /// The operation Postgres names [sql].
-  const RowOperation(this.sql);
-
   /// The name Postgres gives this operation in `TG_OP`.
   final String sql;
+
+  /// The operation Postgres names [sql].
+  const RowOperation(this.sql);
 }

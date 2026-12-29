@@ -89,8 +89,9 @@ void main() {
       expect(valkeyCommandSlot(['EVALSHA', 'abc', 0, 'foo']), isNull);
     });
 
-    test('reads the streams of a read, not their ids', () {
-      expect(
+    test(
+      'reads the streams of a read, not their ids',
+      () => expect(
         valkeyCommandSlot([
           'XREADGROUP',
           'GROUP',
@@ -103,22 +104,24 @@ void main() {
           '>',
         ]),
         12182,
-      );
-    });
+      ),
+    );
 
-    test('takes the keys of MSET and leaves its values', () {
-      expect(
+    test(
+      'takes the keys of MSET and leaves its values',
+      () => expect(
         valkeyCommandSlot(['MSET', '{t}a', 'foo', '{t}b', 'bar']),
         valkeyKeySlot('t'),
-      );
-    });
+      ),
+    );
 
-    test('accepts keys that share a hash tag', () {
-      expect(
+    test(
+      'accepts keys that share a hash tag',
+      () => expect(
         valkeyCommandSlot(['MGET', '{user:1}:name', '{user:1}:mail']),
         valkeyKeySlot('user:1'),
-      );
-    });
+      ),
+    );
 
     test('refuses keys that hash apart, before anything is sent', () {
       expect(

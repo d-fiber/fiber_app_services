@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:mocktail/mocktail.dart';
-
 import 'package:fiber_backend_services/server.dart';
+import 'package:mocktail/mocktail.dart';
 
 /// The mocked context a [TestRequestContext] hands to a route, whose
 /// decoded body is a [T].
@@ -52,20 +51,6 @@ final class _MockRequestContext<T> extends Mock implements RequestContext<T> {}
 /// expect(result, isOk);
 /// ```
 class TestRequestContext {
-  /// A context for a request to [path] under [basePath], sent with
-  /// [method], [headers] and [body], whose route captured [params].
-  TestRequestContext({
-    required this.path,
-    this.basePath = 'https://test.com',
-    this.method = HttpMethod.get,
-    this.headers,
-    this.body,
-    this.params = const {},
-    this.caller = Caller.anonymous,
-    this.requestId = 'test-request',
-    this.ip = '127.0.0.1',
-  });
-
   /// Who makes the request, anonymous unless a test signs it in, such as
   /// `AuthenticatedCaller(id: 'ana', role: 'admin')`.
   final Caller caller;
@@ -100,10 +85,22 @@ class TestRequestContext {
   /// context this object builds.
   final _provided = <void Function(RequestContext mock)>[];
 
+  /// A context for a request to [path] under [basePath], sent with
+  /// [method], [headers] and [body], whose route captured [params].
+  TestRequestContext({
+    required this.path,
+    this.basePath = 'https://test.com',
+    this.method = HttpMethod.get,
+    this.headers,
+    this.body,
+    this.params = const {},
+    this.caller = Caller.anonymous,
+    this.requestId = 'test-request',
+    this.ip = '127.0.0.1',
+  });
+
   /// Makes `read<T>()` on the contexts of this object return [dependency].
-  void provide<T>(T dependency) {
-    _provided.add((mock) => when(() => mock.read<T>()).thenReturn(dependency));
-  }
+  void provide<T>(T dependency) => _provided.add((mock) => when(() => mock.read<T>()).thenReturn(dependency));
 
   /// The context a middleware or a handler receives, whose request is built
   /// from the fields of this object; it has no decoded body, as on the

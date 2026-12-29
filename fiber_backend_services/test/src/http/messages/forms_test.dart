@@ -36,15 +36,13 @@ final _uri = Uri.parse('http://localhost/upload');
 
 const _boundary = 'scribeboundary';
 
-Request _multipart(String body, {String? contentType}) {
-  return Request.post(
-    _uri,
-    headers: {
-      'content-type': contentType ?? 'multipart/form-data; boundary=$_boundary',
-    },
-    body: body.replaceAll('\n', '\r\n'),
-  );
-}
+Request _multipart(String body, {String? contentType}) => Request.post(
+  _uri,
+  headers: {
+    'content-type': contentType ?? 'multipart/form-data; boundary=$_boundary',
+  },
+  body: body.replaceAll('\n', '\r\n'),
+);
 
 const _fieldAndFile =
     '''
@@ -60,28 +58,27 @@ PNG
 --$_boundary--
 ''';
 
-void main() {
-  group('formData', () {
-    test('parses the fields and files of a multipart body', () async {
-      final form = await _multipart(_fieldAndFile).formData();
+void main() => group('formData', () {
+  test('parses the fields and files of a multipart body', () async {
+    final form = await _multipart(_fieldAndFile).formData();
 
-      expect(form.fields, {'title': 'A pen'});
-      final photo = form.files['photo']!;
-      expect(photo.name, 'pen.png');
-      expect(photo.contentType.mimeType, 'image/png');
-      expect(utf8.decode(await photo.readAsBytes()), 'PNG');
-    });
+    expect(form.fields, {'title': 'A pen'});
+    final photo = form.files['photo']!;
+    expect(photo.name, 'pen.png');
+    expect(photo.contentType.mimeType, 'image/png');
+    expect(utf8.decode(await photo.readAsBytes()), 'PNG');
+  });
 
-    test('streams an uploaded file with openRead', () async {
-      final form = await _multipart(_fieldAndFile).formData();
+  test('streams an uploaded file with openRead', () async {
+    final form = await _multipart(_fieldAndFile).formData();
 
-      final bytes = await form.files['photo']!.openRead().expand((b) => b).toList();
+    final bytes = await form.files['photo']!.openRead().expand((b) => b).toList();
 
-      expect(utf8.decode(bytes), 'PNG');
-    });
+    expect(utf8.decode(bytes), 'PNG');
+  });
 
-    test('gives a file without content type the type text/plain', () async {
-      final form = await _multipart('''
+  test('gives a file without content type the type text/plain', () async {
+    final form = await _multipart('''
 --$_boundary
 Content-Disposition: form-data; name="notes"; filename="a.txt"
 
@@ -89,12 +86,12 @@ text
 --$_boundary--
 ''').formData();
 
-      expect(form.files['notes']!.contentType.mimeType, 'text/plain');
-      expect(form.files['notes'].toString(), contains('name: a.txt'));
-    });
+    expect(form.files['notes']!.contentType.mimeType, 'text/plain');
+    expect(form.files['notes'].toString(), contains('name: a.txt'));
+  });
 
-    test('refuses a part without a name', () async {
-      final request = _multipart('''
+  test('refuses a part without a name', () async {
+    final request = _multipart('''
 --$_boundary
 Content-Disposition: form-data; filename="a.txt"
 
@@ -102,22 +99,22 @@ text
 --$_boundary--
 ''');
 
-      await expectLater(request.formData(), throwsFormatException);
-    });
+    await expectLater(request.formData(), throwsFormatException);
+  });
 
-    test('refuses a body that ends before its closing boundary', () async {
-      final request = _multipart('''
+  test('refuses a body that ends before its closing boundary', () async {
+    final request = _multipart('''
 --$_boundary
 Content-Disposition: form-data; name="title"
 
 A pen
 ''');
 
-      await expectLater(request.formData(), throwsFormatException);
-    });
+    await expectLater(request.formData(), throwsFormatException);
+  });
 
-    test('refuses a text field over the bound of the kit with a 413', () async {
-      final request = _multipart('''
+  test('refuses a text field over the bound of the kit with a 413', () async {
+    final request = _multipart('''
 --$_boundary
 Content-Disposition: form-data; name="notes"
 
@@ -125,78 +122,77 @@ ${'x' * (1024 * 1024 + 1)}
 --$_boundary--
 ''');
 
-      await expectLater(
-        request.formData(),
-        throwsA(
-          isA<Refusal>().having(
-            (refusal) => refusal.kind,
-            'kind',
-            RefusalKind.tooLarge,
-          ),
+    await expectLater(
+      request.formData(),
+      throwsA(
+        isA<Refusal>().having(
+          (refusal) => refusal.kind,
+          'kind',
+          RefusalKind.tooLarge,
         ),
-      );
-    });
-
-    test('refuses a multipart content type without a boundary', () async {
-      final request = _multipart(
-        _fieldAndFile,
-        contentType: 'multipart/form-data',
-      );
-
-      await expectLater(request.formData(), throwsFormatException);
-    });
-
-    test('refuses a body that is not a form, naming its type', () async {
-      for (final headers in [
-        <String, String>{},
-        {'content-type': 'application/json'},
-      ]) {
-        await expectLater(
-          Request.post(_uri, headers: headers, body: '{}').formData(),
-          throwsA(
-            isA<StateError>().having(
-              (error) => error.message,
-              'message',
-              contains('Actual MIME type: "${headers['content-type'] ?? ''}"'),
-            ),
-          ),
-        );
-      }
-    });
-
-    test('refuses a URL-encoded form of more than 1000 names with a 413, and '
-        'reads one of 1000', () async {
-      Request form(int names) => Request.post(
-        _uri,
-        headers: {'content-type': 'application/x-www-form-urlencoded'},
-        body: [for (var index = 0; index < names; index++) 'k$index=0'].join(
-          '&',
-        ),
-      );
-
-      await expectLater(
-        form(1001).formData(),
-        throwsA(
-          isA<Refusal>()
-              .having((refusal) => refusal.kind, 'kind', RefusalKind.tooLarge)
-              .having(
-                (refusal) => refusal.message,
-                'message',
-                'The form holds more than 1000 names.',
-              ),
-        ),
-      );
-      expect((await form(1000).formData()).fields, hasLength(1000));
-    });
-
-    test('an empty URL-encoded body is an empty form', () async {
-      final form = await Request.post(
-        _uri,
-        headers: {'content-type': 'application/x-www-form-urlencoded'},
-      ).formData();
-
-      expect(form.fields, isEmpty);
-      expect(form.files, isEmpty);
-    });
+      ),
+    );
   });
-}
+
+  test('refuses a multipart content type without a boundary', () async {
+    final request = _multipart(
+      _fieldAndFile,
+      contentType: 'multipart/form-data',
+    );
+
+    await expectLater(request.formData(), throwsFormatException);
+  });
+
+  test('refuses a body that is not a form, naming its type', () async {
+    for (final headers in [
+      <String, String>{},
+      {'content-type': 'application/json'},
+    ]) {
+      await expectLater(
+        Request.post(_uri, headers: headers, body: '{}').formData(),
+        throwsA(
+          isA<StateError>().having(
+            (error) => error.message,
+            'message',
+            contains('Actual MIME type: "${headers['content-type'] ?? ''}"'),
+          ),
+        ),
+      );
+    }
+  });
+
+  test('refuses a URL-encoded form of more than 1000 names with a 413, and '
+      'reads one of 1000', () async {
+    Request form(int names) => Request.post(
+      _uri,
+      headers: {'content-type': 'application/x-www-form-urlencoded'},
+      body: [for (var index = 0; index < names; index++) 'k$index=0'].join(
+        '&',
+      ),
+    );
+
+    await expectLater(
+      form(1001).formData(),
+      throwsA(
+        isA<Refusal>()
+            .having((refusal) => refusal.kind, 'kind', RefusalKind.tooLarge)
+            .having(
+              (refusal) => refusal.message,
+              'message',
+              'The form holds more than 1000 names.',
+            ),
+      ),
+    );
+    expect((await form(1000).formData()).fields, hasLength(1000));
+  });
+
+  test('an empty URL-encoded body is an empty form', () async {
+    final form = await Request.post(
+      _uri,
+      headers: {'content-type': 'application/x-www-form-urlencoded'},
+    ).formData();
+
+    expect(form.fields, isEmpty);
+    expect(form.files, isEmpty);
+  });
+});

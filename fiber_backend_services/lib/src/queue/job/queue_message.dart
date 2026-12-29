@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:fiber_backend_services/src/queue/job/job_id.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:meta/meta.dart';
 
 /// A job as its handler sees it: its identifier, its data, and the attempt
 /// this run is.
@@ -58,13 +57,6 @@ import 'package:fiber_backend_services/src/queue/job/job_id.dart';
 /// ```
 @immutable
 final class QueueMessage<T> {
-  /// A message [id] carrying [data], at its [attempt].
-  const QueueMessage({
-    required this.id,
-    required this.data,
-    required this.attempt,
-  });
-
   /// The identifier given when the job was pushed, kept across retries.
   ///
   /// A handler that must not do its work twice keys on it, by its
@@ -80,6 +72,13 @@ final class QueueMessage<T> {
   /// broker made again after an instance died, so it cannot fall behind
   /// what happened.
   final int attempt;
+
+  /// A message [id] carrying [data], at its [attempt].
+  const QueueMessage({
+    required this.id,
+    required this.data,
+    required this.attempt,
+  });
 
   /// The proof that the handler serves no account, which lets it read and
   /// write an owned table past its owner filter,

@@ -82,7 +82,7 @@ void main() {
       ]);
 
       expect(
-        [for (final answer in answers) answer.bytes().single],
+        answers.map((answer) => answer.bytes().single).toList(),
         [for (var index = 0; index < 500; index++) index % 256],
       );
     },
@@ -117,14 +117,15 @@ void main() {
     );
   });
 
-  test('fails a call whose arguments the services refuse', () async {
-    await expectLater(
+  test(
+    'fails a call whose arguments the services refuse',
+    () => expectLater(
       ServiceMailbox.call(probeEcho, (arguments) => arguments.u8(1)),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.invalid),
       ),
-    );
-  });
+    ),
+  );
 
   test('fails the calls still waiting when the mailbox closes, and opens '
       'another one on the next call', () async {

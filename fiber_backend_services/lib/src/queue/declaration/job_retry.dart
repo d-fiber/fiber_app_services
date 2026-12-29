@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/values/backoff.dart';
+import 'package:meta/meta.dart';
 
 /// The wait before a job that failed [attempt] with [error] is tried
 /// again, or `null` for the queue's doubling wait.
@@ -58,18 +57,6 @@ typedef RetryWait = Duration? Function(Object error, int attempt);
 /// ```
 @immutable
 final class JobRetry {
-  /// A policy of [retries] more tries, waiting from [first] up to [max],
-  /// or what [wait] chooses.
-  ///
-  /// The queue fills what its declaration leaves out from the policy of
-  /// the engine.
-  const JobRetry({
-    required this.retries,
-    required this.first,
-    required this.max,
-    this.wait,
-  });
-
   /// How many times a failed job is tried again before it goes to the
   /// dead-letter queue.
   final int retries;
@@ -83,6 +70,18 @@ final class JobRetry {
   /// The wait chosen by the project for an error, or `null` when the
   /// doubling wait always applies.
   final RetryWait? wait;
+
+  /// A policy of [retries] more tries, waiting from [first] up to [max],
+  /// or what [wait] chooses.
+  ///
+  /// The queue fills what its declaration leaves out from the policy of
+  /// the engine.
+  const JobRetry({
+    required this.retries,
+    required this.first,
+    required this.max,
+    this.wait,
+  });
 
   /// The wait [wait] chooses before a job that failed [attempt] with
   /// [error] is tried again, or `null` when there is no [wait] or it

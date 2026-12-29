@@ -27,8 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/column_schema.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/index_schema.dart';
@@ -38,6 +36,7 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/po
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/soft_cascade.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/type_schema.dart';
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/view_schema.dart';
+import 'package:meta/meta.dart';
 
 /// A table as it is declared, written by the
 /// generator of `scribe_cli`, which `Postgres.verify` compares with the
@@ -91,32 +90,6 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/vi
 /// ```
 @immutable
 final class TableSchema {
-  /// The table [name] of [columns], using [enums] and [composites].
-  ///
-  /// Every other argument is optional and describes nothing when left out:
-  /// no owner, no group, no index, policy, key, check or exclusion beyond
-  /// those of the columns, a table rather than a view, no history, no expiry.
-  const TableSchema(
-    this.name,
-    this.columns, {
-    this.enums = const [],
-    this.composites = const [],
-    this.owner,
-    this.members,
-    this.indexes = const [],
-    this.policies = const [],
-    this.foreignKeys = const [],
-    this.checks = const [],
-    this.exclusions = const [],
-    this.view,
-    this.audited = false,
-    this.auditKeep,
-    this.expiry,
-    this.version,
-    this.changedAt,
-    this.deletedAt,
-  });
-
   /// The name of the table or view, as Postgres knows it, unquoted.
   final String name;
 
@@ -197,6 +170,32 @@ final class TableSchema {
   /// its caller reaches; on a shared table with roles, `owner_scope_write`
   /// is the policy of its writes.
   static const String policy = 'owner_scope';
+
+  /// The table [name] of [columns], using [enums] and [composites].
+  ///
+  /// Every other argument is optional and describes nothing when left out:
+  /// no owner, no group, no index, policy, key, check or exclusion beyond
+  /// those of the columns, a table rather than a view, no history, no expiry.
+  const TableSchema(
+    this.name,
+    this.columns, {
+    this.enums = const [],
+    this.composites = const [],
+    this.owner,
+    this.members,
+    this.indexes = const [],
+    this.policies = const [],
+    this.foreignKeys = const [],
+    this.checks = const [],
+    this.exclusions = const [],
+    this.view,
+    this.audited = false,
+    this.auditKeep,
+    this.expiry,
+    this.version,
+    this.changedAt,
+    this.deletedAt,
+  });
 
   /// The name of the policy [index] of [policies] in Postgres, counted from
   /// one.
@@ -350,6 +349,49 @@ final Expando<_Sheet> _sheets = Expando('the SQL of a TableSchema');
 /// What the kit gives for a [TableSchema], in the layout of
 /// `SCHEMA_TABLE`.
 final class _Sheet {
+  /// [TableSchema.createSql].
+  final String create;
+
+  /// [TableSchema.auditTrigger].
+  final String auditTrigger;
+
+  /// [TableSchema.auditCall].
+  final String auditCall;
+
+  /// [TableSchema.auditSql].
+  final String auditSql;
+
+  /// [TableSchema.auditArguments].
+  final List<String> auditArguments;
+
+  /// [TableSchema.rowSecuritySql] on the table itself.
+  final String rowSecurity;
+
+  /// [TableSchema.exclusionSql].
+  final List<String> exclusions;
+
+  /// [TableSchema.primaryKey].
+  final List<String> primaryKey;
+
+  /// [TableSchema.textColumns].
+  final List<String> textColumns;
+
+  /// [TableSchema.guarded].
+  final bool guarded;
+
+  /// [TableSchema.scopeColumn].
+  final String? scopeColumn;
+
+  /// [TableSchema.leadingColumns].
+  final List<String> leadingColumns;
+
+  /// [TableSchema.readableSql] of each column, in their order, null for a
+  /// column every reader of its row reads.
+  final List<String?> readable;
+
+  /// [TableSchema.softCascades].
+  final List<SoftCascade> softCascades;
+
   /// The sheet the kit writes for [schema].
   factory _Sheet.of(TableSchema schema) {
     final answer = schemaCall(
@@ -395,49 +437,6 @@ final class _Sheet {
     required this.readable,
     required this.softCascades,
   });
-
-  /// [TableSchema.createSql].
-  final String create;
-
-  /// [TableSchema.auditTrigger].
-  final String auditTrigger;
-
-  /// [TableSchema.auditCall].
-  final String auditCall;
-
-  /// [TableSchema.auditSql].
-  final String auditSql;
-
-  /// [TableSchema.auditArguments].
-  final List<String> auditArguments;
-
-  /// [TableSchema.rowSecuritySql] on the table itself.
-  final String rowSecurity;
-
-  /// [TableSchema.exclusionSql].
-  final List<String> exclusions;
-
-  /// [TableSchema.primaryKey].
-  final List<String> primaryKey;
-
-  /// [TableSchema.textColumns].
-  final List<String> textColumns;
-
-  /// [TableSchema.guarded].
-  final bool guarded;
-
-  /// [TableSchema.scopeColumn].
-  final String? scopeColumn;
-
-  /// [TableSchema.leadingColumns].
-  final List<String> leadingColumns;
-
-  /// [TableSchema.readableSql] of each column, in their order, null for a
-  /// column every reader of its row reads.
-  final List<String?> readable;
-
-  /// [TableSchema.softCascades].
-  final List<SoftCascade> softCascades;
 }
 
 /// Rows of a table that may not overlap: the [columns] compared for
@@ -451,15 +450,15 @@ final class _Sheet {
 /// ```
 @immutable
 final class ExclusionSchema {
-  /// The rows whose [range] overlaps, among those equal on [columns].
-  const ExclusionSchema(this.range, {this.columns = const []});
-
   /// The range column compared for overlap.
   final String range;
 
   /// The columns compared for equality; empty to refuse any two
   /// overlapping rows.
   final List<String> columns;
+
+  /// The rows whose [range] overlaps, among those equal on [columns].
+  const ExclusionSchema(this.range, {this.columns = const []});
 }
 
 /// When the rows of a table expire: the [column] a row expires from and
@@ -474,12 +473,12 @@ final class ExclusionSchema {
 /// ```
 @immutable
 final class ExpirySchema {
-  /// The rows that expire [after] the time of [column].
-  const ExpirySchema(this.column, {required this.after});
-
   /// The column a row expires from.
   final String column;
 
   /// How long a row lives past its column.
   final Duration after;
+
+  /// The rows that expire [after] the time of [column].
+  const ExpirySchema(this.column, {required this.after});
 }

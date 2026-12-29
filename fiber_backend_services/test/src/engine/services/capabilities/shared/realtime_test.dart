@@ -75,14 +75,16 @@ void main() {
     ]);
 
     expect(
-      [for (final message in firstTwo) '${message.topic} ${message.payload} ${message.id} ${message.isPresence}'],
+      firstTwo.map((message) => '${message.topic} ${message.payload} ${message.id} ${message.isPresence}').toList(),
       [
         '$family:1 "a" $first false',
         '$family:2 "b" null false',
       ],
     );
     expect(replay.isComplete, isTrue);
-    expect([for (final event in replay.events) '${event.id} ${event.topic} ${event.data}'], ['$second $family:1 "c"']);
+    expect(replay.events.map((event) => '${event.id} ${event.topic} ${event.data}').toList(), [
+      '$second $family:1 "c"',
+    ]);
     expect(afterGap.isComplete, isFalse);
     expect(
       (await realtime.keptAfter('$family-none', '0-0', limit: 5)).isComplete,

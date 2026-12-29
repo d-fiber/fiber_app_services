@@ -33,8 +33,8 @@ import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show QueueSendingHandle, QueueStatement;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
-import 'package:fiber_backend_services/src/queue/sending/host/sending_host.dart';
 import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.dart';
+import 'package:fiber_backend_services/src/queue/sending/host/sending_host.dart';
 
 /// The jobs waiting for their time in `__queue_delayed__`, so that they
 /// leave with the data.
@@ -79,6 +79,9 @@ import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.da
 /// await delayed.promote(); // 0 until the thirty days have passed
 /// ```
 final class PostgresDelayedJobs implements DelayedJobs {
+  /// The turns and the loop of the engine.
+  final QueueSendingHandle _handle;
+
   PostgresDelayedJobs._(this._handle);
 
   /// Jobs waiting in `__queue_delayed__`, published to [broker].
@@ -94,9 +97,6 @@ final class PostgresDelayedJobs implements DelayedJobs {
   /// broker that long keeps the job anyway, since the dead-letter queue
   /// refuses it as well.
   static int get maxFailures => Policy.count('queue.delayed_max_failures');
-
-  /// The turns and the loop of the engine.
-  final QueueSendingHandle _handle;
 
   /// Writes [body] for [queue], due after [delay] on the clock of Postgres,
   /// in the transaction of the current zone when there is one.

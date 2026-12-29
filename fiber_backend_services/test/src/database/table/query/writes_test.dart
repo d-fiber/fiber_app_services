@@ -151,25 +151,23 @@ void main() {
 
     test(
       'adds to a column in the database, losing no concurrent write',
-      () async {
-        await asCaller(account(alice), () async {
-          final order = ok(await orderTable.insert(orderDraft()));
-          final one = orderTable.where((o) => o.id.eq(order.id));
-          await Future.wait([
-            for (var i = 0; i < 10; i++) one.update((o) => o.incrementTotal(-1)),
-          ]);
-          expect((await orderTable.key(order.id).get())?.total, 90);
-          ok(await one.update((o) => o.status('paid')..incrementTotal(5)));
-          final read = (await orderTable.key(order.id).get())!;
-          expect(read.status, 'paid');
-          expect(read.total, 95);
-          expect(
-            refusalKind(await one.update((o) => o.incrementTotal(1 << 31))),
-            RefusalKind.invalid,
-            reason: 'a sum past the range of the column is refused',
-          );
-        });
-      },
+      () => asCaller(account(alice), () async {
+        final order = ok(await orderTable.insert(orderDraft()));
+        final one = orderTable.where((o) => o.id.eq(order.id));
+        await Future.wait([
+          for (var i = 0; i < 10; i++) one.update((o) => o.incrementTotal(-1)),
+        ]);
+        expect((await orderTable.key(order.id).get())?.total, 90);
+        ok(await one.update((o) => o.status('paid')..incrementTotal(5)));
+        final read = (await orderTable.key(order.id).get())!;
+        expect(read.status, 'paid');
+        expect(read.total, 95);
+        expect(
+          refusalKind(await one.update((o) => o.incrementTotal(1 << 31))),
+          RefusalKind.invalid,
+          reason: 'a sum past the range of the column is refused',
+        );
+      }),
     );
 
     test(
@@ -317,7 +315,7 @@ void main() {
             ]),
           );
           expect(
-            [for (final order in added) order.total],
+            added.map((order) => order.total).toList(),
             [2],
             reason: 'the order whose key is taken is passed over',
           );
@@ -327,7 +325,7 @@ void main() {
               again,
             ]),
           );
-          expect({for (final order in upserted) order.total}, {7, 9});
+          expect(upserted.map((order) => order.total).toSet(), {7, 9});
           expect((await orderTable.key(first.id).get())!.status, 'paid');
           expect(
             ok(await orderTable.keys([first.id, fresh.id, again.id]).delete()),
@@ -382,7 +380,7 @@ void main() {
         });
         expect(inside, RefusalKind.invalid, reason: 'inside a transaction');
         expect(
-          {for (final note in await noteTable.all.get()) note.body},
+          (await noteTable.all.get()).map((note) => note.body).toSet(),
           {'first', 'after'},
           reason: 'the refused upsert wrote nothing, the next write committed',
         );

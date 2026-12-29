@@ -106,9 +106,7 @@ void main() {
     Logger.reset();
   });
 
-  test('creates a table that the schema check finds conforming', () async {
-    await Postgres.verify([everythingTable.schema]);
-  });
+  test('creates a table that the schema check finds conforming', () => Postgres.verify([everythingTable.schema]));
 
   test('writes and reads back every type as it was', () async {
     final stored = switch (await everythingTable.unscoped(_system).insert(_sample())) {

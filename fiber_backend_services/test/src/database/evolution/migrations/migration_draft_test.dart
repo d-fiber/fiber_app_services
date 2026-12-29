@@ -61,7 +61,5 @@ void main() {
     expect(MigrationDraft.of(const ['- f:\n$body']).file, '$body\n');
   });
 
-  test('is empty when the database matches the models', () {
-    expect(MigrationDraft.of(const []).isEmpty, isTrue);
-  });
+  test('is empty when the database matches the models', () => expect(MigrationDraft.of(const []).isEmpty, isTrue));
 }

@@ -27,23 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/auth/crypto/key/es256_key.dart';
 import 'package:fiber_backend_services/src/environment/environment.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/auth/crypto/key/es256_key.dart';
+import 'package:meta/meta.dart';
 
 /// The key and the identifiers a project signs its calls to Apple with,
 /// read from `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY`.
 @immutable
 final class AppleSigning {
-  /// The key [key], named [keyId] at Apple, of the team [teamId].
-  const AppleSigning({
-    required this.teamId,
-    required this.keyId,
-    required this.key,
-  });
-
   /// The 10-character identifier of the developer team at Apple.
   final String teamId;
 
@@ -52,6 +44,13 @@ final class AppleSigning {
 
   /// The private key of Sign in with Apple, from its `.p8` file.
   final Es256PrivateKey key;
+
+  /// The key [key], named [keyId] at Apple, of the team [teamId].
+  const AppleSigning({
+    required this.teamId,
+    required this.keyId,
+    required this.key,
+  });
 
   /// The key of Sign in with Apple in [environment], or null when none of
   /// `APPLE_TEAM_ID`, `APPLE_KEY_ID` and `APPLE_PRIVATE_KEY` is set.
@@ -62,9 +61,7 @@ final class AppleSigning {
   /// `APPLE_PRIVATE_KEY` is not a PKCS #8 key on P-256.
   static AppleSigning? fromEnvironment(Environment environment) {
     const names = ['APPLE_TEAM_ID', 'APPLE_KEY_ID', 'APPLE_PRIVATE_KEY'];
-    final values = [
-      for (final name in names) environment.get<String?>(name)?.trim(),
-    ];
+    final values = names.map((name) => environment.get<String?>(name)?.trim()).toList();
     if (values.every((value) => value == null || value.isEmpty)) return null;
     for (var index = 0; index < names.length; index++) {
       final value = values[index];

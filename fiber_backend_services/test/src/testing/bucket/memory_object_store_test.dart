@@ -29,6 +29,4 @@
 
 import 'package:fiber_backend_services/testing.dart';
 
-void main() {
-  objectStoreConformity('MemoryObjectStore', MemoryObjectStore.new);
-}
+void main() => objectStoreConformity('MemoryObjectStore', MemoryObjectStore.new);

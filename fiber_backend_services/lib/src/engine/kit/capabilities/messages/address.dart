@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:meta/meta.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -56,14 +55,14 @@ abstract final class _Op {
 /// ```
 @immutable
 final class MailAddressParts {
-  /// The parts [email] and [name] of a written address.
-  const MailAddressParts(this.email, {this.name});
-
   /// The address, without the white space around it.
   final String email;
 
   /// The display name, absent when the text gave none.
   final String? name;
+
+  /// The parts [email] and [name] of a written address.
+  const MailAddressParts(this.email, {this.name});
 }
 
 /// [text] cut into its address and its display name: `Name <address>`

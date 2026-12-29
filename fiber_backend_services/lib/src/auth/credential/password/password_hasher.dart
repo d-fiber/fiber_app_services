@@ -63,14 +63,6 @@ import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 /// await hasher.verify('a long password', stored); // true
 /// ```
 final class PasswordHasher {
-  /// A hasher with the given parameters, those of OWASP by default.
-  PasswordHasher({
-    this.memoryKib = 19456,
-    this.iterations = 2,
-    this.concurrency = 4,
-    this.maxWaiting = 64,
-  });
-
   /// The memory each hash takes, in kibibytes.
   final int memoryKib;
 
@@ -102,6 +94,14 @@ final class PasswordHasher {
   /// made at its first call.
   String? _decoy;
 
+  /// A hasher with the given parameters, those of OWASP by default.
+  PasswordHasher({
+    this.memoryKib = 19456,
+    this.iterations = 2,
+    this.concurrency = 4,
+    this.maxWaiting = 64,
+  });
+
   /// The PHC string of [password], with a random salt of 16 bytes.
   Future<String> hash(String password) {
     final memory = memoryKib;
@@ -121,11 +121,9 @@ final class PasswordHasher {
   ///
   /// The derived bytes are compared in constant time. A malformed [encoded]
   /// answers false.
-  Future<bool> verify(String password, String encoded) {
-    return _bounded(
-      () => Isolate.run(() => kit.verifyPassword(password, encoded)),
-    );
-  }
+  Future<bool> verify(String password, String encoded) => _bounded(
+    () => Isolate.run(() => kit.verifyPassword(password, encoded)),
+  );
 
   /// Spends the time of one verification against nothing, so that a
   /// sign-in for an unknown address takes as long as one with a wrong

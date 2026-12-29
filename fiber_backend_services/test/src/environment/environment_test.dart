@@ -48,9 +48,7 @@ void main() {
       'PATH_ONLY': '/no/scheme',
     });
 
-    test('reads a required String, trimmed', () {
-      expect(env.get<String>('NAME'), 'scribe');
-    });
+    test('reads a required String, trimmed', () => expect(env.get<String>('NAME'), 'scribe'));
 
     test('refuses a required variable that is unset or blank, naming it', () {
       expect(
@@ -93,9 +91,7 @@ void main() {
       );
     });
 
-    test('refuses a type it cannot read', () {
-      expect(() => env.get<DateTime>('NAME'), throwsArgumentError);
-    });
+    test('refuses a type it cannot read', () => expect(() => env.get<DateTime>('NAME'), throwsArgumentError));
   });
 
   group('Environment', () {

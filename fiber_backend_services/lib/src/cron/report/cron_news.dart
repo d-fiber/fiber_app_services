@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/cron/cron_event.dart';
 import 'package:fiber_backend_services/src/cron/run/cron_try.dart';
 import 'package:fiber_backend_services/src/cron/run/outcome.dart';
+import 'package:meta/meta.dart';
 
 /// One piece of news about a try of a cron, which the runner and the loop
 /// tell every `CronObserver`.
@@ -58,20 +57,20 @@ import 'package:fiber_backend_services/src/cron/run/outcome.dart';
 /// ```
 @immutable
 sealed class CronNews {
-  /// News about [attempt].
-  const CronNews(this.attempt);
-
   /// The try the news is about.
   final CronTry attempt;
+
+  /// News about [attempt].
+  const CronNews(this.attempt);
 }
 
 /// The try started at [at], once it holds the running lease and a slot.
 final class TryStarted extends CronNews {
-  /// The start of [attempt] at [at].
-  const TryStarted(super.attempt, this.at);
-
   /// When the work started, on the clock of this instance.
   final DateTime at;
+
+  /// The start of [attempt] at [at].
+  const TryStarted(super.attempt, this.at);
 }
 
 /// The try failed in [failure], and the same occurrence is tried again at
@@ -80,24 +79,24 @@ final class TryStarted extends CronNews {
 /// A try that is retried is told here and never as a [TryEnded]: a
 /// [TryEnded] tells an occurrence once, at its last try.
 final class TryRetried extends CronNews {
-  /// The failure of [attempt] in [failure], retried at [retryAt].
-  const TryRetried(super.attempt, this.failure, this.retryAt);
-
   /// How the try failed, with what it threw.
   final Failed failure;
 
   /// When the next try of the same occurrence starts.
   final DateTime retryAt;
+
+  /// The failure of [attempt] in [failure], retried at [retryAt].
+  const TryRetried(super.attempt, this.failure, this.retryAt);
 }
 
 /// The try ended in [outcome], the last try of its occurrence: a success, a
 /// failure with no retry left, or a timeout.
 final class TryEnded extends CronNews {
-  /// The end of [attempt] in [outcome].
-  const TryEnded(super.attempt, this.outcome);
-
   /// How the try ended.
   final Outcome outcome;
+
+  /// The end of [attempt] in [outcome].
+  const TryEnded(super.attempt, this.outcome);
 }
 
 /// The try did not run, for [reason].
@@ -106,15 +105,6 @@ final class TryEnded extends CronNews {
 /// the exception of a Valkey that did not answer or the `StateError` of a
 /// closed client when the lock could not be taken.
 final class TrySkipped extends CronNews {
-  /// The skip of [attempt] for [reason], caused by [error] thrown at
-  /// [stackTrace] when there is one.
-  const TrySkipped(
-    super.attempt,
-    this.reason, {
-    this.error,
-    this.stackTrace,
-  });
-
   /// Why the try did not run.
   final CronSkip reason;
 
@@ -123,4 +113,13 @@ final class TrySkipped extends CronNews {
 
   /// Where [error] was thrown, or null without an [error].
   final StackTrace? stackTrace;
+
+  /// The skip of [attempt] for [reason], caused by [error] thrown at
+  /// [stackTrace] when there is one.
+  const TrySkipped(
+    super.attempt,
+    this.reason, {
+    this.error,
+    this.stackTrace,
+  });
 }

@@ -27,16 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
 import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/environment/policy.dart';
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/queue/queue_client.dart';
-import 'package:fiber_backend_services/src/support/job_seal.dart';
 import 'package:fiber_backend_services/src/smtp/address/allowed_domains.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 import 'package:fiber_backend_services/src/smtp/delivery/delivery.dart';
@@ -44,11 +38,16 @@ import 'package:fiber_backend_services/src/smtp/delivery/delivery_callbacks.dart
 import 'package:fiber_backend_services/src/smtp/delivery/mail_event.dart';
 import 'package:fiber_backend_services/src/smtp/drivers/smtp_mailer.dart';
 import 'package:fiber_backend_services/src/smtp/message/email.dart';
+import 'package:fiber_backend_services/src/smtp/recording/mail_outbox.dart';
 import 'package:fiber_backend_services/src/smtp/suppression/postgres_suppression_list.dart';
 import 'package:fiber_backend_services/src/smtp/suppression/suppression_list.dart';
-import 'package:fiber_backend_services/src/smtp/recording/mail_outbox.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mail_url.dart';
 import 'package:fiber_backend_services/src/smtp/transport/mailer.dart';
+import 'package:fiber_backend_services/src/support/job_seal.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of mail, whose lines carry the scope `mail`.
 const Logger _log = Logger('mail');
@@ -89,13 +88,37 @@ abstract final class SmtpCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether the mail is initialized, now and as it changes: `false`
-  /// before [initialize] completes and after [dispose].
-  static Observable<bool> get isInitialized => _isInitialized.observable();
-
   /// What this class holds between calls, in one object, so that
   /// [reset] forgets all of it at once.
   static _SmtpState _state = _SmtpState();
+
+  /// The queue the emails wait in, consumed by every instance.
+  ///
+  /// A refusal for good, such as an unknown recipient, is logged and not
+  /// tried again; anything else is, up to the dead-letter queue. A message
+  /// may be delivered twice when an instance dies between the send and the
+  /// acknowledgement, which mail lives with.
+  ///
+  /// Each email waits sealed by [seal], recipients, words and attachments
+  /// included, since `Email.toJson` writes it so: a code or a reset link
+  /// must not be readable in the broker, its dead letters or a dump of the
+  /// outbox, and one that does not open is buried at once in the dead
+  /// letters. The first read registers [Email] in `Models`, so that the
+  /// queue can read its messages back once `QueueCapability.initialize` has it.
+  /// Four emails go at a time per instance, a first retry ten seconds
+  /// later doubles up to ten minutes, and one email has two minutes to be
+  /// sent.
+  static final QueueClient<Email> queue = _registered(
+    QueueClientBuilder<Email>('mail')
+      ..handle((message) => deliver(message.data))
+      ..concurrency(4)
+      ..backoff(Policy.duration('smtp.first_retry_ms'), max: Policy.duration('smtp.max_retry_ms'))
+      ..timeout(Policy.duration('smtp.timeout_ms')),
+  );
+
+  /// Whether the mail is initialized, now and as it changes: `false`
+  /// before [initialize] completes and after [dispose].
+  static Observable<bool> get isInitialized => _isInitialized.observable();
 
   /// Runs [callback] each time the service takes an email.
   ///
@@ -136,30 +159,6 @@ abstract final class SmtpCapability {
   /// SmtpCapability.onFailed((event) async => metrics.count('mail.retried'));
   /// ```
   static void onFailed(Future<void> Function(MailEvent event) callback) => _state.callbacks.failed.add(callback);
-
-  /// The queue the emails wait in, consumed by every instance.
-  ///
-  /// A refusal for good, such as an unknown recipient, is logged and not
-  /// tried again; anything else is, up to the dead-letter queue. A message
-  /// may be delivered twice when an instance dies between the send and the
-  /// acknowledgement, which mail lives with.
-  ///
-  /// Each email waits sealed by [seal], recipients, words and attachments
-  /// included, since `Email.toJson` writes it so: a code or a reset link
-  /// must not be readable in the broker, its dead letters or a dump of the
-  /// outbox, and one that does not open is buried at once in the dead
-  /// letters. The first read registers [Email] in `Models`, so that the
-  /// queue can read its messages back once `QueueCapability.initialize` has it.
-  /// Four emails go at a time per instance, a first retry ten seconds
-  /// later doubles up to ten minutes, and one email has two minutes to be
-  /// sent.
-  static final QueueClient<Email> queue = _registered(
-    QueueClientBuilder<Email>('mail')
-      ..handle((message) => deliver(message.data))
-      ..concurrency(4)
-      ..backoff(Policy.duration('smtp.first_retry_ms'), max: Policy.duration('smtp.max_retry_ms'))
-      ..timeout(Policy.duration('smtp.timeout_ms')),
-  );
 
   /// [queue], once [Email] is registered with `Models`.
   static QueueClient<Email> _registered(QueueClientBuilder<Email> queue) {

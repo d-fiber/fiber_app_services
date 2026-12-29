@@ -30,28 +30,26 @@
 import 'package:fiber_backend_services/src/database/protection/owner/row_scope.dart';
 import 'package:test/test.dart';
 
-List<String> _lines(RowScope scope) => [for (final setting in scope.settings) '${setting.name}=${setting.value}'];
+List<String> _lines(RowScope scope) => scope.settings.map((setting) => '${setting.name}=${setting.value}').toList();
 
-void main() {
-  group('RowScope', () {
-    test('tells the row-level security the account and the role of its owner', () {
-      final scope = RowScope.owner('a1', role: 'editor');
+void main() => group('RowScope', () {
+  test('tells the row-level security the account and the role of its owner', () {
+    final scope = RowScope.owner('a1', role: 'editor');
 
-      final lines = _lines(scope);
+    final lines = _lines(scope);
 
-      expect(lines, ['fiber.owner=a1', 'fiber.scope=', 'fiber.role=editor']);
-    });
-
-    test('reaches every row past the owner filter, and none of an owner for nobody', () {
-      final system = RowScope.system();
-      final nobody = RowScope.nobody();
-
-      final lines = [_lines(system), _lines(nobody)];
-
-      expect(lines, [
-        ['fiber.owner=', 'fiber.scope=system', 'fiber.role='],
-        ['fiber.owner=', 'fiber.scope=', 'fiber.role='],
-      ]);
-    });
+    expect(lines, ['fiber.owner=a1', 'fiber.scope=', 'fiber.role=editor']);
   });
-}
+
+  test('reaches every row past the owner filter, and none of an owner for nobody', () {
+    final system = RowScope.system();
+    final nobody = RowScope.nobody();
+
+    final lines = [_lines(system), _lines(nobody)];
+
+    expect(lines, [
+      ['fiber.owner=', 'fiber.scope=system', 'fiber.role='],
+      ['fiber.owner=', 'fiber.scope=', 'fiber.role='],
+    ]);
+  });
+});

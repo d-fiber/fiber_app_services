@@ -27,12 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/cron/cron_client.dart';
 import 'package:fiber_backend_services/src/cron/cron_event.dart';
 import 'package:fiber_backend_services/src/cron/report/callback_observer.dart';
@@ -41,6 +35,11 @@ import 'package:fiber_backend_services/src/cron/state/cache_state_store.dart';
 import 'package:fiber_backend_services/src/cron/state/cron_state.dart';
 import 'package:fiber_backend_services/src/cron/state/postgres_state_store.dart';
 import 'package:fiber_backend_services/src/cron/state/state_store.dart';
+import 'package:fiber_backend_services/src/database/evolution/migrations/migrations.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The logger of the crons, whose lines carry the scope `cron`.
 const Logger _log = Logger('cron');
@@ -88,12 +87,12 @@ abstract final class CronCapability {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
+  /// The loop of this instance, null until [initialize].
+  static Scheduler? _scheduler;
+
   /// Whether the scheduler is initialized, now and as it changes: `false`
   /// before [initialize] completes and after [dispose].
   static Observable<bool> get isInitialized => _isInitialized.observable();
-
-  /// The loop of this instance, null until [initialize].
-  static Scheduler? _scheduler;
 
   /// Runs [callback] each time a try of a cron starts, with the status
   /// `running`.

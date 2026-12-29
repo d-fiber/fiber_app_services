@@ -30,9 +30,9 @@
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/sql/raw/column.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:fiber_backend_services/src/smtp/address/mail_address.dart';
 import 'package:fiber_backend_services/src/smtp/suppression/suppression_list.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
 
 /// The [SuppressionList] of the server, in the table `__mail_suppressions__`
 /// of Postgres.
@@ -52,14 +52,14 @@ import 'package:fiber_backend_services/src/smtp/suppression/suppression_list.dar
 /// SmtpCapability.initializeWith(mailer, from: sender, suppressions: const PostgresSuppressionList());
 /// ```
 final class PostgresSuppressionList implements SuppressionList {
-  /// The list in `__mail_suppressions__`.
-  const PostgresSuppressionList();
-
   /// The proof the queries run under, named after mail.
   static const System _system = System.trusted('mail');
 
   /// The fingerprint column, as the queries read it.
   static const Column<String> _addressHash = Column('address_hash');
+
+  /// The list in `__mail_suppressions__`.
+  const PostgresSuppressionList();
 
   @override
   Future<Set<MailAddress>> suppressedAmong(List<MailAddress> addresses) async {
@@ -72,7 +72,7 @@ final class PostgresSuppressionList implements SuppressionList {
       kit.suppressionStatements.among,
       [byFingerprint.keys.toList()],
     );
-    return {for (final row in rows) byFingerprint[row.get(_addressHash)]!};
+    return rows.map((row) => byFingerprint[row.get(_addressHash)]!).toSet();
   }
 
   @override

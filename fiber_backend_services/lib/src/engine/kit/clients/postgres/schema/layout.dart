@@ -140,16 +140,20 @@ void writeTable(KitWriter arguments, TableSchema table) {
   _list(arguments, table.policies, writePolicy);
   _list(arguments, table.foreignKeys, writeCompositeKey);
   arguments.texts(table.checks);
-  _list(arguments, table.exclusions, (arguments, exclusion) {
-    arguments
+  _list(
+    arguments,
+    table.exclusions,
+    (arguments, exclusion) => arguments
       ..texts(exclusion.columns)
-      ..text(exclusion.range);
-  });
-  _optional(arguments, table.view, (arguments, view) {
-    arguments
+      ..text(exclusion.range),
+  );
+  _optional(
+    arguments,
+    table.view,
+    (arguments, view) => arguments
       ..text(view.sql)
-      ..u8(view.materialized ? 1 : 0);
-  });
+      ..u8(view.materialized ? 1 : 0),
+  );
   arguments
     ..u8(table.audited ? 1 : 0)
     ..optionalText(table.expiry?.column)
@@ -187,11 +191,13 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
     arguments.optionalText(reference.parentDeletedAt);
   });
   arguments.optionalText(column.check);
-  _optional(arguments, column.generated, (arguments, generated) {
-    arguments
+  _optional(
+    arguments,
+    column.generated,
+    (arguments, generated) => arguments
       ..text(generated.expression!)
-      ..u8(generated.stored ? 1 : 0);
-  });
+      ..u8(generated.stored ? 1 : 0),
+  );
   _optional(
     arguments,
     column.identity,
@@ -229,11 +235,13 @@ void writeMembership(KitWriter arguments, MembershipSchema membership) => argume
 
 /// Writes [index] as the kit reads an index.
 void writeIndex(KitWriter arguments, IndexSchema index) {
-  _list(arguments, index.columns, (arguments, column) {
-    arguments
+  _list(
+    arguments,
+    index.columns,
+    (arguments, column) => arguments
       ..text(column.name)
-      ..u8(column.isDescending ? 1 : 0);
-  });
+      ..u8(column.isDescending ? 1 : 0),
+  );
   arguments
     ..u8(index.unique ? 1 : 0)
     ..optionalText(index.where);
@@ -257,11 +265,13 @@ void writeEnum(KitWriter arguments, EnumSchema type) => arguments
 /// Writes [type] as the kit reads a composite.
 void writeComposite(KitWriter arguments, CompositeSchema type) {
   arguments.text(type.name);
-  _list(arguments, type.fields, (arguments, field) {
-    arguments
+  _list(
+    arguments,
+    type.fields,
+    (arguments, field) => arguments
       ..text(field.name)
-      ..text(field.type);
-  });
+      ..text(field.type),
+  );
 }
 
 /// Writes [cascade] as the kit reads a soft cascade.

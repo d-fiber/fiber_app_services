@@ -93,17 +93,6 @@ enum AuditOperation {
 /// ```
 @immutable
 final class AuditEntry {
-  /// The change [operation], made by [actor] or past the owner filter when
-  /// [bySystem], from [before] to [after], at [at].
-  const AuditEntry({
-    required this.operation,
-    required this.actor,
-    required this.bySystem,
-    required this.before,
-    required this.after,
-    required this.at,
-  });
-
   /// What the change was.
   final AuditOperation operation;
 
@@ -124,4 +113,15 @@ final class AuditEntry {
 
   /// When the change was made, by the clock of Postgres.
   final DateTime at;
+
+  /// The change [operation], made by [actor] or past the owner filter when
+  /// [bySystem], from [before] to [after], at [at].
+  const AuditEntry({
+    required this.operation,
+    required this.actor,
+    required this.bySystem,
+    required this.before,
+    required this.after,
+    required this.at,
+  });
 }

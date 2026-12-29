@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/bucket/content/blur_hash.dart';
 import 'package:fiber_backend_services/src/bucket/content/file_type.dart';
 import 'package:fiber_backend_services/src/bucket/upload_result.dart';
+import 'package:meta/meta.dart';
 
 /// The refusals of an upload a declaration answers, whole or streamed, with
 /// the same words.
@@ -62,12 +61,8 @@ abstract final class UploadRefusals {
   /// not a blurhash; null when there is none or it is valid.
   static UploadRejected? ofPreview(FileType type, String? blurHash) {
     if (blurHash == null) return null;
-    if (type.family != FileFamily.image) {
-      return const UploadRejected('Only an image carries a preview.');
-    }
-    if (!isValidBlurHash(blurHash)) {
-      return const UploadRejected('The preview is not a blurhash.');
-    }
+    if (type.family != FileFamily.image) return const UploadRejected('Only an image carries a preview.');
+    if (!isValidBlurHash(blurHash)) return const UploadRejected('The preview is not a blurhash.');
     return null;
   }
 }

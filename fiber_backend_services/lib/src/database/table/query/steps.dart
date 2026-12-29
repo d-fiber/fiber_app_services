@@ -109,10 +109,8 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     final condition = keys.isEmpty
         ? const MatchesNothing()
         : columns.length == 1
-        ? Membership(columns.single, [for (final key in keys) key.single])
-        : Disjunction([
-            for (final key in keys) Conjunction(_keyConditions(key)),
-          ]);
+        ? Membership(columns.single, keys.map((key) => key.single).toList())
+        : Disjunction(keys.map<Condition>((key) => Conjunction(_keyConditions(key))).toList());
     return FilteredQuery._(_state.copyWith(condition: condition));
   }
 
@@ -164,9 +162,7 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     final query = FilteredQuery<T, W, U>._(
       _state.copyWith(condition: also == null ? among : among & also),
     );
-    return [
-      for (final row in await query._rows()) row.toColumnMap()['row']! as Map<String, Object?>,
-    ];
+    return (await query._rows()).map((row) => row.toColumnMap()['row']! as Map<String, Object?>).toList();
   }
 
   /// How many rows of this query hold each of [values] in [column], also

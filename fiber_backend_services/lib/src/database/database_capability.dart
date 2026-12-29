@@ -27,8 +27,6 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/protection/audit/audit_entry.dart';
 import 'package:fiber_backend_services/src/database/protection/owner/owner_export.dart';
@@ -36,6 +34,7 @@ import 'package:fiber_backend_services/src/database/reaction/change_backlog.dart
 import 'package:fiber_backend_services/src/database/sql/raw/row.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show TableSchema;
 import 'package:fiber_backend_services/src/types/scope/system.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// The database of a project: its connection, its transactions, and what
 /// steps past the owner filter of its tables.

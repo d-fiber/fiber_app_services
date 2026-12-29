@@ -46,8 +46,6 @@ import 'package:fiber_backend_services/src/http/runtime.dart';
 /// ```
 Middleware provider<T extends Object?>(
   T Function(RequestContext context) create,
-) {
-  return (handler) {
-    return (context) => handler(context.provide(() => create(context)));
-  };
-}
+) =>
+    (handler) =>
+        (context) => handler(context.provide(() => create(context)));

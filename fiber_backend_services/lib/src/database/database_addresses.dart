@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/database/connection/database_url.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' show DatabaseAddress, readDatabaseAddresses;
 import 'package:fiber_backend_services/src/environment/kit_address.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/database/connection/database_url.dart';
+import 'package:meta/meta.dart';
 
 /// The addresses `Postgres.initialize` connects to: the database, the direct
 /// address behind a pooler in transaction mode, and the read replica.
@@ -52,6 +51,16 @@ import 'package:fiber_backend_services/src/database/connection/database_url.dart
 /// ```
 @internal
 final class DatabaseAddresses {
+  /// The address of `DATABASE_URL`.
+  final DatabaseUrl main;
+
+  /// The address of `DATABASE_DIRECT_URL`, given only behind a pooler in
+  /// transaction mode.
+  final DatabaseUrl? direct;
+
+  /// The address of `DATABASE_READ_URL`, or null without a replica.
+  final DatabaseUrl? replica;
+
   /// The addresses [url], [readUrl] and [directUrl] name, the variables
   /// `DATABASE_URL`, `DATABASE_READ_URL` and `DATABASE_DIRECT_URL`, each
   /// trusting [certificateAuthority] alone and sharing its pool among
@@ -94,14 +103,4 @@ final class DatabaseAddresses {
 
   /// The addresses [main], [direct] and [replica].
   const DatabaseAddresses._(this.main, {required this.direct, required this.replica});
-
-  /// The address of `DATABASE_URL`.
-  final DatabaseUrl main;
-
-  /// The address of `DATABASE_DIRECT_URL`, given only behind a pooler in
-  /// transaction mode.
-  final DatabaseUrl? direct;
-
-  /// The address of `DATABASE_READ_URL`, or null without a replica.
-  final DatabaseUrl? replica;
 }

@@ -32,12 +32,12 @@ part of '../server.dart';
 /// Why a server does not start: its configuration, its routes, its
 /// address, its certificate, or a library of another layout.
 final class EngineStartError implements Exception {
-  /// The failure the engine described as [message].
-  const EngineStartError(this.message);
-
   /// What the engine said, which never repeats a secret of the
   /// configuration.
   final String message;
+
+  /// The failure the engine described as [message].
+  const EngineStartError(this.message);
 
   @override
   String toString() => 'EngineStartError: $message';
@@ -73,11 +73,11 @@ enum BodyErrorReason {
 /// }
 /// ```
 final class EngineBodyError implements Exception {
-  /// The failure of a body for [reason].
-  const EngineBodyError._(this.reason);
-
   /// Why the body cannot be read whole.
   final BodyErrorReason reason;
+
+  /// The failure of a body for [reason].
+  const EngineBodyError._(this.reason);
 
   @override
   String toString() => 'EngineBodyError: ${reason.name}';

@@ -29,12 +29,6 @@
 
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/clients/cloud/signing/payload_hash.dart';
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/types/values/size.dart';
 import 'package:fiber_backend_services/src/bucket/content/file_type.dart';
 import 'package:fiber_backend_services/src/bucket/index/object_index.dart';
 import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
@@ -43,6 +37,11 @@ import 'package:fiber_backend_services/src/bucket/object_writes.dart';
 import 'package:fiber_backend_services/src/bucket/upload_refusals.dart';
 import 'package:fiber_backend_services/src/bucket/upload_result.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/clients/cloud/signing/payload_hash.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/values/size.dart';
+import 'package:meta/meta.dart';
 
 /// The journal of `storage`, which names an upload in parts that could not
 /// be abandoned.
@@ -59,20 +58,6 @@ const Logger _log = Logger('bucket');
 /// first part sent.
 @internal
 final class StreamedUpload {
-  /// A run that writes at [_path] in the bucket of `visibility`, through
-  /// [_store], a file of `type` of at most `maxSize`, announced as `length`
-  /// bytes, or of a size not announced when it is null, its metadata
-  /// removed when `isCleaned`.
-  StreamedUpload(
-    this._store,
-    this._path, {
-    required this._type,
-    required this._visibility,
-    required this._maxSize,
-    required this._length,
-    required this._isCleaned,
-  });
-
   /// The bucket the file goes to.
   final Visibility _visibility;
 
@@ -96,6 +81,20 @@ final class StreamedUpload {
 
   /// The upload in parts, once a part was sent.
   PartUpload? _upload;
+
+  /// A run that writes at [_path] in the bucket of `visibility`, through
+  /// [_store], a file of `type` of at most `maxSize`, announced as `length`
+  /// bytes, or of a size not announced when it is null, its metadata
+  /// removed when `isCleaned`.
+  StreamedUpload(
+    this._store,
+    this._path, {
+    required this._type,
+    required this._visibility,
+    required this._maxSize,
+    required this._length,
+    required this._isCleaned,
+  });
 
   /// Reads [body] to its end, writes it with [blurHash] as its preview,
   /// and answers what the upload ended as.

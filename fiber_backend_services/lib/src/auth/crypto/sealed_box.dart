@@ -47,11 +47,11 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// box.open(sealed, 'account:$id'); // secret
 /// ```
 final class SealedBox {
-  /// A box keyed by [secret] for [purpose], whose key is derived from both.
-  SealedBox(String secret, String purpose) : _box = SecretBox(secret, purpose);
-
   /// The box of the kit, which holds the key.
   final SecretBox _box;
+
+  /// A box keyed by [secret] for [purpose], whose key is derived from both.
+  SealedBox(String secret, String purpose) : _box = SecretBox(secret, purpose);
 
   /// [plain] sealed for [context], in base64url: the nonce, the ciphertext
   /// and the tag.

@@ -179,14 +179,11 @@ INSERT INTO codes VALUES ('a'), ('a');
         ),
       ]);
       await expectLater(Postgres.migrate(), throwsA(anything));
-      Future<List<bool>> validity() async => [
-        for (final row in await Postgres.unscopedSql(
-          _system,
-          'SELECT i.indisvalid AS valid FROM pg_index i '
-          "JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'codes_code'",
-        ))
-          row.get(const Column<bool>('valid')),
-      ];
+      Future<List<bool>> validity() async => (await Postgres.unscopedSql(
+        _system,
+        'SELECT i.indisvalid AS valid FROM pg_index i '
+        "JOIN pg_class c ON c.oid = i.indexrelid WHERE c.relname = 'codes_code'",
+      )).map((row) => row.get(const Column<bool>('valid'))).toList();
       expect(await validity(), [false], reason: 'the failed build is left');
       await Postgres.unscopedSql(
         _system,

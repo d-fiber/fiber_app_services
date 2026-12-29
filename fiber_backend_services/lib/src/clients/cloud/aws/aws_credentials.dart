@@ -32,14 +32,6 @@ import 'package:meta/meta.dart';
 /// A set of AWS credentials, and how long it stays valid.
 @immutable
 final class AwsCredentials {
-  /// Credentials made of [accessKeyId] and [secretAccessKey].
-  const AwsCredentials({
-    required this.accessKeyId,
-    required this.secretAccessKey,
-    this.sessionToken,
-    this.expiration,
-  });
-
   /// The public half, sent in the clear in every signature.
   final String accessKeyId;
 
@@ -53,6 +45,14 @@ final class AwsCredentials {
   /// The moment these credentials stop working, or null when they do not
   /// expire.
   final DateTime? expiration;
+
+  /// Credentials made of [accessKeyId] and [secretAccessKey].
+  const AwsCredentials({
+    required this.accessKeyId,
+    required this.secretAccessKey,
+    this.sessionToken,
+    this.expiration,
+  });
 
   @override
   String toString() => 'AwsCredentials($accessKeyId)';

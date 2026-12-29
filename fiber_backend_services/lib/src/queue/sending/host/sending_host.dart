@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/cache/drivers/valkey_cache_store.dart';
+import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
 import 'package:fiber_backend_services/src/database/database.dart';
 import 'package:fiber_backend_services/src/database/initialized_pools.dart';
-import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show
         DelayedDone,
@@ -41,10 +41,9 @@ import 'package:fiber_backend_services/src/engine/services.dart'
         QueueSendingLevel,
         QueueSendingLine,
         ValkeyDelayedSet;
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/support/failure_log.dart';
-import 'package:fiber_backend_services/src/cache/drivers/valkey_cache_store.dart';
 import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/support/failure_log.dart';
+import 'package:meta/meta.dart';
 
 /// What the engine asks of the services while it publishes the delayed
 /// jobs, relays the outbox and plans the jobs of a push: the broker, the
@@ -63,15 +62,15 @@ import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
 /// ```
 @internal
 final class SendingHost implements QueueSendingHost, QueueDepartureHost {
-  /// The host publishing to [_broker], and parking in, debouncing in and
-  /// claiming from `set` when given.
-  SendingHost(this._broker, {this._set});
-
   /// The broker a job is published to.
   final Broker _broker;
 
   /// The sorted set of Valkey the delayed jobs wait in.
   final ValkeyDelayedSet? _set;
+
+  /// The host publishing to [_broker], and parking in, debouncing in and
+  /// claiming from `set` when given.
+  SendingHost(this._broker, {this._set});
 
   @override
   PostgresReactionSession session() => InitializedPools.require().engineSession;
@@ -102,9 +101,7 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
       _set!.debounce(queue, key, body, id: id, quiet: quiet, lease: lease);
 
   @override
-  Future<void> execute(String sql, List<Object> parameters) async {
-    await Postgres.internalSql(sql, parameters);
-  }
+  Future<void> execute(String sql, List<Object> parameters) => Postgres.internalSql(sql, parameters);
 
   @override
   void log(QueueSendingLine line) {

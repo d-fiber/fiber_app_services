@@ -45,9 +45,7 @@ final class _Live extends Subscription {
   List<Topic> send(SendContext context) => [Topic('live')];
 }
 
-final _raw = webSocketHandler((socket) {
-  socket.messages.listen(socket.send);
-});
+final _raw = webSocketHandler((socket) => socket.messages.listen(socket.send));
 
 Future<void> main() async {
   RealtimeBus.current = await RealtimeBus.initializeMemory();

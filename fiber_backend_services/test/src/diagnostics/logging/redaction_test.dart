@@ -53,14 +53,10 @@ void main() {
     const plain = ['account_id', 'queue', 'code', 'cache_key_count', 'author'];
 
     for (final name in sensitive) {
-      test('masks a field named $name', () {
-        expect(Redaction.isSensitiveKey(name), isTrue, reason: name);
-      });
+      test('masks a field named $name', () => expect(Redaction.isSensitiveKey(name), isTrue, reason: name));
     }
     for (final name in plain) {
-      test('keeps a field named $name', () {
-        expect(Redaction.isSensitiveKey(name), isFalse, reason: name);
-      });
+      test('keeps a field named $name', () => expect(Redaction.isSensitiveKey(name), isFalse, reason: name));
     }
   });
 
@@ -84,9 +80,7 @@ void main() {
       '': '',
     };
     for (final MapEntry(key: text, value: expected) in cases.entries) {
-      test('turns "$text" into "$expected"', () {
-        expect(Redaction.redactText(text), expected);
-      });
+      test('turns "$text" into "$expected"', () => expect(Redaction.redactText(text), expected));
     }
 
     test('reads a long run of separators in linear time', () {
@@ -98,9 +92,11 @@ void main() {
     });
   });
 
-  group('Redaction.redact', () {
-    test('masks nested secrets and the credentials quoted in a text', () {
-      expect(
+  group(
+    'Redaction.redact',
+    () => test(
+      'masks nested secrets and the credentials quoted in a text',
+      () => expect(
         Redaction.redact({
           'password': 'x',
           'nested': {
@@ -117,7 +113,7 @@ void main() {
           },
           'reason': 'connect to valkey://[redacted]@cache failed',
         },
-      );
-    });
-  });
+      ),
+    ),
+  );
 }

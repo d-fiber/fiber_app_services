@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
+import 'package:fiber_backend_services/src/bucket/visibility.dart';
 import 'package:fiber_backend_services/src/database/codec/json_codec.dart';
 import 'package:fiber_backend_services/src/types/models/json_model.dart';
-import 'package:fiber_backend_services/src/bucket/visibility.dart';
-import 'package:fiber_backend_services/src/bucket/index/gen/database.dart';
+import 'package:meta/meta.dart';
 
 /// The key of a [StoredObject] in its bucket, such as `users/42/avatar`.
 extension type const ObjectKey(String value) implements String {}
@@ -52,16 +51,6 @@ extension type const ObjectKey(String value) implements String {}
 /// ```
 @immutable
 final class StoredObject implements JsonModel {
-  /// The object of the index [row], read from [url] when it is public.
-  StoredObject.of(IndexedObject row, {this.url})
-    : key = row.key,
-      visibility = row.visibility,
-      contentType = row.contentType,
-      byteSize = row.byteSize,
-      checksum = row.checksum,
-      blurHash = row.blurHash,
-      updatedAt = row.updatedAt;
-
   /// The key of the object in its bucket, such as `users/42/avatar`.
   final ObjectKey key;
 
@@ -88,6 +77,16 @@ final class StoredObject implements JsonModel {
   /// its checksum so that a cache never serves the previous version; null
   /// for a private object, read through a signed address.
   final Uri? url;
+
+  /// The object of the index [row], read from [url] when it is public.
+  StoredObject.of(IndexedObject row, {this.url})
+    : key = row.key,
+      visibility = row.visibility,
+      contentType = row.contentType,
+      byteSize = row.byteSize,
+      checksum = row.checksum,
+      blurHash = row.blurHash,
+      updatedAt = row.updatedAt;
 
   /// This object as JSON, the columns of its row without its address.
   @override

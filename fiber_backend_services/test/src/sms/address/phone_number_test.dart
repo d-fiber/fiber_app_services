@@ -51,7 +51,5 @@ void main() {
     }
   });
 
-  test('hides all but the start and the end of a number', () {
-    expect(maskPhone('+33612345678'), '+33*******78');
-  });
+  test('hides all but the start and the end of a number', () => expect(maskPhone('+33612345678'), '+33*******78'));
 }

@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
-import 'package:fiber_backend_services/src/engine/services.dart' show followValkeyHealth;
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/clients/valkey/pubsub/valkey_subscriber.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show followValkeyHealth;
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// The connection to Valkey a scribe project shares, initialized once per
 /// process.

@@ -31,13 +31,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/backend.dart';
 import 'package:fiber_backend_services/src/server/scribe_server.dart';
 import 'package:fiber_backend_services/src/server/server_boot.dart';
 import 'package:fiber_backend_services/src/server/server_mode.dart';
 import 'package:fiber_backend_services/src/server/shutdown.dart';
+import 'package:meta/meta.dart';
 
 /// The log of the isolates of a server, whose lines carry the scope
 /// `server`.
@@ -63,6 +62,22 @@ const _log = Logger('server');
 /// ```
 @internal
 final class ServerIsolate {
+  /// The port the isolate reports on.
+  final _events = ReceivePort();
+
+  /// Completes with the port the isolate takes its stop on, once it
+  /// serves, or with the error it stopped on before.
+  final _serving = Completer<SendPort>();
+
+  /// Completes when the isolate has ended.
+  final _ended = Completer<void>();
+
+  /// The port the isolate takes its stop on.
+  late final SendPort _commands;
+
+  /// Whether [stop] was called, so that the end of the isolate is expected.
+  var _stopping = false;
+
   /// An isolate not started yet.
   ServerIsolate._();
 
@@ -91,22 +106,6 @@ final class ServerIsolate {
     other._commands = await other._serving.future;
     return other;
   }
-
-  /// The port the isolate reports on.
-  final _events = ReceivePort();
-
-  /// Completes with the port the isolate takes its stop on, once it
-  /// serves, or with the error it stopped on before.
-  final _serving = Completer<SendPort>();
-
-  /// Completes when the isolate has ended.
-  final _ended = Completer<void>();
-
-  /// The port the isolate takes its stop on.
-  late final SendPort _commands;
-
-  /// Whether [stop] was called, so that the end of the isolate is expected.
-  var _stopping = false;
 
   /// Tells the isolate to shut down, and completes once it has ended.
   Future<void> stop() {
@@ -179,14 +178,6 @@ Future<void> _serveIsolate(_IsolateStart start) async {
 /// What [ServerIsolate.spawn] hands the isolate it starts, sent across the
 /// isolate boundary as one message.
 final class _IsolateStart {
-  const _IsolateStart(
-    this.server, {
-    required this.port,
-    required this.isolates,
-    required this.events,
-    required this.engineAddress,
-  });
-
   /// The server the isolate serves.
   final ScribeServer server;
 
@@ -201,4 +192,12 @@ final class _IsolateStart {
 
   /// The address of the engine of the first isolate, which this one attaches to.
   final int engineAddress;
+
+  const _IsolateStart(
+    this.server, {
+    required this.port,
+    required this.isolates,
+    required this.events,
+    required this.engineAddress,
+  });
 }

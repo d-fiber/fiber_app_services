@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
+import 'package:meta/meta.dart';
 
 /// Which page of a list a caller asks for: the [size] rows that come after
 /// the row [after] names, or the first ones.
@@ -41,6 +40,12 @@ import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
 /// thousandth page as at the first.
 @immutable
 final class CursorRequest {
+  /// The cursor of the last row of the previous page, or null for the first.
+  final String? after;
+
+  /// How many rows are asked for.
+  final int size;
+
   /// A request for [size] rows after the cursor [after], or the first ones.
   ///
   /// Throws a [Refusal] when [size] is outside 1 to [maxSize], or [after] is
@@ -82,26 +87,20 @@ final class CursorRequest {
 
   /// A request already checked, with an empty cursor turned into null.
   const CursorRequest._(this.after, this.size);
-
-  /// The cursor of the last row of the previous page, or null for the first.
-  final String? after;
-
-  /// How many rows are asked for.
-  final int size;
 }
 
 /// A page of a list read by cursor, and the cursor of the next one.
 @immutable
 final class CursorPage<T> {
-  /// The page of [items], followed by the page after [next], or the last
-  /// one when [next] is null.
-  const CursorPage(this.items, this.next);
-
   /// The rows of this page.
   final List<T> items;
 
   /// The cursor to ask for the next page with, or null after the last.
   final String? next;
+
+  /// The page of [items], followed by the page after [next], or the last
+  /// one when [next] is null.
+  const CursorPage(this.items, this.next);
 
   /// This page with each item turned by [convert], the same cursor kept.
   CursorPage<U> map<U>(U Function(T item) convert) => CursorPage(List<U>.unmodifiable(items.map(convert)), next);

@@ -53,9 +53,6 @@ part of 'query.dart';
 ///     .select((g) => (owner: g.value((o) => o.ownerId), orders: g.count()));
 /// ```
 final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>> {
-  /// The groups of [_query] made by [_keys], kept by [_having].
-  GroupedQuery._(this._query, this._keys, [this._having = const []]);
-
   /// The query whose rows are grouped.
   final QueryBase<T, W, U, Object?> _query;
 
@@ -64,6 +61,9 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
 
   /// The conditions a group meets to be read, on its aggregates.
   final List<QueryHaving> _having;
+
+  /// The groups of [_query] made by [_keys], kept by [_having].
+  GroupedQuery._(this._query, this._keys, [this._having = const []]);
 
   /// These groups, made by the column [column] names as well.
   GroupedQuery<T, W, U> groupBy(Field<W, Object?> Function(W o) column) => GroupedQuery._(_query, [
@@ -134,19 +134,20 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
     if (rows.length > QueryBase.maxRows) {
       throw UnsafeQueryError.tooManyRows(session.table.schema.name, QueryBase.maxRows);
     }
-    return [
-      for (final row in rows)
-        read(
-          Selection<W>._(
-            session.table.columns,
-            _FromAggregates(
-              [for (var i = 0; i < asked.length; i++) row[_keys.length + i]],
-              asked,
-              _keysOf(row),
+    return rows
+        .map(
+          (row) => read(
+            Selection<W>._(
+              session.table.columns,
+              _FromAggregates(
+                [for (var i = 0; i < asked.length; i++) row[_keys.length + i]],
+                asked,
+                _keysOf(row),
+              ),
             ),
           ),
-        ),
-    ];
+        )
+        .toList();
   }
 
   /// The values of the keys in [row], by label, read from its first
@@ -161,8 +162,8 @@ final class GroupedQuery<T extends JsonModel, W extends Where<W>, U extends Upda
   /// Throws a [StateError] when the query has a `distinctOn`.
   Future<PostgresAnswer> _groups(List<_Aggregate> aggregates, {required int limit}) => _query._read(
     QueryGroups(
-      keys: [for (final key in _keys) key.key],
-      aggregates: [for (final aggregate in aggregates) aggregate.asked],
+      keys: _keys.map((key) => key.key).toList(),
+      aggregates: aggregates.map((aggregate) => aggregate.asked).toList(),
       having: _having,
       limit: limit,
     ),
@@ -181,21 +182,22 @@ Future<List<R>> _selectRows<T extends JsonModel, W extends Where<W>, U extends U
   try {
     read(recorder);
   } on _ReadsRows {
-    return [
-      for (final row in await query._rows())
-        read(
-          Selection<W>._(
-            session.table.columns,
-            _FromRow(row.toColumnMap()['row']! as Map<String, Object?>),
+    return (await query._rows())
+        .map(
+          (row) => read(
+            Selection<W>._(
+              session.table.columns,
+              _FromRow(row.toColumnMap()['row']! as Map<String, Object?>),
+            ),
           ),
-        ),
-    ];
+        )
+        .toList();
   }
   final asked = recorder._asked;
   if (asked.isEmpty) {
     throw StateError('A select reads at least one value or aggregate.');
   }
-  final rows = await query._read(QueryAggregates([for (final aggregate in asked) aggregate.asked]));
+  final rows = await query._read(QueryAggregates(asked.map((aggregate) => aggregate.asked).toList()));
   final row = rows.single;
   return [
     read(
@@ -228,15 +230,15 @@ Future<List<R>> _selectRows<T extends JsonModel, W extends Where<W>, U extends U
 ///     .select((g) => g.value((o) => o.ownerId));
 /// ```
 final class Having<W extends Where<W>> {
-  /// The comparisons of one `having`, over the typed columns [_columns]
-  /// builds.
-  Having._(this._columns);
-
   /// A new set of the typed columns of the table.
   final W Function() _columns;
 
   /// The conditions written so far, in order.
   final List<QueryHaving> _conditions = [];
+
+  /// The comparisons of one `having`, over the typed columns [_columns]
+  /// builds.
+  Having._(this._columns);
 
   /// How many rows the group holds.
   HavingValue<W, int> count() => HavingValue._(this, const _Aggregate.count(), (v) => v);
@@ -284,10 +286,6 @@ final class Having<W extends Where<W>> {
 ///     .having((h) => h.sum((o) => o.total).gte(10000))
 /// ```
 final class HavingValue<W extends Where<W>, V> {
-  /// The aggregate [_aggregate], whose comparisons go to [_having], each
-  /// value turned into a parameter by [_encode].
-  HavingValue._(this._having, this._aggregate, this._encode);
-
   /// The conditions this comparison adds to.
   final Having<W> _having;
 
@@ -297,6 +295,10 @@ final class HavingValue<W extends Where<W>, V> {
   /// The parameter a value compared with the aggregate is sent as: the
   /// value itself, or the text of a [Decimal], which keeps every digit.
   final Object? Function(V value) _encode;
+
+  /// The aggregate [_aggregate], whose comparisons go to [_having], each
+  /// value turned into a parameter by [_encode].
+  HavingValue._(this._having, this._aggregate, this._encode);
 
   /// The groups whose aggregate equals [value].
   Having<W> eq(V value) => _add(ComparisonOperator.equal, value);
@@ -358,6 +360,12 @@ enum TimeUnit {
 
 /// What a group is made by: a column, or a time cut to a unit.
 final class _GroupKey {
+  /// The name of the key in the values of a group.
+  final String label;
+
+  /// What the kit groups by and reads.
+  final QueryGroupKey key;
+
   /// The key named [label] in a group, which the kit writes from [key].
   const _GroupKey(this.label, this.key);
 
@@ -371,10 +379,4 @@ final class _GroupKey {
 
   /// The label of the key of the column [name] cut to [unit].
   static String timeLabel(String name, TimeUnit unit) => '$name@${unit.name}';
-
-  /// The name of the key in the values of a group.
-  final String label;
-
-  /// What the kit groups by and reads.
-  final QueryGroupKey key;
 }

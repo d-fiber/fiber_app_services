@@ -190,10 +190,11 @@ void main() {
     );
   });
 
-  test('hashes a payload as scribe hashed it in pure Dart', () {
-    expect(
+  test(
+    'hashes a payload as scribe hashed it in pure Dart',
+    () => expect(
       sha256Hex(utf8.encode('abc')),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
+    ),
+  );
 }

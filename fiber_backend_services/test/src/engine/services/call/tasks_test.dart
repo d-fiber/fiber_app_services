@@ -38,13 +38,13 @@ const int probeTask = 0x1003;
 
 /// How a task the engine ran on a lane settled.
 final class Settled {
-  Settled(this.outcome, this.bytes);
-
   /// 0 for an answer, 1 for a failure, 2 when no settle came in time.
   final int outcome;
 
   /// The answer or the failure.
   final List<int> bytes;
+
+  Settled(this.outcome, this.bytes);
 }
 
 Future<Settled> runTask(int lane, int deadlineMs, List<int> payload) async {
@@ -61,7 +61,7 @@ Future<Settled> runTask(int lane, int deadlineMs, List<int> payload) async {
 
 Future<void> serveThenEnd(SendPort events) async {
   final ready = ReceivePort();
-  ServiceMailbox.serve(7, (task) {
+  ServiceMailbox.serve(7, (_) {
     events.send('took');
     Isolate.exit();
   });
@@ -87,7 +87,7 @@ void main() {
   });
 
   test('settles a task whose handler throws as a failure with the text of the error', () async {
-    ServiceMailbox.serve(2, (task) async => throw StateError('the job broke'));
+    ServiceMailbox.serve(2, (_) async => throw StateError('the job broke'));
 
     final settled = await runTask(2, 5000, const []);
 
@@ -120,8 +120,8 @@ void main() {
       for (var index = 0; index < 300; index++) runTask(4, 10000, [index % 256]),
     ]);
 
-    expect({for (final one in settled) one.outcome}, {0});
-    expect([for (final one in settled) one.bytes.single], [for (var index = 0; index < 300; index++) index % 256]);
+    expect(settled.map((one) => one.outcome).toSet(), {0});
+    expect(settled.map((one) => one.bytes.single).toList(), [for (var index = 0; index < 300; index++) index % 256]);
   });
 
   test('hands a task no isolate serves any more to nobody, so it times out', () async {

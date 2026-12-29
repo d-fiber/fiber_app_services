@@ -48,10 +48,10 @@ final class _Rollback implements Exception {
 }
 
 final class _FlakyBroker implements Broker {
-  _FlakyBroker(this.inner);
-
   final MemoryBroker inner;
   int failures = 0;
+
+  _FlakyBroker(this.inner);
 
   @override
   Future<void> publish(String queue, String body) async {

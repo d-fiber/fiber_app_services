@@ -50,6 +50,13 @@ import 'package:fiber_backend_services/src/support/name_rule.dart';
 /// name.dead.isDead; // true
 /// ```
 extension type const QueueName._(String value) implements String {
+  /// What the name of a dead-letter queue adds to the name of its queue.
+  static const String deadSuffix = '-dead';
+
+  /// The rule of a declared name, 3 to 58 characters, 63 once [deadSuffix]
+  /// is added.
+  static const NameRule _rule = NameRule(min: 3, max: 58);
+
   /// The name [value] a queue is declared with.
   ///
   /// Throws an [ArgumentError] for a name that is not 3 to 58 lowercase
@@ -71,13 +78,6 @@ extension type const QueueName._(String value) implements String {
   /// broker serves the queues and the dead-letter queues alike, whose names
   /// were checked when the queue was declared.
   const QueueName.trusted(this.value);
-
-  /// What the name of a dead-letter queue adds to the name of its queue.
-  static const String deadSuffix = '-dead';
-
-  /// The rule of a declared name, 3 to 58 characters, 63 once [deadSuffix]
-  /// is added.
-  static const NameRule _rule = NameRule(min: 3, max: 58);
 
   /// The name of the dead-letter queue of this queue.
   QueueName get dead => QueueName._('$value$deadSuffix');

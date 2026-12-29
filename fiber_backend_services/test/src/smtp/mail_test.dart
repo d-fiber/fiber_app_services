@@ -75,7 +75,7 @@ void main() {
   });
 
   final hello = SmtpClientBuilder<String>('hello')
-    ..subject((name) => 'Hello')
+    ..subject((_) => 'Hello')
     ..text((name) => 'Hi $name');
   final ada = MailAddress('ada@example.com');
 
@@ -175,8 +175,9 @@ void main() {
     expect(data['sealed'], startsWith('k1.'));
   });
 
-  test('refuses to open without DATABASE_ENCRYPTION_KEYS', () async {
-    await expectLater(
+  test(
+    'refuses to open without DATABASE_ENCRYPTION_KEYS',
+    () => expectLater(
       () => SmtpCapability.initialize(
         'smtp://127.0.0.1:1025?tls=none',
         from: 'no-reply@fiber.dev',
@@ -188,13 +189,13 @@ void main() {
           contains('DATABASE_ENCRYPTION_KEYS is required'),
         ),
       ),
-    );
-  });
+    ),
+  );
 
   test('delivers a sealed email through the queue to the server', () async {
     final subject = 'Sealed ${Identifier.next()}';
     final sealedHello = SmtpClientBuilder<String>('sealed-hello')
-      ..subject((name) => subject)
+      ..subject((_) => subject)
       ..text((name) => 'Hi $name');
     SmtpCapability.initializeWith(
       await SmtpMailer.initialize(
@@ -212,10 +213,11 @@ void main() {
     expect(received['Text'], contains('Hi Ada'));
   });
 
-  test('refuses a default sender that is not an address', () async {
-    await expectLater(
+  test(
+    'refuses a default sender that is not an address',
+    () => expectLater(
       () => SmtpCapability.initialize('smtp://127.0.0.1:1025?tls=none', from: 'nobody'),
       throwsA(isA<ConfigurationError>()),
-    );
-  });
+    ),
+  );
 }

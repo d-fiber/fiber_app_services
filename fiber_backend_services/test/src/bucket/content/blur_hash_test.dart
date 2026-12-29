@@ -31,9 +31,7 @@ import 'package:fiber_backend_services/src/bucket/content/blur_hash.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('accepts a well-formed blurhash', () {
-    expect(isValidBlurHash('LEHV6nWB2yk8pyo0adR*.7kCMdnj'), isTrue);
-  });
+  test('accepts a well-formed blurhash', () => expect(isValidBlurHash('LEHV6nWB2yk8pyo0adR*.7kCMdnj'), isTrue));
 
   test('refuses a hash of the wrong length, alphabet or size', () {
     for (final hash in [

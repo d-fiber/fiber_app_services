@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
+import 'package:meta/meta.dart';
 
 /// A code or a link that `auth` sends to the owner of an account, as the
 /// email templates of `auth` receive it.
@@ -51,18 +50,6 @@ import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 /// ```
 @immutable
 final class AuthMail {
-  /// A message for [purpose], to [email], carrying [secret], about
-  /// [accountId] once the account exists, and [link] when the purpose is a
-  /// link and the application has an address.
-  const AuthMail({
-    required this.purpose,
-    required this.role,
-    required this.email,
-    required this.secret,
-    this.accountId,
-    this.link,
-  });
-
   /// What the message is for.
   final TokenPurpose purpose;
 
@@ -84,6 +71,18 @@ final class AuthMail {
   /// `/reset-password#token=...` for a reset, `/verify-email#token=...`
   /// for a proof of email; null for a code.
   final Uri? link;
+
+  /// A message for [purpose], to [email], carrying [secret], about
+  /// [accountId] once the account exists, and [link] when the purpose is a
+  /// link and the application has an address.
+  const AuthMail({
+    required this.purpose,
+    required this.role,
+    required this.email,
+    required this.secret,
+    this.accountId,
+    this.link,
+  });
 
   /// How long [secret] can be spent, which an email tells its reader.
   Duration get lifetime => purpose.lifetime;

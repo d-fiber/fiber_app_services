@@ -43,10 +43,6 @@ import 'package:fiber_backend_services/src/realtime/topic.dart';
 /// event.topicId; // todos
 /// ```
 final class RealtimeEvent {
-  /// The event of [data] on the topic [topicId], kept by its family under
-  /// [id] when it keeps its events.
-  RealtimeEvent(this.topicId, this.data, {this.id});
-
   /// The [Topic.id] of the topic, such as `todo:7`.
   final String topicId;
 
@@ -60,6 +56,21 @@ final class RealtimeEvent {
   /// A client hands back the last one it received when it connects again,
   /// and receives what it missed since.
   final String? id;
+
+  /// The text of the WebSocket frame of this event,
+  /// `{"type":"event","topic":"todo:7","data":...}`, with `"id":"..."`
+  /// after the topic for an event its family keeps, built at its first use
+  /// and shared by every socket that sends it.
+  ///
+  /// `engine-kit` writes it, the same for every language, so the SDKs read
+  /// one protocol. [data] is one JSON value, which the bus checks before it
+  /// hands an event over, so no payload adds members of its own to the
+  /// frame.
+  late final String frame = eventFrame(topicId, data, id: id);
+
+  /// The event of [data] on the topic [topicId], kept by its family under
+  /// [id] when it keeps its events.
+  RealtimeEvent(this.topicId, this.data, {this.id});
 
   /// Whether [text] is the place of a kept event, two whole numbers of one
   /// to twenty digits joined by a dash, as Valkey writes the identifier of
@@ -80,15 +91,4 @@ final class RealtimeEvent {
   /// RealtimeEvent.compareIds('5-1', '5-0'); // 1
   /// ```
   static int compareIds(String a, String b) => compareRealtimePlaces(a, b);
-
-  /// The text of the WebSocket frame of this event,
-  /// `{"type":"event","topic":"todo:7","data":...}`, with `"id":"..."`
-  /// after the topic for an event its family keeps, built at its first use
-  /// and shared by every socket that sends it.
-  ///
-  /// `engine-kit` writes it, the same for every language, so the SDKs read
-  /// one protocol. [data] is one JSON value, which the bus checks before it
-  /// hands an event over, so no payload adds members of its own to the
-  /// frame.
-  late final String frame = eventFrame(topicId, data, id: id);
 }

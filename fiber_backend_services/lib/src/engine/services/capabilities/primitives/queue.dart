@@ -64,11 +64,11 @@ abstract final class _Op {
 /// keys.unique('mail', 'welcome-42'); // app:q:unique:mail:welcome-42
 /// ```
 final class ValkeyQueueKeys {
-  /// The keys under [prefix].
-  const ValkeyQueueKeys(this.prefix);
-
   /// What every key starts with.
   final String prefix;
+
+  /// The keys under [prefix].
+  const ValkeyQueueKeys(this.prefix);
 
   /// The sorted set of the jobs that wait for their time.
   String get delayed => _key(0);
@@ -114,14 +114,14 @@ final class ValkeyQueueKeys {
 /// await delayed.park('mail', body, id: 'job-1', delay: const Duration(minutes: 5));
 /// ```
 final class ValkeyDelayedSet {
-  /// The delayed set under [keys], through [client].
-  const ValkeyDelayedSet(this.client, this.keys);
-
   /// The client the scripts run on.
   final ValkeyClient client;
 
   /// The keys of the queues.
   final ValkeyQueueKeys keys;
+
+  /// The delayed set under [keys], through [client].
+  const ValkeyDelayedSet(this.client, this.keys);
 
   /// Parks the job [body] of [queue], of [id], for [delay].
   Future<void> park(
@@ -222,12 +222,12 @@ final class ValkeyDelayedSet {
 /// await delayed.remove([DelayedDone(member, id: job.id)]);
 /// ```
 final class DelayedDone {
-  /// The job of [id], held in the set as [member].
-  const DelayedDone(this.member, {required this.id});
-
   /// The member of the set, as [ValkeyDelayedSet.claim] gave it.
   final String member;
 
   /// The id of the job.
   final String id;
+
+  /// The job of [id], held in the set as [member].
+  const DelayedDone(this.member, {required this.id});
 }

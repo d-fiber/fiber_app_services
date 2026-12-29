@@ -29,9 +29,9 @@
 
 import 'dart:typed_data';
 
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/bucket/object_store.dart';
 import 'package:fiber_backend_services/src/bucket/visibility.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// An [ObjectStore] held in memory, for the tests of a project.
 ///
@@ -181,12 +181,12 @@ String _place(Visibility visibility, String key) => '${visibility.name}/$key';
 
 /// The bytes of an object of a [MemoryObjectStore], and its media type.
 final class _Stored {
-  /// The [bytes] of an object of [contentType].
-  const _Stored(this.bytes, {required this.contentType});
-
   /// The bytes of the object.
   final Uint8List bytes;
 
   /// Its media type.
   final String contentType;
+
+  /// The [bytes] of an object of [contentType].
+  const _Stored(this.bytes, {required this.contentType});
 }

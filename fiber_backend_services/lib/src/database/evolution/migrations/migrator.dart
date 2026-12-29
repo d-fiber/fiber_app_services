@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/services.dart';
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
-import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/database/connection/database_session.dart';
 import 'package:fiber_backend_services/src/database/errors/migration_error.dart';
 import 'package:fiber_backend_services/src/database/evolution/migrations/migration.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart';
+import 'package:fiber_backend_services/src/environment/policy.dart';
 
 /// The logger of the migrations, whose lines carry the scope
 /// `database:migrations`.
@@ -92,12 +91,12 @@ const Logger _log = Logger('database:migrations');
 /// );
 /// ```
 final class Migrator {
-  /// A migrator working on `pool`.
-  Migrator(this._pool);
-
   /// The pool the lock is held on and the migrations run on, one connection
   /// for the whole run, closed after it when a migration ran.
   final DatabasePool _pool;
+
+  /// A migrator working on `pool`.
+  Migrator(this._pool);
 
   /// How long an instance waits for another to finish migrating.
   static Duration get lockWait => Policy.duration('migrations.lock_wait_ms');
@@ -124,14 +123,15 @@ final class Migrator {
         own: own,
         migrations: {
           for (final MapEntry(key: owner, value: list) in migrations.entries)
-            owner: [
-              for (final migration in list)
-                PostgresMigration(
-                  name: migration.name,
-                  sql: migration.sql,
-                  isTransactional: migration.transactional,
-                ),
-            ],
+            owner: list
+                .map(
+                  (migration) => PostgresMigration(
+                    name: migration.name,
+                    sql: migration.sql,
+                    isTransactional: migration.transactional,
+                  ),
+                )
+                .toList(),
         },
         onEvent: _logged,
       );

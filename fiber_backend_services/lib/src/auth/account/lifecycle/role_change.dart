@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
+import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
+import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
-import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// Moves [accountId] to [role], closes every session of the account, and
 /// tells `AuthCapability.onRoleChanged`; the work of

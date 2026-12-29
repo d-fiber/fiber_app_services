@@ -34,12 +34,12 @@ typedef ServiceCreate<T extends Object> = CreatedService<T> Function();
 
 /// A service the generated code just created, with what releases it.
 final class CreatedService<T extends Object> {
-  /// The [service], released by [dispose] when it holds something.
-  const CreatedService({required this.service, this.dispose});
-
   /// The service, ready to be read.
   final T service;
 
   /// What releases [service], `null` when it holds nothing.
   final ServiceDispose? dispose;
+
+  /// The [service], released by [dispose] when it holds something.
+  const CreatedService({required this.service, this.dispose});
 }

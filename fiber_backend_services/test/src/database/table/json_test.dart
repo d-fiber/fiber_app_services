@@ -41,8 +41,9 @@ void main() {
       'reads a date, a jsonb map and a null back as Postgres stores them',
       () async {
         final placed = DateTime.utc(2026, 9, 30, 8, 15);
-        final stored = await asCaller(account(alice), () async {
-          return ok(
+        final stored = await asCaller(
+          account(alice),
+          () async => ok(
             await orderTable.insert(
               OrderDraft(
                 id: OrderId(Identifier.next()),
@@ -55,8 +56,8 @@ void main() {
                 createdAt: placed,
               ),
             ),
-          );
-        });
+          ),
+        );
         expect(stored.createdAt, placed);
         expect(stored.extra, {
           'gift': true,
@@ -77,8 +78,9 @@ void main() {
       );
     });
 
-    test('an update casts a date and filters on one', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'an update casts a date and filters on one',
+      () => asCaller(account(alice), () async {
         final mine = ok(await orderTable.insert(orderDraft()));
         final later = DateTime.utc(2030);
         ok(
@@ -87,11 +89,12 @@ void main() {
         final found = await orderTable.where((o) => o.createdAt.gte(DateTime.utc(2029))).one();
         expect(found?.createdAt, later);
         expect(found?.note, 'moved');
-      });
-    });
+      }),
+    );
 
-    test('an upsert sets a column back to null', () async {
-      await asCaller(account(alice), () async {
+    test(
+      'an upsert sets a column back to null',
+      () => asCaller(account(alice), () async {
         final mine = ok(
           await orderTable.insert(
             OrderDraft(
@@ -108,8 +111,8 @@ void main() {
           ),
         );
         expect(replaced.note, isNull);
-      });
-    });
+      }),
+    );
 
     test(
       'refuses an empty where, and an update that sets nothing',

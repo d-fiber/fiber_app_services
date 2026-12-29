@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:meta/meta.dart';
 
 /// A Postgres enum a table uses, with the values of its Dart enum.
 ///
@@ -49,15 +48,15 @@ import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/la
 /// ```
 @immutable
 final class EnumSchema {
-  /// The enum [name] of [values], in order.
-  const EnumSchema(this.name, this.values);
-
   /// The name of the type in Postgres.
   final String name;
 
   /// The values, the names of the cases of the Dart enum, in the order
   /// Postgres sorts them.
   final List<String> values;
+
+  /// The enum [name] of [values], in order.
+  const EnumSchema(this.name, this.values);
 
   /// The statement that creates the type, each value quoted as a string.
   ///
@@ -87,15 +86,15 @@ final class EnumSchema {
 /// ```
 @immutable
 final class CompositeSchema {
-  /// The composite type [name] of [fields], by name and SQL type.
-  const CompositeSchema(this.name, this.fields);
-
   /// The name of the type in Postgres.
   final String name;
 
   /// The fields, by name, with their SQL type, in the order of the columns
   /// of the declaration.
   final List<CompositeField> fields;
+
+  /// The composite type [name] of [fields], by name and SQL type.
+  const CompositeSchema(this.name, this.fields);
 
   /// The statement that creates the type, the type of each field copied as
   /// it is.
@@ -114,12 +113,12 @@ final class CompositeSchema {
 /// ```
 @immutable
 final class CompositeField {
-  /// The field [name] of SQL [type].
-  const CompositeField(this.name, {required this.type});
-
   /// The name of the field.
   final String name;
 
   /// The SQL type of the field, such as `text`.
   final String type;
+
+  /// The field [name] of SQL [type].
+  const CompositeField(this.name, {required this.type});
 }

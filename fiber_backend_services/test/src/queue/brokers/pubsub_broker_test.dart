@@ -104,7 +104,7 @@ void main() {
     }
 
     expect(
-      [for (final message in received) message.body],
+      received.map((message) => message.body).toList(),
       unorderedEquals(['\u{FFFD}\u{FFFD}\u{FFFD}', 'a good job']),
     );
   });

@@ -30,8 +30,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show
         CloudConfigurationInvalid,
@@ -40,9 +40,8 @@ import 'package:fiber_backend_services/src/engine/services.dart'
         CloudHttpRefused,
         CloudHttpTimedOut,
         CloudHttpUnavailable;
-import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
-import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:meta/meta.dart';
 
 /// The HTTP client every call to a cloud provider goes through.
 ///
@@ -79,6 +78,37 @@ import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.da
 /// client.dispose();
 /// ```
 final class CloudClient {
+  /// The connections to one host [send] opens by default, 32.
+  ///
+  /// A thousand calls at once to a local S3 or SQS end three to six times
+  /// sooner over 32 connections than over a thousand, and sooner than over
+  /// 8 or 16; against a provider over TLS, each connection the cap saves
+  /// is also a handshake saved.
+  static const int defaultMaxConnectionsPerHost = 32;
+
+  /// The largest answer a call reads by default, 16 MiB.
+  ///
+  /// It covers every answer the drivers read without a size of their own:
+  /// ten queue messages of 256 KiB, even escaped twice over in JSON or
+  /// encoded in base64, a page of a listing, a token. A storage download
+  /// passes the largest size its file was declared with instead.
+  static const int defaultMaxResponseBytes = 16 * 1024 * 1024;
+
+  /// The longest a call waits for its whole answer, unless it passes its own.
+  final Duration timeout;
+
+  /// The most connections [send] keeps open to one host at once.
+  final int maxConnectionsPerHost;
+
+  /// The largest answer a call reads, in bytes, unless it passes its own.
+  final int maxResponseBytes;
+
+  /// The client in Rust (the services of the engine) that holds the connections
+  /// of [send], capped per host, and those of [poll], uncapped: each held
+  /// call needs a connection of its own, and how many there are is bounded
+  /// by the readers the code declares, not by the traffic.
+  final CloudHttpClient _http;
+
   CloudClient._(
     this._http, {
     required this.timeout,
@@ -114,37 +144,6 @@ final class CloudClient {
       maxResponseBytes: maxResponseBytes,
     );
   }
-
-  /// The connections to one host [send] opens by default, 32.
-  ///
-  /// A thousand calls at once to a local S3 or SQS end three to six times
-  /// sooner over 32 connections than over a thousand, and sooner than over
-  /// 8 or 16; against a provider over TLS, each connection the cap saves
-  /// is also a handshake saved.
-  static const int defaultMaxConnectionsPerHost = 32;
-
-  /// The largest answer a call reads by default, 16 MiB.
-  ///
-  /// It covers every answer the drivers read without a size of their own:
-  /// ten queue messages of 256 KiB, even escaped twice over in JSON or
-  /// encoded in base64, a page of a listing, a token. A storage download
-  /// passes the largest size its file was declared with instead.
-  static const int defaultMaxResponseBytes = 16 * 1024 * 1024;
-
-  /// The longest a call waits for its whole answer, unless it passes its own.
-  final Duration timeout;
-
-  /// The most connections [send] keeps open to one host at once.
-  final int maxConnectionsPerHost;
-
-  /// The largest answer a call reads, in bytes, unless it passes its own.
-  final int maxResponseBytes;
-
-  /// The client in Rust (the services of the engine) that holds the connections
-  /// of [send], capped per host, and those of [poll], uncapped: each held
-  /// call needs a connection of its own, and how many there are is bounded
-  /// by the readers the code declares, not by the traffic.
-  final CloudHttpClient _http;
 
   /// The client in Rust, which the signed calls to AWS and Google send
   /// through.
@@ -276,9 +275,6 @@ Future<T> cloudCall<T>(Future<T> Function() call) async {
 /// An answer from a cloud provider, whatever its status.
 @immutable
 final class CloudResponse {
-  /// An answer of [status], with [headers] and [bytes].
-  const CloudResponse(this.status, this.headers, this.bytes);
-
   /// The HTTP status.
   final int status;
 
@@ -287,6 +283,9 @@ final class CloudResponse {
 
   /// The body, as it arrived.
   final Uint8List bytes;
+
+  /// An answer of [status], with [headers] and [bytes].
+  const CloudResponse(this.status, this.headers, this.bytes);
 
   /// Whether the status is in the 2xx range.
   bool get isSuccess => status >= 200 && status < 300;

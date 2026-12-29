@@ -45,14 +45,6 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class ChangeBacklog {
-  /// A backlog of [waiting] changes, the oldest made at [oldest], and
-  /// [failed] changes whose reaction failed every attempt.
-  const ChangeBacklog({
-    required this.waiting,
-    required this.oldest,
-    required this.failed,
-  });
-
   /// How many changes wait for their reaction or for their next attempt,
   /// counted up to 100,000.
   final int waiting;
@@ -63,4 +55,12 @@ final class ChangeBacklog {
   /// How many changes failed every attempt and wait for
   /// `Postgres.retryFailedChanges`, counted up to 100,000.
   final int failed;
+
+  /// A backlog of [waiting] changes, the oldest made at [oldest], and
+  /// [failed] changes whose reaction failed every attempt.
+  const ChangeBacklog({
+    required this.waiting,
+    required this.oldest,
+    required this.failed,
+  });
 }

@@ -118,7 +118,7 @@ void main() async {
       visibility: const Duration(seconds: 30),
       wait: Duration.zero,
     );
-    expect([for (final message in received) message.body], ['after the flush']);
+    expect(received.map((message) => message.body).toList(), ['after the flush']);
   });
 
   test('hands over an entry whose body is not UTF-8, which the worker '

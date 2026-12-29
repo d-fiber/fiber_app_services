@@ -35,11 +35,11 @@ part of 'condition.dart';
 /// The list holds at least one condition: an empty one writes `()`, which
 /// Postgres refuses.
 final class Conjunction extends Condition {
-  /// The rows that match every one of [conditions].
-  const Conjunction(this.conditions);
-
   /// The conditions that must all hold.
   final List<Condition> conditions;
+
+  /// The rows that match every one of [conditions].
+  const Conjunction(this.conditions);
 
   @override
   void encode(QueryWriter writer) {
@@ -56,11 +56,11 @@ final class Conjunction extends Condition {
 /// The list holds at least one condition: an empty one writes `()`, which
 /// Postgres refuses.
 final class Disjunction extends Condition {
-  /// The rows that match at least one of [conditions].
-  const Disjunction(this.conditions);
-
   /// The conditions of which one must hold.
   final List<Condition> conditions;
+
+  /// The rows that match at least one of [conditions].
+  const Disjunction(this.conditions);
 
   @override
   void encode(QueryWriter writer) {
@@ -75,11 +75,11 @@ final class Disjunction extends Condition {
 /// null, `(condition) IS NOT TRUE`, so that a row whose value is null is
 /// kept rather than lost in the logic of three values of SQL.
 final class Negation extends Condition {
-  /// The rows that do not match [condition].
-  const Negation(this.condition);
-
   /// The condition whose rows are left out.
   final Condition condition;
+
+  /// The rows that do not match [condition].
+  const Negation(this.condition);
 
   @override
   void encode(QueryWriter writer) {

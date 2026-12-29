@@ -42,14 +42,14 @@ export 'package:fiber_backend_services/src/engine/kit.dart' show SmtpSecurity;
 /// credentials?.user; // 'ada'
 /// ```
 final class SmtpCredentials {
-  /// The [user] to authenticate as, with [password].
-  const SmtpCredentials(this.user, {required this.password});
-
   /// The user to authenticate as.
   final String user;
 
   /// The password, null when the address carries none.
   final String? password;
+
+  /// The [user] to authenticate as, with [password].
+  const SmtpCredentials(this.user, {required this.password});
 }
 
 /// The address of the SMTP server, read from `MAIL_URL`: a relay of the

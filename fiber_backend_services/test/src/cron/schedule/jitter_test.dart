@@ -36,18 +36,22 @@ void main() {
   final following = DateTime.utc(2026, 10, 1, 11);
   final jitter = Jitter(const Duration(minutes: 10));
 
-  test('draws the same start for the same cron and occurrence', () {
-    expect(
+  test(
+    'draws the same start for the same cron and occurrence',
+    () => expect(
       jitteredStart('report', max: jitter.max, occurrence: occurrence, following: following),
       jitteredStart('report', max: const Duration(minutes: 10), occurrence: occurrence, following: following),
-    );
-  });
+    ),
+  );
 
   test('starts within its maximum, and apart for two crons', () {
-    final starts = {
-      for (final name in ['alpha', 'bravo', 'charlie', 'delta', 'echo'])
-        jitteredStart(name, max: jitter.max, occurrence: occurrence, following: following),
-    };
+    final starts = [
+      'alpha',
+      'bravo',
+      'charlie',
+      'delta',
+      'echo',
+    ].map((name) => jitteredStart(name, max: jitter.max, occurrence: occurrence, following: following)).toSet();
     expect(starts.length, greaterThan(1));
     for (final start in starts) {
       expect(
@@ -66,7 +70,5 @@ void main() {
     expect(start.isBefore(soon), isTrue);
   });
 
-  test('refuses a maximum that is not positive', () {
-    expect(() => Jitter(Duration.zero), throwsArgumentError);
-  });
+  test('refuses a maximum that is not positive', () => expect(() => Jitter(Duration.zero), throwsArgumentError));
 }

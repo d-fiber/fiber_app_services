@@ -29,12 +29,12 @@
 
 import 'dart:convert';
 
+import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
+import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 import 'package:fiber_backend_services/src/database/table/write/write_result.dart';
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:fiber_backend_services/src/environment/policy.dart';
 import 'package:fiber_backend_services/src/types/values/clock.dart';
-import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 
 /// Codes and links spent once: a sign-in code, a password reset, an email
 /// proof, the code of a sign-up.
@@ -65,15 +65,15 @@ import 'package:fiber_backend_services/src/auth/token/token_purpose.dart';
 /// await tokens.spendLink(link, TokenPurpose.passwordReset); // null
 /// ```
 final class OneTimeTokens {
+  /// The token secret of the server, the key of the HMAC.
+  final List<int> _key;
+
   /// Tokens keyed with the token secret of the server.
   OneTimeTokens(String secret) : _key = utf8.encode(secret);
 
   /// How many wrong secrets a token takes before it is removed, as the
   /// engine holds it.
   static int get maxAttempts => Policy.count('tokens.max_attempts');
-
-  /// The token secret of the server, the key of the HMAC.
-  final List<int> _key;
 
   /// The challenge that names a new code of six digits for [purpose] in
   /// [role], sent to [target] for the device [deviceKey], and the code
@@ -348,7 +348,7 @@ final class OneTimeTokens {
                 .where((o) {
                   o
                     ..id.eq(PendingTokenId(id))
-                    ..purpose.isIn({for (final purpose in purposes) TokenPurpose.values.byName(purpose)})
+                    ..purpose.isIn(purposes.map(TokenPurpose.values.byName).toSet())
                     ..attempts.lt(belowAttempts)
                     ..expiresAt.gt(after);
                   if (role != null) o.role.eq(role);
@@ -396,7 +396,7 @@ final class OneTimeTokens {
   }
 
   /// The names of [purposes], as their rows keep them.
-  static List<String> _names(Set<TokenPurpose> purposes) => [for (final purpose in purposes) purpose.name];
+  static List<String> _names(Set<TokenPurpose> purposes) => purposes.map((purpose) => purpose.name).toList();
 
   /// Writes [token], and removes the tokens of the same role, purpose and
   /// address it replaces.
@@ -421,12 +421,12 @@ final class OneTimeTokens {
 /// A code just issued: the pending token that checks it, and the code
 /// itself, to send to its address.
 final class IssuedCode {
-  /// The [challenge] that checks [code].
-  const IssuedCode(this.challenge, {required this.code});
-
   /// The pending token the code is checked against.
   final PendingTokenId challenge;
 
   /// The code, sent to its address and never stored.
   final String code;
+
+  /// The [challenge] that checks [code].
+  const IssuedCode(this.challenge, {required this.code});
 }

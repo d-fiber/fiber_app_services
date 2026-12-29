@@ -31,10 +31,10 @@ import 'dart:typed_data';
 
 import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
-import 'package:fiber_backend_services/src/engine/wire.dart' show HeaderField;
 import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
 import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/wire.dart' show HeaderField;
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -77,23 +77,23 @@ final class IdempotencyUnkeyed extends IdempotencyOpening {
 /// The key is empty or too long: the request is refused as invalid with
 /// [message], on [field].
 final class IdempotencyInvalid extends IdempotencyOpening {
-  /// The refusal of [message] on [field].
-  const IdempotencyInvalid(this.message, this.field);
-
   /// The message of the refusal.
   final String message;
 
   /// The field the refusal names, the header.
   final String field;
+
+  /// The refusal of [message] on [field].
+  const IdempotencyInvalid(this.message, this.field);
 }
 
 /// The write is kept under the entry [key].
 final class IdempotencyKeyed extends IdempotencyOpening {
-  /// The entry [key].
-  const IdempotencyKeyed(this.key);
-
   /// The key of the entry in Valkey.
   final String key;
+
+  /// The entry [key].
+  const IdempotencyKeyed(this.key);
 }
 
 /// What a send of a key gets, as [IdempotencyKeys.claim] decides it.
@@ -111,18 +111,15 @@ final class IdempotencyRun extends IdempotencyClaim {
 
 /// The key cannot be used now: a conflict with [message].
 final class IdempotencyConflict extends IdempotencyClaim {
-  /// The conflict of [message].
-  const IdempotencyConflict(this.message);
-
   /// The message of the conflict.
   final String message;
+
+  /// The conflict of [message].
+  const IdempotencyConflict(this.message);
 }
 
 /// The answer kept for the same body, to send again as it is.
 final class IdempotencyReplayed extends IdempotencyClaim {
-  /// The answer of [status], [headers] and [answer].
-  const IdempotencyReplayed(this.status, this.headers, this.answer);
-
   /// The status of the answer.
   final int status;
 
@@ -132,6 +129,9 @@ final class IdempotencyReplayed extends IdempotencyClaim {
 
   /// The body of the answer.
   final Uint8List answer;
+
+  /// The answer of [status], [headers] and [answer].
+  const IdempotencyReplayed(this.status, this.headers, this.answer);
 }
 
 /// What a send of an idempotency key finds.
@@ -160,9 +160,6 @@ final class IdempotencyOtherBody extends IdempotencyEntry {
 
 /// The key was answered for the same body: the answer to send again.
 final class IdempotencyReplay extends IdempotencyEntry {
-  /// The answer of [status], [headers] and [answer].
-  const IdempotencyReplay(this.status, {required this.headers, required this.answer});
-
   /// The status of the answer.
   final int status;
 
@@ -171,6 +168,9 @@ final class IdempotencyReplay extends IdempotencyEntry {
 
   /// The body of the answer.
   final Uint8List answer;
+
+  /// The answer of [status], [headers] and [answer].
+  const IdempotencyReplay(this.status, {required this.headers, required this.answer});
 }
 
 /// The answers kept in a Valkey, through [client], for the writes sent
@@ -193,11 +193,11 @@ final class IdempotencyReplay extends IdempotencyEntry {
 /// switch (await keys.take(key, fingerprint)) { ... }
 /// ```
 final class IdempotencyKeys {
-  /// The keys kept through [client].
-  const IdempotencyKeys(this.client);
-
   /// The client the commands run on.
   final ValkeyClient client;
+
+  /// The keys kept through [client].
+  const IdempotencyKeys(this.client);
 
   /// The key of the entry of [presented], sent by the caller signed in as
   /// [account], or from [address] when it is not, for [method] on

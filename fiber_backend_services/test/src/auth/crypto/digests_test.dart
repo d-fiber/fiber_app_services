@@ -46,7 +46,7 @@ void main() {
     const texts = ['', 'abc', 'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq'];
 
     // Act
-    final digests = [for (final text in texts) sha256Hex(text)];
+    final digests = texts.map(sha256Hex).toList();
 
     // Assert
     expect(digests, [

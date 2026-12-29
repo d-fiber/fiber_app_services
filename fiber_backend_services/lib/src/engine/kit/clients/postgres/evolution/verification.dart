@@ -66,6 +66,9 @@ typedef VerificationAnswer = List<List<List<String?>>>?;
 /// final done = step as VerificationDone;
 /// ```
 final class SchemaVerification {
+  /// The handle of the verification in the kit.
+  final int _handle;
+
   /// A verification of [tables], with `DATABASE_ENCRYPTION_KEYS` set when
   /// [columnKeys] and `DATABASE_SEARCH_KEY` when [searchKey].
   ///
@@ -90,9 +93,6 @@ final class SchemaVerification {
   SchemaVerification._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the verification in the kit.
-  final int _handle;
 
   /// The next step, from the [answers] of the groups of the previous one,
   /// in their order, none for the first call.
@@ -162,52 +162,44 @@ sealed class VerificationStep {
 
 /// The groups the host runs before the next step.
 final class VerificationRun extends VerificationStep {
-  /// The step of [groups].
-  const VerificationRun(this.groups);
-
   /// The groups, in order; the next step takes one answer for each.
   final List<VerificationGroup> groups;
+
+  /// The step of [groups].
+  const VerificationRun(this.groups);
 }
 
 /// The report, once every check has run.
 final class VerificationDone extends VerificationStep {
-  /// The report of [differences] and [warnings].
-  const VerificationDone({required this.differences, required this.warnings});
-
   /// The differences, in the order the checks found them: the server
   /// first, then each table in turn.
   final List<VerifiedDifference> differences;
 
   /// The warnings, for the log.
   final List<VerificationWarning> warnings;
+
+  /// The report of [differences] and [warnings].
+  const VerificationDone({required this.differences, required this.warnings});
 }
 
 /// Statements the host runs one after the other.
 final class VerificationGroup {
-  /// The group of [statements], in one transaction when [transaction].
-  const VerificationGroup({
-    required this.transaction,
-    required this.statements,
-  });
-
   /// Whether the statements run in one transaction, whose failure on an
   /// error of the server is answered null.
   final bool transaction;
 
   /// The statements, in order.
   final List<VerificationStatement> statements;
+
+  /// The group of [statements], in one transaction when [transaction].
+  const VerificationGroup({
+    required this.transaction,
+    required this.statements,
+  });
 }
 
 /// A statement the host runs, every parameter sent as `text`.
 final class VerificationStatement {
-  /// The statement [sql] on [parameters], several statements by the
-  /// simple protocol when [simple].
-  const VerificationStatement({
-    required this.sql,
-    required this.parameters,
-    required this.simple,
-  });
-
   /// The SQL, with `$1` markers.
   final String sql;
 
@@ -217,31 +209,39 @@ final class VerificationStatement {
   /// Whether the SQL holds several statements, sent by the simple protocol
   /// without parameters, whose rows are not read.
   final bool simple;
+
+  /// The statement [sql] on [parameters], several statements by the
+  /// simple protocol when [simple].
+  const VerificationStatement({
+    required this.sql,
+    required this.parameters,
+    required this.simple,
+  });
 }
 
 /// A difference between the declarations and the database.
 final class VerifiedDifference {
-  /// The difference [what], closed by [sql] when given.
-  const VerifiedDifference(this.what, this.sql);
-
   /// What differs, in a sentence.
   final String what;
 
   /// The SQL that would close the difference, or null when a person must
   /// decide.
   final String? sql;
+
+  /// The difference [what], closed by [sql] when given.
+  const VerifiedDifference(this.what, this.sql);
 }
 
 /// A database that serves the declarations through a slower path, which
 /// the log names.
 final class VerificationWarning {
-  /// The warning [message] with [fields].
-  const VerificationWarning(this.message, this.fields);
-
   /// What the log line says.
   final String message;
 
   /// The fields of the log line, in order: the table, and the SQL of the
   /// migration that would make the warning go.
   final Map<String, String> fields;
+
+  /// The warning [message] with [fields].
+  const VerificationWarning(this.message, this.fields);
 }

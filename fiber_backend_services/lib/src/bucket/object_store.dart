@@ -241,26 +241,26 @@ abstract interface class PartUpload {
 
 /// One page of the walk of a bucket by [CheckedObjectStore.listAfter].
 final class ObjectListing {
-  /// The [objects] of a page, the last of the bucket when [isComplete].
-  const ObjectListing(this.objects, {required this.isComplete});
-
   /// The objects of the page, in key order.
   final List<ListedObject> objects;
 
   /// Whether no object comes after the last of [objects].
   final bool isComplete;
+
+  /// The [objects] of a page, the last of the bucket when [isComplete].
+  const ObjectListing(this.objects, {required this.isComplete});
 }
 
 /// An object as the listing of its bucket shows it.
 final class ListedObject {
-  /// The object at [key], last written at [modified].
-  const ListedObject(this.key, this.modified);
-
   /// The key of the object.
   final String key;
 
   /// When the object was last written, by the clock of the provider.
   final DateTime modified;
+
+  /// The object at [key], last written at [modified].
+  const ListedObject(this.key, this.modified);
 }
 
 /// The object of an [ObjectStore] at one key, as [ObjectStore.key] selects
@@ -278,15 +278,6 @@ final class ListedObject {
 /// );
 /// ```
 final class ObjectEntry {
-  /// The object `get` reads and `save` writes; `getAtMost` and `getRange`,
-  /// when given, read it within a bound or a range.
-  ObjectEntry({
-    required this._get,
-    required this._save,
-    this._getAtMost,
-    this._getRange,
-  });
-
   /// What [get] runs without a bound nor a range.
   final Future<Uint8List?> Function() _get;
 
@@ -298,6 +289,15 @@ final class ObjectEntry {
 
   /// What [get] runs with `start` and `end`, null for a store that cannot.
   final Future<Uint8List?> Function(int start, int end)? _getRange;
+
+  /// The object `get` reads and `save` writes; `getAtMost` and `getRange`,
+  /// when given, read it within a bound or a range.
+  ObjectEntry({
+    required this._get,
+    required this._save,
+    this._getAtMost,
+    this._getRange,
+  });
 
   /// The bytes of the object, or null when there is no object there.
   ///
@@ -336,11 +336,11 @@ final class ObjectEntry {
 /// The objects of an [ObjectStore] at several keys, as [ObjectStore.keys]
 /// selects them.
 final class ObjectEntries {
-  /// The objects `delete` removes.
-  ObjectEntries({required this._delete});
-
   /// What [delete] runs.
   final Future<void> Function() _delete;
+
+  /// The objects `delete` removes.
+  ObjectEntries({required this._delete});
 
   /// Removes the objects; a key with no object is not an error.
   Future<void> delete() => _delete();

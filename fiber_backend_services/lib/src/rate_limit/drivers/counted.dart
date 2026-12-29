@@ -26,10 +26,9 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/engine/services.dart'
     show RateCount, RateCountAllowed, RateCountLimited, RateCountUnavailable, RateEvent, RateOutage, RateRecovered;
-
-import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 import 'package:fiber_backend_services/src/rate_limit/rate_decision.dart';
 
 /// Writes when Valkey stops and starts counting again.

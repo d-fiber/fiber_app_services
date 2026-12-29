@@ -65,16 +65,10 @@
 /// ```
 library;
 
-export 'package:test/test.dart';
-
-export 'package:fiber_backend_services/src/sms/recording/sms_outbox.dart' show SentSms, SmsOutbox;
-export 'package:fiber_backend_services/src/smtp/recording/mail_outbox.dart' show MailOutbox, SentMail;
-export 'package:fiber_backend_services/src/testing/smtp/memory_mailer.dart' show MemoryMailer;
-export 'package:fiber_backend_services/src/testing/smtp/memory_suppression_list.dart' show MemorySuppressionList;
-export 'package:fiber_backend_services/src/testing/queue/broker_conformity.dart' show brokerConformity;
-export 'package:fiber_backend_services/src/testing/queue/memory_broker.dart' show MemoryBroker;
 export 'package:fiber_backend_services/src/queue/recording/pushed_jobs.dart' show PushedJob, PushedJobs;
 export 'package:fiber_backend_services/src/rate_limit/drivers/memory_rate_limiter.dart' show MemoryRateLimiter;
+export 'package:fiber_backend_services/src/sms/recording/sms_outbox.dart' show SentSms, SmsOutbox;
+export 'package:fiber_backend_services/src/smtp/recording/mail_outbox.dart' show MailOutbox, SentMail;
 export 'package:fiber_backend_services/src/testing/bucket/memory_object_store.dart' show MemoryObjectStore;
 export 'package:fiber_backend_services/src/testing/bucket/object_store_conformity.dart' show objectStoreConformity;
 export 'package:fiber_backend_services/src/testing/cache/cache_store_conformity.dart' show cacheStoreConformity;
@@ -86,4 +80,9 @@ export 'package:fiber_backend_services/src/testing/doubles/log_recorder.dart' sh
 export 'package:fiber_backend_services/src/testing/matchers/body.dart' show expectBody, expectJsonBody;
 export 'package:fiber_backend_services/src/testing/matchers/methods.dart' show expectNotAllowedMethods;
 export 'package:fiber_backend_services/src/testing/matchers/status.dart';
+export 'package:fiber_backend_services/src/testing/queue/broker_conformity.dart' show brokerConformity;
+export 'package:fiber_backend_services/src/testing/queue/memory_broker.dart' show MemoryBroker;
+export 'package:fiber_backend_services/src/testing/smtp/memory_mailer.dart' show MemoryMailer;
+export 'package:fiber_backend_services/src/testing/smtp/memory_suppression_list.dart' show MemorySuppressionList;
 export 'package:fiber_backend_services/src/testing/start_services_for_test.dart';
+export 'package:test/test.dart';

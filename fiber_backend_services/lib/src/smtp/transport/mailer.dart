@@ -65,11 +65,11 @@ abstract interface class Mailer {
 /// The [message] is what the service answered, every address masked, since it
 /// reaches the log.
 sealed class MailException implements Exception {
-  /// An exception explained by [message].
-  const MailException(this.message);
-
   /// What the service answered, without the content of the email.
   final String message;
+
+  /// An exception explained by [message].
+  const MailException(this.message);
 
   @override
   String toString() => 'MailException: $message';
@@ -83,16 +83,16 @@ sealed class MailException implements Exception {
 /// the email is fine, and it waits in the dead-letter queue to be sent once
 /// the settings are fixed.
 final class MailRefused extends MailException {
-  /// A refusal explained by [message], of [recipients] when the service
-  /// named which.
-  const MailRefused(super.message, {this.recipients = const []});
-
   /// The recipients the service refused, when it said which: an SMTP server
   /// refusing a `RCPT TO`. Empty for a refusal of the message as a whole.
   ///
   /// They feed the suppression list, and never reach a log line or a
   /// callback.
   final List<MailAddress> recipients;
+
+  /// A refusal explained by [message], of [recipients] when the service
+  /// named which.
+  const MailRefused(super.message, {this.recipients = const []});
 }
 
 /// A service that did not answer, answered that it cannot take the email

@@ -47,68 +47,29 @@ Uint8List patterned(int length, {int seed = 0}) => Uint8List.fromList([
 ///
 /// They write an object in two parts and in one, read it back whole, and
 /// abandon an upload over an object that must stay as it was.
-void partUploadTests(String name, FutureOr<CheckedObjectStore> Function() initialize) {
-  group('$name, in parts,', () {
-    late CheckedObjectStore store;
-    final keys = <String>[];
+void partUploadTests(String name, FutureOr<CheckedObjectStore> Function() initialize) => group('$name, in parts,', () {
+  late CheckedObjectStore store;
+  final keys = <String>[];
 
-    setUp(() async => store = await initialize());
-    tearDown(() async {
-      await store.keys(keys, visibility: Visibility.private).delete();
-      keys.clear();
-      await store.dispose();
-    });
+  setUp(() async => store = await initialize());
+  tearDown(() async {
+    await store.keys(keys, visibility: Visibility.private).delete();
+    keys.clear();
+    await store.dispose();
+  });
 
-    String keyOf(String label) {
-      final key = 'parts/$label/${Identifier.next()}';
-      keys.add(key);
-      return key;
-    }
+  String keyOf(String label) {
+    final key = 'parts/$label/${Identifier.next()}';
+    keys.add(key);
+    return key;
+  }
 
-    test(
-      'writes an object sent in two parts, readable once complete',
-      () async {
-        final key = keyOf('two');
-        final first = patterned(uploadPartBytes);
-        final last = patterned(1000, seed: 7);
-        final upload = await store.openUpload(
-          key,
-          visibility: Visibility.private,
-          contentType: 'video/mp4',
-          inline: true,
-        );
-        await upload.send(first, sha256: sha256.convert(first).toString());
-
-        expect(await store.key(key, visibility: Visibility.private).get(), isNull);
-
-        await upload.complete(last, sha256: sha256.convert(last).toString());
-
-        expect(
-          await store.key(key, visibility: Visibility.private).get(maxBytes: uploadPartBytes * 2),
-          [...first, ...last],
-        );
-      },
-    );
-
-    test('writes an object completed by its only part', () async {
-      final key = keyOf('one');
-      final only = Uint8List.fromList(utf8.encode('a single short part'));
-      final upload = await store.openUpload(
-        key,
-        visibility: Visibility.private,
-        contentType: 'text/plain',
-        inline: false,
-      );
-      await upload.complete(only, sha256: sha256.convert(only).toString());
-
-      expect(await store.key(key, visibility: Visibility.private).get(), only);
-    });
-
-    test('keeps what was at the key when an upload is abandoned', () async {
-      final key = keyOf('abandoned');
-      final before = Uint8List.fromList(utf8.encode('the object before'));
-      await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', inline: false);
+  test(
+    'writes an object sent in two parts, readable once complete',
+    () async {
+      final key = keyOf('two');
       final first = patterned(uploadPartBytes);
+      final last = patterned(1000, seed: 7);
       final upload = await store.openUpload(
         key,
         visibility: Visibility.private,
@@ -116,10 +77,47 @@ void partUploadTests(String name, FutureOr<CheckedObjectStore> Function() initia
         inline: true,
       );
       await upload.send(first, sha256: sha256.convert(first).toString());
-      await upload.abort();
-      await upload.abort();
 
-      expect(await store.key(key, visibility: Visibility.private).get(), before);
-    });
+      expect(await store.key(key, visibility: Visibility.private).get(), isNull);
+
+      await upload.complete(last, sha256: sha256.convert(last).toString());
+
+      expect(
+        await store.key(key, visibility: Visibility.private).get(maxBytes: uploadPartBytes * 2),
+        [...first, ...last],
+      );
+    },
+  );
+
+  test('writes an object completed by its only part', () async {
+    final key = keyOf('one');
+    final only = Uint8List.fromList(utf8.encode('a single short part'));
+    final upload = await store.openUpload(
+      key,
+      visibility: Visibility.private,
+      contentType: 'text/plain',
+      inline: false,
+    );
+    await upload.complete(only, sha256: sha256.convert(only).toString());
+
+    expect(await store.key(key, visibility: Visibility.private).get(), only);
   });
-}
+
+  test('keeps what was at the key when an upload is abandoned', () async {
+    final key = keyOf('abandoned');
+    final before = Uint8List.fromList(utf8.encode('the object before'));
+    await store.key(key, visibility: Visibility.private).save(before, contentType: 'text/plain', inline: false);
+    final first = patterned(uploadPartBytes);
+    final upload = await store.openUpload(
+      key,
+      visibility: Visibility.private,
+      contentType: 'video/mp4',
+      inline: true,
+    );
+    await upload.send(first, sha256: sha256.convert(first).toString());
+    await upload.abort();
+    await upload.abort();
+
+    expect(await store.key(key, visibility: Visibility.private).get(), before);
+  });
+});

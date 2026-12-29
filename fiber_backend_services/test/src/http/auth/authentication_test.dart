@@ -37,19 +37,18 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _User {
-  const _User(this.name);
-
   final String name;
+
+  const _User(this.name);
 }
 
 /// The status and the body of an answer.
 @immutable
 final class _Called {
-  const _Called(this.status, {required this.body});
-
   final int status;
-
   final String body;
+
+  const _Called(this.status, {required this.body});
 
   @override
   bool operator ==(Object other) => other is _Called && other.status == status && other.body == body;
@@ -63,11 +62,10 @@ final class _Called {
 
 /// A request of a page: its method and its headers.
 final class _Asked {
-  const _Asked(this.method, {required this.headers});
-
   final String method;
-
   final Map<String, String> headers;
+
+  const _Asked(this.method, {required this.headers});
 }
 
 Future<_Called> _call(
@@ -87,9 +85,7 @@ Future<_Called> _call(
   }
 }
 
-Response _greet(RequestContext context) {
-  return Response(body: 'hello ${context.read<_User>().name}');
-}
+Response _greet(RequestContext context) => Response(body: 'hello ${context.read<_User>().name}');
 
 String _basic(String credentials) => 'Basic ${base64Encode(utf8.encode(credentials))}';
 
@@ -97,16 +93,17 @@ void main() {
   group('basicAuthentication', () {
     final handler = _greet.use(
       basicAuthentication<_User>(
-        authenticator: (context, username, password) async => password == 'p:w' ? _User(username) : null,
+        authenticator: (_, username, password) async => password == 'p:w' ? _User(username) : null,
       ),
     );
 
-    test('provides the user of valid credentials', () async {
-      expect(
+    test(
+      'provides the user of valid credentials',
+      () async => expect(
         await _call(handler, headers: {'Authorization': _basic('ada:p:w')}),
         const _Called(200, body: 'hello ada'),
-      );
-    });
+      ),
+    );
 
     test(
       'answers 401 without, with wrong or with undecodable credentials',
@@ -127,14 +124,18 @@ void main() {
   group('bearerAuthentication', () {
     final handler = _greet.use(
       bearerAuthentication<_User>(
-        authenticator: (context, token) async => token == 'good' ? const _User('ada') : null,
+        authenticator: (_, token) async => token == 'good' ? const _User('ada') : null,
         applies: (context) async => context.request.headers['x-public'] == null,
       ),
     );
 
-    test('provides the user of a valid token', () async {
-      expect(await _call(handler, headers: {'Authorization': 'Bearer good'}), const _Called(200, body: 'hello ada'));
-    });
+    test(
+      'provides the user of a valid token',
+      () async => expect(
+        await _call(handler, headers: {'Authorization': 'Bearer good'}),
+        const _Called(200, body: 'hello ada'),
+      ),
+    );
 
     test(
       'reads the token of a WebSocket upgrade in its subprotocols',
@@ -191,8 +192,8 @@ void main() {
         await _call(
           public.use(
             bearerAuthentication<_User>(
-              authenticator: (context, token) async => null,
-              applies: (context) async => false,
+              authenticator: (_, _) async => null,
+              applies: (_) async => false,
             ),
           ),
           headers: {},
@@ -205,18 +206,16 @@ void main() {
   group('cookieAuthentication', () {
     final handler = _greet.use(
       cookieAuthentication<_User>(
-        authenticator: (context, cookies) async => cookies['session'] == 'a=b' ? _User(cookies['name']!) : null,
+        authenticator: (_, cookies) async => cookies['session'] == 'a=b' ? _User(cookies['name']!) : null,
       ),
     );
 
     test(
       'provides the user of valid cookies, values holding = included',
-      () async {
-        expect(
-          await _call(handler, headers: {'Cookie': 'name=ada; session=a=b'}),
-          const _Called(200, body: 'hello ada'),
-        );
-      },
+      () async => expect(
+        await _call(handler, headers: {'Cookie': 'name=ada; session=a=b'}),
+        const _Called(200, body: 'hello ada'),
+      ),
     );
 
     test('answers 401 without or with wrong cookies', () async {
@@ -232,7 +231,7 @@ void main() {
       addTearDown(() => Environment.current = Environment({}));
       final guarded = _greet.use(
         cookieAuthentication<_User>(
-          authenticator: (context, cookies) async {
+          authenticator: (_, _) async {
             asked++;
             return const _User('ada');
           },
@@ -299,13 +298,13 @@ void main() {
     test('does not check a request it does not apply to', () async {
       final unchecked = _greet.use(
         cookieAuthentication<_User>(
-          authenticator: (context, cookies) async => null,
-          applies: (context) async => false,
+          authenticator: (_, _) async => null,
+          applies: (_) async => false,
         ),
       );
 
       final reply = await send(
-        unchecked.use(provider<_User>((context) => const _User('guest'))),
+        unchecked.use(provider<_User>((_) => const _User('guest'))),
         method: 'POST',
         path: '/',
         headers: {

@@ -60,8 +60,11 @@ void main() {
 
     // Act
     final matched = [
-      for (final offset in [-1, 0, 1, 2]) totpMatchingStep(_rfcSecret, totpCode(_rfcSecret, step + offset), now),
-    ];
+      -1,
+      0,
+      1,
+      2,
+    ].map((offset) => totpMatchingStep(_rfcSecret, totpCode(_rfcSecret, step + offset), now)).toList();
 
     // Assert
     expect(matched, [step - 1, step, step + 1, null]);

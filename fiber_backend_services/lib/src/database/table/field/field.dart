@@ -29,11 +29,10 @@
 
 import 'dart:convert';
 
-import 'package:meta/meta.dart';
-
-import 'package:fiber_backend_services/src/types/models/json_model.dart';
 import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
 import 'package:fiber_backend_services/src/database/table/condition/condition.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:meta/meta.dart';
 
 part 'array_field.dart';
 part 'encrypted_field.dart';
@@ -94,11 +93,11 @@ typedef Filter<W extends Where<W>> = W Function(W o);
 ///     .get();
 /// ```
 abstract base class Where<W extends Where<W>> {
-  /// The columns of a table, empty of conditions.
-  Where();
-
   /// The conditions added so far, in order.
   final List<Condition> _conditions = [];
+
+  /// The columns of a table, empty of conditions.
+  Where();
 
   /// A new, empty set of the same columns, for a group of [any].
   @protected
@@ -267,14 +266,14 @@ abstract base class Where<W extends Where<W>> {
 /// Its family is closed: [Field] and its kinds, [OpaqueField] and
 /// [BlindField], each with its variant that accepts null.
 sealed class _Column<W extends Where<W>> {
-  /// The column [name] of [where], whose conditions it adds there.
-  _Column(W where, this.name) : _where = where;
-
   /// The columns this one belongs to, where its conditions are added.
   final W _where;
 
   /// The name of the column, checked as a lowercase identifier.
   final String name;
+
+  /// The column [name] of [where], whose conditions it adds there.
+  _Column(W where, this.name) : _where = where;
 
   /// Adds the condition that the value is one of [values], already
   /// written as parameters; an empty list matches nothing.

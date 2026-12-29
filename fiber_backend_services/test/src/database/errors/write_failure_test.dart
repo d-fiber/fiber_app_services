@@ -120,35 +120,35 @@ void main() {
 
   test(
     'turns a number too large for its column into an invalid value',
-    () async {
-      expect(
-        await _write(
-          "INSERT INTO scribe_test_failures (id, small) VALUES ('big', 70000)",
-        ),
-        _refused(
-          RefusalKind.invalid,
-          'a value falls outside the range of its column',
-        ),
-      );
-    },
+    () async => expect(
+      await _write(
+        "INSERT INTO scribe_test_failures (id, small) VALUES ('big', 70000)",
+      ),
+      _refused(
+        RefusalKind.invalid,
+        'a value falls outside the range of its column',
+      ),
+    ),
   );
 
-  test('turns a refused privilege into a denial', () async {
-    expect(
+  test(
+    'turns a refused privilege into a denial',
+    () async => expect(
       await _write("INSERT INTO scribe_test_locked (id) VALUES ('x')"),
       _refused(
         RefusalKind.denied,
         'the row belongs to a group the caller is not in',
       ),
-    );
-  });
+    ),
+  );
 
-  test('turns a statement cancelled past its timeout into unavailable', () async {
-    expect(
+  test(
+    'turns a statement cancelled past its timeout into unavailable',
+    () async => expect(
       await _write(
         r"DO $$ BEGIN RAISE EXCEPTION 'cancelled' USING ERRCODE = '57014'; END $$",
       ),
       _refused(RefusalKind.unavailable, 'the database did not answer'),
-    );
-  });
+    ),
+  );
 }

@@ -41,6 +41,9 @@ import '../fake_valkey.dart';
 const _half = valkeySlotCount ~/ 2;
 
 final class _Node {
+  final FakeValkey fake;
+  final Map<String, String> values = {};
+
   _Node._(this.fake);
 
   static Future<_Node> start(
@@ -59,9 +62,6 @@ final class _Node {
     addTearDown(fake.dispose);
     return node;
   }
-
-  final FakeValkey fake;
-  final Map<String, String> values = {};
 
   int get port => fake.port;
 
@@ -122,238 +122,236 @@ Future<void> _until(bool Function() condition) async {
   }
 }
 
-void main() {
-  group('ValkeyClient of a +cluster address', () {
-    late _Node low;
-    late _Node high;
+void main() => group('ValkeyClient of a +cluster address', () {
+  late _Node low;
+  late _Node high;
 
-    setUp(() async {
-      List<Object?> slots() => [
-        _range(0, _half - 1, low.port),
-        _range(_half, valkeySlotCount - 1, high.port),
-      ];
-      low = await _Node.start(slots);
-      high = await _Node.start(slots);
-    });
+  setUp(() async {
+    List<Object?> slots() => [
+      _range(0, _half - 1, low.port),
+      _range(_half, valkeySlotCount - 1, high.port),
+    ];
+    low = await _Node.start(slots);
+    high = await _Node.start(slots);
+  });
 
-    test('sends each command to the node that owns its slot', () async {
+  test('sends each command to the node that owns its slot', () async {
+    final cluster = await _cluster([low.port]);
+
+    await cluster.command(['SET', 'bar', 'low']);
+    await cluster.command(['SET', 'foo', 'high']);
+
+    expect(low.values, {'bar': 'low'});
+    expect(high.values, {'foo': 'high'});
+    expect(await cluster.command(['GET', 'foo']), 'high');
+  });
+
+  test(
+    'splits a pipeline by node and answers in the order of the list',
+    () async {
       final cluster = await _cluster([low.port]);
 
-      await cluster.command(['SET', 'bar', 'low']);
-      await cluster.command(['SET', 'foo', 'high']);
+      final replies = await cluster.pipeline([
+        ['SET', 'bar', '1'],
+        ['SET', 'foo', '2'],
+        ['GET', 'bar'],
+        ['GET', 'foo'],
+      ]);
 
-      expect(low.values, {'bar': 'low'});
-      expect(high.values, {'foo': 'high'});
-      expect(await cluster.command(['GET', 'foo']), 'high');
-    });
+      expect(replies, ['OK', 'OK', '1', '2']);
+      expect(low.data, [
+        ['SET', 'bar', '1'],
+        ['GET', 'bar'],
+      ]);
+    },
+  );
 
-    test(
-      'splits a pipeline by node and answers in the order of the list',
-      () async {
-        final cluster = await _cluster([low.port]);
+  test('refuses keys that hash apart without sending anything', () async {
+    final cluster = await _cluster([low.port]);
 
-        final replies = await cluster.pipeline([
-          ['SET', 'bar', '1'],
-          ['SET', 'foo', '2'],
-          ['GET', 'bar'],
-          ['GET', 'foo'],
-        ]);
+    await expectLater(
+      cluster.command(['MGET', 'foo', 'bar']),
+      throwsA(isA<ValkeyCommandFailure>()),
+    );
+    expect(low.fake.commands, isEmpty);
+  });
 
-        expect(replies, ['OK', 'OK', '1', '2']);
-        expect(low.data, [
-          ['SET', 'bar', '1'],
-          ['GET', 'bar'],
-        ]);
+  test('follows MOVED, then sends straight to the new owner', () async {
+    var split = false;
+    late _Node old;
+    late _Node fresh;
+    List<Object?> slots() => split
+        ? [
+            _range(0, _half - 1, old.port),
+            _range(_half, valkeySlotCount - 1, fresh.port),
+          ]
+        : [_range(0, valkeySlotCount - 1, old.port)];
+    fresh = await _Node.start(slots);
+    old = await _Node.start(
+      slots,
+      answer: _movedUnlessOwned(
+        () => old,
+        (slot) => slot < _half,
+        () => fresh.port,
+      ),
+    );
+    final cluster = await _cluster([old.port]);
+    await cluster.command(['PING']);
+    split = true;
+
+    await cluster.command(['SET', 'foo', 'moved']);
+    await _until(
+      () => old.fake.commands.where((c) => c.first == 'CLUSTER').length == 2,
+    );
+    await cluster.command(['GET', 'foo']);
+
+    expect(fresh.values, {'foo': 'moved'});
+    expect(old.data, [
+      ['PING'],
+      ['SET', 'foo', 'moved'],
+    ]);
+  });
+
+  test('sends a command that got ASK after ASKING, once', () async {
+    late _Node source;
+    late _Node target;
+    List<Object?> slots() => [_range(0, valkeySlotCount - 1, source.port)];
+    target = await _Node.start(slots);
+    source = await _Node.start(
+      slots,
+      answer: (command) => switch (command) {
+        ['GET', 'foo'] => FakeError(
+          'ASK ${valkeyKeySlot('foo')} 127.0.0.1:${target.port}',
+        ),
+        _ => source._store(command),
       },
     );
+    target.values['foo'] = 'migrating';
+    final cluster = await _cluster([source.port]);
 
-    test('refuses keys that hash apart without sending anything', () async {
-      final cluster = await _cluster([low.port]);
+    expect(await cluster.command(['GET', 'foo']), 'migrating');
+    expect(await cluster.command(['GET', 'foo']), 'migrating');
 
-      await expectLater(
-        cluster.command(['MGET', 'foo', 'bar']),
-        throwsA(isA<ValkeyCommandFailure>()),
-      );
-      expect(low.fake.commands, isEmpty);
-    });
+    expect(target.data, [
+      ['ASKING'],
+      ['GET', 'foo'],
+      ['ASKING'],
+      ['GET', 'foo'],
+    ]);
+    expect(source.data, [
+      ['GET', 'foo'],
+      ['GET', 'foo'],
+    ]);
+  });
 
-    test('follows MOVED, then sends straight to the new owner', () async {
-      var split = false;
-      late _Node old;
-      late _Node fresh;
-      List<Object?> slots() => split
-          ? [
-              _range(0, _half - 1, old.port),
-              _range(_half, valkeySlotCount - 1, fresh.port),
-            ]
-          : [_range(0, valkeySlotCount - 1, old.port)];
-      fresh = await _Node.start(slots);
-      old = await _Node.start(
-        slots,
-        answer: _movedUnlessOwned(
-          () => old,
-          (slot) => slot < _half,
-          () => fresh.port,
+  test('gives up after a chain of redirections', () async {
+    late _Node ping;
+    late _Node pong;
+    List<Object?> slots() => [_range(0, valkeySlotCount - 1, ping.port)];
+    pong = await _Node.start(
+      slots,
+      answer: (_) => FakeError('MOVED 1 127.0.0.1:${ping.port}'),
+    );
+    ping = await _Node.start(
+      slots,
+      answer: (_) => FakeError('MOVED 1 127.0.0.1:${pong.port}'),
+    );
+    final cluster = await _cluster([ping.port]);
+
+    await expectLater(
+      cluster.command(['GET', 'foo']),
+      throwsA(
+        isA<ValkeyCommandFailure>().having(
+          (error) => error.message,
+          'message',
+          startsWith('MOVED'),
         ),
+      ),
+    );
+    expect(
+      ping.data.length + pong.data.length,
+      ValkeyClient.maxRedirects + 1,
+    );
+  });
+
+  test('leaves a range a map gives to a node outside unowned', () async {
+    final announcer = await _Node.start(
+      () => [
+        [
+          0,
+          valkeySlotCount - 1,
+          ['203.0.113.7', 6379, 'outside'],
+        ],
+      ],
+    );
+    announcer.values['foo'] = 'kept';
+    final cluster = await _cluster([announcer.port]);
+
+    expect(
+      await cluster.command(['GET', 'foo']),
+      'kept',
+      reason: 'the command left for the node the map named outside',
+    );
+    expect(announcer.data, [
+      ['GET', 'foo'],
+    ]);
+  });
+
+  for (final kind in ['MOVED', 'ASK']) {
+    test('follows no $kind to a node outside the network', () async {
+      late _Node liar;
+      liar = await _Node.start(
+        () => [_range(0, valkeySlotCount - 1, liar.port)],
+        answer: (_) => FakeError('$kind 1 203.0.113.7:6379'),
       );
-      final cluster = await _cluster([old.port]);
-      await cluster.command(['PING']);
-      split = true;
-
-      await cluster.command(['SET', 'foo', 'moved']);
-      await _until(
-        () => old.fake.commands.where((c) => c.first == 'CLUSTER').length == 2,
-      );
-      await cluster.command(['GET', 'foo']);
-
-      expect(fresh.values, {'foo': 'moved'});
-      expect(old.data, [
-        ['PING'],
-        ['SET', 'foo', 'moved'],
-      ]);
-    });
-
-    test('sends a command that got ASK after ASKING, once', () async {
-      late _Node source;
-      late _Node target;
-      List<Object?> slots() => [_range(0, valkeySlotCount - 1, source.port)];
-      target = await _Node.start(slots);
-      source = await _Node.start(
-        slots,
-        answer: (command) => switch (command) {
-          ['GET', 'foo'] => FakeError(
-            'ASK ${valkeyKeySlot('foo')} 127.0.0.1:${target.port}',
-          ),
-          _ => source._store(command),
-        },
-      );
-      target.values['foo'] = 'migrating';
-      final cluster = await _cluster([source.port]);
-
-      expect(await cluster.command(['GET', 'foo']), 'migrating');
-      expect(await cluster.command(['GET', 'foo']), 'migrating');
-
-      expect(target.data, [
-        ['ASKING'],
-        ['GET', 'foo'],
-        ['ASKING'],
-        ['GET', 'foo'],
-      ]);
-      expect(source.data, [
-        ['GET', 'foo'],
-        ['GET', 'foo'],
-      ]);
-    });
-
-    test('gives up after a chain of redirections', () async {
-      late _Node ping;
-      late _Node pong;
-      List<Object?> slots() => [_range(0, valkeySlotCount - 1, ping.port)];
-      pong = await _Node.start(
-        slots,
-        answer: (command) => FakeError('MOVED 1 127.0.0.1:${ping.port}'),
-      );
-      ping = await _Node.start(
-        slots,
-        answer: (command) => FakeError('MOVED 1 127.0.0.1:${pong.port}'),
-      );
-      final cluster = await _cluster([ping.port]);
+      final cluster = await _cluster([liar.port]);
 
       await expectLater(
         cluster.command(['GET', 'foo']),
         throwsA(
-          isA<ValkeyCommandFailure>().having(
+          isA<ValkeyUnavailable>().having(
             (error) => error.message,
             'message',
-            startsWith('MOVED'),
+            contains('redirected to 203.0.113.7:6379'),
           ),
         ),
       );
-      expect(
-        ping.data.length + pong.data.length,
-        ValkeyClient.maxRedirects + 1,
-      );
     });
+  }
 
-    test('leaves a range a map gives to a node outside unowned', () async {
-      final announcer = await _Node.start(
-        () => [
-          [
-            0,
-            valkeySlotCount - 1,
-            ['203.0.113.7', 6379, 'outside'],
-          ],
-        ],
-      );
-      announcer.values['foo'] = 'kept';
-      final cluster = await _cluster([announcer.port]);
+  test('fails with the reason when no node answers the map', () async {
+    final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = down.port;
+    await down.close();
+    final cluster = await _cluster([port], extra: '&connect_timeout_ms=200');
 
-      expect(
-        await cluster.command(['GET', 'foo']),
-        'kept',
-        reason: 'the command left for the node the map named outside',
-      );
-      expect(announcer.data, [
-        ['GET', 'foo'],
-      ]);
-    });
-
-    for (final kind in ['MOVED', 'ASK']) {
-      test('follows no $kind to a node outside the network', () async {
-        late _Node liar;
-        liar = await _Node.start(
-          () => [_range(0, valkeySlotCount - 1, liar.port)],
-          answer: (command) => FakeError('$kind 1 203.0.113.7:6379'),
-        );
-        final cluster = await _cluster([liar.port]);
-
-        await expectLater(
-          cluster.command(['GET', 'foo']),
-          throwsA(
-            isA<ValkeyUnavailable>().having(
-              (error) => error.message,
-              'message',
-              contains('redirected to 203.0.113.7:6379'),
-            ),
-          ),
-        );
-      });
-    }
-
-    test('fails with the reason when no node answers the map', () async {
-      final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final port = down.port;
-      await down.close();
-      final cluster = await _cluster([port], extra: '&connect_timeout_ms=200');
-
-      await expectLater(
-        cluster.command(['PING']),
-        throwsA(isA<ValkeyUnavailable>()),
-      );
-    });
-
-    test('subscribes on the first node of the address that answers', () async {
-      final valkey = Uri.parse(Platform.environment['VALKEY_TEST_URL']!);
-      final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-      final port = down.port;
-      await down.close();
-      final received = Completer<String>();
-      final subscriber = ValkeySubscriber(
-        ValkeyUrl.parse(
-          'valkey+cluster://${valkey.userInfo}@127.0.0.1:$port,'
-          '${valkey.host}:${valkey.port}',
-        ),
-        'scribe-test:cluster:*',
-        (channel, payload) => received.complete(payload),
-      );
-      addTearDown(subscriber.close);
-      await subscriber.ready;
-      final publisher = await ValkeyClient.initialize(ValkeyUrl.parse(valkey.toString()));
-      addTearDown(publisher.dispose);
-
-      await publisher.command(['PUBLISH', 'scribe-test:cluster:news', 'hi']);
-
-      expect(await received.future.timeout(const Duration(seconds: 5)), 'hi');
-    });
+    await expectLater(
+      cluster.command(['PING']),
+      throwsA(isA<ValkeyUnavailable>()),
+    );
   });
-}
+
+  test('subscribes on the first node of the address that answers', () async {
+    final valkey = Uri.parse(Platform.environment['VALKEY_TEST_URL']!);
+    final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final port = down.port;
+    await down.close();
+    final received = Completer<String>();
+    final subscriber = ValkeySubscriber(
+      ValkeyUrl.parse(
+        'valkey+cluster://${valkey.userInfo}@127.0.0.1:$port,'
+        '${valkey.host}:${valkey.port}',
+      ),
+      'scribe-test:cluster:*',
+      (_, payload) => received.complete(payload),
+    );
+    addTearDown(subscriber.close);
+    await subscriber.ready;
+    final publisher = await ValkeyClient.initialize(ValkeyUrl.parse(valkey.toString()));
+    addTearDown(publisher.dispose);
+
+    await publisher.command(['PUBLISH', 'scribe-test:cluster:news', 'hi']);
+
+    expect(await received.future.timeout(const Duration(seconds: 5)), 'hi');
+  });
+});

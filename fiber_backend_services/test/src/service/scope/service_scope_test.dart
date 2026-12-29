@@ -90,8 +90,9 @@ void main() {
     });
   });
 
-  group('release', () {
-    test('runs every release in order and throws the first error once they all ran', () async {
+  group(
+    'release',
+    () => test('runs every release in order and throws the first error once they all ran', () async {
       final ran = <int>[];
 
       final releasing = release([
@@ -103,6 +104,6 @@ void main() {
 
       await expectLater(releasing, throwsA(isA<StateError>()));
       expect(ran, [1, 4]);
-    });
-  });
+    }),
+  );
 }

@@ -95,14 +95,15 @@ TableSchema _expiring({required bool nullable}) => TableSchema(
 );
 
 void main() {
-  test('hands the key and every secret column to the history function', () {
-    expect(
+  test(
+    'hands the key and every secret column to the history function',
+    () => expect(
       _accounts().auditSql,
       'CREATE TRIGGER "accounts_audit" AFTER INSERT OR UPDATE OR DELETE ON '
       '"accounts" FOR EACH ROW EXECUTE FUNCTION '
       "__audit_row__('id', 'password_hash');",
-    );
-  });
+    ),
+  );
 
   test('creates the history trigger only for an audited table', () {
     expect(_accounts().createSql, contains('accounts_audit'));
@@ -155,13 +156,14 @@ void main() {
     expect(sql, isNot(contains('"owner_id"::text')));
   });
 
-  test('compares the member in the type of its column in the policy', () {
-    expect(
+  test(
+    'compares the member in the type of its column in the policy',
+    () => expect(
       _teamMembers.reachSql(write: false),
       '"team_id" IN (SELECT "team_id" FROM "team_members" WHERE '
       "\"account_id\" = nullif(current_setting('fiber.owner', true), '')::uuid)",
-    );
-  });
+    ),
+  );
 
   test('writes the policies of an older database with the owner as text', () {
     final sql = const TableSchema('notes', [

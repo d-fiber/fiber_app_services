@@ -46,10 +46,6 @@ import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 /// seal.check('timeout', null); // throws a StateError
 /// ```
 final class DeclarationSeal {
-  /// The seal of the [kind] named [name], which says [sealed] once sealed,
-  /// written before [until] when given.
-  DeclarationSeal(this.kind, this.name, {required this.sealed, this.until});
-
   /// What is declared, such as `queue`.
   final String kind;
 
@@ -64,6 +60,10 @@ final class DeclarationSeal {
 
   /// Whether the declaration is in use, after which no setting is taken.
   bool _isSealed = false;
+
+  /// The seal of the [kind] named [name], which says [sealed] once sealed,
+  /// written before [until] when given.
+  DeclarationSeal(this.kind, this.name, {required this.sealed, this.until});
 
   /// Whether the declaration is in use.
   bool get isSealed => _isSealed;

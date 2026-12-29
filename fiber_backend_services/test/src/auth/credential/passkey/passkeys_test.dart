@@ -232,9 +232,8 @@ void main() {
 
 /// An account a test made: caller, authenticator.
 final class _Registered {
-  const _Registered(this.caller, {required this.authenticator});
-
   final AuthenticatedCaller caller;
-
   final VirtualAuthenticator authenticator;
+
+  const _Registered(this.caller, {required this.authenticator});
 }

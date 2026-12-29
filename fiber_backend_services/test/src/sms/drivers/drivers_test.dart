@@ -31,13 +31,13 @@ import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
 import 'package:fiber_backend_services/fiber_backend_services.dart';
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_api.dart';
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
 import 'package:fiber_backend_services/src/sms/drivers/brevo_sender.dart';
 import 'package:fiber_backend_services/src/sms/drivers/ovh_sender.dart';
 import 'package:fiber_backend_services/src/sms/drivers/sns_sender.dart';
 import 'package:fiber_backend_services/src/sms/drivers/twilio_sender.dart';
 import 'package:fiber_backend_services/src/sms/drivers/vonage_sender.dart';
-import 'package:fiber_backend_services/src/clients/cloud/aws/aws_api.dart';
-import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
 import 'package:test/test.dart';
 
 import '../support/fake_provider.dart';
@@ -203,8 +203,9 @@ void main() {
     });
   });
 
-  group('Brevo', () {
-    test('posts a transactional message with the key in a header', () async {
+  group(
+    'Brevo',
+    () => test('posts a transactional message with the key in a header', () async {
       provider.answers['/v3/transactionalSMS/send'] = const ProviderAnswer(201, body: '{}');
       await (await BrevoSender.initialize(
         key: 'xkeysib-1',
@@ -219,8 +220,8 @@ void main() {
         'content': 'Your code is 123456',
         'type': 'transactional',
       });
-    });
-  });
+    }),
+  );
 
   group('OVHcloud', () {
     test('signs the job with the secret, on the time of the server', () async {

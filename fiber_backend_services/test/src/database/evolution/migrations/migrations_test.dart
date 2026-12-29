@@ -167,12 +167,13 @@ void main() {
       expect(Migrations.read(folder).single.sql, 'SELECT 1;');
     });
 
-    test('refuses a folder that does not exist', () {
-      expect(
+    test(
+      'refuses a folder that does not exist',
+      () => expect(
         () => Migrations.read(p.join(Directory.systemTemp.path, 'nowhere')),
         _refusedNaming('nowhere/, which is not in'),
-      );
-    });
+      ),
+    );
 
     test('refuses a skipped number', () async {
       final folder = await _migrationsFolder({

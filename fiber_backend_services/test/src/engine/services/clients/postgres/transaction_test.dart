@@ -69,9 +69,8 @@ void main() {
     pool.dispose();
   });
 
-  Future<List<Object?>> ids() async => [
-    for (final row in await pool.execute('SELECT id FROM $table ORDER BY id')) row.single,
-  ];
+  Future<List<Object?>> ids() async =>
+      (await pool.execute('SELECT id FROM $table ORDER BY id')).map((row) => row.single).toList();
 
   test('commits what its body wrote, under the settings each statement reads', () async {
     // Arrange
@@ -161,18 +160,21 @@ void main() {
     final transaction = await PostgresTransaction.begin(pool);
 
     // Act
-    final answers = await Future.wait([
-      for (final owner in ['a', 'b', 'a', "c'd"])
-        transaction.execute(
-          PostgresTransaction.root,
-          _owner,
-          settings: [PostgresSetting('fiber.owner', owner)],
-        ),
-    ]);
+    final answers = await Future.wait(
+      ['a', 'b', 'a', "c'd"]
+          .map(
+            (owner) => transaction.execute(
+              PostgresTransaction.root,
+              _owner,
+              settings: [PostgresSetting('fiber.owner', owner)],
+            ),
+          )
+          .toList(),
+    );
     await transaction.end(isCommitted: true);
 
     // Assert
-    expect([for (final answer in answers) answer.single.single], ['a', 'b', 'a', "c'd"]);
+    expect(answers.map((answer) => answer.single.single).toList(), ['a', 'b', 'a', "c'd"]);
   });
 
   test('runs a statement with its settings in one transaction, or answers null', () async {

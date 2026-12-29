@@ -71,30 +71,18 @@ bool verifiesWithTestP256(List<int> message, List<int> signature) {
 
 /// A call [FakeApple] received: the endpoint and its form.
 final class AppleCall {
-  /// The call of [endpoint] with [form].
-  const AppleCall(this.endpoint, {required this.form});
-
   /// The last segment of the path called: `token` or `revoke`.
   final String endpoint;
 
   /// The form sent.
   final Map<String, String> form;
+
+  /// The call of [endpoint] with [form].
+  const AppleCall(this.endpoint, {required this.form});
 }
 
 /// A local server answering for Apple's `token` and `revoke`.
 final class FakeApple {
-  /// The stand-in served by [_server].
-  FakeApple._(this._server);
-
-  /// Starts the server on a free port of the loopback interface.
-  static Future<FakeApple> start() async {
-    final apple = FakeApple._(
-      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
-    );
-    apple._server.listen(apple._answer);
-    return apple;
-  }
-
   /// The server.
   final HttpServer _server;
 
@@ -109,6 +97,18 @@ final class FakeApple {
 
   /// The status `revoke` answers.
   int revokeStatus = 200;
+
+  /// The stand-in served by [_server].
+  FakeApple._(this._server);
+
+  /// Starts the server on a free port of the loopback interface.
+  static Future<FakeApple> start() async {
+    final apple = FakeApple._(
+      await HttpServer.bind(InternetAddress.loopbackIPv4, 0),
+    );
+    apple._server.listen(apple._answer);
+    return apple;
+  }
 
   /// The refresh token handed out for [code].
   static String refreshTokenOf(String code) => 'refresh-of-$code';

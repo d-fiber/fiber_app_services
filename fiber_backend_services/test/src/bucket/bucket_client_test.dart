@@ -45,13 +45,13 @@ final Uint8List _pdf = Uint8List.fromList(ascii.encode('%PDF-1.7 body'));
 const String _blurHash = 'LEHV6nWB2yk8pyo0adR*.7kCMdnj';
 
 final class _Parts implements PartUpload {
-  _Parts(this.store, this.key, this.visibility, this.contentType);
-
   final _CheckedStore store;
   final String key;
   final Visibility visibility;
   final String contentType;
   final BytesBuilder sent = BytesBuilder();
+
+  _Parts(this.store, this.key, this.visibility, this.contentType);
 
   @override
   Future<void> send(Uint8List part, {required String sha256}) async {
@@ -432,7 +432,7 @@ void main() {
       final mine = await contracts.list([
         'user_1',
       ], PageRequest(offset: 0, size: 10));
-      expect([for (final o in mine.items) o.key], ['contracts/user_1/d1']);
+      expect(mine.items.map((o) => o.key).toList(), ['contracts/user_1/d1']);
       expect(mine.items.single.url, isNull);
     },
   );

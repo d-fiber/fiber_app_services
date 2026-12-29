@@ -56,6 +56,44 @@ import 'dart:typed_data';
 /// await relay.close();
 /// ```
 final class PostgresRelay {
+  /// The protocol version a startup message carries, 3.0.
+  static const int _protocolVersion = 196608;
+
+  /// The socket the relay accepts connections on.
+  final ServerSocket _server;
+
+  /// The host of the upstream Postgres.
+  final String _upstreamHost;
+
+  /// The port of the upstream Postgres.
+  final int _upstreamPort;
+
+  /// Whether each relayed session refuses writes.
+  final bool _readOnly;
+
+  /// The certificate and key the relay ends the TLS of each client with,
+  /// or null when it relays the bytes as they come.
+  final SecurityContext? _tls;
+
+  /// How long after it arrives a piece a client sends reaches the server.
+  final Duration _delay;
+
+  /// The connections open through the relay, closed with it.
+  final Set<Socket> _open = {};
+
+  /// The subscriptions that read the `SSLRequest` of each client, paused
+  /// while the handshake holds the socket and cancelled with the relay.
+  final List<StreamSubscription<Uint8List>> _requestReads = [];
+
+  /// The count [accepted] reads.
+  int _accepted = 0;
+
+  /// The count [exchanges] reads.
+  int _exchanges = 0;
+
+  /// The count [secured] reads.
+  int _secured = 0;
+
   /// A relay that listens on [_server].
   PostgresRelay._(
     this._server,
@@ -125,40 +163,8 @@ final class PostgresRelay {
     tls: tls,
   );
 
-  /// The protocol version a startup message carries, 3.0.
-  static const int _protocolVersion = 196608;
-
-  /// The socket the relay accepts connections on.
-  final ServerSocket _server;
-
-  /// The host of the upstream Postgres.
-  final String _upstreamHost;
-
-  /// The port of the upstream Postgres.
-  final int _upstreamPort;
-
-  /// Whether each relayed session refuses writes.
-  final bool _readOnly;
-
-  /// The certificate and key the relay ends the TLS of each client with,
-  /// or null when it relays the bytes as they come.
-  final SecurityContext? _tls;
-
-  /// How long after it arrives a piece a client sends reaches the server.
-  final Duration _delay;
-
-  /// The connections open through the relay, closed with it.
-  final Set<Socket> _open = {};
-
-  /// The subscriptions that read the `SSLRequest` of each client, paused
-  /// while the handshake holds the socket and cancelled with the relay.
-  final List<StreamSubscription<Uint8List>> _requestReads = [];
-
   /// How many connections the relay has accepted.
   int get accepted => _accepted;
-
-  /// The count [accepted] reads.
-  int _accepted = 0;
 
   /// The port the relay listens on.
   int get port => _server.port;
@@ -169,7 +175,7 @@ final class PostgresRelay {
     for (final socket in _open) {
       socket.destroy();
     }
-    await Future.wait([for (final read in _requestReads) read.cancel()]);
+    await Future.wait(_requestReads.map((read) => read.cancel()).toList());
   }
 
   /// How many exchanges the upstream server ended, each `ReadyForQuery`
@@ -177,14 +183,8 @@ final class PostgresRelay {
   /// of a statement before it sends the next.
   int get exchanges => _exchanges;
 
-  /// The count [exchanges] reads.
-  int _exchanges = 0;
-
   /// How many connections finished their TLS handshake with the relay.
   int get secured => _secured;
-
-  /// The count [secured] reads.
-  int _secured = 0;
 
   /// Relays [accepted] to a connection of its own to the upstream server,
   /// once its TLS is ended when the relay has a certificate.
@@ -292,14 +292,14 @@ final class PostgresRelay {
 /// Each message is a type byte, then its length on four bytes, counting
 /// itself; a chunk of bytes may hold several messages, or part of one.
 final class _ServerFrames {
-  /// Frames that call [_onReady] at each `ReadyForQuery`.
-  _ServerFrames(this._onReady);
-
   /// Called at each `ReadyForQuery`, type `Z`.
   final void Function() _onReady;
 
   /// The bytes of a message not received whole yet.
   final BytesBuilder _pending = BytesBuilder(copy: false);
+
+  /// Frames that call [_onReady] at each `ReadyForQuery`.
+  _ServerFrames(this._onReady);
 
   /// Reads the messages [bytes] completes.
   void add(List<int> bytes) {

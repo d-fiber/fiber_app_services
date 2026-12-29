@@ -119,33 +119,6 @@ part of '../../runtime.dart';
 /// }
 /// ```
 abstract class Subscription extends Endpoint<void> {
-  /// A WebSocket endpoint, whose messages stay undecoded JSON until
-  /// [typed] reads the type its [receive] takes.
-  Subscription();
-
-  /// [route], made to decode each message as the type its [receive] names.
-  ///
-  /// [receive] is declared `covariant`, so a route narrows its parameter to
-  /// `ReceiveContext<ChatMessage>`, but the base cannot read that type: [typed]
-  /// infers it from the tear-off [receiveOf] returns, whose static type is the
-  /// route's own. The generated server wraps every [Subscription] in it; a
-  /// test that serves a route by hand does the same. A route left unwrapped
-  /// receives `ReceiveContext<Object?>`, which fails a narrower [receive] at its
-  /// first message. It returns a [Subscription] rather than an [S]: a
-  /// return of [S] would let the list it goes in, a list of endpoints,
-  /// widen [S] to the base, whose `receive` names no type.
-  ///
-  /// ```dart
-  /// Endpoints([Subscription.typed(ChatLive(), receiveOf: (route) => route.receive)]);
-  /// ```
-  static Subscription typed<S extends Subscription, M>(
-    S route, {
-    required FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
-  }) {
-    route._messages = _MessageType<M>();
-    return route;
-  }
-
   /// The type each message is decoded as, set by [typed].
   _MessageType<Object?> _messages = _MessageType<Object?>();
 
@@ -200,6 +173,37 @@ abstract class Subscription extends Endpoint<void> {
   /// reads too slowly does, rather than hold them all in memory.
   static const maxPendingEvents = 1000;
 
+  /// How many topics one socket may follow, 100; a [send] that returns
+  /// more is refused with a 400 before the socket opens.
+  static const maxTopics = 100;
+
+  /// A WebSocket endpoint, whose messages stay undecoded JSON until
+  /// [typed] reads the type its [receive] takes.
+  Subscription();
+
+  /// [route], made to decode each message as the type its [receive] names.
+  ///
+  /// [receive] is declared `covariant`, so a route narrows its parameter to
+  /// `ReceiveContext<ChatMessage>`, but the base cannot read that type: [typed]
+  /// infers it from the tear-off [receiveOf] returns, whose static type is the
+  /// route's own. The generated server wraps every [Subscription] in it; a
+  /// test that serves a route by hand does the same. A route left unwrapped
+  /// receives `ReceiveContext<Object?>`, which fails a narrower [receive] at its
+  /// first message. It returns a [Subscription] rather than an [S]: a
+  /// return of [S] would let the list it goes in, a list of endpoints,
+  /// widen [S] to the base, whose `receive` names no type.
+  ///
+  /// ```dart
+  /// Endpoints([Subscription.typed(ChatLive(), receiveOf: (route) => route.receive)]);
+  /// ```
+  static Subscription typed<S extends Subscription, M>(
+    S route, {
+    required FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
+  }) {
+    route._messages = _MessageType<M>();
+    return route;
+  }
+
   /// The largest message a client may send, in bytes once encoded, 64 KiB
   /// unless a route overrides it.
   ///
@@ -232,10 +236,6 @@ abstract class Subscription extends Endpoint<void> {
     if (text == null || text.isEmpty) return const {};
     return readSince(text, limit: maxTopics);
   }
-
-  /// How many topics one socket may follow, 100; a [send] that returns
-  /// more is refused with a 400 before the socket opens.
-  static const maxTopics = 100;
 
   @override
   HttpMethod get method => HttpMethod.get;
@@ -395,9 +395,8 @@ abstract class Subscription extends Endpoint<void> {
   /// @override
   /// Object? receive(ReceiveContext<int> context) => context.message + 1;
   /// ```
-  FutureOr<Object?> receive(covariant ReceiveContext<Object?> context) {
-    throw const Refusal.invalid('This route takes no message.');
-  }
+  FutureOr<Object?> receive(covariant ReceiveContext<Object?> context) =>
+      throw const Refusal.invalid('This route takes no message.');
 
   /// The answer to the WebSocket upgrade of [context] refused with
   /// [status] and [message]: a socket that closes at once with
@@ -498,9 +497,7 @@ abstract final class _LiveSockets {
   /// when no `requestScope` gave one.
   static String callerOf(Request request) {
     final scope = RequestScope.current;
-    if (scope?.caller case AuthenticatedCaller(:final id)) {
-      return RateBucket.account(id);
-    }
+    if (scope?.caller case AuthenticatedCaller(:final id)) return RateBucket.account(id);
     return RateBucket.address(
       scope?.ip ?? request.connectionInfo.remoteAddress.address,
     );
@@ -576,9 +573,7 @@ Future<Response> _closeRefused(
 @internal
 Middleware refusedSocketHandshakes() =>
     (handler) => (context) async {
-      if (context.request.headers['upgrade']?.toLowerCase() != 'websocket') {
-        return handler(context);
-      }
+      if (context.request.headers['upgrade']?.toLowerCase() != 'websocket') return handler(context);
       final Response response;
       try {
         response = await handler(context);
@@ -590,9 +585,7 @@ Middleware refusedSocketHandshakes() =>
         );
       }
       final type = response.headers['content-type']?.toString() ?? '';
-      if (response.statusCode < 400 || !type.startsWith('application/json')) {
-        return response;
-      }
+      if (response.statusCode < 400 || !type.startsWith('application/json')) return response;
       final text = await response.body();
       final Object? json;
       try {

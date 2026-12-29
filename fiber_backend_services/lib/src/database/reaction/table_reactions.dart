@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_backend_services/src/database/reaction/row_change.dart';
 import 'package:fiber_backend_services/src/database/reaction/row_operation.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 
 /// The reactions declared on one table, one at most per operation, and the
 /// followers told of every change.
@@ -41,9 +41,6 @@ import 'package:fiber_backend_services/src/database/reaction/row_operation.dart'
 /// or follower added: the Postgres trigger is written for the operations
 /// declared then.
 final class TableReactions<T> {
-  /// The reactions of the table [table], whose rows [read] reads.
-  TableReactions(this.table, this.read);
-
   /// The name of the table followed.
   final String table;
 
@@ -61,6 +58,9 @@ final class TableReactions<T> {
 
   /// Whether the reactions were installed, after which none is added.
   bool _sealed = false;
+
+  /// The reactions of the table [table], whose rows [read] reads.
+  TableReactions(this.table, this.read);
 
   /// Declares [reaction] to each row inserted.
   ///

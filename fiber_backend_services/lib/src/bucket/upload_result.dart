@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/types/values/size.dart';
 import 'package:fiber_backend_services/src/bucket/index/stored_object.dart';
+import 'package:fiber_backend_services/src/types/values/size.dart';
 
 /// What an upload ended as.
 sealed class UploadResult {
@@ -38,30 +38,30 @@ sealed class UploadResult {
 
 /// An upload written to the bucket and the index.
 final class Stored extends UploadResult {
-  /// An upload stored as [object].
-  const Stored(this.object);
-
   /// The object as stored.
   final StoredObject object;
+
+  /// An upload stored as [object].
+  const Stored(this.object);
 }
 
 /// An upload larger than its storage client accepts, refused before any
 /// write.
 final class TooLarge extends UploadResult {
-  /// A refusal naming the [limit].
-  const TooLarge(this.limit);
-
   /// The largest size the client accepts.
   final Size limit;
+
+  /// A refusal naming the [limit].
+  const TooLarge(this.limit);
 }
 
 /// An upload refused before any write for what it holds.
 final class UploadRejected extends UploadResult {
-  /// A refusal explained by [reason].
-  const UploadRejected(this.reason);
-
   /// Why, in a sentence that can be shown to the person who sent the file:
   /// a type the client does not accept, bytes that are not of the type the
   /// name says, a malformed preview, or metadata that cannot be removed.
   final String reason;
+
+  /// A refusal explained by [reason].
+  const UploadRejected(this.reason);
 }

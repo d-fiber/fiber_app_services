@@ -48,11 +48,11 @@ Future<void> _until(bool Function() condition) async {
 }
 
 final class _HeldBack implements RealtimeTransport {
-  _HeldBack(this._inner);
-
   final MemoryTransport _inner;
   Completer<void>? gate;
   final holding = <String>[];
+
+  _HeldBack(this._inner);
 
   @override
   Future<void> holdPresence(

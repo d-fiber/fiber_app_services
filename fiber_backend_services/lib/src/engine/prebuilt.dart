@@ -45,11 +45,11 @@ import 'package:crypto/crypto.dart';
 /// The failure of the engine library of a build, whose message the build
 /// prints.
 final class PrebuiltError implements Exception {
-  /// A failure saying [message].
-  const PrebuiltError(this.message);
-
   /// What went wrong.
   final String message;
+
+  /// A failure saying [message].
+  const PrebuiltError(this.message);
 
   @override
   String toString() => message;

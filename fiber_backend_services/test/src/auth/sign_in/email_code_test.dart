@@ -149,9 +149,10 @@ void main() {
     ];
 
     // Assert
-    expect([
-      for (final result in results) (result as SignInRefused).reason,
-    ], everyElement(SignInRefusal.mailUnavailable));
+    expect(
+      results.map((result) => (result as SignInRefused).reason).toList(),
+      everyElement(SignInRefusal.mailUnavailable),
+    );
     expect(await accountTable.where((o) => o.email.eq(email)).one(), isNull);
   });
 }

@@ -35,11 +35,11 @@ sealed class RateDecision {
 
 /// A call inside its limit.
 final class Allowed extends RateDecision {
-  /// A decision leaving [remaining] calls in the burst.
-  const Allowed(this.remaining);
-
   /// How many calls the caller may still make in this burst.
   final int remaining;
+
+  /// A decision leaving [remaining] calls in the burst.
+  const Allowed(this.remaining);
 }
 
 /// A call over its limit, or a call a limit that fails closed refuses
@@ -61,6 +61,13 @@ final class Allowed extends RateDecision {
 /// }
 /// ```
 final class Limited extends RateDecision {
+  /// How long the caller has to wait before calling again.
+  final Duration retryAfter;
+
+  /// Whether the call is refused because the limiter could not count it,
+  /// Valkey being out, rather than because it is over its limit.
+  final bool unavailable;
+
   /// A decision telling a caller over its limit to come back after
   /// [retryAfter].
   const Limited(this.retryAfter) : unavailable = false;
@@ -69,11 +76,4 @@ final class Limited extends RateDecision {
   /// because the limiter could not count the call and its limit fails
   /// closed.
   const Limited.unavailable(this.retryAfter) : unavailable = true;
-
-  /// How long the caller has to wait before calling again.
-  final Duration retryAfter;
-
-  /// Whether the call is refused because the limiter could not count it,
-  /// Valkey being out, rather than because it is over its limit.
-  final bool unavailable;
 }

@@ -83,10 +83,10 @@ final class _BrokenStore implements CacheStore {
 }
 
 final class _ExtensionCounter implements CacheStore {
-  _ExtensionCounter(this.inner);
-
   final MemoryCacheStore inner;
   int extensions = 0;
+
+  _ExtensionCounter(this.inner);
 
   @override
   Future<bool> extend(String key, String token, Duration hold) {
@@ -142,11 +142,11 @@ Future<void> _storeEnvelopeUnderK(CacheStore store, String envelope) async {
 
 @immutable
 final class _Count extends JsonModel {
+  final int n;
+
   const _Count(this.n);
 
   factory _Count.fromJson(Map<String, Object?> json) => _Count(json['n']! as int);
-
-  final int n;
 
   @override
   Map<String, Object?> toJson() => {'n': n};
@@ -202,8 +202,9 @@ void main() {
     Logger.reset();
   });
 
-  group('CacheStore', () {
-    test('says the cache store is filled by the server, or by a test', () {
+  group(
+    'CacheStore',
+    () => test('says the cache store is filled by the server, or by a test', () {
       CacheStore.use(null);
       expect(
         () => CacheStore.current,
@@ -216,13 +217,14 @@ void main() {
           ),
         ),
       );
-    });
-  });
+    }),
+  );
 
   group('CacheCapability.initialize', () {
-    test('refuses to initialize before Valkey is initialized', () {
-      expect(CacheCapability.initialize, throwsA(isA<NotInitializedError>()));
-    });
+    test(
+      'refuses to initialize before Valkey is initialized',
+      () => expect(CacheCapability.initialize, throwsA(isA<NotInitializedError>())),
+    );
 
     test('makes Valkey the store of every cache', () async {
       await Valkey.initialize(Platform.environment['VALKEY_TEST_URL'] ?? '');

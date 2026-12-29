@@ -54,11 +54,11 @@ import 'package:fiber_backend_services/src/database/sql/raw/column.dart';
 /// final byStatus = {for (final row in rows) row.get(status): row.get(count)};
 /// ```
 final class Row {
-  /// A row holding [_values] by column name.
-  Row(this._values);
-
   /// The values of this row, by the name of their column in the result.
   final Map<String, Object?> _values;
+
+  /// A row holding [_values] by column name.
+  Row(this._values);
 
   /// The value of [column] in this row.
   ///

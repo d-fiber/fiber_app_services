@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/services.dart'
-    show PostgresReactionSession, PostgresSetting, followDatabaseHealth;
-
 import 'package:fiber_backend_services/src/database/connection/database_session.dart';
 import 'package:fiber_backend_services/src/database/connection/database_url.dart';
+import 'package:fiber_backend_services/src/engine/services.dart'
+    show PostgresReactionSession, PostgresSetting, followDatabaseHealth;
 
 /// The settings a transaction sets with `SET LOCAL`, as pairs of name and
 /// value.
@@ -54,6 +53,28 @@ typedef LocalSettings = List<PostgresSetting>;
 /// await pools.dispose();
 /// ```
 final class DatabasePools {
+  /// The pool every query runs on.
+  final DatabasePool main;
+
+  /// The pool on `DATABASE_DIRECT_URL`, null when [main] reaches Postgres
+  /// itself.
+  final DatabasePool? direct;
+
+  /// The time from which a statement writes a `slow query` warning, the
+  /// `slow_query_ms` of `DATABASE_URL`.
+  final Duration slowQuery;
+
+  /// The pool on the read replica, null when there is none.
+  final DatabasePool? _replica;
+
+  /// The settings of `DATABASE_URL` each transaction sets; empty when
+  /// [main] keeps them on its connections.
+  final LocalSettings _mainSettings;
+
+  /// The settings of `DATABASE_READ_URL` set the same way on the replica.
+  final LocalSettings _replicaSettings;
+  bool _isDisposed = false;
+
   /// The pools already connected.
   DatabasePools._({
     required this.main,
@@ -98,27 +119,6 @@ final class DatabasePools {
     );
   }
 
-  /// The pool every query runs on.
-  final DatabasePool main;
-
-  /// The pool on `DATABASE_DIRECT_URL`, null when [main] reaches Postgres
-  /// itself.
-  final DatabasePool? direct;
-
-  /// The time from which a statement writes a `slow query` warning, the
-  /// `slow_query_ms` of `DATABASE_URL`.
-  final Duration slowQuery;
-
-  /// The pool on the read replica, null when there is none.
-  final DatabasePool? _replica;
-
-  /// The settings of `DATABASE_URL` each transaction sets; empty when
-  /// [main] keeps them on its connections.
-  final LocalSettings _mainSettings;
-
-  /// The settings of `DATABASE_READ_URL` set the same way on the replica.
-  final LocalSettings _replicaSettings;
-
   /// The pool whose connections keep their session: [direct] behind a
   /// pooler in transaction mode, [main] otherwise.
   DatabasePool get sessionPool => direct ?? main;
@@ -147,7 +147,6 @@ final class DatabasePools {
 
   /// Whether [dispose] closed these pools.
   bool get isDisposed => _isDisposed;
-  bool _isDisposed = false;
 
   /// Closes every pool, letting the queries in flight finish; does nothing
   /// the second time.
@@ -177,12 +176,12 @@ final class DatabasePools {
 /// The pool a read outside any transaction runs on, and the settings it
 /// sets there, as `InitializedPools.forRead` picks them.
 final class ReadPool {
-  /// The read on [pool], under [settings].
-  const ReadPool(this.pool, {required this.settings});
-
   /// The pool the read runs on.
   final DatabasePool pool;
 
   /// The settings the read sets.
   final LocalSettings settings;
+
+  /// The read on [pool], under [settings].
+  const ReadPool(this.pool, {required this.settings});
 }

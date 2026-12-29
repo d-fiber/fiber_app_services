@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
+import 'package:meta/meta.dart';
 
 /// Which slice of a list a caller asks for.
 ///
@@ -49,6 +48,20 @@ import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
 /// ```
 @immutable
 final class PageRequest {
+  /// The largest page a caller may ask for unless a route says otherwise.
+  static const int defaultMaxSize = 100;
+
+  /// The largest offset a caller may ask for unless a route says otherwise,
+  /// ten thousand rows: past it, the rows Postgres skips cost more than the
+  /// page it sends.
+  static const int defaultMaxOffset = 10000;
+
+  /// How many rows come before the page.
+  final int offset;
+
+  /// How many rows the page holds at most.
+  final int size;
+
   /// A request for [size] rows starting after [offset] rows.
   ///
   /// Throws an `invalid` [Refusal] when [offset] is outside 0 to
@@ -92,20 +105,6 @@ final class PageRequest {
 
   /// A request already checked against its bounds.
   const PageRequest._(this.offset, this.size);
-
-  /// The largest page a caller may ask for unless a route says otherwise.
-  static const int defaultMaxSize = 100;
-
-  /// The largest offset a caller may ask for unless a route says otherwise,
-  /// ten thousand rows: past it, the rows Postgres skips cost more than the
-  /// page it sends.
-  static const int defaultMaxOffset = 10000;
-
-  /// How many rows come before the page.
-  final int offset;
-
-  /// How many rows the page holds at most.
-  final int size;
 
   /// How many rows to read: one more than [size].
   int get limit => size + 1;

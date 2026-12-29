@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:meta/meta.dart';
 
 /// An email address, with the name shown beside it when it has one.
 ///
@@ -53,6 +52,12 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```
 @immutable
 final class MailAddress {
+  /// The address itself, without the name.
+  final String email;
+
+  /// The name shown beside the address, or null.
+  final String? name;
+
   /// The address [email], shown as [name] when given.
   ///
   /// Throws an [ArgumentError] when either could break out of its header.
@@ -85,12 +90,6 @@ final class MailAddress {
         ? MailAddress(parts.email, name: parts.name)
         : null;
   }
-
-  /// The address itself, without the name.
-  final String email;
-
-  /// The name shown beside the address, or null.
-  final String? name;
 
   /// The domain of the address, which names a message identifier.
   String get domain => email.substring(email.indexOf('@') + 1);

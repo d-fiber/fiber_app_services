@@ -114,7 +114,7 @@ final class MailLanguage {
 ${[for (final MapEntry(key: identifier, value: code) in languages.entries) "  /// ${names[code]!.replaceAll(';', ',')}, `$code`.\n  static const MailLanguage $identifier = MailLanguage._('$code');\n"].join('\n')}
   /// Every language of ISO 639-1, in the order of their codes.
   static const List<MailLanguage> values = [
-${[for (final identifier in languages.keys) '    $identifier,'].join('\n')}
+${languages.keys.map((identifier) => '    $identifier,').toList().join('\n')}
   ];
 
   /// A tag: two lowercase letters, then an optional dash and two uppercase

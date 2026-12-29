@@ -58,7 +58,7 @@ base mixin _KeyedWrites<
     _requireBatch(changes.length, 'changes');
     final List<Map<String, Object?>> rows;
     try {
-      rows = [for (final change in changes) _keyedUpdate(change.key, change.values)];
+      rows = changes.map((change) => _keyedUpdate(change.key, change.values)).toList();
     } on ColumnValueError catch (error) {
       return Rejected(TableSession.refusalOf(error));
     }

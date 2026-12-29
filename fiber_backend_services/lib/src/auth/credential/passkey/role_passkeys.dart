@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
-
-import 'package:fiber_backend_services/src/types/scope/caller.dart';
-import 'package:fiber_backend_services/src/types/values/identifier.dart';
 import 'package:fiber_backend_services/src/auth/account/change/account_change.dart';
 import 'package:fiber_backend_services/src/auth/account/change/change_steps.dart';
 import 'package:fiber_backend_services/src/auth/auth_capability.dart';
 import 'package:fiber_backend_services/src/auth/auth_client.dart';
+import 'package:fiber_backend_services/src/auth/credential/passkey/passkey_sign_in.dart';
 import 'package:fiber_backend_services/src/auth/message/mail/auth_notice.dart';
 import 'package:fiber_backend_services/src/auth/tables/gen/database.dart';
-import 'package:fiber_backend_services/src/auth/credential/passkey/passkey_sign_in.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
+import 'package:fiber_backend_services/src/types/values/identifier.dart';
 
 /// The passkeys of the accounts of one role, which their owners add from a
 /// session, list and remove.
@@ -56,11 +55,11 @@ import 'package:fiber_backend_services/src/auth/credential/passkey/passkey_sign_
 /// await Auth.user.passkeys.register(caller, body.credential, name: 'Phone');
 /// ```
 final class RolePasskeys {
-  /// The passkeys of accounts of [role].
-  RolePasskeys(this.role);
-
   /// The role whose accounts these are.
   final AuthClient role;
+
+  /// The passkeys of accounts of [role].
+  RolePasskeys(this.role);
 
   /// The options a new passkey of the account of [caller] needs
   /// ([PasskeyCreation]), with a challenge of five minutes for this

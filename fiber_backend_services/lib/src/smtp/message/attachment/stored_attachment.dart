@@ -32,15 +32,15 @@ part of '../mail_attachment.dart';
 /// A file of the storage a template names, before `SmtpClient.send` finds it in
 /// the index.
 final class _StoredAttachment extends MailAttachment {
-  /// The file of [bucket] at the key [arguments] give, named [filename]
-  /// in the email.
-  _StoredAttachment(this.bucket, this.arguments, {required String filename}) : super._(filename);
-
   /// The declaration of the storage the file lives at.
   final BucketClient bucket;
 
   /// The arguments that fill the key of [bucket].
   final List<String> arguments;
+
+  /// The file of [bucket] at the key [arguments] give, named [filename]
+  /// in the email.
+  _StoredAttachment(this.bucket, this.arguments, {required String filename}) : super._(filename);
 
   /// This file as the queue carries it, with the key, type and size the
   /// index of the storage knows.
@@ -76,16 +76,6 @@ final class _StoredAttachment extends MailAttachment {
 
 /// A stored file as the queue carries it: where it lives, not its bytes.
 final class _IndexedAttachment extends _QueuedAttachment {
-  /// The object at [key], seen with [visibility], named [filename], of
-  /// [contentType] and [byteSize] bytes.
-  _IndexedAttachment({
-    required String filename,
-    required this.contentType,
-    required this.key,
-    required this.visibility,
-    required this.byteSize,
-  }) : super._(filename);
-
   /// The media type of the file, as the index of the storage knew it.
   final String contentType;
 
@@ -98,6 +88,16 @@ final class _IndexedAttachment extends _QueuedAttachment {
   /// The size of the file, in bytes, before any encoding, as the index of
   /// the storage knew it.
   final int byteSize;
+
+  /// The object at [key], seen with [visibility], named [filename], of
+  /// [contentType] and [byteSize] bytes.
+  _IndexedAttachment({
+    required String filename,
+    required this.contentType,
+    required this.key,
+    required this.visibility,
+    required this.byteSize,
+  }) : super._(filename);
 
   @override
   int get _inQueue => 0;

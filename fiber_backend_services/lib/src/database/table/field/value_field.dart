@@ -53,16 +53,6 @@ part of 'field.dart';
 /// orderTable.where((o) => o.id.isIn(ids)..ownerId.eq(customerId))
 /// ```
 base class Field<W extends Where<W>, V> extends _Column<W> {
-  /// The column [name] of [where], whose JSON [decode] reads and whose
-  /// values [encode] writes, or travel as they are when it is null.
-  Field._(
-    super.where,
-    super.name,
-    V Function(Object? json) decode,
-    Object? Function(V value)? encode,
-  ) : _decode = decode,
-      _encode = encode;
-
   /// The most values [isIn] accepts, so that a list never grows a query
   /// without bound.
   static const int maxInValues = 1000;
@@ -72,6 +62,16 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
 
   /// How a value is written as a parameter, or null when it travels as is.
   final Object? Function(V value)? _encode;
+
+  /// The column [name] of [where], whose JSON [decode] reads and whose
+  /// values [encode] writes, or travel as they are when it is null.
+  Field._(
+    super.where,
+    super.name,
+    V Function(Object? json) decode,
+    Object? Function(V value)? encode,
+  ) : _decode = decode,
+      _encode = encode;
 
   /// The value of this column in [json], as `to_jsonb` writes it.
   @internal
@@ -102,7 +102,7 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
   ///
   /// An empty list matches nothing. More than [maxInValues] values throw an
   /// [ArgumentError]: a list that long belongs in a table, not in a query.
-  W isIn(Iterable<V> values) => _isOneOf([for (final value in values) _sql(value)]);
+  W isIn(Iterable<V> values) => _isOneOf(values.map(_sql).toList());
 
   /// [value] as the parameter a condition sends: null as is, anything else
   /// through the encoder of the column.

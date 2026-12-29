@@ -149,6 +149,11 @@ String _keyOf(
 }) => 'scribe:webhook:$secret:${sha256.convert(utf8.encode('$delivery\n$body'))}';
 
 final class _Valve {
+  final ServerSocket _server;
+  final Uri _target;
+  final _sockets = <Socket>[];
+  bool passing = true;
+
   _Valve(this._server, {required this._target});
 
   static Future<_Valve> initialize(String url) async {
@@ -159,11 +164,6 @@ final class _Valve {
     valve._server.listen(valve._accept);
     return valve;
   }
-
-  final ServerSocket _server;
-  final Uri _target;
-  final _sockets = <Socket>[];
-  bool passing = true;
 
   String urlFor(String url) => url.replaceFirst(
     '${_target.host}:${_target.port}',
@@ -193,9 +193,9 @@ final class _Valve {
 }
 
 final class _ShutsValkey extends Webhook<Map<String, Object?>> {
-  _ShutsValkey(this._valve);
-
   final _Valve _valve;
+
+  _ShutsValkey(this._valve);
 
   @override
   WebhookSignature get signature => const WebhookSignature.hmacSha256(
@@ -229,12 +229,13 @@ void main() {
   });
 
   group('WebhookSignature.standard', () {
-    test('accepts the example of the specification', () {
-      expect(
+    test(
+      'accepts the example of the specification',
+      () => expect(
         _standard.verifies(headers: _specHeaders(), body: _specBody, now: _specSentAt),
         isTrue,
-      );
-    });
+      ),
+    );
 
     test('accepts one matching entry among several', () {
       final headers = _specHeaders(signature: 'v1,bm90IGl0 $_specSignature');
@@ -282,8 +283,9 @@ void main() {
     });
   });
 
-  group('WebhookSignature.hmacSha256', () {
-    test(
+  group(
+    'WebhookSignature.hmacSha256',
+    () => test(
       'accepts the hexadecimal HMAC of the body, with or without sha256=',
       () {
         final now = DateTime.now();
@@ -301,8 +303,8 @@ void main() {
         expect(_hmac.verifies(headers: {'x-signature': hex}, body: '{"a":2}', now: now), isFalse);
         expect(_hmac.verifies(headers: {}, body: '{"a":1}', now: now), isFalse);
       },
-    );
-  });
+    ),
+  );
 
   group('Webhook', () {
     test('answers a signed request, as a webhook caller', () async {
@@ -358,11 +360,11 @@ void main() {
   });
 
   group('Webhook deliveries', () {
-    setUpAll(() async {
-      await Valkey.initialize(
+    setUpAll(
+      () => Valkey.initialize(
         Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
-      );
-    });
+      ),
+    );
 
     tearDownAll(Valkey.dispose);
 
@@ -539,8 +541,9 @@ void main() {
     });
   });
 
-  group('Webhook deliveries without Valkey at the end', () {
-    test('answers the work it did when Valkey fails to mark it', () async {
+  group(
+    'Webhook deliveries without Valkey at the end',
+    () => test('answers the work it did when Valkey fails to mark it', () async {
       final url = Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set'));
       final valve = await _Valve.initialize(url);
       addTearDown(valve.dispose);
@@ -565,6 +568,6 @@ void main() {
         ),
       ]);
       expect(log.entries.single['delivery'], startsWith('scribe:webhook:'));
-    });
-  });
+    }),
+  );
 }

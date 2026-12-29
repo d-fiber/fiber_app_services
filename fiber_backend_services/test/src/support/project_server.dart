@@ -35,18 +35,18 @@ import 'package:fiber_backend_services/registry.dart' show ProjectCapabilities, 
 import 'package:fiber_backend_services/server.dart';
 
 final class _Ping extends JsonModel {
+  /// What the sender wrote on the ping, if anything.
+  final String? note;
+
   const _Ping({this.note});
 
   factory _Ping.fromJson(Map<String, Object?> json) => _Ping(note: json['note'] as String?);
-
-  /// What the sender wrote on the ping, if anything.
-  final String? note;
 
   @override
   Map<String, Object?> toJson() => {'note': ?note};
 }
 
-final _ping = QueueClientBuilder<_Ping>('ping')..handle((message) async {});
+final _ping = QueueClientBuilder<_Ping>('ping')..handle((_) async {});
 
 final _isolate = Random.secure().nextInt(1 << 32);
 
@@ -127,17 +127,15 @@ final class _Auth extends Get<void> {
 }
 
 final class _App extends ScribeServer {
+  final bool declaresQueue;
+  final bool declaresRole;
+  final String? migrationOwner;
+
   const _App({
     required this.declaresQueue,
     required this.declaresRole,
     this.migrationOwner,
   });
-
-  final bool declaresQueue;
-
-  final bool declaresRole;
-
-  final String? migrationOwner;
 
   @override
   Future<void> initializeServices({required int isolates}) => ServicesStartup.initialize(

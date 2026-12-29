@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:fiber_backend_services/src/cache/cache_store.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// A [CacheStore] in memory, whose lifetimes follow [Clock], for tests.
 ///
@@ -49,9 +49,7 @@ final class MemoryCacheStore implements CacheStore {
 
   Future<String?> _read(String key) async => _live(key);
 
-  Future<List<String?>> _readKeys(List<String> keys) async => [
-    for (final key in keys) _live(key),
-  ];
+  Future<List<String?>> _readKeys(List<String> keys) async => keys.map(_live).toList();
 
   Future<void> _write(String key, String value, Duration ttl) async =>
       _entries[key] = _Entry(value, until: Clock.now().add(ttl));
@@ -123,12 +121,12 @@ final class MemoryCacheStore implements CacheStore {
 
 /// The value of a key of a [MemoryCacheStore], and when it expires.
 final class _Entry {
-  /// The [value], live until [until].
-  const _Entry(this.value, {required this.until});
-
   /// The text held.
   final String value;
 
   /// When the entry stops being read.
   final DateTime until;
+
+  /// The [value], live until [until].
+  const _Entry(this.value, {required this.until});
 }

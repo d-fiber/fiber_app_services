@@ -29,9 +29,8 @@
 
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
 import 'package:fiber_backend_services/src/engine/kit.dart';
+import 'package:meta/meta.dart';
 
 /// A private key on P-256 that signs with ECDSA and SHA-256, the ES256 of
 /// JSON Web Tokens.
@@ -52,6 +51,9 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 /// final signature = key.sign(utf8.encode('$header.$claims'));
 /// ```
 final class Es256PrivateKey {
+  /// The key, kept by the kit.
+  final Es256Signer _signer;
+
   /// The key [_signer] holds.
   Es256PrivateKey._(this._signer);
 
@@ -67,9 +69,6 @@ final class Es256PrivateKey {
       throw const FormatException('Not a PKCS #8 private key on P-256.');
     }
   }
-
-  /// The key, kept by the kit.
-  final Es256Signer _signer;
 
   /// The key as the kit holds it, for the tokens the kit signs with it.
   @internal
