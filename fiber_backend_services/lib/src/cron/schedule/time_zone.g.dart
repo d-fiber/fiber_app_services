@@ -128,64 +128,40 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaAraguaina = TimeZone._('America/Araguaina');
 
   /// The time zone `America/Argentina/Buenos_Aires`.
-  static const TimeZone americaArgentinaBuenosAires = TimeZone._(
-    'America/Argentina/Buenos_Aires',
-  );
+  static const TimeZone americaArgentinaBuenosAires = TimeZone._('America/Argentina/Buenos_Aires');
 
   /// The time zone `America/Argentina/Catamarca`.
-  static const TimeZone americaArgentinaCatamarca = TimeZone._(
-    'America/Argentina/Catamarca',
-  );
+  static const TimeZone americaArgentinaCatamarca = TimeZone._('America/Argentina/Catamarca');
 
   /// The time zone `America/Argentina/Cordoba`.
-  static const TimeZone americaArgentinaCordoba = TimeZone._(
-    'America/Argentina/Cordoba',
-  );
+  static const TimeZone americaArgentinaCordoba = TimeZone._('America/Argentina/Cordoba');
 
   /// The time zone `America/Argentina/Jujuy`.
-  static const TimeZone americaArgentinaJujuy = TimeZone._(
-    'America/Argentina/Jujuy',
-  );
+  static const TimeZone americaArgentinaJujuy = TimeZone._('America/Argentina/Jujuy');
 
   /// The time zone `America/Argentina/La_Rioja`.
-  static const TimeZone americaArgentinaLaRioja = TimeZone._(
-    'America/Argentina/La_Rioja',
-  );
+  static const TimeZone americaArgentinaLaRioja = TimeZone._('America/Argentina/La_Rioja');
 
   /// The time zone `America/Argentina/Mendoza`.
-  static const TimeZone americaArgentinaMendoza = TimeZone._(
-    'America/Argentina/Mendoza',
-  );
+  static const TimeZone americaArgentinaMendoza = TimeZone._('America/Argentina/Mendoza');
 
   /// The time zone `America/Argentina/Rio_Gallegos`.
-  static const TimeZone americaArgentinaRioGallegos = TimeZone._(
-    'America/Argentina/Rio_Gallegos',
-  );
+  static const TimeZone americaArgentinaRioGallegos = TimeZone._('America/Argentina/Rio_Gallegos');
 
   /// The time zone `America/Argentina/Salta`.
-  static const TimeZone americaArgentinaSalta = TimeZone._(
-    'America/Argentina/Salta',
-  );
+  static const TimeZone americaArgentinaSalta = TimeZone._('America/Argentina/Salta');
 
   /// The time zone `America/Argentina/San_Juan`.
-  static const TimeZone americaArgentinaSanJuan = TimeZone._(
-    'America/Argentina/San_Juan',
-  );
+  static const TimeZone americaArgentinaSanJuan = TimeZone._('America/Argentina/San_Juan');
 
   /// The time zone `America/Argentina/San_Luis`.
-  static const TimeZone americaArgentinaSanLuis = TimeZone._(
-    'America/Argentina/San_Luis',
-  );
+  static const TimeZone americaArgentinaSanLuis = TimeZone._('America/Argentina/San_Luis');
 
   /// The time zone `America/Argentina/Tucuman`.
-  static const TimeZone americaArgentinaTucuman = TimeZone._(
-    'America/Argentina/Tucuman',
-  );
+  static const TimeZone americaArgentinaTucuman = TimeZone._('America/Argentina/Tucuman');
 
   /// The time zone `America/Argentina/Ushuaia`.
-  static const TimeZone americaArgentinaUshuaia = TimeZone._(
-    'America/Argentina/Ushuaia',
-  );
+  static const TimeZone americaArgentinaUshuaia = TimeZone._('America/Argentina/Ushuaia');
 
   /// The time zone `America/Asuncion`.
   static const TimeZone americaAsuncion = TimeZone._('America/Asuncion');
@@ -194,9 +170,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaBahia = TimeZone._('America/Bahia');
 
   /// The time zone `America/Bahia_Banderas`.
-  static const TimeZone americaBahiaBanderas = TimeZone._(
-    'America/Bahia_Banderas',
-  );
+  static const TimeZone americaBahiaBanderas = TimeZone._('America/Bahia_Banderas');
 
   /// The time zone `America/Barbados`.
   static const TimeZone americaBarbados = TimeZone._('America/Barbados');
@@ -217,9 +191,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaBoise = TimeZone._('America/Boise');
 
   /// The time zone `America/Cambridge_Bay`.
-  static const TimeZone americaCambridgeBay = TimeZone._(
-    'America/Cambridge_Bay',
-  );
+  static const TimeZone americaCambridgeBay = TimeZone._('America/Cambridge_Bay');
 
   /// The time zone `America/Campo_Grande`.
   static const TimeZone americaCampoGrande = TimeZone._('America/Campo_Grande');
@@ -240,9 +212,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaChihuahua = TimeZone._('America/Chihuahua');
 
   /// The time zone `America/Ciudad_Juarez`.
-  static const TimeZone americaCiudadJuarez = TimeZone._(
-    'America/Ciudad_Juarez',
-  );
+  static const TimeZone americaCiudadJuarez = TimeZone._('America/Ciudad_Juarez');
 
   /// The time zone `America/Costa_Rica`.
   static const TimeZone americaCostaRica = TimeZone._('America/Costa_Rica');
@@ -254,9 +224,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaCuiaba = TimeZone._('America/Cuiaba');
 
   /// The time zone `America/Danmarkshavn`.
-  static const TimeZone americaDanmarkshavn = TimeZone._(
-    'America/Danmarkshavn',
-  );
+  static const TimeZone americaDanmarkshavn = TimeZone._('America/Danmarkshavn');
 
   /// The time zone `America/Dawson`.
   static const TimeZone americaDawson = TimeZone._('America/Dawson');
@@ -313,42 +281,28 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaHermosillo = TimeZone._('America/Hermosillo');
 
   /// The time zone `America/Indiana/Indianapolis`.
-  static const TimeZone americaIndianaIndianapolis = TimeZone._(
-    'America/Indiana/Indianapolis',
-  );
+  static const TimeZone americaIndianaIndianapolis = TimeZone._('America/Indiana/Indianapolis');
 
   /// The time zone `America/Indiana/Knox`.
   static const TimeZone americaIndianaKnox = TimeZone._('America/Indiana/Knox');
 
   /// The time zone `America/Indiana/Marengo`.
-  static const TimeZone americaIndianaMarengo = TimeZone._(
-    'America/Indiana/Marengo',
-  );
+  static const TimeZone americaIndianaMarengo = TimeZone._('America/Indiana/Marengo');
 
   /// The time zone `America/Indiana/Petersburg`.
-  static const TimeZone americaIndianaPetersburg = TimeZone._(
-    'America/Indiana/Petersburg',
-  );
+  static const TimeZone americaIndianaPetersburg = TimeZone._('America/Indiana/Petersburg');
 
   /// The time zone `America/Indiana/Tell_City`.
-  static const TimeZone americaIndianaTellCity = TimeZone._(
-    'America/Indiana/Tell_City',
-  );
+  static const TimeZone americaIndianaTellCity = TimeZone._('America/Indiana/Tell_City');
 
   /// The time zone `America/Indiana/Vevay`.
-  static const TimeZone americaIndianaVevay = TimeZone._(
-    'America/Indiana/Vevay',
-  );
+  static const TimeZone americaIndianaVevay = TimeZone._('America/Indiana/Vevay');
 
   /// The time zone `America/Indiana/Vincennes`.
-  static const TimeZone americaIndianaVincennes = TimeZone._(
-    'America/Indiana/Vincennes',
-  );
+  static const TimeZone americaIndianaVincennes = TimeZone._('America/Indiana/Vincennes');
 
   /// The time zone `America/Indiana/Winamac`.
-  static const TimeZone americaIndianaWinamac = TimeZone._(
-    'America/Indiana/Winamac',
-  );
+  static const TimeZone americaIndianaWinamac = TimeZone._('America/Indiana/Winamac');
 
   /// The time zone `America/Inuvik`.
   static const TimeZone americaInuvik = TimeZone._('America/Inuvik');
@@ -363,14 +317,10 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaJuneau = TimeZone._('America/Juneau');
 
   /// The time zone `America/Kentucky/Louisville`.
-  static const TimeZone americaKentuckyLouisville = TimeZone._(
-    'America/Kentucky/Louisville',
-  );
+  static const TimeZone americaKentuckyLouisville = TimeZone._('America/Kentucky/Louisville');
 
   /// The time zone `America/Kentucky/Monticello`.
-  static const TimeZone americaKentuckyMonticello = TimeZone._(
-    'America/Kentucky/Monticello',
-  );
+  static const TimeZone americaKentuckyMonticello = TimeZone._('America/Kentucky/Monticello');
 
   /// The time zone `America/La_Paz`.
   static const TimeZone americaLaPaz = TimeZone._('America/La_Paz');
@@ -433,19 +383,13 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaNoronha = TimeZone._('America/Noronha');
 
   /// The time zone `America/North_Dakota/Beulah`.
-  static const TimeZone americaNorthDakotaBeulah = TimeZone._(
-    'America/North_Dakota/Beulah',
-  );
+  static const TimeZone americaNorthDakotaBeulah = TimeZone._('America/North_Dakota/Beulah');
 
   /// The time zone `America/North_Dakota/Center`.
-  static const TimeZone americaNorthDakotaCenter = TimeZone._(
-    'America/North_Dakota/Center',
-  );
+  static const TimeZone americaNorthDakotaCenter = TimeZone._('America/North_Dakota/Center');
 
   /// The time zone `America/North_Dakota/New_Salem`.
-  static const TimeZone americaNorthDakotaNewSalem = TimeZone._(
-    'America/North_Dakota/New_Salem',
-  );
+  static const TimeZone americaNorthDakotaNewSalem = TimeZone._('America/North_Dakota/New_Salem');
 
   /// The time zone `America/Nuuk`.
   static const TimeZone americaNuuk = TimeZone._('America/Nuuk');
@@ -463,9 +407,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaPhoenix = TimeZone._('America/Phoenix');
 
   /// The time zone `America/Port-au-Prince`.
-  static const TimeZone americaPortAuPrince = TimeZone._(
-    'America/Port-au-Prince',
-  );
+  static const TimeZone americaPortAuPrince = TimeZone._('America/Port-au-Prince');
 
   /// The time zone `America/Porto_Velho`.
   static const TimeZone americaPortoVelho = TimeZone._('America/Porto_Velho');
@@ -498,17 +440,13 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaSantiago = TimeZone._('America/Santiago');
 
   /// The time zone `America/Santo_Domingo`.
-  static const TimeZone americaSantoDomingo = TimeZone._(
-    'America/Santo_Domingo',
-  );
+  static const TimeZone americaSantoDomingo = TimeZone._('America/Santo_Domingo');
 
   /// The time zone `America/Sao_Paulo`.
   static const TimeZone americaSaoPaulo = TimeZone._('America/Sao_Paulo');
 
   /// The time zone `America/Scoresbysund`.
-  static const TimeZone americaScoresbysund = TimeZone._(
-    'America/Scoresbysund',
-  );
+  static const TimeZone americaScoresbysund = TimeZone._('America/Scoresbysund');
 
   /// The time zone `America/Sitka`.
   static const TimeZone americaSitka = TimeZone._('America/Sitka');
@@ -517,9 +455,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone americaStJohns = TimeZone._('America/St_Johns');
 
   /// The time zone `America/Swift_Current`.
-  static const TimeZone americaSwiftCurrent = TimeZone._(
-    'America/Swift_Current',
-  );
+  static const TimeZone americaSwiftCurrent = TimeZone._('America/Swift_Current');
 
   /// The time zone `America/Tegucigalpa`.
   static const TimeZone americaTegucigalpa = TimeZone._('America/Tegucigalpa');
@@ -552,9 +488,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone antarcticaDavis = TimeZone._('Antarctica/Davis');
 
   /// The time zone `Antarctica/Macquarie`.
-  static const TimeZone antarcticaMacquarie = TimeZone._(
-    'Antarctica/Macquarie',
-  );
+  static const TimeZone antarcticaMacquarie = TimeZone._('Antarctica/Macquarie');
 
   /// The time zone `Antarctica/Mawson`.
   static const TimeZone antarcticaMawson = TimeZone._('Antarctica/Mawson');
@@ -812,9 +746,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone atlanticMadeira = TimeZone._('Atlantic/Madeira');
 
   /// The time zone `Atlantic/South_Georgia`.
-  static const TimeZone atlanticSouthGeorgia = TimeZone._(
-    'Atlantic/South_Georgia',
-  );
+  static const TimeZone atlanticSouthGeorgia = TimeZone._('Atlantic/South_Georgia');
 
   /// The time zone `Atlantic/Stanley`.
   static const TimeZone atlanticStanley = TimeZone._('Atlantic/Stanley');
@@ -826,9 +758,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone australiaBrisbane = TimeZone._('Australia/Brisbane');
 
   /// The time zone `Australia/Broken_Hill`.
-  static const TimeZone australiaBrokenHill = TimeZone._(
-    'Australia/Broken_Hill',
-  );
+  static const TimeZone australiaBrokenHill = TimeZone._('Australia/Broken_Hill');
 
   /// The time zone `Australia/Darwin`.
   static const TimeZone australiaDarwin = TimeZone._('Australia/Darwin');
@@ -1068,9 +998,7 @@ extension type const TimeZone._(String name) implements Object {
   static const TimeZone pacificAuckland = TimeZone._('Pacific/Auckland');
 
   /// The time zone `Pacific/Bougainville`.
-  static const TimeZone pacificBougainville = TimeZone._(
-    'Pacific/Bougainville',
-  );
+  static const TimeZone pacificBougainville = TimeZone._('Pacific/Bougainville');
 
   /// The time zone `Pacific/Chatham`.
   static const TimeZone pacificChatham = TimeZone._('Pacific/Chatham');

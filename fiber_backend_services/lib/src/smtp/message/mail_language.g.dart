@@ -67,11 +67,7 @@ final class MailLanguage {
   @internal
   factory MailLanguage.fromTag(String tag) {
     if (!_tag.hasMatch(tag)) {
-      throw ArgumentError.value(
-        tag,
-        'tag',
-        'must be a tag such as fr or pt-BR',
-      );
+      throw ArgumentError.value(tag, 'tag', 'must be a tag such as fr or pt-BR');
     }
     return MailLanguage._(tag);
   }
@@ -835,11 +831,7 @@ final class MailLanguage {
   /// letters, or a language already in a region.
   MailLanguage inRegion(String region) {
     if (!_region.hasMatch(region) || tag.contains('-')) {
-      throw ArgumentError.value(
-        region,
-        'region',
-        'must be two uppercase letters, once',
-      );
+      throw ArgumentError.value(region, 'region', 'must be two uppercase letters, once');
     }
     return MailLanguage._('$tag-$region');
   }
