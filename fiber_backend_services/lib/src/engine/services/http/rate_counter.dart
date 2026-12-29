@@ -233,7 +233,7 @@ final class RateCounter {
 
   /// Gives back a call of [bucket] under [rule]; a blocked bucket stays
   /// blocked.
-  Future<void> refund({required CountedRule rule, required String bucket}) =>
+  Future<void> refund({required CountedRule rule, required String bucket}) async =>
       _count(op: _Op.refund, rule: rule, bucket: bucket);
 
   /// The counts of a [RateCounter.memory], by `<limit key>:<bucket>`;

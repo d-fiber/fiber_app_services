@@ -123,7 +123,7 @@ Future<List<List<int>>> _failuresAndWait() async {
       .toList();
 }
 
-Future<void> _makeDue({int? failures}) => Postgres.unscopedSql(
+Future<void> _makeDue({int? failures}) async => Postgres.unscopedSql(
   _system,
   'UPDATE __queue_delayed__ SET due_at = now() '
   '${failures == null ? '' : ', failures = $failures'}',

@@ -51,7 +51,7 @@ Future<void> banAccount({required AccountId accountId, required String reason, D
 
 /// Lifts the ban of [accountId], if it has one; the work of
 /// `AuthCapability.unban`.
-Future<void> liftBan(AccountId accountId) => banTable.where((o) => o.accountId.eq(accountId)).delete();
+Future<void> liftBan(AccountId accountId) async => banTable.where((o) => o.accountId.eq(accountId)).delete();
 
 /// The reason of the ban that holds on [account] now, or null when it is
 /// not banned or its ban has ended.

@@ -109,7 +109,7 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
   }) => _set!.debounce(queue: queue, debounceKey: key, body: body, id: id, quiet: quiet, lease: lease);
 
   @override
-  Future<void> execute({required String sql, required List<Object> parameters}) =>
+  Future<void> execute({required String sql, required List<Object> parameters}) async =>
       Postgres.internalSql(sql: sql, parameters: parameters);
 
   @override

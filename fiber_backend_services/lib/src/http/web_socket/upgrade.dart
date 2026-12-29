@@ -263,7 +263,7 @@ RouteSocket _track(RouteSocket socket) {
 /// await closeWebSockets(code: 4503, reason: 'going away');
 /// ```
 @internal
-Future<void> closeWebSockets({required int code, required String reason}) => Future.wait(
+Future<void> closeWebSockets({required int code, required String reason}) async => Future.wait(
   [..._liveSockets]
       .map((socket) => socket.close(code: code, reason: reason).then<void>((_) {}, onError: (Object _) {}))
       .toList(),

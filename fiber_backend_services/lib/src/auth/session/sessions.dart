@@ -67,7 +67,7 @@ const Logger _log = Logger('auth');
 ///
 /// ```dart
 /// final sessions = Sessions(SessionKeys(settings.sessionSecret));
-/// final tokens = await sessions.open(accountId: account.id, role: 'user');
+/// final tokens = await sessions.start(accountId: account.id, role: 'user');
 /// await sessions.refresh(tokens.refreshToken, (id) async => 'user');
 /// ```
 final class Sessions {
@@ -261,7 +261,7 @@ final class Sessions {
   }
 
   /// Records that the owner of the session [id] proved who they are now.
-  Future<void> reauthenticated(SessionId id) =>
+  Future<void> reauthenticated(SessionId id) async =>
       sessionTable.where((o) => o.id.eq(id)).update((o) => o.authenticatedAt(Clock.now()));
 
   /// Removes the session [id]; its access tokens stop being accepted within
