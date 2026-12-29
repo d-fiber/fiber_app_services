@@ -972,7 +972,7 @@ final class PostgresTransaction {
   /// Throws the error that aborted the transaction when [isCommitted]
   /// although one did, or the failure of its `COMMIT`. The statements of
   /// the outermost frame still waiting are refused from now on.
-  Future<void> end({required bool isCommitted}) async {
+  Future<void> end(bool isCommitted) async {
     final answer = await ServiceMailbox.call(
       _Op.txEnd,
       (arguments) => arguments

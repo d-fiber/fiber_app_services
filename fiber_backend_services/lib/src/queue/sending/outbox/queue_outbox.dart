@@ -182,10 +182,10 @@ final class QueueOutbox {
   }
 
   /// Starts the loop that relays committed jobs.
-  void start() => _handle.start(isOutbox: true);
+  void start() => _handle.start(true);
 
   /// Stops the loop, once its current turn is over.
-  Future<void> stop() => _handle.stop(isOutbox: true);
+  Future<void> stop() => _handle.stop(true);
 
   /// Lets go of what the engine keeps for the relay; the loop must be
   /// stopped. Nothing runs after it.

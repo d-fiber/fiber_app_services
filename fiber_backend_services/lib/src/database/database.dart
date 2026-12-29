@@ -303,8 +303,7 @@ abstract final class Postgres {
   /// The session a read runs on, as [DatabaseStatements.readSession] says.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static DatabaseSession readSession(bool isFromReplica) =>
-      DatabaseStatements.readSession(isFromReplica: isFromReplica);
+  static DatabaseSession readSession(bool isFromReplica) => DatabaseStatements.readSession(isFromReplica);
 
   /// Creates the tables of scribe, those of the driver itself, `database`
   /// and `trigger`, then those of each capability that registered its own,

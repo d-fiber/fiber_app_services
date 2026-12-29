@@ -98,7 +98,7 @@ final class StoredState {
 
   /// The state of a cron no try was recorded for, every `last` field null,
   /// with the pause flag [isPaused].
-  const StoredState.empty({required this.isPaused})
+  const StoredState.empty(this.isPaused)
     : lastOccurrence = null,
       lastAttempt = null,
       lastStatus = null,

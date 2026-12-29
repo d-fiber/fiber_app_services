@@ -147,7 +147,7 @@ abstract interface class StateStore {
   /// logged.
   static StoredState _unread({required KeptState kept, required String reason}) {
     _log.failure('state not read', {'cron': kept.name}, FormatException(reason), StackTrace.empty);
-    return StoredState.empty(isPaused: kept.isPaused);
+    return StoredState.empty(kept.isPaused);
   }
 }
 

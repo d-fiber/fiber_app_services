@@ -120,7 +120,7 @@ final class ScopeLifecycle {
   }
 
   /// What follows a start that settled, failed when [isFailed].
-  static ScopeSettled settle({required bool isFailed}) =>
+  static ScopeSettled settle(bool isFailed) =>
       ScopeSettled.values[kitCall(op: _Op.settle, write: (arguments) => arguments.u8(isFailed ? 1 : 0)).u8()];
 
   /// Decides a call to start, [isFilled] when a slot holds a service

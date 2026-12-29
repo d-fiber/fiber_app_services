@@ -127,10 +127,10 @@ final class ValkeyDelayedJobs implements DelayedJobs {
   Future<int> promote() => _handle.promote();
 
   @override
-  void start() => _handle.start(isOutbox: false);
+  void start() => _handle.start(false);
 
   @override
-  Future<void> stop() => _handle.stop(isOutbox: false);
+  Future<void> stop() => _handle.stop(false);
 
   @override
   void dispose() => _handle.dispose();

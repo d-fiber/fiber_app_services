@@ -60,5 +60,5 @@ final class ServicePartUpload implements PartUpload {
   );
 
   @override
-  Future<void> abort() => cloudCall(() => _upload.abort(now: Clock.now()));
+  Future<void> abort() => cloudCall(() => _upload.abort(Clock.now()));
 }

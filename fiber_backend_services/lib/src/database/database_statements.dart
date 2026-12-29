@@ -222,7 +222,7 @@ abstract final class DatabaseStatements {
 
   /// The session a read runs on: the replica when [isFromReplica] is true,
   /// one is open and no transaction runs, [session] otherwise.
-  static DatabaseSession readSession({required bool isFromReplica}) =>
+  static DatabaseSession readSession(bool isFromReplica) =>
       isFromReplica && ZoneTransaction.current == null ? InitializedPools.require().forRead(true).pool : session;
 
   /// The rows of [answer], keyed by column name.

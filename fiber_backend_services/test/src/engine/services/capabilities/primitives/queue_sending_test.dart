@@ -178,13 +178,13 @@ void main() {
         ..claims.add([_member(queue: 'mail', id: 'j1')])
         ..removeFailure = failure;
       final sending = await _sending(host: host, isDurable: false)
-        ..start(isOutbox: false);
+        ..start(false);
 
       // Act
       await Future<void>.delayed(const Duration(milliseconds: 100));
       host.removeFailure = null;
       await Future<void>.delayed(const Duration(milliseconds: 900));
-      await sending.stop(isOutbox: false);
+      await sending.stop(false);
 
       // Assert
       expect(

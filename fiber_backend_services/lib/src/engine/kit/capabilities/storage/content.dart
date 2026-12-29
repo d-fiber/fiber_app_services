@@ -232,7 +232,7 @@ final class MetadataStream {
   bool _isClosed = false;
 
   /// A stream that holds at most [limit] bytes at once.
-  factory MetadataStream({required int limit}) => MetadataStream._(
+  factory MetadataStream(int limit) => MetadataStream._(
     kitCall(op: _Op.streamOpen, write: (arguments) => arguments.u64(limit)).u64(),
   );
 

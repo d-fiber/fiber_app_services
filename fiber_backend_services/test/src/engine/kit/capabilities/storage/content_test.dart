@@ -178,7 +178,7 @@ void main() {
       1,
       2,
     ]);
-    final stream = MetadataStream(limit: 1024);
+    final stream = MetadataStream(1024);
     final out = <int>[];
     for (var at = 0; at < tagged.length; at += 3) {
       final end = at + 3 < tagged.length ? at + 3 : tagged.length;
@@ -190,7 +190,7 @@ void main() {
   });
 
   test('refuses a stream past its limit, then every call', () {
-    final stream = MetadataStream(limit: 4);
+    final stream = MetadataStream(4);
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, ...List.filled(20, 0)]);
     final part = stream.feed(jpeg);
     expect(

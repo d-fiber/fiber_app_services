@@ -260,7 +260,7 @@ final class PresenceBoardHandle {
   /// for a socket that holds none.
   ///
   /// Throws what the host threw.
-  Future<void> leave({required String reference}) async {
+  Future<void> leave(String reference) async {
     final answer = await _run(
       op: _Op.leave,
       write: (number, arguments) => arguments

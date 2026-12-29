@@ -117,9 +117,9 @@ final class ServiceScope {
   Future<void> _initialize({required CreateServices create, required int run}) async {
     try {
       await create();
-      if (ScopeLifecycle.settle(isFailed: false) == ScopeSettled.ready) _isInitialized.set(true);
+      if (ScopeLifecycle.settle(false) == ScopeSettled.ready) _isInitialized.set(true);
     } on Object {
-      if (ScopeLifecycle.settle(isFailed: true) == ScopeSettled.release) {
+      if (ScopeLifecycle.settle(true) == ScopeSettled.release) {
         try {
           await _release();
         } on Object {

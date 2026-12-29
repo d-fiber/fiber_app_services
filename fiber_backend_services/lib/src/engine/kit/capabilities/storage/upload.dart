@@ -158,7 +158,7 @@ final class UploadHeld extends UploadChunk {
   final bool isLast;
 
   /// A part held already, ending the file when [isLast].
-  const UploadHeld({required this.isLast});
+  const UploadHeld(this.isLast);
 }
 
 /// The part is not one the upload takes.
@@ -197,7 +197,7 @@ UploadChunk planUploadChunk({
   );
   return switch (answer.u8()) {
     0 => UploadAppend(part: answer.u32(), isLast: answer.boolean()),
-    1 => UploadHeld(isLast: answer.boolean()),
+    1 => UploadHeld(answer.boolean()),
     _ => UploadRefused(UploadRefusal._read(answer)),
   };
 }

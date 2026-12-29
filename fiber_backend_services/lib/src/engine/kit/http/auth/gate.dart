@@ -88,7 +88,7 @@ final class AuthGateAnswer {
   const AuthGateAnswer.nothing() : _isYes = null;
 
   /// The yes or no a step asks for.
-  const AuthGateAnswer.of({required bool this._isYes});
+  const AuthGateAnswer.of(bool this._isYes);
 }
 
 /// What the host does next for an [AuthGate].
@@ -122,7 +122,7 @@ final class AuthGateAdmit extends AuthGateStep {
   final bool isReserved;
 
   /// Asks the quota.
-  const AuthGateAdmit({required this.isReserved});
+  const AuthGateAdmit(this.isReserved);
 }
 
 /// Finds who the credentials prove; answer whether they prove someone.
@@ -138,7 +138,7 @@ final class AuthGateSettle extends AuthGateStep {
   final bool isCharge;
 
   /// Settles the quota.
-  const AuthGateSettle({required this.isCharge});
+  const AuthGateSettle(this.isCharge);
 }
 
 /// Hands the request to the route without authentication.
@@ -204,9 +204,9 @@ final class AuthGate {
       0 => const AuthGateApplies(),
       1 => const AuthGateScreen(),
       2 => const AuthGateRead(),
-      3 => step.boolean() ? const AuthGateAdmit(isReserved: true) : const AuthGateAdmit(isReserved: false),
+      3 => step.boolean() ? const AuthGateAdmit(true) : const AuthGateAdmit(false),
       4 => const AuthGateFind(),
-      5 => step.boolean() ? const AuthGateSettle(isCharge: true) : const AuthGateSettle(isCharge: false),
+      5 => step.boolean() ? const AuthGateSettle(true) : const AuthGateSettle(false),
       6 => const AuthGateSkip(),
       7 => const AuthGatePass(),
       8 => AuthGateRefuse(AuthGateRefusal.values[step.u8()]),

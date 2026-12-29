@@ -217,7 +217,7 @@ final class SmsDeliveryEnd extends SmsDeliveryStep {
   final bool isRethrown;
 
   /// The end of the delivery.
-  const SmsDeliveryEnd({required this.isRethrown});
+  const SmsDeliveryEnd(this.isRethrown);
 }
 
 /// A line the rules of the engine write, after the fields of the message.
@@ -391,7 +391,7 @@ final class SmsDelivery {
         return SmsDeliveryWriteMarker(key: _key, lifetime: _Rules.current.lifetime);
       default:
         _isOver = true;
-        return SmsDeliveryEnd(isRethrown: next == 4);
+        return SmsDeliveryEnd(next == 4);
     }
   }
 }

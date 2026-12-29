@@ -773,11 +773,11 @@ final class QueueSendingHandle {
   Future<int> relay() => _turn(_Op.relay);
 
   /// Starts the loop of the outbox, or of the delayed jobs, unless it runs.
-  void start({required bool isOutbox}) => unawaited(_call(op: _Op.start, isOutbox: isOutbox));
+  void start(bool isOutbox) => unawaited(_call(op: _Op.start, isOutbox: isOutbox));
 
   /// Stops the loop of the outbox, or of the delayed jobs, once its turn is
   /// over.
-  Future<void> stop({required bool isOutbox}) => _call(op: _Op.stop, isOutbox: isOutbox);
+  Future<void> stop(bool isOutbox) => _call(op: _Op.stop, isOutbox: isOutbox);
 
   /// Lets go of the handle and of the lane; the loops must be stopped.
   /// Does nothing the second time.

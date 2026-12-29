@@ -590,7 +590,7 @@ sealed class QueueAddress {
   final String prefix;
 
   /// The settings of a broker whose queue names start with [prefix].
-  const QueueAddress({required this.prefix});
+  const QueueAddress(this.prefix);
 }
 
 /// Valkey, read as `VALKEY_URL` is, under the variable `QUEUE_URL`.
@@ -600,7 +600,7 @@ final class ValkeyQueueAddress extends QueueAddress {
 
   /// The queues on the Valkey of [valkey], their names starting with
   /// [prefix].
-  const ValkeyQueueAddress({required this.valkey, super.prefix = ''});
+  const ValkeyQueueAddress({required this.valkey, String prefix = ''}) : super(prefix);
 }
 
 /// Google Cloud Pub/Sub.
@@ -619,8 +619,8 @@ final class PubSubAddress extends QueueAddress {
     required this.project,
     required this.emulator,
     required this.isCreating,
-    required super.prefix,
-  });
+    required String prefix,
+  }) : super(prefix);
 }
 
 /// Amazon SQS.
@@ -639,8 +639,8 @@ final class SqsAddress extends QueueAddress {
     required this.region,
     required this.endpoint,
     required this.isCreating,
-    required super.prefix,
-  });
+    required String prefix,
+  }) : super(prefix);
 }
 
 /// The settings of the broker address [raw], an address of Valkey,

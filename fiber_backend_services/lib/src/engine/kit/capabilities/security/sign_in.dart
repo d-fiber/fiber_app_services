@@ -378,7 +378,7 @@ final class SignInEntry {
 
   /// The options of a sign-in by passkey, of a project that serves
   /// passkeys when [isServed].
-  const SignInEntry.passkeyOptions({required bool isServed}) : this._(code: 9, isFlag: isServed);
+  const SignInEntry.passkeyOptions(bool isServed) : this._(code: 9, isFlag: isServed);
 
   /// A sign-in by the passkey [credential], the JSON of
   /// `PublicKeyCredential.toJSON()`, on [domain], or on none when the
@@ -679,7 +679,7 @@ final class SignInVerifyStep extends SignInStep {
   final bool isDecoy;
 
   /// Checks the password.
-  const SignInVerifyStep({required this.isDecoy});
+  const SignInVerifyStep(this.isDecoy);
 }
 
 /// Hashes the password again when its parameters changed; answer
@@ -1201,7 +1201,7 @@ SignInStep _step(KitReader step) => switch (step.u8()) {
   2 => SignInRefundStep(limit: SignInLimit.values[step.u8()], bucket: step.text()),
   3 => SignInHolderStep(contact: SignInContact.values[step.u8()], address: step.text()),
   4 => SignInCredentialStep(step.text()),
-  5 => SignInVerifyStep(isDecoy: step.boolean()),
+  5 => SignInVerifyStep(step.boolean()),
   6 => const SignInRehashStep(),
   7 => SignInBanStep(step.text()),
   8 => SignInAdmissionStep(step.text()),

@@ -241,19 +241,19 @@ Middleware _authenticate<T extends Object, C extends Credentials>({
       while (true) {
         switch (gate.next(answer)) {
           case AuthGateApplies():
-            answer = AuthGateAnswer.of(isYes: await applies(context));
+            answer = AuthGateAnswer.of(await applies(context));
           case AuthGateScreen():
             refused = screen(context.request);
-            answer = AuthGateAnswer.of(isYes: refused != null);
+            answer = AuthGateAnswer.of(refused != null);
           case AuthGateRead():
             credentials = read(context.request);
-            answer = AuthGateAnswer.of(isYes: credentials != null);
+            answer = AuthGateAnswer.of(credentials != null);
           case AuthGateAdmit(:final isReserved):
             refused = await (isReserved ? unprovenReservation(ip) : unprovenRefusal(ip));
-            answer = AuthGateAnswer.of(isYes: refused != null);
+            answer = AuthGateAnswer.of(refused != null);
           case AuthGateFind():
             user = await find(context, credentials!);
-            answer = AuthGateAnswer.of(isYes: user != null);
+            answer = AuthGateAnswer.of(user != null);
           case AuthGateSettle(:final isCharge):
             await (isCharge ? UnprovenQuota.charge(ip) : UnprovenQuota.release(ip));
             answer = const AuthGateAnswer.nothing();

@@ -240,7 +240,7 @@ final class MailDeliveryEnd extends MailDeliveryStep {
   final bool isRethrown;
 
   /// The end of the delivery.
-  const MailDeliveryEnd({required this.isRethrown});
+  const MailDeliveryEnd(this.isRethrown);
 }
 
 /// The delivery of one email, decided by the engine step by step: which
@@ -319,8 +319,8 @@ final class MailDelivery {
         recipients: _positions(step),
         reason: step.optionalText(),
       ),
-      8 => const MailDeliveryEnd(isRethrown: false),
-      _ => const MailDeliveryEnd(isRethrown: true),
+      8 => const MailDeliveryEnd(false),
+      _ => const MailDeliveryEnd(true),
     };
   }
 

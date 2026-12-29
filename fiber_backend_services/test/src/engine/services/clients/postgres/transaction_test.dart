@@ -80,7 +80,7 @@ void main() {
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
     final start = await transaction.execute(PostgresTransaction.root, _owner);
     final quoted = await transaction.execute(PostgresTransaction.root, _owner, settings: [_quoted]);
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(start.single.toColumnMap(), {'owner': 'alice'});
@@ -101,7 +101,7 @@ void main() {
     );
     await expectLater(duplicate, throwsA(isA<PostgresServerError>().having((e) => e.code, 'code', '23505')));
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (2)');
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(await ids(), [1, 2]);
@@ -118,7 +118,7 @@ void main() {
     // Act
     final thrown = await transaction.release(frame: nested, isFailed: false);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (3)');
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(thrown, isA<PostgresServerError>().having((e) => e.code, 'code', '22012'));
@@ -138,7 +138,7 @@ void main() {
     // Assert
     await beside;
     await late;
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
   });
 
   test('throws the error of a statement it could not write, and again at the end', () async {
@@ -151,7 +151,7 @@ void main() {
 
     // Assert
     await expectLater(unwritten, throwsArgumentError);
-    await expectLater(transaction.end(isCommitted: true), throwsArgumentError);
+    await expectLater(transaction.end(true), throwsArgumentError);
     expect(await ids(), isEmpty);
   });
 
@@ -171,7 +171,7 @@ void main() {
           )
           .toList(),
     );
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(answers.map((answer) => answer.single.single).toList(), ['a', 'b', 'a', "c'd"]);

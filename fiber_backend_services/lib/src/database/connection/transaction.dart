@@ -125,7 +125,7 @@ final class ZoneTransaction {
       trace = stackTrace;
     }
     try {
-      await transaction.end(isCommitted: failure == null);
+      await transaction.end(failure == null);
     } on Object catch (error, stackTrace) {
       if (failure == null) {
         failure = error;

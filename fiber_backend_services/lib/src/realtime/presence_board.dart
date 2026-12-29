@@ -117,7 +117,7 @@ final class PresenceBoard {
   /// Removes the presence of [ref] and tells its departure; does nothing
   /// for a socket that holds none.
   Future<void> leave(String ref) {
-    final left = _board.leave(reference: ref);
+    final left = _board.leave(ref);
     _followHolding();
     return left;
   }

@@ -434,7 +434,7 @@ final class PartUploadHandle {
   }) => _part(op: _Op.uploadComplete, part: part, sha256: sha256, now: now);
 
   /// Abandons the upload.
-  Future<void> abort({required DateTime now}) => _ask(
+  Future<void> abort(DateTime now) => _ask(
     op: _Op.uploadAbort,
     write: (arguments) => arguments
       ..u64(_handle)

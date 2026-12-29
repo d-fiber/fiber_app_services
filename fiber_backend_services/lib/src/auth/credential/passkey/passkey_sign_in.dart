@@ -50,7 +50,7 @@ Future<SignInResult> passkeyOptionsOf(
   DeviceProof device,
 ) async => (await runSignIn(
   role: role,
-  entry: kit.SignInEntry.passkeyOptions(isServed: AuthCapability.runtime.passkeyDomain != null),
+  entry: kit.SignInEntry.passkeyOptions(AuthCapability.runtime.passkeyDomain != null),
   device: device,
 ))!;
 
