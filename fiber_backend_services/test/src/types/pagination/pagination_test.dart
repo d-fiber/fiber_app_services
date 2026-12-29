@@ -39,8 +39,8 @@ Matcher _refusedOn(String field) => throwsA(
 void main() {
   group('PageRequest.fromQuery', () {
     test('reads the offset and the size, with their defaults', () {
-      final given = PageRequest.fromQuery(const {'offset': '40', 'size': '10'});
-      final defaults = PageRequest.fromQuery(const {});
+      final given = PageRequest.fromQuery(query: const {'offset': '40', 'size': '10'});
+      final defaults = PageRequest.fromQuery(query: const {});
 
       expect(given.offset, 40);
       expect(given.size, 10);
@@ -50,22 +50,22 @@ void main() {
 
     test('refuses a number it cannot read, naming the parameter', () {
       expect(
-        () => PageRequest.fromQuery(const {'offset': 'x'}),
+        () => PageRequest.fromQuery(query: const {'offset': 'x'}),
         _refusedOn('offset'),
       );
       expect(
-        () => PageRequest.fromQuery(const {'size': '1.5'}),
+        () => PageRequest.fromQuery(query: const {'size': '1.5'}),
         _refusedOn('size'),
       );
     });
 
     test('refuses a size outside 1 to the maximum', () {
       expect(
-        () => PageRequest.fromQuery(const {'size': '0'}),
+        () => PageRequest.fromQuery(query: const {'size': '0'}),
         _refusedOn('size'),
       );
       expect(
-        () => PageRequest.fromQuery(const {'size': '11'}, maxSize: 10),
+        () => PageRequest.fromQuery(query: const {'size': '11'}, maxSize: 10),
         _refusedOn('size'),
       );
     });
@@ -73,11 +73,13 @@ void main() {
 
   group('CursorRequest.fromQuery', () {
     test('reads the size and the cursor, with the default size', () {
-      final given = CursorRequest.fromQuery(const {
-        'size': '5',
-        'after': 'abc',
-      });
-      final defaults = CursorRequest.fromQuery(const {});
+      final given = CursorRequest.fromQuery(
+        query: const {
+          'size': '5',
+          'after': 'abc',
+        },
+      );
+      final defaults = CursorRequest.fromQuery(query: const {});
 
       expect(given.size, 5);
       expect(given.after, 'abc');
@@ -87,11 +89,11 @@ void main() {
 
     test('refuses a size it cannot read or outside its bounds', () {
       expect(
-        () => CursorRequest.fromQuery(const {'size': 'ten'}),
+        () => CursorRequest.fromQuery(query: const {'size': 'ten'}),
         _refusedOn('size'),
       );
       expect(
-        () => CursorRequest.fromQuery(const {'size': '101'}),
+        () => CursorRequest.fromQuery(query: const {'size': '101'}),
         _refusedOn('size'),
       );
     });

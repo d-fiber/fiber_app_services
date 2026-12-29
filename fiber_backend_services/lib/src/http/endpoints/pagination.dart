@@ -82,11 +82,11 @@ abstract class Pagination<T> extends Endpoint<void> {
   @override
   Future<Result> _run(RequestContext context) async {
     final request = CursorRequest.fromQuery(
-      _queryOf(context.request),
+      query: _queryOf(context.request),
       defaultSize: defaultSize,
       maxSize: maxSize,
     );
-    final page = await call(PaginationContext(context, page: request));
-    return Ok(page.toJson((item) => item));
+    final page = await call(PaginationContext(context: context, page: request));
+    return Ok(value: page.toJson((item) => item));
   }
 }

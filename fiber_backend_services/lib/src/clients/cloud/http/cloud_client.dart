@@ -30,9 +30,9 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
-
-import '../../../engine/services.dart'
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
+import 'package:fiber_backend_services/src/engine/services.dart'
     show
         CloudConfigurationInvalid,
         CloudConfigurationMissing,
@@ -40,9 +40,8 @@ import '../../../engine/services.dart'
         CloudHttpRefused,
         CloudHttpTimedOut,
         CloudHttpUnavailable;
-import '../../../process/logging/trace_context.dart';
-import '../../../types/errors/programming_error.dart';
-import 'cloud_exception.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:meta/meta.dart';
 
 /// The HTTP client every call to a cloud provider goes through.
 ///
@@ -79,42 +78,6 @@ import 'cloud_exception.dart';
 /// client.dispose();
 /// ```
 final class CloudClient {
-  CloudClient._(
-    this._http, {
-    required this.timeout,
-    required this.maxConnectionsPerHost,
-    required this.maxResponseBytes,
-  });
-
-  /// A client that waits [connectTimeout] for a connection and [timeout] for
-  /// a whole answer, opens at most [maxConnectionsPerHost] connections to
-  /// one host for [send], and reads at most [maxResponseBytes] of an answer
-  /// unless a call says otherwise.
-  ///
-  /// Throws a [RangeError] when [maxConnectionsPerHost] or
-  /// [maxResponseBytes] is under one.
-  static Future<CloudClient> initialize({
-    Duration connectTimeout = const Duration(seconds: 5),
-    Duration timeout = const Duration(seconds: 30),
-    int maxConnectionsPerHost = defaultMaxConnectionsPerHost,
-    int maxResponseBytes = defaultMaxResponseBytes,
-  }) async {
-    RangeError.checkValueInInterval(maxConnectionsPerHost, 1, 1 << 16, 'maxConnectionsPerHost');
-    RangeError.checkValueInInterval(maxResponseBytes, 1, 1 << 40, 'maxResponseBytes');
-    final http = await CloudHttpClient.initialize(
-      connectTimeout: connectTimeout,
-      timeout: timeout,
-      maxPerHost: maxConnectionsPerHost,
-      maxBytes: maxResponseBytes,
-    );
-    return CloudClient._(
-      http,
-      timeout: timeout,
-      maxConnectionsPerHost: maxConnectionsPerHost,
-      maxResponseBytes: maxResponseBytes,
-    );
-  }
-
   /// The connections to one host [send] opens by default, 32.
   ///
   /// A thousand calls at once to a local S3 or SQS end three to six times
@@ -146,6 +109,42 @@ final class CloudClient {
   /// by the readers the code declares, not by the traffic.
   final CloudHttpClient _http;
 
+  CloudClient._({
+    required this._http,
+    required this.timeout,
+    required this.maxConnectionsPerHost,
+    required this.maxResponseBytes,
+  });
+
+  /// A client that waits [connectTimeout] for a connection and [timeout] for
+  /// a whole answer, opens at most [maxConnectionsPerHost] connections to
+  /// one host for [send], and reads at most [maxResponseBytes] of an answer
+  /// unless a call says otherwise.
+  ///
+  /// Throws a [RangeError] when [maxConnectionsPerHost] or
+  /// [maxResponseBytes] is under one.
+  static Future<CloudClient> initialize({
+    Duration connectTimeout = const Duration(seconds: 5),
+    Duration timeout = const Duration(seconds: 30),
+    int maxConnectionsPerHost = defaultMaxConnectionsPerHost,
+    int maxResponseBytes = defaultMaxResponseBytes,
+  }) async {
+    RangeError.checkValueInInterval(maxConnectionsPerHost, 1, 1 << 16, 'maxConnectionsPerHost');
+    RangeError.checkValueInInterval(maxResponseBytes, 1, 1 << 40, 'maxResponseBytes');
+    final http = await CloudHttpClient.initialize(
+      connectTimeout: connectTimeout,
+      timeout: timeout,
+      maxPerHost: maxConnectionsPerHost,
+      maxBytes: maxResponseBytes,
+    );
+    return CloudClient._(
+      http: http,
+      timeout: timeout,
+      maxConnectionsPerHost: maxConnectionsPerHost,
+      maxResponseBytes: maxResponseBytes,
+    );
+  }
+
   /// The client in Rust, which the signed calls to AWS and Google send
   /// through.
   @internal
@@ -176,7 +175,15 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) => _call(method, uri, headers, body, timeout, maxBytes, poll: false);
+  }) => _call(
+    method: method,
+    uri: uri,
+    headers: headers,
+    body: body,
+    timeout: timeout,
+    maxBytes: maxBytes,
+    isPolling: false,
+  );
 
   /// Sends a call that the server holds open on purpose, such as an SQS
   /// receive waiting for messages, as [send] does but on connections of
@@ -201,7 +208,15 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) => _call(method, uri, headers, body, timeout, maxBytes, poll: true);
+  }) => _call(
+    method: method,
+    uri: uri,
+    headers: headers,
+    body: body,
+    timeout: timeout,
+    maxBytes: maxBytes,
+    isPolling: true,
+  );
 
   /// Whether [dispose] ran, after which every call throws.
   bool get isDisposed => _http.isDisposed;
@@ -209,16 +224,16 @@ final class CloudClient {
   /// Closes every connection, and fails the calls still waiting.
   void dispose() => _http.dispose();
 
-  /// Sends [method] to [uri], through the connections of [poll] when
-  /// [poll] is true, as [send] describes.
-  Future<CloudResponse> _call(
-    String method,
-    Uri uri,
-    Map<String, String> headers,
-    List<int>? body,
-    Duration? timeout,
-    int? maxBytes, {
-    required bool poll,
+  /// Sends [method] to [uri], through the connections of [isPolling] when
+  /// [isPolling] is true, as [send] describes.
+  Future<CloudResponse> _call({
+    required String method,
+    required Uri uri,
+    required Map<String, String> headers,
+    required List<int>? body,
+    required Duration? timeout,
+    required int? maxBytes,
+    required bool isPolling,
   }) async {
     final traced = {...headers, ...traceHeaders(headers)};
     final answer = await cloudCall(
@@ -229,10 +244,10 @@ final class CloudClient {
         body: body,
         timeout: timeout,
         maxBytes: maxBytes,
-        poll: poll,
+        isPolling: isPolling,
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 }
 
@@ -263,22 +278,19 @@ Future<T> cloudCall<T>(Future<T> Function() call) async {
   } on CloudHttpTimedOut catch (failure) {
     throw CloudTimeout(failure.message);
   } on CloudHttpRefused catch (failure) {
-    throw CloudRefusal(failure.status, failure.message);
+    throw CloudRefusal(status: failure.status, message: failure.message);
   } on CloudHttpUnavailable catch (failure) {
     throw CloudUnavailable(failure.message);
   } on CloudConfigurationMissing catch (failure) {
     throw ConfigurationError.missing(failure.variables);
   } on CloudConfigurationInvalid catch (failure) {
-    throw ConfigurationError.invalid(failure.variable, failure.expected);
+    throw ConfigurationError.invalid(variable: failure.variable, expected: failure.expected);
   }
 }
 
 /// An answer from a cloud provider, whatever its status.
 @immutable
 final class CloudResponse {
-  /// An answer of [status], with [headers] and [bytes].
-  const CloudResponse(this.status, this.headers, this.bytes);
-
   /// The HTTP status.
   final int status;
 
@@ -287,6 +299,9 @@ final class CloudResponse {
 
   /// The body, as it arrived.
   final Uint8List bytes;
+
+  /// An answer of [status], with [headers] and [bytes].
+  const CloudResponse({required this.status, required this.headers, required this.bytes});
 
   /// Whether the status is in the 2xx range.
   bool get isSuccess => status >= 200 && status < 300;
@@ -305,7 +320,7 @@ final class CloudResponse {
     if (status == 429 || status >= 500) {
       throw CloudUnavailable('$operation answered $status: $detail');
     }
-    throw CloudRefusal(status, '$operation answered $status: $detail');
+    throw CloudRefusal(status: status, message: '$operation answered $status: $detail');
   }
 
   /// The start of the body, for an error message.

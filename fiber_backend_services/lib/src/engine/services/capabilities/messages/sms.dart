@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../kit/call/call.dart';
-import '../../call/mailbox.dart';
-import '../../clients/cloud/signed_calls.dart';
-import '../../clients/http/cloud_http_client.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/cloud/signed_calls.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -65,10 +65,16 @@ abstract final class _Op {
 /// pass, any other failure as a [CloudHttpRefused].
 ///
 /// ```dart
-/// final driver = await SmsDriverHandle.initializeBrevo(client, base: Uri.https('api.brevo.com'), key: key, sender: 'Fiber');
+/// final driver = await SmsDriverHandle.initializeBrevo(client: client, base: Uri.https('api.brevo.com'), key: key, sender: 'Fiber');
 /// await driver.send(to: '+33612345678', text: 'Your code is 4242', now: DateTime.now());
 /// ```
 final class SmsDriverHandle {
+  /// The number of the driver in Rust.
+  final int _handle;
+
+  /// Whether [dispose] ran.
+  bool _isDisposed = false;
+
   SmsDriverHandle._(this._handle) {
     kitHandles.attach(this, _handle);
   }
@@ -76,8 +82,8 @@ final class SmsDriverHandle {
   /// Twilio for [account], signed in as [user] with [secret], from the
   /// number [from] or the [messagingService]: exactly one of them, or an
   /// [ArgumentError].
-  static Future<SmsDriverHandle> initializeTwilio(
-    CloudHttpClient client, {
+  static Future<SmsDriverHandle> initializeTwilio({
+    required CloudHttpClient client,
     required Uri base,
     required String account,
     required String user,
@@ -86,8 +92,8 @@ final class SmsDriverHandle {
     String? messagingService,
   }) async {
     final answer = kitCall(
-      _Op.twilio,
-      (arguments) => arguments
+      op: _Op.twilio,
+      write: (arguments) => arguments
         ..u64(client.handle)
         ..text('$base')
         ..text(account)
@@ -103,16 +109,16 @@ final class SmsDriverHandle {
   }
 
   /// Vonage under [key] and [secret], from the name or number [from].
-  static Future<SmsDriverHandle> initializeVonage(
-    CloudHttpClient client, {
+  static Future<SmsDriverHandle> initializeVonage({
+    required CloudHttpClient client,
     required Uri base,
     required String key,
     required String secret,
     required String from,
   }) async => SmsDriverHandle._(
     kitCall(
-      _Op.vonage,
-      (arguments) => arguments
+      op: _Op.vonage,
+      write: (arguments) => arguments
         ..u64(client.handle)
         ..text('$base')
         ..text(key)
@@ -122,15 +128,15 @@ final class SmsDriverHandle {
   );
 
   /// Brevo under the API [key], from the name [sender].
-  static Future<SmsDriverHandle> initializeBrevo(
-    CloudHttpClient client, {
+  static Future<SmsDriverHandle> initializeBrevo({
+    required CloudHttpClient client,
     required Uri base,
     required String key,
     required String sender,
   }) async => SmsDriverHandle._(
     kitCall(
-      _Op.brevo,
-      (arguments) => arguments
+      op: _Op.brevo,
+      write: (arguments) => arguments
         ..u64(client.handle)
         ..text('$base')
         ..text(key)
@@ -141,8 +147,8 @@ final class SmsDriverHandle {
   /// OVHcloud for the SMS [service] and its [sender], signed with the keys
   /// of the application and of the consumer on the time of OVHcloud, read
   /// once.
-  static Future<SmsDriverHandle> initializeOvh(
-    CloudHttpClient client, {
+  static Future<SmsDriverHandle> initializeOvh({
+    required CloudHttpClient client,
     required Uri base,
     required String applicationKey,
     required String applicationSecret,
@@ -151,8 +157,8 @@ final class SmsDriverHandle {
     required String sender,
   }) async => SmsDriverHandle._(
     kitCall(
-      _Op.ovh,
-      (arguments) => arguments
+      op: _Op.ovh,
+      write: (arguments) => arguments
         ..u64(client.handle)
         ..text('$base')
         ..text(applicationKey)
@@ -165,16 +171,16 @@ final class SmsDriverHandle {
 
   /// Amazon SNS at [base], its calls signed by [api], from the [senderId]
   /// and the [origination] number when given, each send within [timeout].
-  static Future<SmsDriverHandle> initializeSns(
-    AwsSignedApi api, {
+  static Future<SmsDriverHandle> initializeSns({
+    required AwsSignedApi api,
     required Uri base,
     required Duration timeout,
     String? senderId,
     String? origination,
   }) async => SmsDriverHandle._(
     kitCall(
-      _Op.sns,
-      (arguments) => arguments
+      op: _Op.sns,
+      write: (arguments) => arguments
         ..u64(api.handle)
         ..text('$base')
         ..optionalText(senderId)
@@ -182,9 +188,6 @@ final class SmsDriverHandle {
         ..i64(timeout.inMilliseconds),
     ).u64(),
   );
-
-  /// The number of the driver in Rust.
-  final int _handle;
 
   /// Sends [text] to [to], a number in E.164, at [now], with the headers
   /// of the [trace] the call joins, `traceparent` and `tracestate`, which
@@ -195,16 +198,17 @@ final class SmsDriverHandle {
     required DateTime now,
     Map<String, String> trace = const {},
   }) async {
-    final answer = await ServiceMailbox.call(_Op.send, (arguments) {
-      arguments
+    final answer = await ServiceMailbox.call(
+      _Op.send,
+      (arguments) => arguments
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch)
         ..text(to)
         ..text(text)
         ..texts([
           for (final MapEntry(:key, :value) in trace.entries) ...[key, value],
-        ]);
-    });
+        ]),
+    );
     switch (answer.u8()) {
       case 0:
         answer.end();
@@ -217,14 +221,11 @@ final class SmsDriverHandle {
       case 5:
         throw CloudConfigurationMissing(answer.text());
       case 6:
-        throw CloudConfigurationInvalid(answer.text(), answer.text());
+        throw CloudConfigurationInvalid(variable: answer.text(), expected: answer.text());
       default:
         throw StateError(answer.text());
     }
   }
-
-  /// Whether [dispose] ran.
-  bool _isDisposed = false;
 
   /// Whether [dispose] ran, after which every send throws.
   bool get isDisposed => _isDisposed;
@@ -234,6 +235,6 @@ final class SmsDriverHandle {
   void dispose() {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
   }
 }

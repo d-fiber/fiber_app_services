@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 
 abstract final class _Op {
   /// `CRON_INITIALIZE`.
@@ -61,19 +61,6 @@ abstract final class _Op {
 
 /// A cron as the scheduler is given it.
 final class CronDeclared {
-  /// The cron [name], firing on the schedule of [schedule], null when it has
-  /// none, its tries timing out after [timeout], a failed one tried again
-  /// [retries] times, its first occurrence up to [catchUp] before the
-  /// opening, each start delayed by up to [jitter].
-  const CronDeclared({
-    required this.name,
-    required this.schedule,
-    required this.timeout,
-    this.retries = 0,
-    this.catchUp = Duration.zero,
-    this.jitter = Duration.zero,
-  });
-
   /// The name, the key of its locks and of its state.
   final String name;
 
@@ -92,6 +79,19 @@ final class CronDeclared {
 
   /// The longest delay of a start after its occurrence, none when zero.
   final Duration jitter;
+
+  /// The cron [name], firing on the schedule of [schedule], null when it has
+  /// none, its tries timing out after [timeout], a failed one tried again
+  /// [retries] times, its first occurrence up to [catchUp] before the
+  /// opening, each start delayed by up to [jitter].
+  const CronDeclared({
+    required this.name,
+    required this.schedule,
+    required this.timeout,
+    this.retries = 0,
+    this.catchUp = Duration.zero,
+    this.jitter = Duration.zero,
+  });
 }
 
 /// Why the scheduler was not opened.
@@ -111,14 +111,14 @@ enum CronRefusal {
 
 /// A scheduler [CronHandle.initialize] refused, thrown.
 final class CronRefused implements Exception {
-  /// Refused for [reason], about the cron at [cron].
-  const CronRefused(this.reason, this.cron);
-
   /// Why.
   final CronRefusal reason;
 
   /// The place of the cron it is about, 0 for [CronRefusal.concurrency].
   final int cron;
+
+  /// Refused for [reason], about the cron at [cron].
+  const CronRefused({required this.reason, required this.cron});
 
   @override
   String toString() => 'CronRefused: ${reason.name} (cron $cron)';
@@ -126,27 +126,27 @@ final class CronRefused implements Exception {
 
 /// What the store holds of a cron, which [CronHandle.view] reads.
 final class CronStored {
-  /// A cron paused when [isPaused], whose last try was of [last].
-  const CronStored({required this.isPaused, this.last});
-
   /// Whether it is paused.
   final bool isPaused;
 
   /// The occurrence of its last try, null when none is recorded.
   final DateTime? last;
+
+  /// A cron paused when [isPaused], whose last try was of [last].
+  const CronStored({required this.isPaused, this.last});
 }
 
 /// Where a cron stands, as [CronHandle.view] answers.
 final class CronView {
-  /// The next occurrence [next], overdue when [isOverdue].
-  const CronView({required this.next, required this.isOverdue});
-
   /// The next occurrence on this instance, before any jitter.
   final DateTime next;
 
   /// Whether the occurrence after the last try should have started more
   /// than two minutes ago.
   final bool isOverdue;
+
+  /// The next occurrence [next], overdue when [isOverdue].
+  const CronView({required this.next, required this.isOverdue});
 }
 
 /// What the observers of a try hear.
@@ -178,23 +178,6 @@ enum CronEnd {
 
 /// News of a try of the cron at [cron], told to the observers of the host.
 final class CronHeard {
-  /// The news [kind] of the try [attempt] of [occurrence] of the cron at
-  /// [cron].
-  const CronHeard({
-    required this.kind,
-    required this.cron,
-    required this.occurrence,
-    required this.attempt,
-    this.at,
-    this.startedAt,
-    this.endedAt,
-    this.end,
-    this.retryAt,
-    this.skip,
-    this.error,
-    this.stackTrace,
-  });
-
   /// What it says.
   final CronHeardKind kind;
 
@@ -230,6 +213,23 @@ final class CronHeard {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The news [kind] of the try [attempt] of [occurrence] of the cron at
+  /// [cron].
+  const CronHeard({
+    required this.kind,
+    required this.cron,
+    required this.occurrence,
+    required this.attempt,
+    this.at,
+    this.startedAt,
+    this.endedAt,
+    this.end,
+    this.retryAt,
+    this.skip,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// How a line of the crons is written.
@@ -249,16 +249,6 @@ enum CronLevel {
 
 /// A line the scheduler asks the host to log.
 final class CronLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const CronLine({
-    required this.scope,
-    required this.level,
-    required this.message,
-    required this.fields,
-    this.error,
-    this.stackTrace,
-  });
-
   /// The scope of the logger, `cron`.
   final String scope;
 
@@ -276,6 +266,16 @@ final class CronLine {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const CronLine({
+    required this.scope,
+    required this.level,
+    required this.message,
+    required this.fields,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// What the scheduler asks of the host that keeps the crons.
@@ -285,14 +285,14 @@ abstract interface class CronHost {
 
   /// Takes the lock [key] for [token] for [hold], and answers whether it
   /// holds it.
-  Future<bool> claim(String key, String token, Duration hold);
+  Future<bool> claim({required String key, required String token, required Duration hold});
 
   /// Keeps the lock [key] that [token] holds for [hold] more, and answers
   /// whether it still held it.
-  Future<bool> extend(String key, String token, Duration hold);
+  Future<bool> extend({required String key, required String token, required Duration hold});
 
   /// Gives the lock [key] back while [token] holds it.
-  Future<void> release(String key, String token);
+  Future<void> release({required String key, required String token});
 
   /// Whether the cron at [cron] is paused across the fleet.
   Future<bool> isPaused(int cron);
@@ -302,7 +302,7 @@ abstract interface class CronHost {
 
   /// Runs the work of the try [attempt] of [occurrence] of the cron at
   /// [cron] as the run [run].
-  Future<void> work(int run, int cron, DateTime occurrence, int attempt);
+  Future<void> work({required int run, required int cron, required DateTime occurrence, required int attempt});
 
   /// Asks the work of the run [run] to stop.
   void cancel(int run);
@@ -320,50 +320,6 @@ abstract interface class CronHost {
 /// final scheduler = await CronHandle.initialize(host, concurrency: 20, now: DateTime.now(), crons: crons);
 /// ```
 final class CronHandle {
-  CronHandle._(this._handle, int lane, this._host) {
-    _lane = ServiceMailbox.serve(lane, _serve);
-  }
-
-  /// The scheduler of [crons] served by [host], set up at [now], running
-  /// at most [concurrency] tries at once and waiting for the observers
-  /// [observerLimit] at most each time, ready.
-  ///
-  /// Throws a [CronRefused] when it cannot be.
-  static Future<CronHandle> initialize(
-    CronHost host, {
-    required int concurrency,
-    required DateTime now,
-    required List<CronDeclared> crons,
-    Duration observerLimit = const Duration(seconds: 30),
-  }) async {
-    final initialized = kitCall(_Op.initialize, (arguments) {
-      arguments
-        ..u32(concurrency < 0 ? 0 : concurrency)
-        ..i64(observerLimit.inMicroseconds)
-        ..i64(now.microsecondsSinceEpoch)
-        ..u32(crons.length);
-      for (final cron in crons) {
-        arguments
-          ..text(cron.name)
-          ..u64(cron.schedule ?? 0)
-          ..i64(cron.timeout.inMicroseconds)
-          ..u32(cron.retries)
-          ..i64(cron.catchUp.inMicroseconds)
-          ..i64(cron.jitter.inMicroseconds);
-      }
-    });
-    final outcome = initialized.u8();
-    if (outcome == 0) {
-      final handle = initialized.u64();
-      final lane = initialized.u32();
-      initialized.end();
-      return CronHandle._(handle, lane, host);
-    }
-    final cron = outcome == 1 ? 0 : initialized.u32();
-    initialized.end();
-    throw CronRefused(CronRefusal.values[outcome - 1], cron);
-  }
-
   /// The handle in the engine.
   final int _handle;
 
@@ -383,12 +339,59 @@ final class CronHandle {
   /// Whether [dispose] ran.
   bool _isDisposed = false;
 
+  CronHandle._({required this._handle, required int lane, required this._host}) {
+    _lane = ServiceMailbox.serve(lane, _serve);
+  }
+
+  /// The scheduler of [crons] served by [host], set up at [now], running
+  /// at most [concurrency] tries at once and waiting for the observers
+  /// [observerLimit] at most each time, ready.
+  ///
+  /// Throws a [CronRefused] when it cannot be.
+  static Future<CronHandle> initialize(
+    CronHost host, {
+    required int concurrency,
+    required DateTime now,
+    required List<CronDeclared> crons,
+    Duration observerLimit = const Duration(seconds: 30),
+  }) async {
+    final initialized = kitCall(
+      op: _Op.initialize,
+      write: (arguments) {
+        arguments
+          ..u32(concurrency < 0 ? 0 : concurrency)
+          ..i64(observerLimit.inMicroseconds)
+          ..i64(now.microsecondsSinceEpoch)
+          ..u32(crons.length);
+        for (final cron in crons) {
+          arguments
+            ..text(cron.name)
+            ..u64(cron.schedule ?? 0)
+            ..i64(cron.timeout.inMicroseconds)
+            ..u32(cron.retries)
+            ..i64(cron.catchUp.inMicroseconds)
+            ..i64(cron.jitter.inMicroseconds);
+        }
+      },
+    );
+    final outcome = initialized.u8();
+    if (outcome == 0) {
+      final handle = initialized.u64();
+      final lane = initialized.u32();
+      initialized.end();
+      return CronHandle._(handle: handle, lane: lane, host: host);
+    }
+    final cron = outcome == 1 ? 0 : initialized.u32();
+    initialized.end();
+    throw CronRefused(reason: CronRefusal.values[outcome - 1], cron: cron);
+  }
+
   /// Starts every occurrence and every retry due at [now], renews the leases
   /// due, and answers how many it started.
   int tick(DateTime now) {
     final answer = kitCall(
-      _Op.tick,
-      (arguments) => arguments
+      op: _Op.tick,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..i64(now.microsecondsSinceEpoch),
     );
@@ -399,7 +402,7 @@ final class CronHandle {
 
   /// Runs the cron at [cron] now, at [now], and answers once its try ends
   /// whether its work ran.
-  Future<bool> trigger(int cron, DateTime now) async {
+  Future<bool> trigger({required int cron, required DateTime now}) async {
     final answer = await ServiceMailbox.call(
       _Op.trigger,
       (arguments) => arguments
@@ -408,9 +411,9 @@ final class CronHandle {
         ..i64(now.microsecondsSinceEpoch),
     );
     answer.u8();
-    final ran = answer.boolean();
+    final isRun = answer.boolean();
     answer.end();
-    return ran;
+    return isRun;
   }
 
   /// Waits for every occurrence started so far to end or time out.
@@ -422,7 +425,7 @@ final class CronHandle {
   }
 
   /// Starts the loop, which reads [CronHost.now] at each wake.
-  void start() => kitCall(_Op.start, (arguments) => arguments.u64(_handle)).end();
+  void start() => kitCall(op: _Op.start, write: (arguments) => arguments.u64(_handle)).end();
 
   /// Stops the loop, asks the work running to stop, and waits for it up to
   /// [grace].
@@ -441,18 +444,21 @@ final class CronHandle {
   /// Where each cron stands at [now], from what the store holds of each, in
   /// the order of the crons.
   List<CronView> view(DateTime now, List<CronStored> stored) {
-    final answer = kitCall(_Op.view, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..i64(now.microsecondsSinceEpoch)
-        ..u32(stored.length);
-      for (final cron in stored) {
-        arguments.u8(cron.isPaused ? 1 : 0);
-        final last = cron.last;
-        arguments.u8(last != null ? 1 : 0);
-        if (last != null) arguments.i64(last.microsecondsSinceEpoch);
-      }
-    });
+    final answer = kitCall(
+      op: _Op.view,
+      write: (arguments) {
+        arguments
+          ..u64(_handle)
+          ..i64(now.microsecondsSinceEpoch)
+          ..u32(stored.length);
+        for (final cron in stored) {
+          arguments.u8(cron.isPaused ? 1 : 0);
+          final last = cron.last;
+          arguments.u8(last != null ? 1 : 0);
+          if (last != null) arguments.i64(last.microsecondsSinceEpoch);
+        }
+      },
+    );
     final views = [
       for (var left = answer.u32(); left > 0; left--)
         CronView(next: _instant(answer.i64()), isOverdue: answer.boolean()),
@@ -470,7 +476,7 @@ final class CronHandle {
     if (_isDisposed) return;
     _isDisposed = true;
     _lane.leave();
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
     _errors.clear();
   }
 
@@ -483,22 +489,22 @@ final class CronHandle {
       case 0:
         final token = reader.u32();
         final text = reader.text();
-        return _errors.remove(token) ?? _Thrown(StateError(text), StackTrace.current);
+        return _errors.remove(token) ?? _Thrown(error: StateError(text), stackTrace: StackTrace.current);
       case 1:
-        return _Thrown(StateError('a statement failed'), StackTrace.current);
+        return _Thrown(error: StateError('a statement failed'), stackTrace: StackTrace.current);
       case 2:
-        return _Thrown(FormatException(reader.text()), StackTrace.current);
+        return _Thrown(error: FormatException(reader.text()), stackTrace: StackTrace.current);
       default:
         return _Thrown(
-          TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
-          StackTrace.current,
+          error: TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
+          stackTrace: StackTrace.current,
         );
     }
   }
 
-  int _keep(Object error, StackTrace stackTrace) {
+  int _keep({required Object error, required StackTrace stackTrace}) {
     final token = ++_next;
-    _errors[token] = _Thrown(error, stackTrace);
+    _errors[token] = _Thrown(error: error, stackTrace: stackTrace);
     return token;
   }
 
@@ -513,18 +519,26 @@ final class CronHandle {
             ..u8(0)
             ..i64(_host.now().microsecondsSinceEpoch);
         case 1:
-          final isHeld = await _host.claim(reader.text(), reader.text(), Duration(microseconds: reader.i64()));
+          final isHeld = await _host.claim(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(microseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0)
             ..i64(_host.now().microsecondsSinceEpoch);
         case 2:
-          final isHeld = await _host.extend(reader.text(), reader.text(), Duration(microseconds: reader.i64()));
+          final isHeld = await _host.extend(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(microseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0);
         case 3:
-          await _host.release(reader.text(), reader.text());
+          await _host.release(key: reader.text(), token: reader.text());
           answer.u8(0);
         case 4:
           final isPaused = await _host.isPaused(reader.u32());
@@ -541,7 +555,7 @@ final class CronHandle {
           final attempt = reader.u32();
           answer.u8(0);
           try {
-            await _host.work(run, cron, occurrence, attempt);
+            await _host.work(run: run, cron: cron, occurrence: occurrence, attempt: attempt);
             answer
               ..i64(_host.now().microsecondsSinceEpoch)
               ..u8(0);
@@ -549,7 +563,7 @@ final class CronHandle {
             answer
               ..i64(_host.now().microsecondsSinceEpoch)
               ..u8(1)
-              ..u32(_keep(error, stackTrace))
+              ..u32(_keep(error: error, stackTrace: stackTrace))
               ..text('$error');
           }
         case 7:
@@ -568,7 +582,7 @@ final class CronHandle {
     } on Object catch (error, stackTrace) {
       return (KitWriter()
             ..u8(1)
-            ..u32(_keep(error, stackTrace))
+            ..u32(_keep(error: error, stackTrace: stackTrace))
             ..text('$error'))
           .finish();
     }
@@ -643,12 +657,12 @@ final class CronHandle {
 }
 
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown({required this.error, required this.stackTrace});
 }

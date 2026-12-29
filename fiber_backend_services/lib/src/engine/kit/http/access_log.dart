@@ -27,13 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `ACCESS_ENTRY`.
-  static const int entry = 0x2201;
-}
+/// The operation `ACCESS_ENTRY` of `engine_kit::op` this file calls.
+const int _entryOp = 0x2201;
 
 /// The line the access log writes for one request, as the kit decides it.
 ///
@@ -41,15 +38,6 @@ abstract final class _Op {
 /// [accessEntry]; what the line says, the masked query, the level and the
 /// text, comes back here.
 final class AccessEntry {
-  /// An entry of the access log.
-  const AccessEntry({
-    required this.isFailure,
-    required this.message,
-    required this.path,
-    required this.durationMs,
-    required this.line,
-  });
-
   /// Whether the request failed in its handler, which logs it as an error.
   final bool isFailure;
 
@@ -64,6 +52,15 @@ final class AccessEntry {
 
   /// The request as one line of text, masked.
   final String line;
+
+  /// An entry of the access log.
+  const AccessEntry({
+    required this.isFailure,
+    required this.message,
+    required this.path,
+    required this.durationMs,
+    required this.line,
+  });
 }
 
 /// The entry of the access log of a request of [method] on [path] and
@@ -92,25 +89,28 @@ AccessEntry accessEntry({
   String? error,
   String? stackTrace,
 }) {
-  final answer = kitCall(_Op.entry, (arguments) {
-    arguments
-      ..i64(startTime.microsecondsSinceEpoch)
-      ..i64(startTime.timeZoneOffset.inSeconds)
-      ..i64(elapsed.inMicroseconds)
-      ..text(method)
-      ..text(path)
-      ..text(query);
-    if (status != null) {
+  final answer = kitCall(
+    op: _entryOp,
+    write: (arguments) {
       arguments
-        ..u8(0)
-        ..u32(status);
-    } else {
-      arguments
-        ..u8(1)
-        ..text(error ?? 'null')
-        ..text(stackTrace ?? 'null');
-    }
-  });
+        ..i64(startTime.microsecondsSinceEpoch)
+        ..i64(startTime.timeZoneOffset.inSeconds)
+        ..i64(elapsed.inMicroseconds)
+        ..text(method)
+        ..text(path)
+        ..text(query);
+      if (status != null) {
+        arguments
+          ..u8(0)
+          ..u32(status);
+      } else {
+        arguments
+          ..u8(1)
+          ..text(error ?? 'null')
+          ..text(stackTrace ?? 'null');
+      }
+    },
+  );
   return AccessEntry(
     isFailure: answer.boolean(),
     message: answer.text(),

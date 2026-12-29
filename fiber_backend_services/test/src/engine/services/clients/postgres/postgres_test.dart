@@ -45,7 +45,7 @@ Future<PostgresPoolHandle> _pool({
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: endpoints ?? [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: endpoints ?? [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -60,7 +60,7 @@ Future<PostgresPoolHandle> _pool({
 
 PostgresEndpoint _testHost() {
   final url = Uri.parse(Platform.environment['DATABASE_TEST_URL'] ?? '');
-  return PostgresEndpoint(url.host, port: url.port);
+  return PostgresEndpoint(host: url.host, port: url.port);
 }
 
 void main() {
@@ -216,17 +216,17 @@ void main() {
       await pool.execute('SELECT 1');
       final type = 'binding_mood_${DateTime.now().microsecondsSinceEpoch}';
       final lease = await pool.lease();
-      await lease.execute('BEGIN', simple: true);
+      await lease.execute(sql: 'BEGIN', isSimple: true);
       await lease.execute(
-        "CREATE TYPE $type AS ENUM ('calm', 'busy')",
-        simple: true,
+        sql: "CREATE TYPE $type AS ENUM ('calm', 'busy')",
+        isSimple: true,
       );
       final rows = await lease.execute(
-        "SELECT 'busy'::$type AS mood, n FROM generate_series(1, \$1::int) AS n",
+        sql: "SELECT 'busy'::$type AS mood, n FROM generate_series(1, \$1::int) AS n",
         parameters: [2000],
-        describe: true,
+        isDescribed: true,
       );
-      await lease.execute('ROLLBACK', simple: true);
+      await lease.execute(sql: 'ROLLBACK', isSimple: true);
       await lease.release();
       expect(rows, hasLength(2000));
       expect(rows.last.toColumnMap(), {'mood': 'busy', 'n': 2000});
@@ -243,7 +243,7 @@ void main() {
       addTearDown(lease.release);
       const begin = "BEGIN; SELECT set_config('fiber.probe', 'set', true)";
       final read = await lease.execute(
-        r"SELECT current_setting('fiber.probe', true) AS probe, $1::int AS n",
+        sql: r"SELECT current_setting('fiber.probe', true) AS probe, $1::int AS n",
         parameters: [7],
         before: begin,
         after: 'COMMIT',
@@ -251,7 +251,7 @@ void main() {
       expect(read.single.toColumnMap(), {'probe': 'set', 'n': 7});
       await expectLater(
         lease.execute(
-          r'SELECT $1::int',
+          sql: r'SELECT $1::int',
           parameters: ['not a number'],
           before: begin,
           after: 'COMMIT',
@@ -262,7 +262,7 @@ void main() {
       );
       await expectLater(
         lease.execute(
-          'SELECT 1',
+          sql: 'SELECT 1',
           before: 'BEGIN; SELECT 1/0',
           after: 'COMMIT',
         ),
@@ -273,15 +273,16 @@ void main() {
       );
       await expectLater(
         lease.execute(
-          'CREATE TEMP TABLE probe_deferred (n int UNIQUE '
-          'DEFERRABLE INITIALLY DEFERRED)',
-          simple: true,
+          sql:
+              'CREATE TEMP TABLE probe_deferred (n int UNIQUE '
+              'DEFERRABLE INITIALLY DEFERRED)',
+          isSimple: true,
         ),
         completes,
       );
       await expectLater(
         lease.execute(
-          'INSERT INTO probe_deferred VALUES (1), (1)',
+          sql: 'INSERT INTO probe_deferred VALUES (1), (1)',
           before: 'BEGIN',
           after: 'COMMIT',
         ),
@@ -291,11 +292,11 @@ void main() {
         reason: 'the error of COMMIT is thrown when the statement succeeded',
       );
       final after = await lease.execute(
-        "SELECT current_setting('fiber.probe', true) AS probe",
+        sql: "SELECT current_setting('fiber.probe', true) AS probe",
       );
       expect(after.single.toColumnMap(), {'probe': ''});
       await expectLater(
-        lease.execute('SAVEPOINT probe', simple: true),
+        lease.execute(sql: 'SAVEPOINT probe', isSimple: true),
         throwsA(
           isA<PostgresServerError>().having((e) => e.code, 'code', '25P01'),
         ),
@@ -308,17 +309,18 @@ void main() {
     final pool = await _pool();
     addTearDown(pool.dispose);
     final lease = await pool.lease();
-    await lease.execute('BEGIN', simple: true);
+    await lease.execute(sql: 'BEGIN', isSimple: true);
     await lease.execute(
-      'CREATE TEMP TABLE numbers (n int) ON COMMIT DROP; '
-      'INSERT INTO numbers SELECT generate_series(1, 3)',
-      simple: true,
+      sql:
+          'CREATE TEMP TABLE numbers (n int) ON COMMIT DROP; '
+          'INSERT INTO numbers SELECT generate_series(1, 3)',
+      isSimple: true,
     );
     final updated = await lease.execute(
-      r'UPDATE numbers SET n = n + 1 WHERE n > $1',
+      sql: r'UPDATE numbers SET n = n + 1 WHERE n > $1',
       parameters: [1],
     );
-    await lease.execute('ROLLBACK', simple: true);
+    await lease.execute(sql: 'ROLLBACK', isSimple: true);
     await lease.release();
     expect(updated.affectedRows, 2);
     expect(updated, isEmpty);
@@ -331,10 +333,10 @@ void main() {
       addTearDown(pool.dispose);
       final lease = await pool.lease();
       final pid = (await lease.execute(
-        'SELECT pg_backend_pid() AS pid',
+        sql: 'SELECT pg_backend_pid() AS pid',
       )).single.single;
       await expectLater(
-        lease.execute(r'SELECT $1::int', parameters: ['not a number']),
+        lease.execute(sql: r'SELECT $1::int', parameters: ['not a number']),
         throwsA(
           isA<PostgresServerError>()
               .having((error) => error.code, 'code', '22P02')
@@ -358,10 +360,10 @@ void main() {
       addTearDown(pool.dispose);
       final lease = await pool.lease();
       final pid = (await lease.execute(
-        'SELECT pg_backend_pid()',
+        sql: 'SELECT pg_backend_pid()',
       )).single.single;
       await expectLater(
-        lease.execute('SELECT pg_sleep(5)'),
+        lease.execute(sql: 'SELECT pg_sleep(5)'),
         throwsA(
           isA<PostgresServerError>().having(
             (error) => error.code,
@@ -392,17 +394,17 @@ void main() {
       final pool = await _pool();
       addTearDown(pool.dispose);
       Future<Object?> pidOf(PostgresLease lease) async =>
-          (await lease.execute('SELECT pg_backend_pid()')).single.single;
+          (await lease.execute(sql: 'SELECT pg_backend_pid()')).single.single;
       final demoted = await pool.lease();
       final idle = await pool.lease();
       final before = {await pidOf(demoted), await pidOf(idle)};
       await idle.release();
       await demoted.execute(
-        'SET default_transaction_read_only = on',
-        simple: true,
+        sql: 'SET default_transaction_read_only = on',
+        isSimple: true,
       );
       await expectLater(
-        demoted.execute('CREATE TEMP TABLE written (n int)', simple: true),
+        demoted.execute(sql: 'CREATE TEMP TABLE written (n int)', isSimple: true),
         throwsA(
           isA<PostgresServerError>().having(
             (error) => error.code,
@@ -427,7 +429,10 @@ void main() {
 
   test('moves to the next host when the first does not answer', () async {
     final pool = await _pool(
-      endpoints: [const PostgresEndpoint('127.0.0.1', port: 1), _testHost()],
+      endpoints: [
+        const PostgresEndpoint(host: '127.0.0.1', port: 1),
+        _testHost(),
+      ],
     );
     addTearDown(pool.dispose);
     final answer = await pool.execute('SELECT 1 AS one');

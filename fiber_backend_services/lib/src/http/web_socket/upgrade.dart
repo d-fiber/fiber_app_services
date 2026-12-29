@@ -30,12 +30,12 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fiber_backend_services/src/engine/engine.dart'
+    show WebSocketOpening, checkWebSocketHandshake, webSocketOriginAdmitted, webSocketProtocol;
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
 import 'package:meta/meta.dart';
-
-import '../../engine/engine.dart' show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import 'route_socket.dart';
 
 /// A handler that upgrades a request to a WebSocket and hands the
 /// [RouteSocket] to [onConnection].
@@ -73,7 +73,7 @@ import 'route_socket.dart';
 /// negotiated, so a frame is the size it declares.
 ///
 /// The verdict on the headers, the origin rule and the choice of the
-/// subprotocol are the engine's own ([webSocketOpening],
+/// subprotocol are the engine's own ([checkWebSocketHandshake],
 /// [webSocketOriginAdmitted], [webSocketProtocol]), then the opening is
 /// accepted with these bounds, and the engine carries the socket. A
 /// request no engine received, one built in memory, has no connection to
@@ -92,15 +92,13 @@ Handler webSocketHandler(
   Iterable<String>? allowedOrigins,
   Duration pingInterval = const Duration(seconds: 15),
   int maxMessageBytes = 64 * 1024,
-}) {
-  return _upgrader(
-    (socket) => onConnection(_track(socket)),
-    allowedOrigins: allowedOrigins?.toList(),
-    protocols: protocols ?? const {subscriptionProtocol},
-    pingInterval: pingInterval,
-    maxMessageBytes: maxMessageBytes,
-  );
-}
+}) => _upgrader(
+  onConnection: (socket) => onConnection(_track(socket)),
+  allowedOrigins: allowedOrigins?.toList(),
+  protocols: protocols ?? const {subscriptionProtocol},
+  pingInterval: pingInterval,
+  maxMessageBytes: maxMessageBytes,
+);
 
 /// The handler of a `Subscription`: [webSocketHandler] with a socket that
 /// refuses to hold more than [maxBufferedBytes] for its client, for the
@@ -126,16 +124,14 @@ Handler subscriptionUpgrade(
   required Duration pingInterval,
   required int maxMessageBytes,
   required int maxBufferedBytes,
-}) {
-  return _upgrader(
-    onConnection,
-    allowedOrigins: allowedOrigins,
-    protocols: const {subscriptionProtocol},
-    pingInterval: pingInterval,
-    maxMessageBytes: maxMessageBytes,
-    maxBufferedBytes: maxBufferedBytes,
-  );
-}
+}) => _upgrader(
+  onConnection: onConnection,
+  allowedOrigins: allowedOrigins,
+  protocols: const {subscriptionProtocol},
+  pingInterval: pingInterval,
+  maxMessageBytes: maxMessageBytes,
+  maxBufferedBytes: maxBufferedBytes,
+);
 
 /// The subprotocol a socket of a `Subscription` agrees on, `scribe`, the only
 /// one its upgrade answers, and the one [webSocketHandler] agrees on when
@@ -155,14 +151,14 @@ const subscriptionProtocol = 'scribe';
 /// and `X-Forwarded-Host` counting only behind `TRUSTED_PROXY_HOPS`, so a
 /// server behind a proxy that ends TLS compares the origin the browser
 /// saw.
-bool _admits(
-  Request request, {
+bool _admits({
+  required Request request,
   required String origin,
   required List<String>? allowedOrigins,
 }) {
   final uri = request.uri;
   return webSocketOriginAdmitted(
-    origin,
+    origin: origin,
     scheme: uri.scheme,
     host: uri.hasPort ? '${uri.host}:${uri.port}' : uri.host,
     allowed: allowedOrigins,
@@ -179,8 +175,8 @@ bool _admits(
 /// [subscriptionUpgrade] answer with, which [webSocketHandler] describes.
 /// Once the socket is open, it throws a [WebSocketAccepted], so that
 /// the middleware above knows the request answered itself.
-Handler _upgrader(
-  void Function(RouteSocket socket) onConnection, {
+Handler _upgrader({
+  required void Function(RouteSocket socket) onConnection,
   required List<String>? allowedOrigins,
   required Iterable<String> protocols,
   required Duration pingInterval,
@@ -192,10 +188,10 @@ Handler _upgrader(
     final request = context.request;
     final headers = request.headers;
     final exchange = engineRequestOf(request);
-    switch (webSocketOpening(
-      request.method.value,
-      exchange?.head.version ?? 'HTTP/1.1',
-      headers,
+    switch (checkWebSocketHandshake(
+      method: request.method.value,
+      version: exchange?.head.version ?? 'HTTP/1.1',
+      headers: headers,
     )) {
       case WebSocketOpening.plain:
         return _notFound();
@@ -206,19 +202,17 @@ Handler _upgrader(
     }
     if (exchange == null) return _badRequest('no connection to upgrade.');
     final origin = headers['origin'];
-    if (origin != null && !_admits(request, origin: origin, allowedOrigins: allowedOrigins)) {
+    if (origin != null && !_admits(request: request, origin: origin, allowedOrigins: allowedOrigins)) {
       return _response(
-        403,
+        status: 403,
         title: '403 Forbidden',
         message: 'WebSocket upgrade refused: invalid origin "$origin".',
       );
     }
-    if (!exchange.head.opensWebSocket) {
-      return _badRequest('a header misses or is not what RFC 6455 asks.');
-    }
+    if (!exchange.head.isWebSocketOpened) return _badRequest('a header misses or is not what RFC 6455 asks.');
     final protocol = webSocketProtocol(
-      headers['sec-websocket-protocol'],
-      preferred,
+      requested: headers['sec-websocket-protocol'],
+      preferred: preferred,
     );
     final socket = exchange.acceptWebSocket(
       protocol: protocol,
@@ -228,12 +222,12 @@ Handler _upgrader(
     );
     if (socket == null) {
       return _response(
-        503,
+        status: 503,
         title: '503 Service Unavailable',
         message: 'The server is stopping.',
       );
     }
-    onConnection(engineRouteSocket(socket, protocol: protocol));
+    onConnection(engineRouteSocket(socket: socket, protocol: protocol));
     throw const WebSocketAccepted();
   };
 }
@@ -269,30 +263,30 @@ RouteSocket _track(RouteSocket socket) {
 /// await closeWebSockets(code: 4503, reason: 'going away');
 /// ```
 @internal
-Future<void> closeWebSockets({required int code, required String reason}) async {
-  await Future.wait([
-    for (final socket in [..._liveSockets]) socket.close(code, reason).then<void>((_) {}, onError: (Object _) {}),
-  ]);
-}
+Future<void> closeWebSockets({required int code, required String reason}) async => Future.wait(
+  [..._liveSockets]
+      .map((socket) => socket.close(code: code, reason: reason).then<void>((_) {}, onError: (Object _) {}))
+      .toList(),
+);
 
 /// The 404 of a request that is not a WebSocket upgrade.
 Response _notFound() => _response(
-  404,
+  status: 404,
   title: '404 Not Found',
   message: 'Only WebSocket connections are supported.',
 );
 
 /// The 400 of an upgrade that misses something, saying [message].
 Response _badRequest(String message) => _response(
-  400,
+  status: 400,
   title: '400 Bad Request',
   message: 'Invalid WebSocket upgrade request: $message',
 );
 
 /// A response of [status] whose HTML page shows [title] and [message],
 /// both escaped.
-Response _response(
-  int status, {
+Response _response({
+  required int status,
   required String title,
   required String message,
 }) {

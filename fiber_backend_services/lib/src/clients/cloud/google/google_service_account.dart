@@ -29,12 +29,11 @@
 
 import 'dart:io';
 
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show GoogleMetadataAccount;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:meta/meta.dart';
-
-import '../../../engine/services.dart' show GoogleMetadataAccount;
-import '../../../types/values/clock.dart';
-import '../http/cloud_client.dart';
-import '../http/cloud_exception.dart';
 
 /// The service account the container runs as on Google Cloud: its OAuth
 /// access token, and its email.
@@ -63,21 +62,6 @@ import '../http/cloud_exception.dart';
 /// );
 /// ```
 final class GoogleServiceAccount {
-  /// The account of the metadata server at [host], called through
-  /// [_client].
-  GoogleServiceAccount._(String host, this._client) : _account = GoogleMetadataAccount(_client.engine, host: host);
-
-  /// The account read from the metadata server, through [client].
-  ///
-  /// [metadataHost] defaults to `GCE_METADATA_HOST` when set, which is how
-  /// the Google libraries are pointed at a local stand-in, and to
-  /// `metadata.google.internal` otherwise.
-  static Future<GoogleServiceAccount> initialize({String? metadataHost, CloudClient? client}) async =>
-      GoogleServiceAccount._(
-        metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
-        client ?? await CloudClient.initialize(),
-      );
-
   /// How long before its expiration the token is renewed.
   static const Duration renewal = Duration(minutes: 1);
 
@@ -86,6 +70,22 @@ final class GoogleServiceAccount {
 
   /// The account in Rust.
   final GoogleMetadataAccount _account;
+
+  /// The account of the metadata server at [host], called through
+  /// [_client].
+  GoogleServiceAccount._({required String host, required this._client})
+    : _account = GoogleMetadataAccount(client: _client.engine, host: host);
+
+  /// The account read from the metadata server, through [client].
+  ///
+  /// [metadataHost] defaults to `GCE_METADATA_HOST` when set, which is how
+  /// the Google libraries are pointed at a local stand-in, and to
+  /// `metadata.google.internal` otherwise.
+  static Future<GoogleServiceAccount> initialize({String? metadataHost, CloudClient? client}) async =>
+      GoogleServiceAccount._(
+        host: metadataHost ?? Platform.environment['GCE_METADATA_HOST'] ?? 'metadata.google.internal',
+        client: client ?? await CloudClient.initialize(),
+      );
 
   /// The account in Rust, whose token the calls of a `GoogleApi` carry.
   @internal

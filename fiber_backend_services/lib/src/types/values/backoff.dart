@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 import 'package:meta/meta.dart';
-
-import '../../engine/kit.dart' as kit;
 
 /// A wait that doubles after each failure in a row, from a first wait up to a
 /// longest one.
@@ -52,7 +51,7 @@ import '../../engine/kit.dart' as kit;
 /// after each one.
 ///
 /// ```dart
-/// const backoff = Backoff(Duration(seconds: 10), max: Duration(minutes: 5));
+/// const backoff = Backoff(first: Duration(seconds: 10), max: Duration(minutes: 5));
 /// backoff.after(1); // 10 seconds
 /// backoff.after(3); // 40 seconds
 /// backoff.after(9); // 5 minutes, the cap
@@ -60,17 +59,17 @@ import '../../engine/kit.dart' as kit;
 /// ```
 @immutable
 final class Backoff {
-  /// A wait of [first] after one failure, doubling up to [max].
-  ///
-  /// Each caller checks its own bounds: a [max] shorter than [first] makes
-  /// every wait [max].
-  const Backoff(this.first, {required this.max});
-
   /// The wait after the first failure in a row.
   final Duration first;
 
   /// The longest wait, whatever the number of failures.
   final Duration max;
+
+  /// A wait of [first] after one failure, doubling up to [max].
+  ///
+  /// Each caller checks its own bounds: a [max] shorter than [first] makes
+  /// every wait [max].
+  const Backoff({required this.first, required this.max});
 
   /// The wait after [failures] failures in a row: [first] doubled
   /// `failures - 1` times, up to [max].
@@ -78,9 +77,9 @@ final class Backoff {
   /// A count below one gives [first].
   Duration after(int failures) => Duration(
     microseconds: kit.backoffAfter(
-      first.inMicroseconds,
-      max.inMicroseconds,
-      failures,
+      first: first.inMicroseconds,
+      max: max.inMicroseconds,
+      failures: failures,
     ),
   );
 

@@ -105,9 +105,9 @@ void main() {
 
     // Act
     final states = readCronStates([
-      CronStoredTexts(json, lastSuccess: start.toIso8601String()),
-      const CronStoredTexts('{', lastSuccess: null),
-      const CronStoredTexts(null, lastSuccess: null),
+      CronStoredTexts(lastTry: json, lastSuccess: start.toIso8601String()),
+      const CronStoredTexts(lastTry: '{', lastSuccess: null),
+      const CronStoredTexts(lastTry: null, lastSuccess: null),
     ]);
 
     // Assert

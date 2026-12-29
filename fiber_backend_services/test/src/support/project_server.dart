@@ -35,18 +35,18 @@ import 'package:fiber_backend_services/registry.dart' show ProjectCapabilities, 
 import 'package:fiber_backend_services/server.dart';
 
 final class _Ping extends JsonModel {
+  /// What the sender wrote on the ping, if anything.
+  final String? note;
+
   const _Ping({this.note});
 
   factory _Ping.fromJson(Map<String, Object?> json) => _Ping(note: json['note'] as String?);
-
-  /// What the sender wrote on the ping, if anything.
-  final String? note;
 
   @override
   Map<String, Object?> toJson() => {'note': ?note};
 }
 
-final _ping = QueueClientBuilder<_Ping>('ping')..handle((message) async {});
+final _ping = QueueClientBuilder<_Ping>('ping')..handle((_) async {});
 
 final _isolate = Random.secure().nextInt(1 << 32);
 
@@ -54,15 +54,15 @@ List<String> _ownersBeforeProject = const [];
 
 final class _Isolate extends Get<void> {
   @override
-  Future<Result<int>> call(RequestContext<void> context) async => Ok(_isolate);
+  Future<Result<int>> call(RequestContext<void> context) async => Ok(value: _isolate);
 }
 
 final class _Slow extends Get<void> {
   @override
   Future<Result<int>> call(RequestContext<void> context) async {
-    final first = Isolate.current.debugName == 'main';
-    await Future<void>.delayed(Duration(seconds: first ? 1 : 2));
-    return Ok(_isolate);
+    final isFirst = Isolate.current.debugName == 'main';
+    await Future<void>.delayed(Duration(seconds: isFirst ? 1 : 2));
+    return Ok(value: _isolate);
   }
 }
 
@@ -72,10 +72,12 @@ final class _State extends Get<void> {
     RequestContext<void> context,
   ) async {
     final queues = (await QueueCapability.status()).keys.toList()..sort();
-    return Ok({
-      'bucket': BucketCapability.isInitialized.value,
-      'queues': queues,
-    });
+    return Ok(
+      value: {
+        'bucket': BucketCapability.isInitialized.value,
+        'queues': queues,
+      },
+    );
   }
 }
 
@@ -83,18 +85,20 @@ final class _Migrations extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({'ownersBeforeProject': _ownersBeforeProject});
+  ) async => Ok(value: {'ownersBeforeProject': _ownersBeforeProject});
 }
 
 final class _Wiring extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({
-    'reconciles': _hasCron('bucket-reconcile'),
-    'durableCrons': StateStore.current is PostgresStateStore,
-    'cachePrefix': (CacheStore.current as ValkeyCacheStore).prefix,
-  });
+  ) async => Ok(
+    value: {
+      'reconciles': _hasCron('bucket-reconcile'),
+      'durableCrons': StateStore.current is PostgresStateStore,
+      'cachePrefix': (CacheStore.current as ValkeyCacheStore).prefix,
+    },
+  );
 
   bool _hasCron(String name) => CronCapability.isInitialized.value && CronCapability.key(name).get() != null;
 }
@@ -105,13 +109,15 @@ final class _Database extends Get<void> {
     RequestContext<void> context,
   ) async {
     final replica = await Postgres.readSession(
-      fromReplica: true,
-    ).execute("SELECT current_setting('application_name') AS name");
-    return Ok({
-      'replica': replica.single.toColumnMap()['name'],
-      'encryption': ColumnKeys.configured,
-      'search': SearchKey.configured,
-    });
+      true,
+    ).execute(sql: "SELECT current_setting('application_name') AS name");
+    return Ok(
+      value: {
+        'replica': replica.single.toColumnMap()['name'],
+        'encryption': ColumnKeys.isConfigured,
+        'search': SearchKey.isConfigured,
+      },
+    );
   }
 }
 
@@ -121,23 +127,21 @@ final class _Auth extends Get<void> {
   @override
   Future<Result<Map<String, Object?>>> call(
     RequestContext<void> context,
-  ) async => Ok({'sweep': _sweeps(), 'caller': context.caller.account?.role});
+  ) async => Ok(value: {'sweep': _sweeps(), 'caller': context.caller.account?.role});
 
   bool _sweeps() => CronCapability.isInitialized.value && CronCapability.key('auth-sweep').get() != null;
 }
 
 final class _App extends ScribeServer {
+  final bool isQueueDeclared;
+  final bool isRoleDeclared;
+  final String? migrationOwner;
+
   const _App({
-    required this.declaresQueue,
-    required this.declaresRole,
+    required this.isQueueDeclared,
+    required this.isRoleDeclared,
     this.migrationOwner,
   });
-
-  final bool declaresQueue;
-
-  final bool declaresRole;
-
-  final String? migrationOwner;
 
   @override
   Future<void> initializeServices({required int isolates}) => ServicesStartup.initialize(
@@ -145,8 +149,8 @@ final class _App extends ScribeServer {
     disposeServices: () async {},
     isolates: isolates,
     capabilities: ProjectCapabilities(
-      queues: [if (declaresQueue) _ping],
-      roles: [if (declaresRole) _member],
+      queues: [if (isQueueDeclared) _ping],
+      roles: [if (isRoleDeclared) _member],
       registerModels: registerModels,
       registerMigrations: _registerMigrations,
     ),
@@ -160,20 +164,20 @@ final class _App extends ScribeServer {
     if (owner == null) return;
     _ownersBeforeProject = [...Migrations.own, ...Migrations.registered.keys];
     Migrations.register(owner, [
-      Migration('create_runs', 'CREATE TABLE "$owner" AS SELECT 1 AS run'),
+      Migration(name: 'create_runs', sql: 'CREATE TABLE "$owner" AS SELECT 1 AS run'),
     ]);
   }
 
   @override
   List<ScribeRoute> scribeRoutes() => [
-    ScribeRoute('/state', endpoints: Endpoints([_State()])),
-    ScribeRoute('/migrations', endpoints: Endpoints([_Migrations()])),
-    ScribeRoute('/auth', endpoints: Endpoints([_Auth()])),
-    ScribeRoute('/database', endpoints: Endpoints([_Database()])),
-    ScribeRoute('/wiring', endpoints: Endpoints([_Wiring()])),
-    ScribeRoute('/isolate', endpoints: Endpoints([_Isolate()])),
-    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-    ScribeRoute('/<name>', endpoints: Endpoints([_Isolate()])),
+    ScribeRoute(pattern: '/state', endpoints: Endpoints([_State()])),
+    ScribeRoute(pattern: '/migrations', endpoints: Endpoints([_Migrations()])),
+    ScribeRoute(pattern: '/auth', endpoints: Endpoints([_Auth()])),
+    ScribeRoute(pattern: '/database', endpoints: Endpoints([_Database()])),
+    ScribeRoute(pattern: '/wiring', endpoints: Endpoints([_Wiring()])),
+    ScribeRoute(pattern: '/isolate', endpoints: Endpoints([_Isolate()])),
+    ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute(pattern: '/<name>', endpoints: Endpoints([_Isolate()])),
   ];
 
   @override
@@ -183,8 +187,8 @@ final class _App extends ScribeServer {
 Future<void> main(List<String> arguments) {
   final migrate = arguments.indexOf('--migrate');
   final app = _App(
-    declaresQueue: arguments.contains('--queue'),
-    declaresRole: arguments.contains('--role'),
+    isQueueDeclared: arguments.contains('--queue'),
+    isRoleDeclared: arguments.contains('--role'),
     migrationOwner: migrate < 0 ? null : arguments[migrate + 1],
   );
   return app.run(const ProductionMode());

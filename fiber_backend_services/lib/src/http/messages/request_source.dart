@@ -49,8 +49,8 @@ part of '../runtime.dart';
 /// source never changes once built, save for its body being read.
 ///
 /// ```dart
-/// final source = _MemorySource('GET', Uri.parse('http://localhost/a'));
-/// source.carriesBody; // false
+/// final source = _MemorySource(method: 'GET', requestedUri: Uri.parse('http://localhost/a'));
+/// source.isBodyCarried; // false
 /// ```
 sealed class _RequestSource {
   /// A source, for the subclasses.
@@ -72,10 +72,10 @@ sealed class _RequestSource {
 
   /// Whether the request carries a body: a declared length over zero, or
   /// a chunked body, whose length is only known once it is read.
-  bool get carriesBody;
+  bool get isBodyCarried;
 
   /// Whether the body was handed out already, by [read].
-  bool get bodyTaken;
+  bool get isBodyTaken;
 
   /// The body, as its bytes arrive.
   ///
@@ -107,38 +107,8 @@ sealed class _RequestSource {
 /// test that builds a request it could not have received learns it at
 /// once.
 final class _MemorySource extends _RequestSource {
-  /// The request sent with [method] to [requestedUri], with [headers] and
-  /// [body], a text encoded with [encoding], bytes or a stream.
-  ///
-  /// Throws an [ArgumentError] when [method] is empty or [requestedUri] is
-  /// not an absolute URL without a fragment.
-  factory _MemorySource(
-    String method, {
-    required Uri requestedUri,
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) {
-    final message = _Body(body, encoding: encoding);
-    return _MemorySource._(
-      _checkedMethod(method),
-      requestedUri: _checkedUri(requestedUri),
-      headers: _framed(_expandedHeaders(headers), body: message),
-      body: message,
-    );
-  }
-
-  /// The request of the given parts, already checked.
-  _MemorySource._(
-    this.method, {
-    required this.requestedUri,
-    required this._headers,
-    required this._body,
-  });
-
   @override
   final String method;
-
   @override
   final Uri requestedUri;
 
@@ -148,6 +118,35 @@ final class _MemorySource extends _RequestSource {
 
   /// The body of this request.
   final _Body _body;
+
+  /// The request sent with [method] to [requestedUri], with [headers] and
+  /// [body], a text encoded with [encoding], bytes or a stream.
+  ///
+  /// Throws an [ArgumentError] when [method] is empty or [requestedUri] is
+  /// not an absolute URL without a fragment.
+  factory _MemorySource({
+    required String method,
+    required Uri requestedUri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) {
+    final message = _Body(body: body, encoding: encoding);
+    return _MemorySource._(
+      method: _checkedMethod(method),
+      requestedUri: _checkedUri(requestedUri),
+      headers: _framed(_expandedHeaders(headers), body: message),
+      body: message,
+    );
+  }
+
+  /// The request of the given parts, already checked.
+  _MemorySource._({
+    required this.method,
+    required this.requestedUri,
+    required this._headers,
+    required this._body,
+  });
 
   @override
   Map<String, String> get headers => _headers.single;
@@ -159,13 +158,13 @@ final class _MemorySource extends _RequestSource {
   }
 
   @override
-  bool get carriesBody {
+  bool get isBodyCarried {
     final length = contentLength;
     return (length != null && length > 0) || _headers.containsKey('transfer-encoding');
   }
 
   @override
-  bool get bodyTaken => _body._taken;
+  bool get isBodyTaken => _body._isTaken;
 
   @override
   Stream<List<int>> read() => _body.read();
@@ -175,9 +174,9 @@ final class _MemorySource extends _RequestSource {
 
   @override
   _MemorySource changed({Map<String, Object?>? headers, Object? body}) {
-    final message = body == null ? _body : _Body(body);
+    final message = body == null ? _body : _Body(body: body);
     return _MemorySource._(
-      method,
+      method: method,
       requestedUri: requestedUri,
       headers: _framed(_changedHeaders(_headers, changes: headers), body: message),
       body: message,

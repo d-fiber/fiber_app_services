@@ -53,24 +53,13 @@ const methodNotAllowedBody =
 /// ```dart
 /// final handler = routesByPath({'/raw': (context) => Response(body: 'raw')});
 /// ```
-Handler routesByPath(Map<String, Handler> routes) {
-  return (context) {
-    final handler = routes[context.request.uri.path];
-    return handler == null ? RouteTable.routeNotFound : handler(context);
-  };
-}
+Handler routesByPath(Map<String, Handler> routes) => (context) {
+  final handler = routes[context.request.uri.path];
+  return handler == null ? RouteTable.routeNotFound : handler(context);
+};
 
 /// What a client received from a server started by [send].
 final class Reply {
-  /// The reply with [status], [headers] and [body], and the [cookies] its
-  /// `Set-Cookie` headers set, one per header.
-  const Reply(
-    this.status, {
-    required this.headers,
-    required this.body,
-    this.cookies = const [],
-  });
-
   /// The status code of the response.
   final int status;
 
@@ -84,6 +73,10 @@ final class Reply {
   /// The value of each `Set-Cookie` header of the response, in order, kept
   /// apart since a cookie cannot be joined to another by a comma.
   final List<String> cookies;
+
+  /// The reply with [status], [headers] and [body], and the [cookies] its
+  /// `Set-Cookie` headers set, one per header.
+  const Reply({required this.status, required this.headers, required this.body, this.cookies = const []});
 }
 
 /// Serves [handler] on a free loopback port, sends it one [method] request
@@ -129,7 +122,7 @@ Future<Reply> send(
       (name, values) => received[name] = values.join(','),
     );
     return Reply(
-      response.statusCode,
+      status: response.statusCode,
       headers: received,
       body: text,
       cookies: response.headers[HttpHeaders.setCookieHeader] ?? const [],

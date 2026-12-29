@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -52,7 +52,7 @@ abstract final class _Op {
 /// Duration(milliseconds: policy['reactions.interval_ms']!); // 500 ms
 /// ```
 Map<String, int> policyTable() {
-  final answer = kitCall(_Op.table, (arguments) {});
+  final answer = kitCall(op: _Op.table, write: (_) {});
   return Map.unmodifiable({
     for (var count = answer.u32(); count > 0; count--) answer.text(): answer.i64(),
   });
@@ -66,12 +66,12 @@ sealed class JobCase {
 
 /// The handler of a job threw.
 final class JobFailedCase extends JobCase {
+  /// The wait the project chose.
+  final Duration? chosen;
+
   /// A failure, with the wait [chosen] by the `retryWhen` of the project,
   /// null when it chose none or failed.
   const JobFailedCase({this.chosen});
-
-  /// The wait the project chose.
-  final Duration? chosen;
 }
 
 /// The handler of a job discarded it.
@@ -82,20 +82,20 @@ final class JobDiscardedCase extends JobCase {
 
 /// The handler of a job snoozed it.
 final class JobSnoozedCase extends JobCase {
-  /// A snooze of [delay].
-  const JobSnoozedCase(this.delay);
-
   /// The wait the handler asked for.
   final Duration delay;
+
+  /// A snooze of [delay].
+  const JobSnoozedCase(this.delay);
 }
 
 /// A job is sealed under a key this instance does not hold.
 final class JobUnopenedCase extends JobCase {
-  /// A job not opened, with the wait [chosen] as for [JobFailedCase].
-  const JobUnopenedCase({this.chosen});
-
   /// The wait the project chose.
   final Duration? chosen;
+
+  /// A job not opened, with the wait [chosen] as for [JobFailedCase].
+  const JobUnopenedCase({this.chosen});
 }
 
 /// The rate limit of the queue of a job could not be read.
@@ -106,22 +106,18 @@ final class JobLimitUnreadableCase extends JobCase {
 
 /// The rate limit of a job holds it back.
 final class JobThrottledCase extends JobCase {
-  /// A job held back for [wait], the queue with it when [isOneBucket].
-  const JobThrottledCase(this.wait, {required this.isOneBucket});
-
   /// The wait until the limit comes back.
   final Duration wait;
 
   /// Whether every job of the queue counts in one bucket.
   final bool isOneBucket;
+
+  /// A job held back for [wait], the queue with it when [isOneBucket].
+  const JobThrottledCase({required this.wait, required this.isOneBucket});
 }
 
 /// The line a verdict on a job is logged with.
 final class JobVerdictLine {
-  /// A line of [severity] with [message], carrying the wait when
-  /// [isWithWait].
-  const JobVerdictLine(this.severity, this.message, {required this.isWithWait});
-
   /// `warning` or `error`.
   final String severity;
 
@@ -130,21 +126,15 @@ final class JobVerdictLine {
 
   /// Whether the line carries the wait, as `retry_in_ms`.
   final bool isWithWait;
+
+  /// A line of [severity] with [message], carrying the wait when
+  /// [isWithWait].
+  const JobVerdictLine({required this.severity, required this.message, required this.isWithWait});
 }
 
 /// The end of a job, as [jobVerdict] answers it: parked at [attempt] for
 /// [delay], or buried for [reason].
 final class JobVerdict {
-  /// A verdict of its parts.
-  const JobVerdict({
-    required this.isParked,
-    required this.attempt,
-    required this.delay,
-    required this.reason,
-    required this.isHoldingQueue,
-    required this.line,
-  });
-
   /// Whether the job is parked rather than buried.
   final bool isParked;
 
@@ -162,6 +152,16 @@ final class JobVerdict {
 
   /// The line to log, or null for a quiet verdict.
   final JobVerdictLine? line;
+
+  /// A verdict of its parts.
+  const JobVerdict({
+    required this.isParked,
+    required this.attempt,
+    required this.delay,
+    required this.reason,
+    required this.isHoldingQueue,
+    required this.line,
+  });
 }
 
 /// The verdict on a job in [jobCase] at [attempt], the attempt of its
@@ -186,50 +186,55 @@ JobVerdict jobVerdict(
   required Duration first,
   required Duration max,
 }) {
-  final answer = kitCall(_Op.jobVerdict, (arguments) {
-    void chosen(Duration? wait) {
-      if (wait == null) {
-        arguments.u8(0);
-      } else {
-        arguments
-          ..u8(1)
-          ..i64(wait.inMilliseconds);
+  final answer = kitCall(
+    op: _Op.jobVerdict,
+    write: (arguments) {
+      void chosen(Duration? wait) {
+        if (wait == null) {
+          arguments.u8(0);
+        } else {
+          arguments
+            ..u8(1)
+            ..i64(wait.inMilliseconds);
+        }
       }
-    }
 
-    switch (jobCase) {
-      case JobFailedCase():
-        arguments.u8(0);
-        chosen(jobCase.chosen);
-      case JobDiscardedCase():
-        arguments.u8(1);
-      case JobSnoozedCase(:final delay):
-        arguments
-          ..u8(2)
-          ..i64(delay.inMilliseconds);
-      case JobUnopenedCase():
-        arguments.u8(3);
-        chosen(jobCase.chosen);
-      case JobLimitUnreadableCase():
-        arguments.u8(4);
-      case JobThrottledCase(:final wait, :final isOneBucket):
-        arguments
-          ..u8(5)
-          ..i64(wait.inMilliseconds)
-          ..u8(isOneBucket ? 1 : 0);
-    }
-    arguments
-      ..i64(attempt)
-      ..i64(retries)
-      ..i64(first.inMicroseconds)
-      ..i64(max.inMicroseconds);
-  });
+      switch (jobCase) {
+        case JobFailedCase():
+          arguments.u8(0);
+          chosen(jobCase.chosen);
+        case JobDiscardedCase():
+          arguments.u8(1);
+        case JobSnoozedCase(:final delay):
+          arguments
+            ..u8(2)
+            ..i64(delay.inMilliseconds);
+        case JobUnopenedCase():
+          arguments.u8(3);
+          chosen(jobCase.chosen);
+        case JobLimitUnreadableCase():
+          arguments.u8(4);
+        case JobThrottledCase(:final wait, :final isOneBucket):
+          arguments
+            ..u8(5)
+            ..i64(wait.inMilliseconds)
+            ..u8(isOneBucket ? 1 : 0);
+      }
+      arguments
+        ..i64(attempt)
+        ..i64(retries)
+        ..i64(first.inMicroseconds)
+        ..i64(max.inMicroseconds);
+    },
+  );
   final isParked = answer.u8() == 0;
   final next = isParked ? answer.i64() : 0;
   final delay = isParked ? Duration(milliseconds: answer.i64()) : Duration.zero;
   final reason = isParked ? '' : answer.text();
   final isHoldingQueue = answer.boolean();
-  final line = answer.boolean() ? JobVerdictLine(answer.text(), answer.text(), isWithWait: answer.boolean()) : null;
+  final line = answer.boolean()
+      ? JobVerdictLine(severity: answer.text(), message: answer.text(), isWithWait: answer.boolean())
+      : null;
   return JobVerdict(
     isParked: isParked,
     attempt: next,
@@ -245,14 +250,15 @@ JobVerdict jobVerdict(
 /// failure must come out.
 ///
 /// ```dart
-/// serializableRetry('40001', 1); // between 5 and 25 ms
-/// serializableRetry('23505', 1); // null
+/// serializableRetry(code: '40001', attempt: 1); // between 5 and 25 ms
+/// serializableRetry(code: '23505', attempt: 1); // null
 /// ```
-Duration? serializableRetry(String code, int attempt) {
-  final answer = kitCall(_Op.serializableRetry, (arguments) {
-    arguments
+Duration? serializableRetry({required String code, required int attempt}) {
+  final answer = kitCall(
+    op: _Op.serializableRetry,
+    write: (arguments) => arguments
       ..text(code)
-      ..i64(attempt);
-  });
+      ..i64(attempt),
+  );
   return answer.boolean() ? Duration(milliseconds: answer.i64()) : null;
 }

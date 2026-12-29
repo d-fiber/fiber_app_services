@@ -29,9 +29,9 @@
 
 import 'dart:typed_data';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/capabilities/messages/mime.dart';
-import '../../call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/capabilities/messages/mime.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -60,15 +60,15 @@ enum SmtpProtection {
 
 /// A refusal for good of an email by an SMTP server.
 final class SmtpSendRefused implements Exception {
-  /// A refusal saying [message], naming the [recipients] refused.
-  const SmtpSendRefused(this.message, this.recipients);
-
   /// The reply quoted, every address masked.
   final String message;
 
   /// The index in the envelope of each recipient refused as an address
   /// that does not exist; empty for a refusal of the message itself.
   final List<int> recipients;
+
+  /// A refusal saying [message], naming the [recipients] refused.
+  const SmtpSendRefused({required this.message, required this.recipients});
 
   @override
   String toString() => 'SmtpSendRefused: $message';
@@ -78,11 +78,11 @@ final class SmtpSendRefused implements Exception {
 /// cannot be reached, a 4xx, or a refusal of the settings, such as a
 /// sender or a password the server does not take.
 final class SmtpSendUnavailable implements Exception {
-  /// A failure saying [message].
-  const SmtpSendUnavailable(this.message);
-
   /// What went wrong, every address masked.
   final String message;
+
+  /// A failure saying [message].
+  const SmtpSendUnavailable(this.message);
 
   @override
   String toString() => 'SmtpSendUnavailable: $message';
@@ -104,6 +104,9 @@ final class SmtpSendUnavailable implements Exception {
 /// await mailer.dispose();
 /// ```
 final class SmtpMailerHandle {
+  /// The number of the mailer in Rust.
+  final int _handle;
+
   SmtpMailerHandle._({
     required String host,
     required int port,
@@ -113,10 +116,10 @@ final class SmtpMailerHandle {
     String? password,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
-    bool acceptAnyCertificate = false,
+    bool isAnyCertificateAccepted = false,
   }) : _handle = kitCall(
-         _Op.mailer,
-         (arguments) => arguments
+         op: _Op.mailer,
+         write: (arguments) => arguments
            ..text(host)
            ..u32(port)
            ..u8(protection.index)
@@ -125,7 +128,7 @@ final class SmtpMailerHandle {
            ..text(hostname)
            ..i64(timeout.inMilliseconds)
            ..i64(limit.inMilliseconds)
-           ..u8(acceptAnyCertificate ? 1 : 0),
+           ..u8(isAnyCertificateAccepted ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }
@@ -136,7 +139,7 @@ final class SmtpMailerHandle {
   /// the first [send].
   ///
   /// [hostname] is the name of this machine, which `EHLO` gives when it is
-  /// a full domain name. [acceptAnyCertificate] accepts a certificate the
+  /// a full domain name. [isAnyCertificateAccepted] accepts a certificate the
   /// system does not trust, still checking that the server holds its key;
   /// it exists for tests against a server that draws its own certificate.
   static Future<SmtpMailerHandle> initialize({
@@ -148,7 +151,7 @@ final class SmtpMailerHandle {
     String? password,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
-    bool acceptAnyCertificate = false,
+    bool isAnyCertificateAccepted = false,
   }) async => SmtpMailerHandle._(
     host: host,
     port: port,
@@ -158,11 +161,8 @@ final class SmtpMailerHandle {
     password: password,
     timeout: timeout,
     limit: limit,
-    acceptAnyCertificate: acceptAnyCertificate,
+    isAnyCertificateAccepted: isAnyCertificateAccepted,
   );
-
-  /// The number of the mailer in Rust.
-  final int _handle;
 
   /// Sends [email] from [sender] to [recipients], the envelope, which
   /// holds the blind copies the message never names, with the bytes of
@@ -191,7 +191,7 @@ final class SmtpMailerHandle {
         ..u64(_handle)
         ..text(sender)
         ..texts(recipients);
-      writeMimeEmail(arguments, email);
+      writeMimeEmail(arguments: arguments, email: email);
       arguments.u32(files.length);
       for (final file in files) {
         arguments.bytes(file);
@@ -202,9 +202,12 @@ final class SmtpMailerHandle {
         answer.end();
       case 1:
         final message = answer.text();
-        throw SmtpSendRefused(message, [
-          for (var count = answer.u32(); count > 0; count--) answer.u32(),
-        ]);
+        throw SmtpSendRefused(
+          message: message,
+          recipients: [
+            for (var count = answer.u32(); count > 0; count--) answer.u32(),
+          ],
+        );
       default:
         throw SmtpSendUnavailable(answer.text());
     }
@@ -212,10 +215,8 @@ final class SmtpMailerHandle {
 
   /// Closes the sessions this mailer keeps, saying `QUIT` to each; a
   /// later [send] opens a new one.
-  Future<void> dispose() async {
-    (await ServiceMailbox.call(
-      _Op.dispose,
-      (arguments) => arguments.u64(_handle),
-    )).u8();
-  }
+  Future<void> dispose() async => (await ServiceMailbox.call(
+    _Op.dispose,
+    (arguments) => arguments.u64(_handle),
+  )).u8();
 }

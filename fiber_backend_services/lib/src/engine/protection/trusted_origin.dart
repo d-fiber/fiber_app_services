@@ -27,13 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operations of `engine_services` this file calls.
-abstract final class _Op {
-  /// `TRUSTED_ORIGIN`.
-  static const int trustedOrigin = 0x1080;
-}
+/// The operation `TRUSTED_ORIGIN` of `engine_kit::op` this file calls.
+const int _trustedOriginOp = 0x1080;
 
 /// [entry], an origin a host trusts, in the form a browser writes it in
 /// `Origin`, read by the engine's own rules, or null when it is not an
@@ -50,6 +47,6 @@ abstract final class _Op {
 /// trustedOrigin('*'); // null
 /// ```
 String? trustedOrigin(String entry) => kitCall(
-  _Op.trustedOrigin,
-  (arguments) => arguments.text(entry),
+  op: _trustedOriginOp,
+  write: (arguments) => arguments.text(entry),
 ).optionalText();

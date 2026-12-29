@@ -30,34 +30,37 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-const notes = TableSchema('notes', [
-  ColumnSchema(
-    name: 'id',
-    sqlType: 'uuid',
-    catalogType: 'uuid',
-    notNull: true,
-    primary: true,
-  ),
-  ColumnSchema(
-    name: 'title',
-    sqlType: 'text',
-    catalogType: 'text',
-    notNull: true,
-    encrypted: true,
-  ),
-]);
+const notes = TableSchema(
+  name: 'notes',
+  columns: [
+    ColumnSchema(
+      name: 'id',
+      sqlType: 'uuid',
+      catalogType: 'uuid',
+      isRequired: true,
+      isPrimary: true,
+    ),
+    ColumnSchema(
+      name: 'title',
+      sqlType: 'text',
+      catalogType: 'text',
+      isRequired: true,
+      isEncrypted: true,
+    ),
+  ],
+);
 
 List<VerificationGroup> groupsOf(VerificationStep step) => (step as VerificationRun).groups;
 
 void main() {
   test('names a missing table with its create and a key it lacks', () {
     final verification = SchemaVerification(
-      [notes],
-      columnKeys: false,
-      searchKey: false,
+      tables: [notes],
+      isColumnKeys: false,
+      isSearchKey: false,
     );
     final [presence] = groupsOf(verification.next(const []));
-    expect(presence.transaction, isFalse);
+    expect(presence.isTransaction, isFalse);
     expect(presence.statements.single.parameters, ['notes']);
     final done = verification.next([
       [<List<String?>>[]],
@@ -75,9 +78,9 @@ void main() {
     'asks for every check of a present table, the catalog in a transaction',
     () {
       final verification = SchemaVerification(
-        [notes],
-        columnKeys: true,
-        searchKey: true,
+        tables: [notes],
+        isColumnKeys: true,
+        isSearchKey: true,
       );
       final groups = groupsOf(
         (verification..next(const [])).next([
@@ -90,14 +93,12 @@ void main() {
       );
       expect(groups, hasLength(8));
       expect(
-        [for (final group in groups) group.transaction],
+        groups.map((group) => group.isTransaction).toList(),
         [
           false, false, false, false, false, false, true, false, //
         ],
       );
-      final answers = [
-        for (final group in groups) [for (final _ in group.statements) <List<String?>>[]],
-      ];
+      final answers = groups.map((group) => group.statements.map((_) => <List<String?>>[]).toList()).toList();
       answers[0] = [
         [
           ['id', 'uuid', 'true', 'false'],

@@ -35,66 +35,64 @@ final List<int> _randomBits = [
   for (var bit = 66; bit < 128; bit++) bit,
 ];
 
-void main() {
-  group('Identifier', () {
-    tearDown(Clock.reset);
+void main() => group('Identifier', () {
+  tearDown(Clock.reset);
 
-    test('writes a lower-case UUID version 7 stamped with the clock', () {
-      final at = DateTime.utc(2026, 10, 9, 14, 25, 3, 412);
-      Clock.use(() => at);
+  test('writes a lower-case UUID version 7 stamped with the clock', () {
+    final at = DateTime.utc(2026, 10, 9, 14, 25, 3, 412);
+    Clock.use(() => at);
 
-      final id = Identifier.next();
+    final id = Identifier.next();
 
-      expect(Identifier.isValid(id), isTrue, reason: id);
-      expect(Identifier.timeOf(id), at);
-      expect(id.substring(0, 13), '01a1210d-9fb4');
-    });
-
-    test('never repeats, across many refills of its random bytes', () {
-      final ids = {
-        for (var index = 0; index < 50000; index++) Identifier.next(),
-      };
-
-      expect(ids, hasLength(50000));
-      expect(ids.every(Identifier.isValid), isTrue);
-    });
-
-    test('draws each of its 74 random bits both ways', () {
-      final seen = {for (final bit in _randomBits) bit: <bool>{}};
-      for (var index = 0; index < 2000; index++) {
-        final value = BigInt.parse(
-          Identifier.next().replaceAll('-', ''),
-          radix: 16,
-        );
-        for (final bit in _randomBits) {
-          seen[bit]!.add((value >> (127 - bit)).isOdd);
-        }
-      }
-
-      expect(
-        [
-          for (final MapEntry(key: bit, value: values) in seen.entries)
-            if (values.length < 2) bit,
-        ],
-        isEmpty,
-        reason: 'these bits never changed',
-      );
-    });
-
-    test('refuses a value that is not a version 7 identifier', () {
-      expect(
-        Identifier.isValid('0199A3B2-7C1E-7D4F-9A2B-3C4D5E6F7A8B'),
-        isFalse,
-      );
-      expect(
-        Identifier.isValid('0199a3b2-7c1e-4d4f-9a2b-3c4d5e6f7a8b'),
-        isFalse,
-      );
-      expect(
-        Identifier.isValid('0199a3b2-7c1e-7d4f-7a2b-3c4d5e6f7a8b'),
-        isFalse,
-      );
-      expect(() => Identifier.timeOf('nope'), throwsFormatException);
-    });
+    expect(Identifier.isValid(id), isTrue, reason: id);
+    expect(Identifier.timeOf(id), at);
+    expect(id.substring(0, 13), '01a1210d-9fb4');
   });
-}
+
+  test('never repeats, across many refills of its random bytes', () {
+    final ids = {
+      for (var index = 0; index < 50000; index++) Identifier.next(),
+    };
+
+    expect(ids, hasLength(50000));
+    expect(ids.every(Identifier.isValid), isTrue);
+  });
+
+  test('draws each of its 74 random bits both ways', () {
+    final seen = {for (final bit in _randomBits) bit: <bool>{}};
+    for (var index = 0; index < 2000; index++) {
+      final value = BigInt.parse(
+        Identifier.next().replaceAll('-', ''),
+        radix: 16,
+      );
+      for (final bit in _randomBits) {
+        seen[bit]!.add((value >> (127 - bit)).isOdd);
+      }
+    }
+
+    expect(
+      [
+        for (final MapEntry(key: bit, value: values) in seen.entries)
+          if (values.length < 2) bit,
+      ],
+      isEmpty,
+      reason: 'these bits never changed',
+    );
+  });
+
+  test('refuses a value that is not a version 7 identifier', () {
+    expect(
+      Identifier.isValid('0199A3B2-7C1E-7D4F-9A2B-3C4D5E6F7A8B'),
+      isFalse,
+    );
+    expect(
+      Identifier.isValid('0199a3b2-7c1e-4d4f-9a2b-3c4d5e6f7a8b'),
+      isFalse,
+    );
+    expect(
+      Identifier.isValid('0199a3b2-7c1e-7d4f-7a2b-3c4d5e6f7a8b'),
+      isFalse,
+    );
+    expect(() => Identifier.timeOf('nope'), throwsFormatException);
+  });
+});

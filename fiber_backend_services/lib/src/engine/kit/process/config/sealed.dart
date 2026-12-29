@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -48,14 +48,14 @@ abstract final class _Op {
 /// [privateKey] goes into `.env.keys` or `SCRIBE_PRIVATE_KEY_<ENV>` and
 /// opens, never into the database.
 final class SealedKeyPair {
-  /// The pair of [privateKey] and [publicKey].
-  const SealedKeyPair(this.privateKey, this.publicKey);
-
   /// The private key, which opens.
   final String privateKey;
 
   /// The public key, which seals.
   final String publicKey;
+
+  /// The pair of [privateKey] and [publicKey].
+  const SealedKeyPair({required this.privateKey, required this.publicKey});
 }
 
 /// A new key pair for an environment, drawn by the kit from the random
@@ -66,8 +66,8 @@ final class SealedKeyPair {
 /// keys.publicKey.length; // 43
 /// ```
 SealedKeyPair generateSealedKeys() {
-  final answer = kitCall(_Op.generate, (_) {});
-  return SealedKeyPair(answer.text(), answer.text());
+  final answer = kitCall(op: _Op.generate, write: (_) {});
+  return SealedKeyPair(privateKey: answer.text(), publicKey: answer.text());
 }
 
 /// [value] of the variable [variable], sealed for [environment] with its
@@ -79,18 +79,18 @@ SealedKeyPair generateSealedKeys() {
 /// is not 32 bytes in base64url without padding.
 ///
 /// ```dart
-/// final sealed = sealValue('8080', variable: 'PORT',
+/// final sealed = sealValue(value: '8080', variable: 'PORT',
 ///     environment: 'production', publicKey: keys.publicKey);
 /// sealed.startsWith('scribe:v1:'); // true
 /// ```
-String sealValue(
-  String value, {
+String sealValue({
+  required String value,
   required String variable,
   required String environment,
   required String publicKey,
 }) => kitCall(
-  _Op.seal,
-  (arguments) => arguments
+  op: _Op.seal,
+  write: (arguments) => arguments
     ..text(value)
     ..text(variable)
     ..text(environment)
@@ -107,18 +107,18 @@ String sealValue(
 /// 32 bytes in base64url without padding.
 ///
 /// ```dart
-/// openSealedValue(sealed, variable: 'PORT',
+/// readSealedValue(sealed: sealed, variable: 'PORT',
 ///     environment: 'production', privateKey: keys.privateKey); // 8080
 /// ```
-String? openSealedValue(
-  String sealed, {
+String? readSealedValue({
+  required String sealed,
   required String variable,
   required String environment,
   required String privateKey,
 }) {
   final answer = kitCall(
-    _Op.open,
-    (arguments) => arguments
+    op: _Op.open,
+    write: (arguments) => arguments
       ..text(sealed)
       ..text(variable)
       ..text(environment)

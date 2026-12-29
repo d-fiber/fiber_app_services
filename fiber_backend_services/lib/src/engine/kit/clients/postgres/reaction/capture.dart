@@ -27,14 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../call/call.dart';
-import '../../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `CAPTURE_SQL`.
-  static const int sql = 0x1301;
-}
+/// The operation `CAPTURE_SQL` of `engine_kit::op` this file calls.
+const int _sqlOp = 0x1301;
 
 /// A change of a row a capture fires on.
 enum CapturedOperation {
@@ -68,6 +65,25 @@ enum CapturedOperation {
 /// capture.rowType; // 5
 /// ```
 final class CaptureSql {
+  /// The name of the function, `__trigger_<table>__`.
+  final String function;
+
+  /// The name of the sequence that says until when the table is followed,
+  /// `__follow_<table>__`.
+  final String followSequence;
+
+  /// The type of the trigger as `pg_trigger.tgtype` stores it.
+  final int rowType;
+
+  /// The body of the function, as `pg_proc.prosrc` holds it.
+  final String source;
+
+  /// The statement that creates or replaces the function.
+  final String createFunction;
+
+  /// The statement that creates the trigger on each row.
+  final String createTrigger;
+
   /// The capture of [operations] on [table] in [schema], whose
   /// [textColumns] are copied as text, those of [followed] only while the
   /// table is followed.
@@ -83,8 +99,8 @@ final class CaptureSql {
     final KitReader answer;
     try {
       answer = kitCall(
-        _Op.sql,
-        (arguments) => arguments
+        op: _sqlOp,
+        write: (arguments) => arguments
           ..text(schema)
           ..text(table)
           ..texts(textColumns)
@@ -116,25 +132,6 @@ final class CaptureSql {
     required this.createFunction,
     required this.createTrigger,
   });
-
-  /// The name of the function, `__trigger_<table>__`.
-  final String function;
-
-  /// The name of the sequence that says until when the table is followed,
-  /// `__follow_<table>__`.
-  final String followSequence;
-
-  /// The type of the trigger as `pg_trigger.tgtype` stores it.
-  final int rowType;
-
-  /// The body of the function, as `pg_proc.prosrc` holds it.
-  final String source;
-
-  /// The statement that creates or replaces the function.
-  final String createFunction;
-
-  /// The statement that creates the trigger on each row.
-  final String createTrigger;
 
   /// The set of [operations] as the kit reads it, one bit per case.
   static int _bits(Set<CapturedOperation> operations) => operations.fold(

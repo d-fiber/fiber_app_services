@@ -30,15 +30,13 @@
 import 'package:fiber_backend_services/src/engine/engine.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('brings an origin to the form the engine compares', () {
-    expect(
-      trustedOrigin('HTTPS://App.Example.com:443/'),
-      'https://app.example.com',
-    );
-    expect(trustedOrigin('http://localhost:3000'), 'http://localhost:3000');
-    for (final entry in ['*', 'null', 'ftp://x.test', 'https://x.test/path']) {
-      expect(trustedOrigin(entry), isNull, reason: entry);
-    }
-  });
-}
+void main() => test('brings an origin to the form the engine compares', () {
+  expect(
+    trustedOrigin('HTTPS://App.Example.com:443/'),
+    'https://app.example.com',
+  );
+  expect(trustedOrigin('http://localhost:3000'), 'http://localhost:3000');
+  for (final entry in ['*', 'null', 'ftp://x.test', 'https://x.test/path']) {
+    expect(trustedOrigin(entry), isNull, reason: entry);
+  }
+});

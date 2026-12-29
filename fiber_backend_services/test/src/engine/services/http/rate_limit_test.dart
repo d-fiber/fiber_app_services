@@ -48,11 +48,11 @@ void main() {
       strikeMemory: const Duration(minutes: 5),
     );
     final first = await hit();
-    expect(first.allowed, true);
+    expect(first.isAllowed, true);
     expect(first.remaining, 1);
-    expect((await hit()).allowed, isTrue);
+    expect((await hit()).isAllowed, isTrue);
     final third = await hit();
-    expect(third.allowed, isFalse);
+    expect(third.isAllowed, isFalse);
     expect(third.wait, const Duration(seconds: 3));
     expect(
       await client.command(['HGET', 'engine-test:rl:tries:$bucket', 's']),
@@ -73,7 +73,7 @@ void main() {
       limit: 3,
       window: window,
     );
-    expect(peeked.allowed, true);
+    expect(peeked.isAllowed, true);
     expect(peeked.remaining, 3);
     await limits.hit(
       prefix: 'engine-test:',

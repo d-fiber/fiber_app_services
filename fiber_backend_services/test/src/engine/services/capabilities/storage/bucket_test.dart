@@ -49,7 +49,7 @@ void main() {
       } else if (request.uri.queryParameters.containsKey('list-type')) {
         response.write(
           '<ListBucketResult><IsTruncated>false</IsTruncated>'
-          '${[for (final name in objects.keys) '<Contents><Key>${name.split('/').last}</Key><LastModified>2026-10-22T12:00:00.000Z</LastModified></Contents>'].join()}'
+          '${objects.keys.map((name) => '<Contents><Key>${name.split('/').last}</Key><LastModified>2026-10-22T12:00:00.000Z</LastModified></Contents>').toList().join()}'
           '</ListBucketResult>',
         );
       } else if (objects[key] case final bytes?) {
@@ -61,19 +61,22 @@ void main() {
     });
     final http = await CloudHttpClient.initialize();
     addTearDown(http.dispose);
-    final chain = AwsCredentialChainHandle({
-      'AWS_ACCESS_KEY_ID': 'AKID',
-      'AWS_SECRET_ACCESS_KEY': 'secret',
-    }, http);
+    final chain = AwsCredentialChainHandle(
+      variables: {
+        'AWS_ACCESS_KEY_ID': 'AKID',
+        'AWS_SECRET_ACCESS_KEY': 'secret',
+      },
+      client: http,
+    );
     final s3 = AwsSignedApi(
-      chain,
-      http,
+      chain: chain,
+      client: http,
       region: 'eu-west-3',
       service: 's3',
-      s3: true,
+      isS3: true,
     );
     final store = ObjectStoreHandle.s3(
-      s3,
+      api: s3,
       region: 'eu-west-3',
       endpoint: 'http://127.0.0.1:${server.port}',
       public: 'pub',
@@ -82,18 +85,18 @@ void main() {
     final now = DateTime.utc(2026, 10, 22);
 
     await store.put(
-      'a.txt',
-      utf8.encode('hello'),
+      key: 'a.txt',
+      bytes: utf8.encode('hello'),
       now: now,
-      private: true,
+      isPrivate: true,
       contentType: 'text/plain',
-      inline: true,
+      isInline: true,
     );
-    final read = await store.get('a.txt', now: now, private: true);
-    final missing = await store.get('b.txt', now: now, private: true);
-    final page = await store.listAfter('', now: now, private: true, limit: 10);
+    final read = await store.get(key: 'a.txt', now: now, isPrivate: true);
+    final missing = await store.get(key: 'b.txt', now: now, isPrivate: true);
+    final page = await store.listAfter(after: '', now: now, isPrivate: true, limit: 10);
     final signed = await store.signedUrl(
-      'a.txt',
+      key: 'a.txt',
       now: now,
       validity: const Duration(minutes: 5),
     );
@@ -159,12 +162,15 @@ void main() {
     });
     final http = await CloudHttpClient.initialize();
     addTearDown(http.dispose);
-    final chain = AwsCredentialChainHandle({
-      'AWS_ACCESS_KEY_ID': 'AKID',
-      'AWS_SECRET_ACCESS_KEY': 'secret',
-    }, http);
+    final chain = AwsCredentialChainHandle(
+      variables: {
+        'AWS_ACCESS_KEY_ID': 'AKID',
+        'AWS_SECRET_ACCESS_KEY': 'secret',
+      },
+      client: http,
+    );
     final store = ObjectStoreHandle.s3(
-      AwsSignedApi(chain, http, region: 'eu-west-3', service: 's3', s3: true),
+      api: AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 's3', isS3: true),
       region: 'eu-west-3',
       endpoint: 'http://127.0.0.1:${server.port}',
       public: 'pub',
@@ -172,22 +178,22 @@ void main() {
     );
     final now = DateTime.utc(2026, 10, 23);
 
-    final handle = await store.openResumable(
-      '.uploads/k',
+    final handle = await store.startResumable(
+      key: '.uploads/k',
       now: now,
-      private: true,
+      isPrivate: true,
       contentType: 'application/octet-stream',
-      inline: false,
+      isInline: false,
     );
     var offset = 0;
     var number = 1;
     for (final text in ['hel', 'lo']) {
       await store.sendResumable(
-        '.uploads/k',
-        handle,
-        utf8.encode(text),
+        key: '.uploads/k',
+        handle: handle,
+        part: utf8.encode(text),
         now: now,
-        private: true,
+        isPrivate: true,
         number: number++,
         offset: offset,
         total: 5,
@@ -196,13 +202,13 @@ void main() {
       offset += text.length;
     }
     final range = await store.getRange(
-      '.uploads/k',
+      key: '.uploads/k',
       now: now,
-      private: true,
+      isPrivate: true,
       start: 1,
       end: 4,
     );
-    await store.abortResumable('.uploads/k', handle, now: now, private: true);
+    await store.abortResumable(key: '.uploads/k', handle: handle, now: now, isPrivate: true);
 
     expect(handle, 'up-1');
     expect(utf8.decode(object!), 'hello');

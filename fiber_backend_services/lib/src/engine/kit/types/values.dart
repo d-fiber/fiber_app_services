@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -62,8 +62,8 @@ abstract final class _Op {
 /// // 0192f3a4-5b6c-7d8e-9f01-23456789abcd
 /// ```
 String identifierNext(int millis) => kitCall(
-  _Op.identifierNext,
-  (arguments) => arguments.i64(millis),
+  op: _Op.identifierNext,
+  write: (arguments) => arguments.i64(millis),
 ).text();
 
 /// The millisecond the identifier [text] was made at, or null when [text]
@@ -75,8 +75,8 @@ String identifierNext(int millis) => kitCall(
 /// ```
 int? identifierTime(String text) {
   final answer = kitCall(
-    _Op.identifierTime,
-    (arguments) => arguments.text(text),
+    op: _Op.identifierTime,
+    write: (arguments) => arguments.text(text),
   );
   return answer.boolean() ? answer.i64() : null;
 }
@@ -86,11 +86,11 @@ int? identifierTime(String text) {
 /// most [max].
 ///
 /// ```dart
-/// backoffAfter(1000, 30000, 3); // 4000
+/// backoffAfter(first: 1000, max: 30000, failures: 3); // 4000
 /// ```
-int backoffAfter(int first, int max, int failures) => kitCall(
-  _Op.backoffAfter,
-  (arguments) => arguments
+int backoffAfter({required int first, required int max, required int failures}) => kitCall(
+  op: _Op.backoffAfter,
+  write: (arguments) => arguments
     ..i64(first)
     ..i64(max)
     ..i64(failures),
@@ -102,7 +102,7 @@ int backoffAfter(int first, int max, int failures) => kitCall(
 /// ```dart
 /// backoffSpread(8000); // between 4000 and 8000
 /// ```
-int backoffSpread(int wait) => kitCall(_Op.backoffSpread, (arguments) => arguments.i64(wait)).i64();
+int backoffSpread(int wait) => kitCall(op: _Op.backoffSpread, write: (arguments) => arguments.i64(wait)).i64();
 
 /// The whole number [text] writes, read as `int.tryParse` reads it, or
 /// null: white space around it, a sign, and decimal or `0x` hexadecimal
@@ -114,8 +114,8 @@ int backoffSpread(int wait) => kitCall(_Op.backoffSpread, (arguments) => argumen
 /// ```
 int? wholeNumber(String text) {
   final answer = kitCall(
-    _Op.wholeNumber,
-    (arguments) => arguments.text(text),
+    op: _Op.wholeNumber,
+    write: (arguments) => arguments.text(text),
   );
   return answer.boolean() ? answer.i64() : null;
 }
@@ -125,12 +125,12 @@ int? wholeNumber(String text) {
 /// [secret] is empty, so that a secret left unset never matches.
 ///
 /// ```dart
-/// isSameSecret('s3cret', 's3cret'); // true
-/// isSameSecret('', ''); // false
+/// isSameSecret(secret: 's3cret', presented: 's3cret'); // true
+/// isSameSecret(secret: '', presented: ''); // false
 /// ```
-bool isSameSecret(String secret, String presented) => kitCall(
-  _Op.sameSecret,
-  (arguments) => arguments
+bool isSameSecret({required String secret, required String presented}) => kitCall(
+  op: _Op.sameSecret,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(presented),
 ).boolean();

@@ -33,7 +33,7 @@ part of '../server.dart';
 ///
 /// It is answered once: [respond] with a body held whole,
 /// [respondStream] with a body written as it goes, [respondFile] with a
-/// file the engine sends, or, when [RequestHead.opensWebSocket] says so,
+/// file the engine sends, or, when [RequestHead.isWebSocketOpened] says so,
 /// [acceptWebSocket]. A request left unanswered past the deadline of its
 /// route has already been answered 503 by the engine.
 ///
@@ -44,8 +44,6 @@ part of '../server.dart';
 /// }
 /// ```
 final class EngineRequest {
-  EngineRequest._(this._worker, this._id, this.head, this._inline);
-
   /// The worker this request reached.
   final EngineWorker _worker;
 
@@ -63,11 +61,11 @@ final class EngineRequest {
 
   /// Whether a chunk was asked of the engine and has not arrived yet; the
   /// engine refuses a second read while one is in flight.
-  var _reading = false;
+  var _isReading = false;
 
   /// Whether [body] or [readBody] was called, after which the body is no
   /// longer here to read.
-  var _bodyTaken = false;
+  var _isBodyTaken = false;
 
   /// The wait for room in a full streamed response.
   Completer<void>? _writable;
@@ -79,7 +77,9 @@ final class EngineRequest {
   EngineBodySink? _sink;
 
   /// Whether this request was answered, or its socket accepted.
-  var _answered = false;
+  var _isAnswered = false;
+
+  EngineRequest._({required this._worker, required this._id, required this.head, required this._inline});
 
   /// Whether this request was answered, by one of the `respond` calls, or
   /// by [acceptWebSocket], after which every other answer is refused.
@@ -91,7 +91,7 @@ final class EngineRequest {
   /// ```dart
   /// if (!request.answered) request.respond(500);
   /// ```
-  bool get answered => _answered;
+  bool get isAnswered => _isAnswered;
 
   /// The body as it arrives, chunk by chunk.
   ///
@@ -108,9 +108,9 @@ final class EngineRequest {
   /// [readBody]: a second reader would take chunks the first one waits
   /// for, or find nothing left of a body that came with the request.
   Stream<Uint8List> body() {
-    if (_bodyTaken) throw StateError('the body of a request is read once');
-    _bodyTaken = true;
-    if (!head.bodyStreams) {
+    if (_isBodyTaken) throw StateError('the body of a request is read once');
+    _isBodyTaken = true;
+    if (!head.isBodyStreamed) {
       final inline = _inline;
       _inline = null;
       return inline == null ? const Stream.empty() : Stream.value(inline);
@@ -146,11 +146,11 @@ final class EngineRequest {
   /// ```
   BodyBound bound({required int maxBytes, required Duration timeout}) {
     final max = maxBytes < 0 ? 0 : maxBytes;
-    if (!head.bodyStreams) {
-      if (_bodyTaken) return BodyBound.unknown;
+    if (!head.isBodyStreamed) {
+      if (_isBodyTaken) return BodyBound.unknown;
       return (_inline?.length ?? 0) > max ? BodyBound.tooLarge : BodyBound.kept;
     }
-    if (_bodyTaken || _worker._closed) return BodyBound.unknown;
+    if (_isBodyTaken || _worker._isClosed) return BodyBound.unknown;
     final micros = timeout.inMicroseconds;
     return BodyBound.of(engineBoundBody(_worker._server, _id, max, micros < 0 ? 0 : micros));
   }
@@ -167,10 +167,10 @@ final class EngineRequest {
   /// asked, failing the body when the engine no longer holds it or the
   /// worker closed.
   void _readNext() {
-    if (_reading) return;
-    final read = _worker._closed ? EngineStatus.unknown : EngineStatus.of(engineReadBody(_worker._server, _id));
+    if (_isReading) return;
+    final read = _worker._isClosed ? EngineStatus.unknown : EngineStatus.of(engineReadBody(_worker._server, _id));
     if (read == EngineStatus.ok) {
-      _reading = true;
+      _isReading = true;
       return;
     }
     _body
@@ -181,20 +181,20 @@ final class EngineRequest {
 
   /// Handles the event of [kind] with [bytes], which the engine frees
   /// once this returns.
-  void _receive(int kind, Uint8List bytes) {
+  void _receive({required int kind, required Uint8List bytes}) {
     switch (kind) {
       case _Event.bodyChunk:
-        _reading = false;
+        _isReading = false;
         final controller = _body;
         if (controller == null) return;
         controller.add(Uint8List.fromList(bytes));
         if (!controller.isPaused) _readNext();
       case _Event.bodyEnd:
-        _reading = false;
+        _isReading = false;
         _body?.close();
         _body = null;
       case _Event.bodyError:
-        _reading = false;
+        _isReading = false;
         final reason = BodyErrorReason.of(bytes.isEmpty ? 0 : bytes[0]);
         _body?.addError(EngineBodyError._(reason));
         _body?.close();
@@ -203,9 +203,9 @@ final class EngineRequest {
         _writable?.complete();
         _writable = null;
       case _Event.socketText:
-        _socket?._add(utf8.decode(bytes), bytes.length);
+        _socket?._add(message: utf8.decode(bytes), size: bytes.length);
       case _Event.socketBinary:
-        _socket?._add(Uint8List.fromList(bytes), bytes.length);
+        _socket?._add(message: Uint8List.fromList(bytes), size: bytes.length);
       case _Event.socketClosed:
         _socket?._closed(readClosed(bytes));
         _forget();
@@ -228,7 +228,7 @@ final class EngineRequest {
     _body = null;
     _writable?.completeError(const EngineClosedError._());
     _writable = null;
-    _socket?._closed(const Close(1001, 'the server stopped'));
+    _socket?._closed(const Close(code: 1001, reason: 'the server stopped'));
   }
 
   /// Answers 500 when the route failed before it answered, or breaks its
@@ -236,7 +236,7 @@ final class EngineRequest {
   /// client sees the answer cut short at once rather than wait for the
   /// rest forever.
   void _fail() {
-    if (!_answered) {
+    if (!_isAnswered) {
       respond(500);
     } else {
       _sink?.abort();
@@ -262,7 +262,7 @@ final class EngineRequest {
         : body is Uint8List
         ? body
         : Uint8List.fromList(body);
-    return _answer(status, headers, bytes, 0);
+    return _answer(status: status, headers: headers, body: bytes, kind: 0);
   }
 
   /// Answers with [status] and [headers], and a body written through the
@@ -271,7 +271,7 @@ final class EngineRequest {
     int status, {
     List<HeaderField> headers = const [],
   }) {
-    final answered = _answer(status, headers, Uint8List(0), 1, keep: true);
+    final answered = _answer(status: status, headers: headers, body: Uint8List(0), kind: 1, isKept: true);
     if (answered != EngineStatus.ok) return null;
     return _sink = EngineBodySink._(this);
   }
@@ -293,10 +293,10 @@ final class EngineRequest {
     int status,
     String path, {
     List<HeaderField> headers = const [],
-  }) => _answer(status, headers, utf8.encode(path), 2);
+  }) => _answer(status: status, headers: headers, body: utf8.encode(path), kind: 2);
 
   /// Sends the answer of [kind] to the engine, forgetting the request
-  /// unless [keep] says its body is still to be written.
+  /// unless [isKept] says its body is still to be written.
   ///
   /// A [status] outside 0 to 65 535 reaches the engine as the nearest of
   /// the two, refused as any status outside 200 to 599, rather than cut to
@@ -307,16 +307,16 @@ final class EngineRequest {
   /// refuse a second answer too, but this request would be forgotten
   /// along the way, and the events of the answer it already gave, room in
   /// a streamed body or messages of a socket, would reach nobody.
-  EngineStatus _answer(
-    int status,
-    List<HeaderField> headers,
-    Uint8List body,
-    int kind, {
-    bool keep = false,
+  EngineStatus _answer({
+    required int status,
+    required List<HeaderField> headers,
+    required Uint8List body,
+    required int kind,
+    bool isKept = false,
   }) {
-    if (_answered || _worker._closed) return EngineStatus.unknown;
+    if (_isAnswered || _worker._isClosed) return EngineStatus.unknown;
     final encoded = writeHeaders(headers);
-    _answered = true;
+    _isAnswered = true;
     final answered = EngineStatus.of(
       engineRespond(
         _worker._server,
@@ -329,7 +329,7 @@ final class EngineRequest {
         kind,
       ),
     );
-    if (!keep || answered != EngineStatus.ok) _forget();
+    if (!isKept || answered != EngineStatus.ok) _forget();
     return answered;
   }
 
@@ -346,7 +346,7 @@ final class EngineRequest {
   /// is not a WebSocket route, or the fallback, has no bounds of its own,
   /// so the engine's defaults apply unless given here; the engine let such
   /// an opening through without checking its `Origin`, which the code that
-  /// accepts it checks first ([RequestHead.opensWebSocket]).
+  /// accepts it checks first ([RequestHead.isWebSocketOpened]).
   ///
   /// Returns null when the request does not open a WebSocket, or its
   /// worker closed, and the request is then still to be answered; null
@@ -368,10 +368,10 @@ final class EngineRequest {
     int? maxMessageBytes,
     int? maxQueuedBytes,
   }) {
-    final pingMs = _positive(pingInterval?.inMilliseconds, 'pingInterval');
-    final maxMessage = _positive(maxMessageBytes, 'maxMessageBytes');
-    final maxQueued = _positive(maxQueuedBytes, 'maxQueuedBytes');
-    if (!head.opensWebSocket || _answered || _worker._closed) return null;
+    final pingMs = _positive(value: pingInterval?.inMilliseconds, name: 'pingInterval');
+    final maxMessage = _positive(value: maxMessageBytes, name: 'maxMessageBytes');
+    final maxQueued = _positive(value: maxQueuedBytes, name: 'maxQueuedBytes');
+    if (!head.isWebSocketOpened || _isAnswered || _worker._isClosed) return null;
     final encoded = writeHeaders(headers);
     final name = protocol == null ? Uint8List(0) : utf8.encode(protocol);
     final socket = EngineSocket._(this);
@@ -393,7 +393,7 @@ final class EngineRequest {
       _socket = null;
       return null;
     }
-    _answered = true;
+    _isAnswered = true;
     return socket;
   }
 
@@ -401,7 +401,7 @@ final class EngineRequest {
   ///
   /// Throws an [ArgumentError] naming [name] for a value of zero or less,
   /// which the engine would take for no bound.
-  static int _positive(int? value, String name) {
+  static int _positive({required int? value, required String name}) {
     if (value == null) return 0;
     if (value < 1) throw ArgumentError.value(value, name, 'must be positive');
     return value;

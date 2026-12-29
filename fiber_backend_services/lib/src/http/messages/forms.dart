@@ -30,8 +30,8 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import '../../../backend.dart';
-import '../../engine/kit.dart' as kit;
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
 /// The form a body carries, parsed from its content type.
 ///
@@ -126,9 +126,6 @@ Map<String, String> _urlEncodedFields(String text) {
 /// The reading of one multipart body: the fields and files its events
 /// give so far.
 final class _MultipartReading {
-  /// A reading by [_parser].
-  _MultipartReading(this._parser);
-
   /// The parser of the body, in the kit.
   final kit.MultipartParser _parser;
 
@@ -140,6 +137,9 @@ final class _MultipartReading {
 
   /// The chunks of the file being read.
   List<Uint8List> _chunks = [];
+
+  /// A reading by [_parser].
+  _MultipartReading(this._parser);
 
   /// The form of [bytes], fed to the parser as they arrive.
   ///
@@ -173,7 +173,7 @@ final class _MultipartReading {
         ):
           _chunks = [];
           _files[name] = UploadedFile(
-            fileName,
+            name: fileName,
             contentType: ContentType.parse(contentType ?? 'text/plain'),
             bytes: Stream.fromIterable(_chunks),
           );
@@ -205,14 +205,14 @@ final class _MultipartReading {
 /// final photo = form.files['photo'];
 /// ```
 class FormData {
-  /// A form of [fields] and [files], each by field name.
-  const FormData({required this._fields, required this._files});
-
   /// The text fields, by name.
   final Map<String, String> _fields;
 
   /// The files, by field name.
   final Map<String, UploadedFile> _files;
+
+  /// A form of [fields] and [files], each by field name.
+  const FormData({required this._fields, required this._files});
 
   /// The text fields of this form, by name. The map cannot be modified.
   Map<String, String> get fields => Map.unmodifiable(_fields);
@@ -232,9 +232,6 @@ class FormData {
 /// await File('uploads/${photo.name}').openWrite().addStream(photo.openRead());
 /// ```
 class UploadedFile {
-  /// The file [name] of type [contentType], whose bytes [bytes] produces.
-  const UploadedFile(this.name, {required this.contentType, required Stream<List<int>> bytes}) : _byteStream = bytes;
-
   /// The name the client gave the file, as sent; it is not a safe path.
   final String name;
 
@@ -244,6 +241,10 @@ class UploadedFile {
 
   /// The bytes of the file, as they arrive.
   final Stream<List<int>> _byteStream;
+
+  /// The file [name] of type [contentType], whose bytes [bytes] produces.
+  const UploadedFile({required this.name, required this.contentType, required Stream<List<int>> bytes})
+    : _byteStream = bytes;
 
   /// The bytes of this file, gathered in one list.
   Future<List<int>> readAsBytes() async {

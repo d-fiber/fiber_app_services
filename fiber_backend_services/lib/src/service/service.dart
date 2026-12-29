@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/service/service_impl.dart';
 import 'package:meta/meta_meta.dart';
-
-import 'service_impl.dart';
 
 /// Marks a class as a service of the project, created by
 /// `Services.initialize()` and read through a getter of the generated
@@ -72,11 +71,6 @@ import 'service_impl.dart';
 ///   folder of its file, a first `src` folder skipped.
 @Target({TargetKind.classType})
 final class Service {
-  /// Marks a service, created when the server starts unless [isLazy] is
-  /// `true`, and read through a getter of `Services` unless [isInternal] is
-  /// `true`.
-  const Service({this.name, this.isLazy = false, this.order, this.isInternal = false});
-
   /// The name of the getter of the service, in place of the one taken from
   /// its type.
   ///
@@ -124,4 +118,9 @@ final class Service {
   /// has no getter, and a lazy one no service needs, since nothing would
   /// ever create it.
   final bool isInternal;
+
+  /// Marks a service, created when the server starts unless [isLazy] is
+  /// `true`, and read through a getter of `Services` unless [isInternal] is
+  /// `true`.
+  const Service({this.name, this.isLazy = false, this.order, this.isInternal = false});
 }

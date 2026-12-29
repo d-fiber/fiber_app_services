@@ -57,21 +57,24 @@ void main() {
   });
 
   test('signs a call to S3 with the credentials of the environment', () async {
-    final chain = AwsCredentialChainHandle({
-      'AWS_ACCESS_KEY_ID': 'AKID',
-      'AWS_SECRET_ACCESS_KEY': 'secret',
-    }, http);
+    final chain = AwsCredentialChainHandle(
+      variables: {
+        'AWS_ACCESS_KEY_ID': 'AKID',
+        'AWS_SECRET_ACCESS_KEY': 'secret',
+      },
+      client: http,
+    );
     final s3 = AwsSignedApi(
-      chain,
-      http,
+      chain: chain,
+      client: http,
       region: 'eu-west-3',
       service: 's3',
-      s3: true,
+      isS3: true,
     );
 
     final answer = await s3.send(
-      'PUT',
-      Uri.parse('http://127.0.0.1:${server.port}/bucket/key'),
+      method: 'PUT',
+      uri: Uri.parse('http://127.0.0.1:${server.port}/bucket/key'),
       now: DateTime.utc(2015, 8, 30, 12, 36),
       body: utf8.encode('hello'),
     );
@@ -88,7 +91,7 @@ void main() {
   });
 
   test('names a configuration that holds no credentials', () async {
-    final chain = AwsCredentialChainHandle(const {}, http);
+    final chain = AwsCredentialChainHandle(variables: const {}, client: http);
 
     await expectLater(
       chain.current(DateTime.utc(2026)),
@@ -98,14 +101,14 @@ void main() {
 
   test('sends a call to Google with the token of the account', () async {
     final account = GoogleMetadataAccount(
-      http,
+      client: http,
       host: '127.0.0.1:${server.port}',
     );
-    final api = GoogleSignedApi(http, account);
+    final api = GoogleSignedApi(client: http, account: account);
 
     await api.send(
-      'GET',
-      Uri.parse('http://127.0.0.1:${server.port}/storage'),
+      method: 'GET',
+      uri: Uri.parse('http://127.0.0.1:${server.port}/storage'),
       now: DateTime.utc(2026),
       contentType: 'application/json',
     );

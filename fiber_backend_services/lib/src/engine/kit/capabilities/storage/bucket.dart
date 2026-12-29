@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of a bucket, by their number in the contract.
 abstract final class _Op {
@@ -52,16 +52,6 @@ abstract final class _Op {
 /// print('${png.name} is served as ${png.contentType}'); // png is served as image/png
 /// ```
 final class BucketFileType {
-  /// The type [name], served as [contentType], named by [extensions], of
-  /// the family numbered [family], shown in the page when [isShownInline].
-  const BucketFileType({
-    required this.name,
-    required this.contentType,
-    required this.extensions,
-    required this.family,
-    required this.isShownInline,
-  });
-
   /// Its name, `png`, `jpeg`, `binary`...
   final String name;
 
@@ -77,21 +67,30 @@ final class BucketFileType {
 
   /// Whether a browser shows it in the page rather than download it.
   final bool isShownInline;
+
+  /// The type [name], served as [contentType], named by [extensions], of
+  /// the family numbered [family], shown in the page when [isShownInline].
+  const BucketFileType({
+    required this.name,
+    required this.contentType,
+    required this.extensions,
+    required this.family,
+    required this.isShownInline,
+  });
 }
 
 /// The table of the types and the prefix of the uploads, read once.
 final class _BucketTable {
-  const _BucketTable(this.types, {required this.staging});
-
   final List<BucketFileType> types;
-
   final String staging;
+
+  const _BucketTable({required this.types, required this.staging});
 }
 
 final _BucketTable _table = _readTable();
 
 _BucketTable _readTable() {
-  final answer = kitCall(_Op.fileTypes, (arguments) {});
+  final answer = kitCall(op: _Op.fileTypes, write: (_) {});
   final types = <BucketFileType>[
     for (var left = answer.u32(); left > 0; left--)
       BucketFileType(
@@ -102,7 +101,7 @@ _BucketTable _readTable() {
         isShownInline: answer.boolean(),
       ),
   ];
-  return _BucketTable(List.unmodifiable(types), staging: answer.text());
+  return _BucketTable(types: List.unmodifiable(types), staging: answer.text());
 }
 
 /// Every type of file a bucket may accept, in the order a host declares
@@ -138,12 +137,12 @@ final class ReconcileStop extends ReconcileRange {
 /// The index is read after the start of the step, up to [end] when there
 /// is one.
 final class ReconcileRead extends ReconcileRange {
-  /// A read up to [end].
-  const ReconcileRead(this.end);
-
   /// The last key listed, or null once the listing reached the end of the
   /// bucket.
   final String? end;
+
+  /// A read up to [end].
+  const ReconcileRead(this.end);
 }
 
 /// Where a step reads the index once the listing is in: [isComplete] when
@@ -154,8 +153,8 @@ final class ReconcileRead extends ReconcileRange {
 /// ```
 ReconcileRange reconcileRange({required bool isComplete, required String? last}) {
   final answer = kitCall(
-    _Op.range,
-    (arguments) => arguments
+    op: _Op.range,
+    write: (arguments) => arguments
       ..u8(isComplete ? 1 : 0)
       ..optionalText(last),
   );
@@ -164,24 +163,20 @@ ReconcileRange reconcileRange({required bool isComplete, required String? last})
 
 /// An object of a listing of a bucket, for [reconcileSlice].
 final class ListedKey {
-  /// The object at [key], written by its provider at [modifiedUs]
-  /// microseconds since the epoch.
-  const ListedKey(this.key, {required this.modifiedUs});
-
   /// Its key.
   final String key;
 
   /// When its provider wrote it, in microseconds since the epoch.
   final int modifiedUs;
+
+  /// The object at [key], written by its provider at [modifiedUs]
+  /// microseconds since the epoch.
+  const ListedKey({required this.key, required this.modifiedUs});
 }
 
 /// A row of the index of a bucket, for [reconcileSlice] and
 /// [removableOrphans].
 final class IndexedKey {
-  /// The row of [key] in the bucket numbered [bucket], last written at
-  /// [updatedUs] microseconds since the epoch.
-  const IndexedKey(this.key, {required this.bucket, required this.updatedUs});
-
   /// Its key.
   final String key;
 
@@ -190,13 +185,14 @@ final class IndexedKey {
 
   /// When it was last written, in microseconds since the epoch.
   final int updatedUs;
+
+  /// The row of [key] in the bucket numbered [bucket], last written at
+  /// [updatedUs] microseconds since the epoch.
+  const IndexedKey({required this.key, required this.bucket, required this.updatedUs});
 }
 
 /// What a step of a reconciliation found.
 final class ReconcileStep {
-  /// A step whose [orphans] and [missing] are places, stopped at [next].
-  const ReconcileStep({required this.orphans, required this.missing, required this.next});
-
   /// The places in the listing of the objects no row of the bucket knows,
   /// older than the cutoff and not staged.
   final List<int> orphans;
@@ -208,6 +204,9 @@ final class ReconcileStep {
   /// The key the next step starts after, or null at the end of the
   /// bucket.
   final String? next;
+
+  /// A step whose [orphans] and [missing] are places, stopped at [next].
+  const ReconcileStep({required this.orphans, required this.missing, required this.next});
 }
 
 /// What a step over the bucket numbered [bucket] finds in [listed] and
@@ -226,42 +225,45 @@ ReconcileStep reconcileSlice({
   required List<ListedKey> listed,
   required List<IndexedKey> rows,
 }) {
-  final answer = kitCall(_Op.slice, (arguments) {
-    arguments
-      ..u8(bucket)
-      ..u32(limit)
-      ..optionalText(end)
-      ..i64(cutoffUs)
-      ..u32(listed.length);
-    for (final object in listed) {
+  final answer = kitCall(
+    op: _Op.slice,
+    write: (arguments) {
       arguments
-        ..text(object.key)
-        ..i64(object.modifiedUs);
-    }
-    arguments.u32(rows.length);
-    for (final row in rows) {
-      arguments
-        ..text(row.key)
-        ..u8(row.bucket)
-        ..i64(row.updatedUs);
-    }
-  });
+        ..u8(bucket)
+        ..u32(limit)
+        ..optionalText(end)
+        ..i64(cutoffUs)
+        ..u32(listed.length);
+      for (final object in listed) {
+        arguments
+          ..text(object.key)
+          ..i64(object.modifiedUs);
+      }
+      arguments.u32(rows.length);
+      for (final row in rows) {
+        arguments
+          ..text(row.key)
+          ..u8(row.bucket)
+          ..i64(row.updatedUs);
+      }
+    },
+  );
   return ReconcileStep(orphans: _places(answer), missing: _places(answer), next: answer.optionalText());
 }
 
 /// The keys a removal of orphans may remove, as [removableOrphans]
 /// answers them.
 final class RemovableOrphans {
-  /// The places of the keys to remove, and whether the whole index must be
-  /// found not empty first.
-  const RemovableOrphans(this.places, {required this.isIndexChecked});
-
   /// The places in the keys asked, each key once.
   final List<int> places;
 
   /// Whether no row was read, so that the host checks the whole index is
   /// not empty before it removes anything.
   final bool isIndexChecked;
+
+  /// The places of the keys to remove, and whether the whole index must be
+  /// found not empty first.
+  const RemovableOrphans({required this.places, required this.isIndexChecked});
 }
 
 /// The keys of [keys] a removal from the bucket numbered [bucket] may
@@ -271,18 +273,21 @@ final class RemovableOrphans {
 /// final found = removableOrphans(bucket: 0, keys: keys, rows: rows);
 /// ```
 RemovableOrphans removableOrphans({required int bucket, required List<String> keys, required List<IndexedKey> rows}) {
-  final answer = kitCall(_Op.orphans, (arguments) {
-    arguments
-      ..u8(bucket)
-      ..texts(keys)
-      ..u32(rows.length);
-    for (final row in rows) {
+  final answer = kitCall(
+    op: _Op.orphans,
+    write: (arguments) {
       arguments
-        ..text(row.key)
-        ..u8(row.bucket);
-    }
-  });
-  return RemovableOrphans(_places(answer), isIndexChecked: answer.boolean());
+        ..u8(bucket)
+        ..texts(keys)
+        ..u32(rows.length);
+      for (final row in rows) {
+        arguments
+          ..text(row.key)
+          ..u8(row.bucket);
+      }
+    },
+  );
+  return RemovableOrphans(places: _places(answer), isIndexChecked: answer.boolean());
 }
 
 /// The next list of places of [answer].

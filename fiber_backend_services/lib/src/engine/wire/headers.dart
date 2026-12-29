@@ -37,18 +37,18 @@ part of '../wire.dart';
 /// are sent.
 ///
 /// ```dart
-/// exchange.respond(200, headers: const [HeaderField('content-type', 'text/plain')]);
+/// exchange.respond(200, headers: const [HeaderField(name: 'content-type', value: 'text/plain')]);
 /// ```
 @immutable
 final class HeaderField {
-  /// The field [name] with its [value].
-  const HeaderField(this.name, this.value);
-
   /// The name of the field, lowercase in a request.
   final String name;
 
   /// The value of the field.
   final String value;
+
+  /// The field [name] with its [value].
+  const HeaderField({required this.name, required this.value});
 
   @override
   bool operator ==(Object other) => other is HeaderField && other.name == name && other.value == value;
@@ -63,13 +63,13 @@ final class HeaderField {
 /// A header field as the bytes the engine writes: its name and its value
 /// in UTF-8.
 final class _EncodedField {
-  const _EncodedField(this.name, {required this.value});
-
   /// The name, in UTF-8.
   final Uint8List name;
 
   /// The value, in UTF-8.
   final Uint8List value;
+
+  const _EncodedField({required this.name, required this.value});
 }
 
 /// The bytes of [headers], in the layout `wire::headers` reads: a `u16`
@@ -87,15 +87,15 @@ final class _EncodedField {
 /// layout cannot count and no response carries.
 ///
 /// ```dart
-/// writeHeaders(const [HeaderField('x-name', 'café')]); // the engine answers 500
+/// writeHeaders(const [HeaderField(name: 'x-name', value: 'café')]); // the engine answers 500
 /// ```
 Uint8List writeHeaders(List<HeaderField> headers) {
   if (headers.length > 0xFFFF) {
     throw ArgumentError.value(headers.length, 'headers', 'too many');
   }
-  final encoded = [
-    for (final field in headers) _EncodedField(utf8.encode(field.name), value: utf8.encode(field.value)),
-  ];
+  final encoded = headers
+      .map((field) => _EncodedField(name: utf8.encode(field.name), value: utf8.encode(field.value)))
+      .toList();
   var size = 2;
   for (final field in encoded) {
     size += 8 + field.name.length + field.value.length;

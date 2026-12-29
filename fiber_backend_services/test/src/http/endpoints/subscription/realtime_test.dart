@@ -46,7 +46,7 @@ final class _TodoLive extends Subscription {
     if (id == 'secret') throw const Refusal.denied('Not yours.');
     if (id == 'wordy') throw Refusal.denied('é' * 100);
     if (id == 'broken') throw StateError('bug');
-    return [Topic('todo', id), Topic('todos')];
+    return [Topic(name: 'todo', key: id), Topic(name: 'todos')];
   }
 }
 
@@ -54,16 +54,14 @@ final _shouts = RealtimeClientBuilder<Map<String, Object?>>('todos');
 
 final class _Chat extends Subscription {
   @override
-  Future<Object?> receive(ReceiveContext<Object?> context) async {
-    return switch (context.message) {
-      {'say': final String text} => {'heard': text},
-      {'shout': final String text} => _shouts.publish({'shouted': text}).then((_) => null),
-      {'quiet': true} => null,
-      {'refuse': true} => throw const Refusal.conflict('Taken.'),
-      {'throw': true} => throw const Refusal.invalid('Bad.', field: 'throw'),
-      _ => throw StateError('bug'),
-    };
-  }
+  Future<Object?> receive(ReceiveContext<Object?> context) async => switch (context.message) {
+    {'say': final String text} => {'heard': text},
+    {'shout': final String text} => _shouts.publish({'shouted': text}).then((_) => null),
+    {'quiet': true} => null,
+    {'refuse': true} => throw const Refusal.conflict('Taken.'),
+    {'throw': true} => throw const Refusal.invalid(message: 'Bad.', field: 'throw'),
+    _ => throw StateError('bug'),
+  };
 }
 
 final class _Private extends Subscription {
@@ -100,22 +98,22 @@ final class _Roomy extends Subscription {
 final class _Crowd extends Subscription {
   @override
   List<Topic> send(SendContext context) => [
-    for (var i = 0; i <= Subscription.maxTopics; i++) Topic('todo', '$i'),
+    for (var i = 0; i <= Subscription.maxTopics; i++) Topic(name: 'todo', key: '$i'),
   ];
 }
 
 final class _KeptLive extends Subscription {
   @override
-  List<Topic> send(SendContext context) => [Topic('kept-live')];
+  List<Topic> send(SendContext context) => [Topic(name: 'kept-live')];
 }
 
 final class _RoomLive extends Subscription {
   @override
   Presence? presence(SendContext context) => Presence(
-    Topic('room', '1'),
+    topic: Topic(name: 'room', key: '1'),
     key: context.request.url.queryParameters['who']!,
     state: {'name': context.request.url.queryParameters['who']},
-    tracks: true,
+    isTracking: true,
   );
 }
 
@@ -130,33 +128,33 @@ final class _Guarded extends Subscription {
 Future<HttpServer> _serve(RealtimeBus hub) {
   RealtimeBus.current = hub;
   final router = RouteTable([
-    ScribeRoute('/todos/<id>/live', endpoints: Endpoints([_TodoLive()])),
-    ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-    ScribeRoute('/crowd', endpoints: Endpoints([_Crowd()])),
-    ScribeRoute('/kept/live', endpoints: Endpoints([_KeptLive()])),
-    ScribeRoute('/room', endpoints: Endpoints([_RoomLive()])),
+    ScribeRoute(pattern: '/todos/<id>/live', endpoints: Endpoints([_TodoLive()])),
+    ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+    ScribeRoute(pattern: '/crowd', endpoints: Endpoints([_Crowd()])),
+    ScribeRoute(pattern: '/kept/live', endpoints: Endpoints([_KeptLive()])),
+    ScribeRoute(pattern: '/room', endpoints: Endpoints([_RoomLive()])),
     ScribeRoute(
-      '/roomy',
+      pattern: '/roomy',
       endpoints: Endpoints([
         Subscription.typed(_Roomy(), receiveOf: (route) => route.receive),
       ]),
     ),
-    ScribeRoute('/guarded', endpoints: Endpoints([_Guarded()])),
-    ScribeRoute('/chat', endpoints: Endpoints([_Chat()])),
-    ScribeRoute('/private', endpoints: Endpoints([_Private()])),
+    ScribeRoute(pattern: '/guarded', endpoints: Endpoints([_Guarded()])),
+    ScribeRoute(pattern: '/chat', endpoints: Endpoints([_Chat()])),
+    ScribeRoute(pattern: '/private', endpoints: Endpoints([_Private()])),
     ScribeRoute(
-      '/members/chat',
+      pattern: '/members/chat',
       endpoints: Endpoints([_Chat()]),
       folder: '/members',
       middleware: [
         refusedSocketHandshakes(),
         bearerAuthentication<String>(
-          authenticator: (context, token) async => token == 'good' ? 'ada' : null,
+          authenticator: (_, token) async => token == 'good' ? 'ada' : null,
         ),
       ],
     ),
     ScribeRoute(
-      '/count',
+      pattern: '/count',
       endpoints: Endpoints([
         Subscription.typed(_Counter(), receiveOf: (route) => route.receive),
       ]),
@@ -169,7 +167,7 @@ Future<HttpServer> _serve(RealtimeBus hub) {
   );
 }
 
-Future<Socket> _silentClient(HttpServer server, {required String path}) async {
+Future<Socket> _silentClient({required HttpServer server, required String path}) async {
   final socket = await Socket.connect('127.0.0.1', server.port);
   socket.write(
     'GET $path HTTP/1.1\r\n'
@@ -182,7 +180,7 @@ Future<Socket> _silentClient(HttpServer server, {required String path}) async {
   return socket;
 }
 
-Future<HttpClientResponse> _get(HttpServer server, {required String path}) async {
+Future<HttpClientResponse> _get({required HttpServer server, required String path}) async {
   final client = HttpClient();
   addTearDown(() => client.close(force: true));
   final request = await client.get('127.0.0.1', server.port, path);
@@ -192,22 +190,18 @@ Future<HttpClientResponse> _get(HttpServer server, {required String path}) async
 /// A socket opened on a realtime route and the frames it reads, decoded,
 /// its `open` frame already read.
 final class _Connected {
-  const _Connected(this.socket, {required this.frames});
-
   final WebSocket socket;
-
   final StreamIterator<Object?> frames;
+
+  const _Connected({required this.socket, required this.frames});
 }
 
-Future<_Connected> _connect(
-  HttpServer server, {
-  required String path,
-}) async {
+Future<_Connected> _connect({required HttpServer server, required String path}) async {
   final socket = await WebSocket.connect('ws://127.0.0.1:${server.port}$path');
   addTearDown(socket.close);
   final frames = StreamIterator(socket.map((frame) => jsonDecode('$frame')));
   expect(await _next(frames), {'type': 'open'});
-  return _Connected(socket, frames: frames);
+  return _Connected(socket: socket, frames: frames);
 }
 
 Future<Object?> _next(StreamIterator<Object?> frames) async {
@@ -218,16 +212,16 @@ Future<Object?> _next(StreamIterator<Object?> frames) async {
 void main() {
   group('Topic', () {
     test('joins its name and key into its id', () {
-      expect(Topic('todo', '7').id, 'todo:7');
-      expect(Topic('todos').id, 'todos');
-      expect(Topic('todo', '7'), Topic('todo', '7'));
+      expect(Topic(name: 'todo', key: '7').id, 'todo:7');
+      expect(Topic(name: 'todos').id, 'todos');
+      expect(Topic(name: 'todo', key: '7'), Topic(name: 'todo', key: '7'));
     });
 
     test('refuses a name or a key outside its form', () {
-      expect(() => Topic('Todo'), throwsArgumentError);
-      expect(() => Topic('to:do'), throwsArgumentError);
-      expect(() => Topic('todo', 'a b'), throwsArgumentError);
-      expect(() => Topic('todo', 'x' * 129), throwsArgumentError);
+      expect(() => Topic(name: 'Todo'), throwsArgumentError);
+      expect(() => Topic(name: 'to:do'), throwsArgumentError);
+      expect(() => Topic(name: 'todo', key: 'a b'), throwsArgumentError);
+      expect(() => Topic(name: 'todo', key: 'x' * 129), throwsArgumentError);
     });
   });
 
@@ -262,14 +256,14 @@ void main() {
       final seven = <String>[];
       final eight = <String>[];
       final subscription = hub
-          .events([Topic('todo', '7')])
+          .events([Topic(name: 'todo', key: '7')])
           .listen((event) => seven.add('${event.topicId} ${event.data}'));
-      hub.events([Topic('todo', '8')]).listen((event) => eight.add(event.data));
+      hub.events([Topic(name: 'todo', key: '8')]).listen((event) => eight.add(event.data));
 
-      await hub.publish(Topic('todo', '7'), {'done': true});
+      await hub.publish(Topic(name: 'todo', key: '7'), {'done': true});
       await Future<void>.delayed(Duration.zero);
       await subscription.cancel();
-      await hub.publish(Topic('todo', '7'), {'done': false});
+      await hub.publish(Topic(name: 'todo', key: '7'), {'done': false});
       await Future<void>.delayed(Duration.zero);
 
       expect(seven, ['todo:7 {"done":true}']);
@@ -281,10 +275,10 @@ void main() {
       () async {
         final hub = await RealtimeBus.initializeMemory();
         addTearDown(hub.dispose);
-        var todoEnded = false;
-        var chatEnded = false;
-        hub.events([Topic('todo', '7')]).listen((_) {}, onDone: () => todoEnded = true);
-        hub.events([Topic('chat')]).listen((_) {}, onDone: () => chatEnded = true);
+        var isTodoEnded = false;
+        var isChatEnded = false;
+        hub.events([Topic(name: 'todo', key: '7')]).listen((_) {}, onDone: () => isTodoEnded = true);
+        hub.events([Topic(name: 'chat')]).listen((_) {}, onDone: () => isChatEnded = true);
         await pumpEventQueue();
 
         expect(hub.follows('todo'), isTrue);
@@ -292,8 +286,8 @@ void main() {
         hub.endFollowersOf('todo');
         await pumpEventQueue();
 
-        expect(todoEnded, isTrue);
-        expect(chatEnded, isFalse);
+        expect(isTodoEnded, isTrue);
+        expect(isChatEnded, isFalse);
         expect(hub.follows('todo'), isFalse);
         expect(hub.follows('chat'), isTrue);
       },
@@ -304,31 +298,31 @@ void main() {
       () async {
         final hub = await RealtimeBus.initializeMemory();
         addTearDown(hub.dispose);
-        RealtimeBus.keepFor('kept-memory', const Duration(minutes: 1));
+        RealtimeBus.keepFor(name: 'kept-memory', keep: const Duration(minutes: 1));
         final ids = <String>[];
-        hub.events([Topic('kept-memory')]).listen((event) => ids.add(event.id!));
+        hub.events([Topic(name: 'kept-memory')]).listen((event) => ids.add(event.id!));
 
         for (var number = 1; number <= 3; number++) {
-          await hub.publish(Topic('kept-memory'), number);
+          await hub.publish(Topic(name: 'kept-memory'), number);
         }
         await pumpEventQueue();
-        final replay = await hub.replay('kept-memory', ids.first);
+        final replay = await hub.replay(family: 'kept-memory', after: ids.first);
 
         expect(replay.isComplete, isTrue);
-        expect([for (final event in replay.events) event.data], ['2', '3']);
+        expect(replay.events.map((event) => event.data).toList(), ['2', '3']);
         expect(
-          (await hub.replay('kept-memory', '1-0')).isComplete,
+          (await hub.replay(family: 'kept-memory', after: '1-0')).isComplete,
           isFalse,
           reason: 'a place older than the family keeps',
         );
-        expect((await hub.replay('never-kept', ids.first)).isComplete, isFalse);
+        expect((await hub.replay(family: 'never-kept', after: ids.first)).isComplete, isFalse);
         await hub.markGap('kept-memory');
         expect(
-          (await hub.replay('kept-memory', ids.first)).isComplete,
+          (await hub.replay(family: 'kept-memory', after: ids.first)).isComplete,
           isFalse,
           reason: 'a gap was marked since',
         );
-        expect((await hub.replay('kept-memory', ids.last)).isComplete, isFalse);
+        expect((await hub.replay(family: 'kept-memory', after: ids.last)).isComplete, isFalse);
       },
     );
 
@@ -337,7 +331,7 @@ void main() {
       addTearDown(hub.dispose);
 
       expect(
-        () => hub.publish(Topic('todos'), 'x' * RealtimeCapability.maxEventBytes),
+        () => hub.publish(Topic(name: 'todos'), 'x' * RealtimeCapability.maxEventBytes),
         throwsArgumentError,
       );
     });
@@ -359,15 +353,15 @@ void main() {
       });
 
       test('sends the events of the topics send chose', () async {
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final frames = connected.frames;
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
 
-        await hub.publish(Topic('todo', '8'), 'other');
-        await hub.publish(Topic('todo', '7'), {'id': 7, 'done': true});
-        await hub.publish(Topic('todos'), 'list changed');
+        await hub.publish(Topic(name: 'todo', key: '8'), 'other');
+        await hub.publish(Topic(name: 'todo', key: '7'), {'id': 7, 'done': true});
+        await hub.publish(Topic(name: 'todos'), 'list changed');
 
         expect(await _next(frames), {
           'type': 'event',
@@ -387,14 +381,14 @@ void main() {
           final ready = Completer<void>();
           RealtimeBus.prepareWith('todos', () => ready.future);
           addTearDown(() => RealtimeBus.prepareWith('todos', () async {}));
-          var opened = false;
-          final connecting = _connect(server, path: '/todos/7/live').then((socket) {
-            opened = true;
+          var isOpened = false;
+          final connecting = _connect(server: server, path: '/todos/7/live').then((socket) {
+            isOpened = true;
             return socket;
           });
           await Future<void>.delayed(const Duration(milliseconds: 100));
 
-          expect(opened, isFalse, reason: 'the family is not ready yet');
+          expect(isOpened, isFalse, reason: 'the family is not ready yet');
           ready.complete();
           await connecting;
         },
@@ -409,7 +403,7 @@ void main() {
           );
           addTearDown(() => RealtimeBus.prepareWith('todos', () async {}));
 
-          final response = await _get(server, path: '/todos/7/live');
+          final response = await _get(server: server, path: '/todos/7/live');
 
           expect(response.statusCode, 503);
           await response.drain<void>();
@@ -419,23 +413,28 @@ void main() {
       test(
         'sends an event of a family with a view as its view shows it, in order',
         () async {
-          RealtimeBus.viewWith('todo', (event, caller, topic) async {
-            await Future<void>.delayed(
-              Duration(milliseconds: event.data == '1' ? 50 : 0),
-            );
-            return event.data == '2' ? null : RealtimeEvent(event.topicId, '"${event.data} for $caller"');
-          });
-          addTearDown(
-            () => RealtimeBus.viewWith('todo', (event, _, _) async => event),
+          RealtimeBus.viewWith(
+            name: 'todo',
+            view: (event, caller, _) async {
+              await Future<void>.delayed(
+                Duration(milliseconds: event.data == '1' ? 50 : 0),
+              );
+              return event.data == '2'
+                  ? null
+                  : RealtimeEvent(topicId: event.topicId, data: '"${event.data} for $caller"');
+            },
           );
-          final connected = await _connect(server, path: '/todos/7/live');
+          addTearDown(
+            () => RealtimeBus.viewWith(name: 'todo', view: (event, _, _) async => event),
+          );
+          final connected = await _connect(server: server, path: '/todos/7/live');
           final frames = connected.frames;
           while (hub.followedTopics < 2) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
           }
 
           for (final data in [1, 2, 3]) {
-            await hub.publish(Topic('todo', '7'), data);
+            await hub.publish(Topic(name: 'todo', key: '7'), data);
           }
 
           final caller = '${Caller.anonymous}';
@@ -454,20 +453,20 @@ void main() {
 
       test('closes with 4503 a socket whose view fails', () async {
         RealtimeBus.viewWith(
-          'todo',
-          (event, caller, topic) async => throw StateError('database down'),
+          name: 'todo',
+          view: (_, _, _) async => throw StateError('database down'),
         );
         addTearDown(
-          () => RealtimeBus.viewWith('todo', (event, _, _) async => event),
+          () => RealtimeBus.viewWith(name: 'todo', view: (event, _, _) async => event),
         );
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final socket = connected.socket;
         final frames = connected.frames;
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
 
-        await hub.publish(Topic('todo', '7'), 1);
+        await hub.publish(Topic(name: 'todo', key: '7'), 1);
         while (await frames.moveNext()) {}
 
         expect(socket.closeCode, Subscription.goingAwayCode);
@@ -476,31 +475,31 @@ void main() {
       test(
         'replays to a socket the events it missed, then the new ones, each once',
         () async {
-          RealtimeBus.keepFor('kept-live', const Duration(minutes: 1));
-          final firstConnection = await _connect(server, path: '/kept/live');
+          RealtimeBus.keepFor(name: 'kept-live', keep: const Duration(minutes: 1));
+          final firstConnection = await _connect(server: server, path: '/kept/live');
           final first = firstConnection.socket;
           final frames = firstConnection.frames;
           while (hub.followedTopics < 1) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
           }
-          await hub.publish(Topic('kept-live'), 1);
+          await hub.publish(Topic(name: 'kept-live'), 1);
           final id = (await _next(frames))! as Map<String, Object?>;
           await first.close();
           while (hub.followedTopics > 0) {
             await Future<void>.delayed(const Duration(milliseconds: 10));
           }
-          await hub.publish(Topic('kept-live'), 2);
-          await hub.publish(Topic('kept-live'), 3);
+          await hub.publish(Topic(name: 'kept-live'), 2);
+          await hub.publish(Topic(name: 'kept-live'), 3);
 
           final againConnection = await _connect(
-            server,
+            server: server,
             path: '/kept/live?since=kept-live:${id['id']}',
           );
           final again = againConnection.frames;
           final replayed = [
             for (var count = 0; count < 2; count++) ((await _next(again))! as Map<String, Object?>)['data'],
           ];
-          await hub.publish(Topic('kept-live'), 4);
+          await hub.publish(Topic(name: 'kept-live'), 4);
 
           expect(replayed, [2, 3]);
           expect(((await _next(again))! as Map<String, Object?>)['data'], 4);
@@ -508,9 +507,9 @@ void main() {
       );
 
       test('sends a gap to a socket whose missed events are gone', () async {
-        RealtimeBus.keepFor('kept-live', const Duration(minutes: 1));
+        RealtimeBus.keepFor(name: 'kept-live', keep: const Duration(minutes: 1));
         final connected = await _connect(
-          server,
+          server: server,
           path: '/kept/live?since=kept-live:1-0',
         );
         final frames = connected.frames;
@@ -521,15 +520,15 @@ void main() {
       test(
         'sends a gap, then the new events, for a place past 64 bits',
         () async {
-          RealtimeBus.keepFor('kept-live', const Duration(minutes: 1));
+          RealtimeBus.keepFor(name: 'kept-live', keep: const Duration(minutes: 1));
           final connected = await _connect(
-            server,
+            server: server,
             path: '/kept/live?since=kept-live:99999999999999999999-0',
           );
           final frames = connected.frames;
 
           expect(await _next(frames), {'type': 'gap', 'family': 'kept-live'});
-          await hub.publish(Topic('kept-live'), 5);
+          await hub.publish(Topic(name: 'kept-live'), 5);
           expect(
             ((await _next(frames))! as Map<String, Object?>)['data'],
             5,
@@ -541,7 +540,7 @@ void main() {
       test(
         'lists who is on the topic, then tells each arrival and departure',
         () async {
-          final anaConnection = await _connect(server, path: '/room?who=ana');
+          final anaConnection = await _connect(server: server, path: '/room?who=ana');
           final ana = anaConnection.frames;
           expect(await _next(ana), {
             'type': 'presence',
@@ -556,7 +555,7 @@ void main() {
             },
           });
 
-          final bobConnection = await _connect(server, path: '/room?who=bob');
+          final bobConnection = await _connect(server: server, path: '/room?who=bob');
           final bob = bobConnection.socket;
           final bobFrames = bobConnection.frames;
           final arrival = (await _next(ana))! as Map<String, Object?>;
@@ -592,11 +591,11 @@ void main() {
       test(
         'replaces the state a client tracks, and refuses one too large',
         () async {
-          final anaConnection = await _connect(server, path: '/room?who=ana');
+          final anaConnection = await _connect(server: server, path: '/room?who=ana');
           final anaSocket = anaConnection.socket;
           final ana = anaConnection.frames;
           await _next(ana);
-          final bobConnection = await _connect(server, path: '/room?who=bob');
+          final bobConnection = await _connect(server: server, path: '/room?who=bob');
           final bob = bobConnection.frames;
           await _next(ana);
           await _next(bob);
@@ -644,7 +643,7 @@ void main() {
       );
 
       test('refuses before opening when send fails', () async {
-        final response = await _get(server, path: '/todos/secret/live');
+        final response = await _get(server: server, path: '/todos/secret/live');
 
         expect(response.statusCode, 403);
         expect(jsonDecode(await utf8.decodeStream(response)), {
@@ -711,14 +710,14 @@ void main() {
       });
 
       test('fails with a 500 when send throws something else', () async {
-        final response = await _get(server, path: '/todos/broken/live');
+        final response = await _get(server: server, path: '/todos/broken/live');
         await response.drain<void>();
 
         expect(response.statusCode, 500);
       });
 
       test('answers each message with one reply or error, in order', () async {
-        final connected = await _connect(server, path: '/chat');
+        final connected = await _connect(server: server, path: '/chat');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -754,8 +753,8 @@ void main() {
       });
 
       test('publishes from receive on a RealtimeClient family', () async {
-        final events = hub.events([Topic('todos')]);
-        final connected = await _connect(server, path: '/chat');
+        final events = hub.events([Topic(name: 'todos')]);
+        final connected = await _connect(server: server, path: '/chat');
 
         connected.socket.add('{"shout":"hello"}');
 
@@ -765,7 +764,7 @@ void main() {
       });
 
       test('decodes each message as the type receive names', () async {
-        final connected = await _connect(server, path: '/count');
+        final connected = await _connect(server: server, path: '/count');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -786,7 +785,7 @@ void main() {
       });
 
       test('closes with 4500 when receive fails otherwise', () async {
-        final connected = await _connect(server, path: '/chat');
+        final connected = await _connect(server: server, path: '/chat');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -797,7 +796,7 @@ void main() {
       });
 
       test('refuses messages on a route that only sends', () async {
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -813,7 +812,7 @@ void main() {
       });
 
       test('closes with 4429 a client that sends too far ahead', () async {
-        final connected = await _connect(server, path: '/slow');
+        final connected = await _connect(server: server, path: '/slow');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -826,7 +825,7 @@ void main() {
       });
 
       test('closes with 1009 a message past maxMessageBytes', () async {
-        final connected = await _connect(server, path: '/chat');
+        final connected = await _connect(server: server, path: '/chat');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -837,7 +836,7 @@ void main() {
       });
 
       test('takes a larger message on a route that raises the bound', () async {
-        final connected = await _connect(server, path: '/roomy');
+        final connected = await _connect(server: server, path: '/roomy');
         final socket = connected.socket;
         final frames = connected.frames;
 
@@ -847,7 +846,7 @@ void main() {
       });
 
       test('closes its sockets with 4503 when the bus closes', () async {
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final socket = connected.socket;
         final frames = connected.frames;
         while (hub.followedTopics < 2) {
@@ -861,7 +860,7 @@ void main() {
       });
 
       test('refuses before opening a socket of too many topics', () async {
-        final response = await _get(server, path: '/crowd');
+        final response = await _get(server: server, path: '/crowd');
         await response.drain<void>();
 
         expect(response.statusCode, 400);
@@ -882,13 +881,13 @@ void main() {
       });
 
       test('drops an answer still running when the client left', () async {
-        final socket = (await _connect(server, path: '/slow')).socket..add('"late"');
+        final socket = (await _connect(server: server, path: '/slow')).socket..add('"late"');
         await socket.close();
         await Future<void>.delayed(const Duration(milliseconds: 300));
       });
 
       test('drops a client that stops answering its pings', () async {
-        final socket = await _silentClient(server, path: '/todos/7/live');
+        final socket = await _silentClient(server: server, path: '/todos/7/live');
         final closed = Completer<void>();
         socket.listen((_) {}, onDone: closed.complete);
         while (hub.followedTopics < 2) {
@@ -906,7 +905,7 @@ void main() {
       });
 
       test('stops following its topics when the client leaves', () async {
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final socket = connected.socket;
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -925,7 +924,7 @@ void main() {
 
   group('RealtimeBus over Valkey', () {
     Future<RealtimeBus> over(String url) async {
-      final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: url));
       addTearDown(client.dispose);
       final hub = await RealtimeBus.initializeOver(client);
       addTearDown(hub.dispose);
@@ -937,9 +936,9 @@ void main() {
       final listener = await over(_valkeyUrl);
       await listener.ready;
       final received = Completer<RealtimeEvent>();
-      listener.events([Topic('todo', '42')]).listen(received.complete);
+      listener.events([Topic(name: 'todo', key: '42')]).listen(received.complete);
 
-      await publisher.publish(Topic('todo', '42'), {'id': 42});
+      await publisher.publish(Topic(name: 'todo', key: '42'), {'id': 42});
       final event = await received.future.timeout(const Duration(seconds: 5));
 
       expect(event.topicId, 'todo:42');
@@ -948,12 +947,12 @@ void main() {
 
     test('keeps and replays the events of a family across instances', () async {
       final family = 'kept-${DateTime.now().microsecondsSinceEpoch}';
-      RealtimeBus.keepFor(family, const Duration(minutes: 1));
+      RealtimeBus.keepFor(name: family, keep: const Duration(minutes: 1));
       final publisher = await over(_valkeyUrl);
       final listener = await over(_valkeyUrl);
       await listener.ready;
       addTearDown(() async {
-        final client = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+        final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
         final url = client.url;
         await client.command([
           'DEL',
@@ -963,37 +962,37 @@ void main() {
       });
       final received = <RealtimeEvent>[];
       final both = Completer<void>();
-      listener.events([Topic(family)]).listen((event) {
+      listener.events([Topic(name: family)]).listen((event) {
         received.add(event);
         if (received.length == 2) both.complete();
       });
 
-      await publisher.publish(Topic(family), 1);
-      await publisher.publish(Topic(family), 2);
+      await publisher.publish(Topic(name: family), 1);
+      await publisher.publish(Topic(name: family), 2);
       await both.future.timeout(const Duration(seconds: 5));
-      final replay = await listener.replay(family, received.first.id!);
+      final replay = await listener.replay(family: family, after: received.first.id!);
 
-      expect([for (final event in received) event.data], ['1', '2']);
-      expect([for (final event in received) event.id], everyElement(isNotNull));
+      expect(received.map((event) => event.data).toList(), ['1', '2']);
+      expect(received.map((event) => event.id).toList(), everyElement(isNotNull));
       expect(replay.isComplete, isTrue);
-      expect([for (final event in replay.events) event.data], ['2']);
+      expect(replay.events.map((event) => event.data).toList(), ['2']);
       await publisher.markGap(family);
       expect(
-        (await listener.replay(family, received.first.id!)).isComplete,
+        (await listener.replay(family: family, after: received.first.id!)).isComplete,
         isFalse,
       );
     });
 
     test('tells the presence of one instance to the other', () async {
-      final topic = Topic('room', '${DateTime.now().microsecondsSinceEpoch}');
+      final topic = Topic(name: 'room', key: '${DateTime.now().microsecondsSinceEpoch}');
       final first = await over(_valkeyUrl);
       final second = await over(_valkeyUrl);
       await second.ready;
       final arrived = second.presence.changes(topic.id).first;
 
       final members = await first.presence.join(
-        Presence(topic, key: 'ana', state: const {'name': 'Ana'}),
-        'ref-ana',
+        presence: Presence(topic: topic, key: 'ana', state: const {'name': 'Ana'}),
+        ref: 'ref-ana',
       );
       final change = await arrived.timeout(const Duration(seconds: 5));
       final leaving = second.presence.changes(topic.id).first;
@@ -1013,7 +1012,7 @@ void main() {
 
     test('keeps the events of one database from the other databases', () async {
       final url = Uri.parse(_valkeyUrl);
-      final database = ValkeyUrl.parse(_valkeyUrl).database;
+      final database = ValkeyUrl.parse(raw: _valkeyUrl).database;
       final elsewhere = url.replace(path: '/${(database + 1) % 16}');
       final publisher = await over(_valkeyUrl);
       final neighbour = await over(_valkeyUrl);
@@ -1021,10 +1020,10 @@ void main() {
       await Future.wait([neighbour.ready, stranger.ready]);
       final delivered = Completer<void>();
       final leaked = <RealtimeEvent>[];
-      neighbour.events([Topic('todo', '7')]).listen((_) => delivered.complete());
-      stranger.events([Topic('todo', '7')]).listen(leaked.add);
+      neighbour.events([Topic(name: 'todo', key: '7')]).listen((_) => delivered.complete());
+      stranger.events([Topic(name: 'todo', key: '7')]).listen(leaked.add);
 
-      await publisher.publish(Topic('todo', '7'), {'secret': true});
+      await publisher.publish(Topic(name: 'todo', key: '7'), {'secret': true});
       await delivered.future.timeout(const Duration(seconds: 5));
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
@@ -1048,11 +1047,11 @@ void main() {
       await Future.wait([colleague.ready, production.ready, unprefixed.ready]);
       final delivered = Completer<void>();
       final leaked = <RealtimeEvent>[];
-      colleague.events([Topic('todo', '8')]).listen((_) => delivered.complete());
-      production.events([Topic('todo', '8')]).listen(leaked.add);
-      unprefixed.events([Topic('todo', '8')]).listen(leaked.add);
+      colleague.events([Topic(name: 'todo', key: '8')]).listen((_) => delivered.complete());
+      production.events([Topic(name: 'todo', key: '8')]).listen(leaked.add);
+      unprefixed.events([Topic(name: 'todo', key: '8')]).listen(leaked.add);
 
-      await publisher.publish(Topic('todo', '8'), {'secret': true});
+      await publisher.publish(Topic(name: 'todo', key: '8'), {'secret': true});
       await delivered.future.timeout(const Duration(seconds: 5));
       await Future<void>.delayed(const Duration(milliseconds: 200));
 
@@ -1063,10 +1062,10 @@ void main() {
       final hub = await over(_valkeyUrl);
       await hub.ready;
       final received = <String>[];
-      hub.events([Topic('todo', '9')]).listen((e) => received.add(e.frame));
-      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      hub.events([Topic(name: 'todo', key: '9')]).listen((e) => received.add(e.frame));
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
       addTearDown(admin.dispose);
-      final channel = 'scribe:realtime:${ValkeyUrl.parse(_valkeyUrl).database}:todo:9';
+      final channel = 'scribe:realtime:${ValkeyUrl.parse(raw: _valkeyUrl).database}:todo:9';
 
       await admin.command(['PUBLISH', channel, '1,"type":"error"']);
       await admin.command(['PUBLISH', channel, '{"done":true}']);
@@ -1085,8 +1084,8 @@ void main() {
       final hub = await over(_valkeyUrl);
       await hub.ready;
       final before = Completer<void>();
-      hub.events([Topic('todo', '43')]).listen(null, onDone: before.complete);
-      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      hub.events([Topic(name: 'todo', key: '43')]).listen(null, onDone: before.complete);
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
       addTearDown(admin.dispose);
 
       expect(
@@ -1095,10 +1094,10 @@ void main() {
       );
       await before.future.timeout(const Duration(seconds: 5));
       final received = <String>[];
-      hub.events([Topic('todo', '43')]).listen((e) => received.add(e.data));
+      hub.events([Topic(name: 'todo', key: '43')]).listen((e) => received.add(e.data));
       final deadline = DateTime.now().add(const Duration(seconds: 5));
       while (received.isEmpty && DateTime.now().isBefore(deadline)) {
-        await hub.publish(Topic('todo', '43'), 'again');
+        await hub.publish(Topic(name: 'todo', key: '43'), 'again');
         await Future<void>.delayed(const Duration(milliseconds: 200));
       }
 
@@ -1113,13 +1112,13 @@ void main() {
         await hub.ready;
         final server = await _serve(hub);
         addTearDown(() => server.close(force: true));
-        final connected = await _connect(server, path: '/todos/7/live');
+        final connected = await _connect(server: server, path: '/todos/7/live');
         final socket = connected.socket;
         final frames = connected.frames;
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
-        final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+        final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
         addTearDown(admin.dispose);
 
         await admin.command(['CLIENT', 'KILL', 'TYPE', 'pubsub']);
@@ -1137,12 +1136,10 @@ void main() {
       await expectLater((await over('$wrong')).ready, throwsA(isA<Refusal>()));
     });
 
-    test('is not ready when Valkey is unreachable', () async {
-      await expectLater(
-        (await over('valkey://127.0.0.1:1')).ready,
-        throwsA(isA<Refusal>()),
-      );
-    });
+    test(
+      'is not ready when Valkey is unreachable',
+      () async => expectLater((await over('valkey://127.0.0.1:1')).ready, throwsA(isA<Refusal>())),
+    );
 
     test('carries a family through the client the server opened', () async {
       await Valkey.initialize(_valkeyUrl);

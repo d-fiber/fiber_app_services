@@ -32,33 +32,34 @@ import 'package:test/test.dart';
 
 import '../../support/valkey.dart';
 
-void main() {
-  test('takes a key once and replays the answer it kept', () async {
-    final keys = IdempotencyKeys(await live());
-    final key = keys.keyOf(
-      prefix: 'engine-test:',
-      account: '42',
-      address: '1.2.3.4',
-      method: 'POST',
-      target: '/x?',
-      presented: '${DateTime.now().microsecondsSinceEpoch}',
-    );
-    expect(await keys.take(key, 'f'), isA<IdempotencyTaken>());
-    expect(await keys.take(key, 'f'), isA<IdempotencyHandling>());
-    await keys.settle(
-      key,
-      'f',
-      status: 201,
-      headers: const [HeaderField('x-b', '2'), HeaderField('x-a', '1')],
-      answer: [0, 1],
-    );
-    final replay = await keys.take(key, 'f') as IdempotencyReplay;
-    expect(replay.status, 201);
-    expect(replay.headers, const [HeaderField('x-b', '2'), HeaderField('x-a', '1')]);
-    expect(replay.answer, [0, 1]);
-    expect(await keys.take(key, 'g'), isA<IdempotencyOtherBody>());
-    await keys.forget(key);
-    expect(await keys.take(key, 'f'), isA<IdempotencyTaken>());
-    await keys.forget(key);
-  });
-}
+void main() => test('takes a key once and replays the answer it kept', () async {
+  final keys = IdempotencyKeys(await live());
+  final key = keys.keyOf(
+    prefix: 'engine-test:',
+    account: '42',
+    address: '1.2.3.4',
+    method: 'POST',
+    target: '/x?',
+    presented: '${DateTime.now().microsecondsSinceEpoch}',
+  );
+  expect(await keys.take(key: key, fingerprint: 'f'), isA<IdempotencyTaken>());
+  expect(await keys.take(key: key, fingerprint: 'f'), isA<IdempotencyHandling>());
+  await keys.settle(
+    key: key,
+    fingerprint: 'f',
+    status: 201,
+    headers: const [
+      HeaderField(name: 'x-b', value: '2'),
+      HeaderField(name: 'x-a', value: '1'),
+    ],
+    answer: [0, 1],
+  );
+  final replay = await keys.take(key: key, fingerprint: 'f') as IdempotencyReplay;
+  expect(replay.status, 201);
+  expect(replay.headers, const [HeaderField(name: 'x-b', value: '2'), HeaderField(name: 'x-a', value: '1')]);
+  expect(replay.answer, [0, 1]);
+  expect(await keys.take(key: key, fingerprint: 'g'), isA<IdempotencyOtherBody>());
+  await keys.forget(key);
+  expect(await keys.take(key: key, fingerprint: 'f'), isA<IdempotencyTaken>());
+  await keys.forget(key);
+});

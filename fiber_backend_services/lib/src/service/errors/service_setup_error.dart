@@ -36,15 +36,15 @@
 /// expect(() => Services.billing.invoice, throwsA(isA<ServiceCycleError>()));
 /// ```
 sealed class ServiceSetupError extends StateError {
-  /// The error named [name] about the service read as [type], which
-  /// explains itself with `message`.
-  ServiceSetupError({required this.name, required this.type, required String message}) : super(message);
-
   /// The name of the error, as its class is named.
   final String name;
 
   /// The type the service is read as.
   final Type type;
+
+  /// The error named [name] about the service read as [type], which
+  /// explains itself with `message`.
+  ServiceSetupError({required this.name, required this.type, required String message}) : super(message);
 
   @override
   String toString() => '$name: $message';

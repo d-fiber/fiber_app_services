@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../kit/call/codec.dart';
-import '../call/mailbox.dart';
-import '../clients/valkey/valkey_client.dart';
-import '../clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -46,16 +46,8 @@ abstract final class _Op {
 
 /// What a script answered for a bucket of a rate limit.
 final class ValkeyRateVerdict {
-  /// The verdict that the call passes when [allowed], with [remaining]
-  /// calls left, or waits [wait].
-  const ValkeyRateVerdict({
-    required this.allowed,
-    required this.remaining,
-    required this.wait,
-  });
-
   /// Whether the call passes.
-  final bool allowed;
+  final bool isAllowed;
 
   /// How many more calls would pass now, after this one.
   final int remaining;
@@ -63,6 +55,14 @@ final class ValkeyRateVerdict {
   /// How long the caller waits before a call passes; zero when this one
   /// passed.
   final Duration wait;
+
+  /// The verdict that the call passes when [isAllowed], with [remaining]
+  /// calls left, or waits [wait].
+  const ValkeyRateVerdict({
+    required this.isAllowed,
+    required this.remaining,
+    required this.wait,
+  });
 }
 
 /// The rate limits a fleet counts together in a Valkey, through
@@ -96,11 +96,11 @@ final class ValkeyRateVerdict {
 /// );
 /// ```
 final class ValkeyRateLimits {
-  /// The rate limits counted through [client].
-  const ValkeyRateLimits(this.client);
-
   /// The client the scripts run on.
   final ValkeyClient client;
+
+  /// The rate limits counted through [client].
+  const ValkeyRateLimits(this.client);
 
   /// Counts one call of [bucket] of the limit [limitKey], [limit] calls a
   /// [window], blocked past it for [penalty] doubled at each strike up to
@@ -114,13 +114,19 @@ final class ValkeyRateLimits {
     required Duration penalty,
     required Duration maxPenalty,
     required Duration strikeMemory,
-  }) => _ask(_Op.hit, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-    penalty.inMilliseconds,
-    maxPenalty.inMilliseconds,
-    strikeMemory.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.hit,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+      penalty.inMilliseconds,
+      maxPenalty.inMilliseconds,
+      strikeMemory.inMilliseconds,
+    ],
+  );
 
   /// Reads whether a call of [bucket] would pass, without counting it.
   Future<ValkeyRateVerdict> peek({
@@ -129,10 +135,16 @@ final class ValkeyRateLimits {
     required String bucket,
     required int limit,
     required Duration window,
-  }) => _ask(_Op.peek, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.peek,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+    ],
+  );
 
   /// Gives back the last call counted in [bucket]; the verdict always
   /// lets a call through, and says nothing more.
@@ -142,20 +154,26 @@ final class ValkeyRateLimits {
     required String bucket,
     required int limit,
     required Duration window,
-  }) => _ask(_Op.refund, prefix, limitKey, bucket, [
-    limit,
-    window.inMilliseconds,
-  ]);
+  }) => _ask(
+    op: _Op.refund,
+    prefix: prefix,
+    limitKey: limitKey,
+    bucket: bucket,
+    numbers: [
+      limit,
+      window.inMilliseconds,
+    ],
+  );
 
   /// The verdict of the operation [op] on the bucket [bucket] of
   /// [limitKey] under [prefix], with [numbers].
-  Future<ValkeyRateVerdict> _ask(
-    int op,
-    String prefix,
-    String limitKey,
-    String bucket,
-    List<int> numbers,
-  ) async {
+  Future<ValkeyRateVerdict> _ask({
+    required int op,
+    required String prefix,
+    required String limitKey,
+    required String bucket,
+    required List<int> numbers,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)
@@ -179,7 +197,7 @@ final class ValkeyRateLimits {
       throw StateError(message);
     }
     final verdict = ValkeyRateVerdict(
-      allowed: answer.boolean(),
+      isAllowed: answer.boolean(),
       remaining: answer.i64(),
       wait: Duration(milliseconds: answer.i64()),
     );

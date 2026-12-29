@@ -31,8 +31,8 @@
 /// before it reads the body.
 library;
 
-import '../../../../backend.dart';
-import '../../../engine/kit.dart';
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart';
 
 /// The signature a webhook sender puts on each request, and the variable
 /// that holds the secret it signs with.
@@ -57,6 +57,21 @@ import '../../../engine/kit.dart';
 ///     const WebhookSignature.standard('RESEND_WEBHOOK_SECRET');
 /// ```
 sealed class WebhookSignature {
+  /// The name of the variable of the `Environment` that holds the secret,
+  /// such as `RESEND_WEBHOOK_SECRET`.
+  final String secret;
+
+  /// How old a signed timestamp may be, five minutes: a request replayed
+  /// later carries a valid signature, and only its age stops it.
+  /// It is the bound the kit checks (`engine_kit::webhook::MAX_AGE_SECONDS`),
+  /// given here to the code that reads it.
+  static const maxAge = Duration(minutes: 5);
+
+  /// How far in the future a signed timestamp may be, thirty seconds, which
+  /// only covers the drift between two clocks, the bound the kit checks
+  /// (`engine_kit::webhook::MAX_DRIFT_SECONDS`).
+  static const maxDrift = Duration(seconds: 30);
+
   /// A signature whose secret is in the variable [secret].
   const WebhookSignature._(this.secret);
 
@@ -79,27 +94,10 @@ sealed class WebhookSignature {
     String? id,
   }) = _HmacSignature;
 
-  /// The name of the variable of the `Environment` that holds the secret,
-  /// such as `RESEND_WEBHOOK_SECRET`.
-  final String secret;
-
-  /// How old a signed timestamp may be, five minutes: a request replayed
-  /// later carries a valid signature, and only its age stops it.
-  /// It is the bound the kit checks (`engine_kit::webhook::MAX_AGE_SECONDS`),
-  /// given here to the code that reads it.
-  static const maxAge = Duration(minutes: 5);
-
-  /// How far in the future a signed timestamp may be, thirty seconds, which
-  /// only covers the drift between two clocks, the bound the kit checks
-  /// (`engine_kit::webhook::MAX_DRIFT_SECONDS`).
-  static const maxDrift = Duration(seconds: 30);
-
   /// Whether a request with [headers] could carry this signature: the
   /// variable [secret] is set and the headers the signature needs are
   /// there, checked before the body is read.
-  bool presentIn(Map<String, String> headers) {
-    return Environment.lookup<String>(secret) != null && _headersIn(headers);
-  }
+  bool presentIn(Map<String, String> headers) => Environment.lookup<String>(secret) != null && _headersIn(headers);
 
   /// Whether [headers] holds the headers this signature needs.
   bool _headersIn(Map<String, String> headers);
@@ -109,7 +107,7 @@ sealed class WebhookSignature {
   bool verifies({required Map<String, String> headers, required String body, required DateTime now}) {
     final key = Environment.lookup<String>(secret);
     if (key == null) return false;
-    return _verifies(key, headers: headers, body: body, now: now);
+    return _verifies(key: key, headers: headers, body: body, now: now);
   }
 
   /// The identifier of the delivery [headers] carry, the same on each
@@ -123,11 +121,11 @@ sealed class WebhookSignature {
   /// under the identifier of a later delivery, which would then be taken
   /// as already handled and dropped; `Webhook` therefore keys such a
   /// delivery on its identifier and its body together.
-  bool get signsDelivery;
+  bool get isDeliverySigned;
 
   /// Whether [headers] and [body] carry this signature made with [key].
-  bool _verifies(
-    String key, {
+  bool _verifies({
+    required String key,
     required Map<String, String> headers,
     required String body,
     required DateTime now,
@@ -151,7 +149,7 @@ final class _StandardSignature extends WebhookSignature {
   String? deliveryOf(Map<String, String> headers) => headers['webhook-id'];
 
   @override
-  bool get signsDelivery => true;
+  bool get isDeliverySigned => true;
 
   @override
   bool _headersIn(Map<String, String> headers) =>
@@ -160,8 +158,8 @@ final class _StandardSignature extends WebhookSignature {
       headers.containsKey('webhook-signature');
 
   @override
-  bool _verifies(
-    String key, {
+  bool _verifies({
+    required String key,
     required Map<String, String> headers,
     required String body,
     required DateTime now,
@@ -187,17 +185,17 @@ final class _StandardSignature extends WebhookSignature {
 /// optionally after `sha256=`; the key is the secret as UTF-8. This form
 /// carries no timestamp, so it does not stop a replay.
 final class _HmacSignature extends WebhookSignature {
-  /// The signature in [header], with its secret in [secret].
-  const _HmacSignature({required this.header, required String secret, this.id}) : super._(secret);
-
   /// The header that holds the signature, such as `x-signature`.
   final String header;
 
   /// The header that identifies a delivery, or null when there is none.
   final String? id;
 
+  /// The signature in [header], with its secret in [secret].
+  const _HmacSignature({required this.header, required String secret, this.id}) : super._(secret);
+
   @override
-  bool get signsDelivery => false;
+  bool get isDeliverySigned => false;
 
   @override
   bool _headersIn(Map<String, String> headers) => headers.containsKey(header);
@@ -209,8 +207,8 @@ final class _HmacSignature extends WebhookSignature {
   }
 
   @override
-  bool _verifies(
-    String key, {
+  bool _verifies({
+    required String key,
     required Map<String, String> headers,
     required String body,
     required DateTime now,

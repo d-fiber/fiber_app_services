@@ -119,33 +119,6 @@ part of '../../runtime.dart';
 /// }
 /// ```
 abstract class Subscription extends Endpoint<void> {
-  /// A WebSocket endpoint, whose messages stay undecoded JSON until
-  /// [typed] reads the type its [receive] takes.
-  Subscription();
-
-  /// [route], made to decode each message as the type its [receive] names.
-  ///
-  /// [receive] is declared `covariant`, so a route narrows its parameter to
-  /// `ReceiveContext<ChatMessage>`, but the base cannot read that type: [typed]
-  /// infers it from the tear-off [receiveOf] returns, whose static type is the
-  /// route's own. The generated server wraps every [Subscription] in it; a
-  /// test that serves a route by hand does the same. A route left unwrapped
-  /// receives `ReceiveContext<Object?>`, which fails a narrower [receive] at its
-  /// first message. It returns a [Subscription] rather than an [S]: a
-  /// return of [S] would let the list it goes in, a list of endpoints,
-  /// widen [S] to the base, whose `receive` names no type.
-  ///
-  /// ```dart
-  /// Endpoints([Subscription.typed(ChatLive(), receiveOf: (route) => route.receive)]);
-  /// ```
-  static Subscription typed<S extends Subscription, M>(
-    S route, {
-    required FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
-  }) {
-    route._messages = _MessageType<M>();
-    return route;
-  }
-
   /// The type each message is decoded as, set by [typed].
   _MessageType<Object?> _messages = _MessageType<Object?>();
 
@@ -200,6 +173,37 @@ abstract class Subscription extends Endpoint<void> {
   /// reads too slowly does, rather than hold them all in memory.
   static const maxPendingEvents = 1000;
 
+  /// How many topics one socket may follow, 100; a [send] that returns
+  /// more is refused with a 400 before the socket opens.
+  static const maxTopics = 100;
+
+  /// A WebSocket endpoint, whose messages stay undecoded JSON until
+  /// [typed] reads the type its [receive] takes.
+  Subscription();
+
+  /// [route], made to decode each message as the type its [receive] names.
+  ///
+  /// [receive] is declared `covariant`, so a route narrows its parameter to
+  /// `ReceiveContext<ChatMessage>`, but the base cannot read that type: [typed]
+  /// infers it from the tear-off [receiveOf] returns, whose static type is the
+  /// route's own. The generated server wraps every [Subscription] in it; a
+  /// test that serves a route by hand does the same. A route left unwrapped
+  /// receives `ReceiveContext<Object?>`, which fails a narrower [receive] at its
+  /// first message. It returns a [Subscription] rather than an [S]: a
+  /// return of [S] would let the list it goes in, a list of endpoints,
+  /// widen [S] to the base, whose `receive` names no type.
+  ///
+  /// ```dart
+  /// Endpoints([Subscription.typed(ChatLive(), receiveOf: (route) => route.receive)]);
+  /// ```
+  static Subscription typed<S extends Subscription, M>(
+    S route, {
+    required FutureOr<Object?> Function(ReceiveContext<M> context) Function(S route) receiveOf,
+  }) {
+    route._messages = _MessageType<M>();
+    return route;
+  }
+
   /// The largest message a client may send, in bytes once encoded, 64 KiB
   /// unless a route overrides it.
   ///
@@ -230,12 +234,8 @@ abstract class Subscription extends Endpoint<void> {
   @visibleForTesting
   static Map<String, String> sinceOf(String? text) {
     if (text == null || text.isEmpty) return const {};
-    return readSince(text, limit: maxTopics);
+    return readSince(text: text, limit: maxTopics);
   }
-
-  /// How many topics one socket may follow, 100; a [send] that returns
-  /// more is refused with a 400 before the socket opens.
-  static const maxTopics = 100;
 
   @override
   HttpMethod get method => HttpMethod.get;
@@ -375,7 +375,7 @@ abstract class Subscription extends Endpoint<void> {
   /// ```dart
   /// @override
   /// Presence? presence(SendContext context) => Presence(
-  ///   Realtime.room.topic(context.param('id')),
+  ///   topic: Realtime.room.topic(context.param('id')),
   ///   key: context.caller.account!.id,
   ///   state: {'name': 'Ada'},
   /// );
@@ -395,9 +395,8 @@ abstract class Subscription extends Endpoint<void> {
   /// @override
   /// Object? receive(ReceiveContext<int> context) => context.message + 1;
   /// ```
-  FutureOr<Object?> receive(covariant ReceiveContext<Object?> context) {
-    throw const Refusal.invalid('This route takes no message.');
-  }
+  FutureOr<Object?> receive(covariant ReceiveContext<Object?> context) =>
+      throw const Refusal.invalid(message: 'This route takes no message.');
 
   /// The answer to the WebSocket upgrade of [context] refused with
   /// [status] and [message]: a socket that closes at once with
@@ -406,12 +405,12 @@ abstract class Subscription extends Endpoint<void> {
   /// The handshake checks still answer as they do for any opening: a page
   /// of an origin the route does not allow gets its 403 before anything
   /// opens.
-  Future<Response> _refuseHandshake(
-    RequestContext context, {
+  Future<Response> _refuseHandshake({
+    required RequestContext context,
     required int status,
     required String message,
   }) => _closeRefused(
-    context,
+    context: context,
     status: status,
     message: message,
     allowedOrigins: allowedOrigins,
@@ -430,11 +429,11 @@ abstract class Subscription extends Endpoint<void> {
   /// origin say, gives it back at once.
   @override
   Future<Result> _run(RequestContext context) async {
-    final topics = {...await send(SendContext(context))}.toList();
-    final held = await presence(SendContext(context));
+    final topics = {...await send(SendContext(context: context))}.toList();
+    final held = await presence(SendContext(context: context));
     if (topics.length > maxTopics) {
       throw const Refusal.invalid(
-        'A socket follows at most $maxTopics topics.',
+        message: 'A socket follows at most $maxTopics topics.',
       );
     }
     final hub = topics.isEmpty && held == null ? null : RealtimeBus.current;
@@ -442,20 +441,20 @@ abstract class Subscription extends Endpoint<void> {
     await hub?.prepare(topics);
     final since = sinceOf(context.request.url.queryParameters['since']);
     final caller = _LiveSockets.callerOf(context.request);
-    if (!_LiveSockets.take(caller, limit: maxSocketsPerCaller)) {
+    if (!_LiveSockets.take(caller: caller, limit: maxSocketsPerCaller)) {
       throw const Refusal.tooManyRequests(
-        'Too many open sockets for this caller.',
+        message: 'Too many open sockets for this caller.',
       );
     }
     final upgrade = subscriptionUpgrade(
       (socket) => _RealtimeSession(
-        this,
+        route: this,
         context: context,
         socket: socket,
         hub: hub,
         follower: context.caller,
         onEnd: () => _LiveSockets.give(caller),
-      ).start(topics, since: since, presence: held),
+      ).start(topics: topics, since: since, presence: held),
       allowedOrigins: allowedOrigins,
       pingInterval: heartbeat,
       maxMessageBytes: maxMessageBytes,
@@ -485,7 +484,7 @@ abstract class Subscription extends Endpoint<void> {
 ///
 /// ```dart
 /// final caller = _LiveSockets.callerOf(request);
-/// if (!_LiveSockets.take(caller, limit: 100)) throw const Refusal.tooManyRequests('...');
+/// if (!_LiveSockets.take(caller: caller, limit: 100)) throw const Refusal.tooManyRequests(message: '...');
 /// // when the socket closes
 /// _LiveSockets.give(caller);
 /// ```
@@ -498,9 +497,7 @@ abstract final class _LiveSockets {
   /// when no `requestScope` gave one.
   static String callerOf(Request request) {
     final scope = RequestScope.current;
-    if (scope?.caller case AuthenticatedCaller(:final id)) {
-      return RateBucket.account(id);
-    }
+    if (scope?.caller case AuthenticatedCaller(:final id)) return RateBucket.account(id);
     return RateBucket.address(
       scope?.ip ?? request.connectionInfo.remoteAddress.address,
     );
@@ -508,7 +505,7 @@ abstract final class _LiveSockets {
 
   /// Takes one socket for [caller]: false, and nothing taken, when it
   /// already holds [limit].
-  static bool take(String caller, {required int limit}) {
+  static bool take({required String caller, required int limit}) {
     final live = _live[caller] ?? 0;
     if (live >= limit) return false;
     _live[caller] = live + 1;
@@ -530,8 +527,8 @@ abstract final class _LiveSockets {
 /// and [message]: a socket that closes at once with
 /// [Subscription.refusedCodeBase] plus [status], and [message] as its
 /// reason, for the pages of [allowedOrigins] or of the same origin.
-Future<Response> _closeRefused(
-  RequestContext context, {
+Future<Response> _closeRefused({
+  required RequestContext context,
   required int status,
   required String message,
   List<String>? allowedOrigins,
@@ -539,8 +536,8 @@ Future<Response> _closeRefused(
   final upgrade = subscriptionUpgrade(
     (socket) => unawaited(
       socket.close(
-        Subscription.refusedCodeBase + status,
-        message,
+        code: Subscription.refusedCodeBase + status,
+        reason: message,
       ),
     ),
     allowedOrigins: allowedOrigins,
@@ -576,23 +573,19 @@ Future<Response> _closeRefused(
 @internal
 Middleware refusedSocketHandshakes() =>
     (handler) => (context) async {
-      if (context.request.headers['upgrade']?.toLowerCase() != 'websocket') {
-        return handler(context);
-      }
+      if (context.request.headers['upgrade']?.toLowerCase() != 'websocket') return handler(context);
       final Response response;
       try {
         response = await handler(context);
       } on Refusal catch (refusal) {
         return _closeRefused(
-          context,
+          context: context,
           status: refusal.kind.statusCode,
           message: refusal.message,
         );
       }
       final type = response.headers['content-type']?.toString() ?? '';
-      if (response.statusCode < 400 || !type.startsWith('application/json')) {
-        return response;
-      }
+      if (response.statusCode < 400 || !type.startsWith('application/json')) return response;
       final text = await response.body();
       final Object? json;
       try {
@@ -602,7 +595,7 @@ Middleware refusedSocketHandshakes() =>
       }
       return switch (json) {
         {'error': {'message': final String message}} => _closeRefused(
-          context,
+          context: context,
           status: response.statusCode,
           message: message,
         ),

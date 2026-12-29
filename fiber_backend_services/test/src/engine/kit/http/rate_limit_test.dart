@@ -48,73 +48,75 @@ const RateRule c = RateRule(
 
 /// One call of the limiter at [now] and what it answered, [expected].
 final class Decided {
-  const Decided(this.now, {required this.operation, required this.rule, required this.key, required this.expected});
-
   final int now;
-
   final String operation;
-
   final RateRule rule;
-
   final String key;
-
   final String expected;
+
+  const Decided({
+    required this.now,
+    required this.operation,
+    required this.rule,
+    required this.key,
+    required this.expected,
+  });
 }
 
 const List<Decided> decidedInDart = [
-  Decided(1000, operation: 'peek', rule: k, key: 'k:x', expected: 'A3'),
-  Decided(1000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
-  Decided(1001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(2000, operation: 'peek', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(2500, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
-  Decided(3000, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
-  Decided(3000, operation: 'peek', rule: k, key: 'k:x', expected: 'L100000'),
-  Decided(50000, operation: 'hit', rule: k, key: 'k:x', expected: 'L53000'),
-  Decided(150000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
-  Decided(150001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(3500000, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(3500001, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
-  Decided(3500002, operation: 'hit', rule: k, key: 'k:x', expected: 'L200000'),
-  Decided(3500003, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
-  Decided(3500004, operation: 'hit', rule: k, key: 'k:x', expected: 'L199998'),
-  Decided(3500005, operation: 'hit', rule: k, key: 'k:x', expected: 'L199997'),
-  Decided(3500006, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
-  Decided(3500007, operation: 'peek', rule: k, key: 'k:x', expected: 'L199995'),
-  Decided(3900000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
-  Decided(3900001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(5000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
-  Decided(5000001, operation: 'peek', rule: k, key: 'k:x', expected: 'L2233333'),
-  Decided(40000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
-  Decided(40000001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
-  Decided(40000002, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
-  Decided(40000003, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
-  Decided(40000004, operation: 'peek', rule: k, key: 'k:y', expected: 'A3'),
-  Decided(40000005, operation: 'refund', rule: k, key: 'k:y', expected: 'R'),
-  Decided(41000000, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41000037, operation: 'hit', rule: c, key: 'c:z', expected: 'A5'),
-  Decided(41000074, operation: 'hit', rule: c, key: 'c:z', expected: 'A4'),
-  Decided(41000111, operation: 'hit', rule: c, key: 'c:z', expected: 'A3'),
-  Decided(41000148, operation: 'hit', rule: c, key: 'c:z', expected: 'A2'),
-  Decided(41000185, operation: 'hit', rule: c, key: 'c:z', expected: 'A1'),
-  Decided(41000222, operation: 'hit', rule: c, key: 'c:z', expected: 'A0'),
-  Decided(41000259, operation: 'hit', rule: c, key: 'c:z', expected: 'L3000'),
-  Decided(41000296, operation: 'hit', rule: c, key: 'c:z', expected: 'L2963'),
-  Decided(41000333, operation: 'hit', rule: c, key: 'c:z', expected: 'L2926'),
-  Decided(41000370, operation: 'hit', rule: c, key: 'c:z', expected: 'L2889'),
-  Decided(41000407, operation: 'hit', rule: c, key: 'c:z', expected: 'L2852'),
-  Decided(41000500, operation: 'peek', rule: c, key: 'c:z', expected: 'L2759'),
-  Decided(41000600, operation: 'hit', rule: c, key: 'c:z', expected: 'L2659'),
-  Decided(41143457, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41286314, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41429171, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41572028, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41714885, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(41857742, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(42000599, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(42143456, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
-  Decided(43000000, operation: 'refund', rule: c, key: 'c:z', expected: 'R'),
-  Decided(43000000, operation: 'peek', rule: c, key: 'c:z', expected: 'A7'),
-  Decided(43000001, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 1000, operation: 'peek', rule: k, key: 'k:x', expected: 'A3'),
+  Decided(now: 1000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(now: 1001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 2000, operation: 'peek', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 2500, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(now: 3000, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(now: 3000, operation: 'peek', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(now: 50000, operation: 'hit', rule: k, key: 'k:x', expected: 'L53000'),
+  Decided(now: 150000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(now: 150001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 3500000, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 3500001, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(now: 3500002, operation: 'hit', rule: k, key: 'k:x', expected: 'L200000'),
+  Decided(now: 3500003, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
+  Decided(now: 3500004, operation: 'hit', rule: k, key: 'k:x', expected: 'L199998'),
+  Decided(now: 3500005, operation: 'hit', rule: k, key: 'k:x', expected: 'L199997'),
+  Decided(now: 3500006, operation: 'refund', rule: k, key: 'k:x', expected: 'R'),
+  Decided(now: 3500007, operation: 'peek', rule: k, key: 'k:x', expected: 'L199995'),
+  Decided(now: 3900000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(now: 3900001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 5000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(now: 5000001, operation: 'peek', rule: k, key: 'k:x', expected: 'L2233333'),
+  Decided(now: 40000000, operation: 'hit', rule: k, key: 'k:x', expected: 'A2'),
+  Decided(now: 40000001, operation: 'hit', rule: k, key: 'k:x', expected: 'A1'),
+  Decided(now: 40000002, operation: 'hit', rule: k, key: 'k:x', expected: 'A0'),
+  Decided(now: 40000003, operation: 'hit', rule: k, key: 'k:x', expected: 'L100000'),
+  Decided(now: 40000004, operation: 'peek', rule: k, key: 'k:y', expected: 'A3'),
+  Decided(now: 40000005, operation: 'refund', rule: k, key: 'k:y', expected: 'R'),
+  Decided(now: 41000000, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41000037, operation: 'hit', rule: c, key: 'c:z', expected: 'A5'),
+  Decided(now: 41000074, operation: 'hit', rule: c, key: 'c:z', expected: 'A4'),
+  Decided(now: 41000111, operation: 'hit', rule: c, key: 'c:z', expected: 'A3'),
+  Decided(now: 41000148, operation: 'hit', rule: c, key: 'c:z', expected: 'A2'),
+  Decided(now: 41000185, operation: 'hit', rule: c, key: 'c:z', expected: 'A1'),
+  Decided(now: 41000222, operation: 'hit', rule: c, key: 'c:z', expected: 'A0'),
+  Decided(now: 41000259, operation: 'hit', rule: c, key: 'c:z', expected: 'L3000'),
+  Decided(now: 41000296, operation: 'hit', rule: c, key: 'c:z', expected: 'L2963'),
+  Decided(now: 41000333, operation: 'hit', rule: c, key: 'c:z', expected: 'L2926'),
+  Decided(now: 41000370, operation: 'hit', rule: c, key: 'c:z', expected: 'L2889'),
+  Decided(now: 41000407, operation: 'hit', rule: c, key: 'c:z', expected: 'L2852'),
+  Decided(now: 41000500, operation: 'peek', rule: c, key: 'c:z', expected: 'L2759'),
+  Decided(now: 41000600, operation: 'hit', rule: c, key: 'c:z', expected: 'L2659'),
+  Decided(now: 41143457, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41286314, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41429171, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41572028, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41714885, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 41857742, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 42000599, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 42143456, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
+  Decided(now: 43000000, operation: 'refund', rule: c, key: 'c:z', expected: 'R'),
+  Decided(now: 43000000, operation: 'peek', rule: c, key: 'c:z', expected: 'A7'),
+  Decided(now: 43000001, operation: 'hit', rule: c, key: 'c:z', expected: 'A6'),
 ];
 
 String written(RateVerdict verdict) => switch (verdict) {
@@ -133,11 +135,11 @@ void main() {
       final String answer;
       switch (operation) {
         case 'hit':
-          answer = written(buckets.hit(key, rule, now));
+          answer = written(buckets.hit(key: key, rule: rule, nowMicros: now));
         case 'peek':
-          answer = written(buckets.peek(key, rule, now));
+          answer = written(buckets.peek(key: key, rule: rule, nowMicros: now));
         default:
-          buckets.refund(key, rule, now);
+          buckets.refund(key: key, rule: rule, nowMicros: now);
           answer = 'R';
       }
       expect(answer, decided.expected, reason: '$operation of $key at $now');
@@ -153,13 +155,13 @@ void main() {
       strikeMemory: Duration(seconds: 1),
     );
     final buckets = RateBuckets(2)
-      ..hit('a', one, 0)
-      ..hit('b', one, 0)
-      ..hit('c', one, 0);
-    expect(written(buckets.peek('a', one, 1)), 'A1');
-    expect(buckets.peek('c', one, 1), isA<RateLimited>());
+      ..hit(key: 'a', rule: one, nowMicros: 0)
+      ..hit(key: 'b', rule: one, nowMicros: 0)
+      ..hit(key: 'c', rule: one, nowMicros: 0);
+    expect(written(buckets.peek(key: 'a', rule: one, nowMicros: 1)), 'A1');
+    expect(buckets.peek(key: 'c', rule: one, nowMicros: 1), isA<RateLimited>());
     buckets.clear();
-    expect(written(buckets.peek('c', one, 1)), 'A1');
+    expect(written(buckets.peek(key: 'c', rule: one, nowMicros: 1)), 'A1');
   });
 
   test('refuses buckets without capacity and a limit without calls', () {
@@ -180,6 +182,6 @@ void main() {
       maxPenalty: Duration(seconds: 1),
       strikeMemory: Duration(seconds: 1),
     );
-    expect(() => RateBuckets(1).hit('x', none, 0), throwsA(isA<KitFailure>()));
+    expect(() => RateBuckets(1).hit(key: 'x', rule: none, nowMicros: 0), throwsA(isA<KitFailure>()));
   });
 }

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -40,13 +40,11 @@ abstract final class _Op {
 
 /// What a write answers for a SQLSTATE, as `engine_kit` decides it.
 final class SqlStateVerdict {
-  const SqlStateVerdict._(this.isRefused, this.isUnavailable, this.kind, this.message, this.warning);
-
   /// Whether the code is a refusal of the write.
   final bool isRefused;
 
   /// Whether the database did not answer in time.
-  final bool isUnavailable;
+  final bool isTimedOut;
 
   /// The kind of the refusal, `conflict` say, when it is one.
   final String? kind;
@@ -57,9 +55,17 @@ final class SqlStateVerdict {
   /// The warning to log, when the refusal deserves one.
   final String? warning;
 
+  const SqlStateVerdict._({
+    required this.isRefused,
+    required this.isTimedOut,
+    required this.kind,
+    required this.message,
+    required this.warning,
+  });
+
   /// Whether the code is a fault of the program, neither a refusal nor a
   /// silent database.
-  bool get isFault => !isRefused && !isUnavailable;
+  bool get isFault => !isRefused && !isTimedOut;
 }
 
 /// The verdict for the SQLSTATE [code].
@@ -68,18 +74,22 @@ final class SqlStateVerdict {
 /// sqlStateVerdict('23505').kind; // conflict
 /// ```
 SqlStateVerdict sqlStateVerdict(String code) {
-  final answer = kitCall(_Op.sqlStateVerdict, (arguments) => arguments.text(code));
+  final answer = kitCall(op: _Op.sqlStateVerdict, write: (arguments) => arguments.text(code));
   return switch (answer.u8()) {
-    1 => SqlStateVerdict._(true, false, answer.text(), answer.text(), answer.optionalText()),
-    2 => const SqlStateVerdict._(false, true, null, null, null),
-    _ => const SqlStateVerdict._(false, false, null, null, null),
+    1 => SqlStateVerdict._(
+      isRefused: true,
+      isTimedOut: false,
+      kind: answer.text(),
+      message: answer.text(),
+      warning: answer.optionalText(),
+    ),
+    2 => const SqlStateVerdict._(isRefused: false, isTimedOut: true, kind: null, message: null, warning: null),
+    _ => const SqlStateVerdict._(isRefused: false, isTimedOut: false, kind: null, message: null, warning: null),
   };
 }
 
 /// The verb of a statement and whether it only reads.
 final class SqlVerb {
-  const SqlVerb._(this.verb, this.isReadOnly);
-
   /// The verb in capitals, past comments and common table expressions,
   /// null for a statement without a word.
   final String? verb;
@@ -88,6 +98,8 @@ final class SqlVerb {
   /// `SHOW` or `EXPLAIN` that calls no function that could write. Any
   /// doubt counts as a write.
   final bool isReadOnly;
+
+  const SqlVerb._({required this.verb, required this.isReadOnly});
 }
 
 /// The verb of [sql] and whether it only reads.
@@ -97,6 +109,6 @@ final class SqlVerb {
 /// sqlVerb('SELECT f_purge()').isReadOnly; // false
 /// ```
 SqlVerb sqlVerb(String sql) {
-  final answer = kitCall(_Op.sqlVerb, (arguments) => arguments.text(sql));
-  return SqlVerb._(answer.optionalText(), !answer.boolean());
+  final answer = kitCall(op: _Op.sqlVerb, write: (arguments) => arguments.text(sql));
+  return SqlVerb._(verb: answer.optionalText(), isReadOnly: !answer.boolean());
 }

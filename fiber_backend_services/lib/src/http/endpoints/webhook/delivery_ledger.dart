@@ -45,21 +45,21 @@ part of '../../runtime.dart';
 /// (`WebhookDeliveries`), the same for every instance.
 ///
 /// ```dart
-/// final ledger = _DeliveryLedger(signature, 'msg_1');
+/// final ledger = _DeliveryLedger(signature: signature, signed: 'msg_1');
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.taken
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.handling
 /// await ledger.settle(200, rememberFor: const Duration(days: 7));
 /// await ledger.claim(const Duration(minutes: 5)); // WebhookDeliveryClaim.handled
 /// ```
 final class _DeliveryLedger {
+  /// The Valkey key of this delivery.
+  final String key;
+
   /// The ledger entry of the delivery [signed] identifies, among those
   /// of the sender that signs with [signature], under the `prefix` of the
   /// initialized Valkey.
-  _DeliveryLedger(WebhookSignature signature, {required String signed})
+  _DeliveryLedger({required WebhookSignature signature, required String signed})
     : key = WebhookDeliveries.keyOf(prefix: Valkey.client.url.prefix, secret: signature.secret, signed: signed);
-
-  /// The Valkey key of this delivery.
-  final String key;
 
   /// The deliveries kept through the initialized Valkey.
   static WebhookDeliveries get _deliveries => WebhookDeliveries(Valkey.client);
@@ -69,11 +69,11 @@ final class _DeliveryLedger {
   ///
   /// Throws a [ValkeyException] when Valkey cannot be reached: a delivery
   /// that cannot be taken is not handled, and the sender retries it.
-  Future<WebhookDeliveryClaim> claim(Duration handlingFor) => _deliveries.claim(key, handlingFor: handlingFor);
+  Future<WebhookDeliveryClaim> claim(Duration handlingFor) => _deliveries.claim(key: key, handlingFor: handlingFor);
 
   /// Marks this delivery handled for [rememberFor] after an answer of
   /// [status] below 500, and gives it back otherwise, so the retry of the
   /// sender runs the route again.
   Future<void> settle(int status, {required Duration rememberFor}) =>
-      _deliveries.settle(key, status: status, rememberFor: rememberFor);
+      _deliveries.settle(key: key, status: status, rememberFor: rememberFor);
 }

@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
-import 'clock.dart';
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 
 /// The source of the identifiers of every row the backend writes.
 ///

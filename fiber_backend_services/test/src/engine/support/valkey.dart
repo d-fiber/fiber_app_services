@@ -45,7 +45,7 @@ String get valkeyTestUrl => Platform.environment['VALKEY_TEST_URL'] ?? (throw St
 
 /// A client on the live Valkey, closed when the current test ends.
 Future<ValkeyClient> live() async {
-  final client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl));
+  final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl));
   addTearDown(client.dispose);
   return client;
 }

@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/generated.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/identity.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
 import 'package:meta/meta.dart';
-
-import '../../../call/codec.dart';
-import 'foreign_key.dart';
-import 'generated.dart';
-import 'identity.dart';
-import 'layout.dart';
-import 'policy_schema.dart';
 
 /// A column of a table as it is declared, written
 /// by the generator of `scribe_cli`.
@@ -59,8 +58,8 @@ import 'policy_schema.dart';
 ///   name: 'account_id',
 ///   sqlType: 'uuid',
 ///   catalogType: 'uuid',
-///   notNull: true,
-///   references: ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade),
+///   isRequired: true,
+///   references: ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade),
 /// );
 ///
 /// column.definition;
@@ -68,31 +67,6 @@ import 'policy_schema.dart';
 /// ```
 @immutable
 final class ColumnSchema {
-  /// The column [name] of [sqlType], named [catalogType] by Postgres.
-  ///
-  /// Every flag defaults to false and every other argument to null: a
-  /// column that is no key, has no default, no foreign key, no check, and
-  /// is read by whoever reads its row.
-  const ColumnSchema({
-    required this.name,
-    required this.sqlType,
-    required this.catalogType,
-    required this.notNull,
-    this.primary = false,
-    this.unique = false,
-    this.indexed = false,
-    this.defaultSql,
-    this.references,
-    this.check,
-    this.generated,
-    this.identity,
-    this.collation,
-    this.encrypted = false,
-    this.secret = false,
-    this.readers,
-    this.searchIndex,
-  });
-
   /// The name of the column, the field's name in `snake_case` unless the
   /// declaration names it with `columnName`.
   final String name;
@@ -107,20 +81,20 @@ final class ColumnSchema {
 
   /// Whether the column refuses null, from a field whose Dart type is not
   /// nullable.
-  final bool notNull;
+  final bool isRequired;
 
   /// Whether the column is part of the primary key; a key column is
   /// `NOT NULL` by the key, so [definition] does not write it twice.
-  final bool primary;
+  final bool isPrimary;
 
   /// Whether two rows may not hold the same value, a `UNIQUE` constraint
   /// whose index also serves the reads filtered on the column.
-  final bool unique;
+  final bool isUnique;
 
   /// Whether the column leads an index of its own, which
   /// `TableSchema.createSql` creates unless a key or another index already
   /// leads it.
-  final bool indexed;
+  final bool isIndexed;
 
   /// The SQL default, such as `now()` or `'draft'`, or null for none.
   final String? defaultSql;
@@ -144,7 +118,7 @@ final class ColumnSchema {
 
   /// Whether the value is stored encrypted, which needs the keys of
   /// `DATABASE_ENCRYPTION_KEYS`.
-  final bool encrypted;
+  final bool isEncrypted;
 
   /// The callers besides the owner, or the members of the group, who read
   /// this column, as a grant of every row; null when every caller who
@@ -157,7 +131,32 @@ final class ColumnSchema {
 
   /// Whether the value is a secret, such as the hash of a password, which
   /// no export of the row carries.
-  final bool secret;
+  final bool isSecret;
+
+  /// The column [name] of [sqlType], named [catalogType] by Postgres.
+  ///
+  /// Every flag defaults to false and every other argument to null: a
+  /// column that is no key, has no default, no foreign key, no check, and
+  /// is read by whoever reads its row.
+  const ColumnSchema({
+    required this.name,
+    required this.sqlType,
+    required this.catalogType,
+    required this.isRequired,
+    this.isPrimary = false,
+    this.isUnique = false,
+    this.isIndexed = false,
+    this.defaultSql,
+    this.references,
+    this.check,
+    this.generated,
+    this.identity,
+    this.collation,
+    this.isEncrypted = false,
+    this.isSecret = false,
+    this.readers,
+    this.searchIndex,
+  });
 
   /// The line `CREATE TABLE` gives this column: its name, type, collation,
   /// identity or generation, `NOT NULL`, `UNIQUE`, default and check, then
@@ -175,5 +174,5 @@ final class ColumnSchema {
 
   /// The answer of the kit for this column: its [definition], then its
   /// [localDefinition].
-  KitReader _sql() => schemaCall(SchemaOp.column, (arguments) => writeColumn(arguments, this));
+  KitReader _sql() => schemaCall(op: SchemaOp.column, write: (arguments) => writeColumn(arguments, this));
 }

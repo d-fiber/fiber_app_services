@@ -27,16 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:meta/meta.dart';
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
-
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `MIME_MESSAGE`.
-  static const int message = 0x0C01;
-}
+/// The operation `MIME_MESSAGE` of `engine_kit::op` this file calls.
+const int _messageOp = 0x0C01;
 
 /// An address of a [MimeEmail], with the name shown beside it when it has
 /// one.
@@ -46,34 +42,34 @@ abstract final class _Op {
 /// break.
 ///
 /// ```dart
-/// const MimeAddress('ada@example.com', name: 'Ada Lovelace');
+/// const MimeAddress(email: 'ada@example.com', name: 'Ada Lovelace');
 /// ```
 final class MimeAddress {
-  /// The address [email], shown as [name] when given.
-  const MimeAddress(this.email, {this.name});
-
   /// The address itself, `ada@example.com`.
   final String email;
 
   /// The display name, or null.
   final String? name;
+
+  /// The address [email], shown as [name] when given.
+  const MimeAddress({required this.email, this.name});
 }
 
 /// A file a [MimeEmail] carries, whose bytes the host writes itself
 /// between two segments of [mimeSegments].
 ///
 /// ```dart
-/// const MimeAttachment('invoice.pdf', 'application/pdf');
+/// const MimeAttachment(filename: 'invoice.pdf', contentType: 'application/pdf');
 /// ```
 final class MimeAttachment {
-  /// The file [filename], of the media type [contentType].
-  const MimeAttachment(this.filename, this.contentType);
-
   /// The name the recipient sees.
   final String filename;
 
   /// The media type of the file, `application/pdf`.
   final String contentType;
+
+  /// The file [filename], of the media type [contentType].
+  const MimeAttachment({required this.filename, required this.contentType});
 }
 
 /// What [mimeSegments] builds a message from.
@@ -81,32 +77,14 @@ final class MimeAttachment {
 /// ```dart
 /// final email = MimeEmail(
 ///   id: '0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e0f',
-///   from: const MimeAddress('no-reply@fiber.dev'),
-///   to: const [MimeAddress('ada@example.com')],
+///   from: const MimeAddress(email: 'no-reply@fiber.dev'),
+///   to: const [MimeAddress(email: 'ada@example.com')],
 ///   subject: 'Hello',
 ///   sentAt: DateTime.utc(2026, 10, 1, 7, 5, 9),
 ///   text: 'Hi',
 /// );
 /// ```
 final class MimeEmail {
-  /// The email [id] from [from] to [to], [cc] and nobody else, about
-  /// [subject], sent at [sentAt].
-  const MimeEmail({
-    required this.id,
-    required this.from,
-    required this.subject,
-    required this.sentAt,
-    required this.text,
-    this.to = const [],
-    this.cc = const [],
-    this.replyTo,
-    this.language,
-    this.tag,
-    this.unsubscribe,
-    this.html,
-    this.attachments = const [],
-  });
-
   /// The identifier of the email, the local part of its `Message-ID`.
   final String id;
 
@@ -146,6 +124,24 @@ final class MimeEmail {
 
   /// The files, in the order the host writes their bytes.
   final List<MimeAttachment> attachments;
+
+  /// The email [id] from [from] to [to], [cc] and nobody else, about
+  /// [subject], sent at [sentAt].
+  const MimeEmail({
+    required this.id,
+    required this.from,
+    required this.subject,
+    required this.sentAt,
+    required this.text,
+    this.to = const [],
+    this.cc = const [],
+    this.replyTo,
+    this.language,
+    this.tag,
+    this.unsubscribe,
+    this.html,
+    this.attachments = const [],
+  });
 }
 
 /// The RFC 5322 message of [email], cut where the bytes of each attachment
@@ -168,12 +164,15 @@ List<String> mimeSegments(
   String? alternativeBoundary,
   String? mixedBoundary,
 }) {
-  final answer = kitCall(_Op.message, (arguments) {
-    writeMimeEmail(arguments, email);
-    arguments
-      ..optionalText(alternativeBoundary)
-      ..optionalText(mixedBoundary);
-  });
+  final answer = kitCall(
+    op: _messageOp,
+    write: (arguments) {
+      writeMimeEmail(arguments: arguments, email: email);
+      arguments
+        ..optionalText(alternativeBoundary)
+        ..optionalText(mixedBoundary);
+    },
+  );
   return [for (var count = answer.u32(); count > 0; count--) answer.text()];
 }
 
@@ -184,15 +183,15 @@ List<String> mimeSegments(
 /// The `Date` is the second of [MimeEmail.sentAt], its fraction dropped.
 ///
 /// ```dart
-/// kitCall(op, (arguments) => writeMimeEmail(arguments, email));
+/// kitCall(op: op, write: (arguments) => writeMimeEmail(arguments: arguments, email: email));
 /// ```
 @internal
-void writeMimeEmail(KitWriter arguments, MimeEmail email) {
-  _address(arguments, email.from);
-  _addresses(arguments, email.to);
-  _addresses(arguments, email.cc);
+void writeMimeEmail({required KitWriter arguments, required MimeEmail email}) {
+  _address(arguments: arguments, address: email.from);
+  _addresses(arguments: arguments, addresses: email.to);
+  _addresses(arguments: arguments, addresses: email.cc);
   arguments.u8(email.replyTo == null ? 0 : 1);
-  if (email.replyTo case final replyTo?) _address(arguments, replyTo);
+  if (email.replyTo case final replyTo?) _address(arguments: arguments, address: replyTo);
   final micros = email.sentAt.microsecondsSinceEpoch;
   arguments
     ..text(email.subject)
@@ -214,14 +213,14 @@ void writeMimeEmail(KitWriter arguments, MimeEmail email) {
 }
 
 /// Writes [address] as the kit reads it: its address, then its name.
-void _address(KitWriter arguments, MimeAddress address) => arguments
+void _address({required KitWriter arguments, required MimeAddress address}) => arguments
   ..text(address.email)
   ..optionalText(address.name);
 
 /// Writes [addresses] as the kit reads them: their count, then each.
-void _addresses(KitWriter arguments, List<MimeAddress> addresses) {
+void _addresses({required KitWriter arguments, required List<MimeAddress> addresses}) {
   arguments.u32(addresses.length);
   for (final address in addresses) {
-    _address(arguments, address);
+    _address(arguments: arguments, address: address);
   }
 }

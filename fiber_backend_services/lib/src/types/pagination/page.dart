@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/types/pagination/page_request.dart';
 import 'package:meta/meta.dart';
-
-import 'page_request.dart';
 
 /// A page of a list, and whether another one follows.
 ///
@@ -44,35 +43,10 @@ import 'page_request.dart';
 /// final request = PageRequest(offset: 0, size: 2);
 /// final page = Page.of(['a', 'b', 'c'], request);
 /// page.items; // ['a', 'b']
-/// page.hasMore; // true
+/// page.isMoreAvailable; // true
 /// ```
 @immutable
 final class Page<T> {
-  /// The page of [items] at [offset], [size] asked for.
-  const Page._(this.items, this.offset, this.size, {required this.hasMore});
-
-  /// The page for [request] that has nothing in it.
-  factory Page.empty(PageRequest request) => Page._(
-    List<T>.unmodifiable(const []),
-    request.offset,
-    request.size,
-    hasMore: false,
-  );
-
-  /// The page for [request] made of [rows], read with [PageRequest.limit].
-  ///
-  /// When [rows] holds the extra row, it is dropped and [hasMore] is true.
-  factory Page.of(List<T> rows, PageRequest request) {
-    final hasMore = rows.length > request.size;
-    final items = hasMore ? rows.sublist(0, request.size) : rows;
-    return Page._(
-      List<T>.unmodifiable(items),
-      request.offset,
-      request.size,
-      hasMore: hasMore,
-    );
-  }
-
   /// The rows of this page, at most [size] of them.
   final List<T> items;
 
@@ -83,20 +57,45 @@ final class Page<T> {
   final int size;
 
   /// Whether a page follows this one.
-  final bool hasMore;
+  final bool isMoreAvailable;
+
+  /// The page of [items] at [offset], [size] asked for.
+  const Page._({required this.items, required this.offset, required this.size, required this.isMoreAvailable});
+
+  /// The page for [request] that has nothing in it.
+  factory Page.empty(PageRequest request) => Page._(
+    items: List<T>.unmodifiable(const []),
+    offset: request.offset,
+    size: request.size,
+    isMoreAvailable: false,
+  );
+
+  /// The page for [request] made of [rows], read with [PageRequest.limit].
+  ///
+  /// When [rows] holds the extra row, it is dropped and [isMoreAvailable] is true.
+  factory Page.of({required List<T> rows, required PageRequest request}) {
+    final isMoreAvailable = rows.length > request.size;
+    final items = isMoreAvailable ? rows.sublist(0, request.size) : rows;
+    return Page._(
+      items: List<T>.unmodifiable(items),
+      offset: request.offset,
+      size: request.size,
+      isMoreAvailable: isMoreAvailable,
+    );
+  }
 
   /// This page with each item turned by [convert], the same position and
-  /// the same answer to [hasMore].
+  /// the same answer to [isMoreAvailable].
   Page<U> map<U>(U Function(T item) convert) => Page._(
-    List<U>.unmodifiable(items.map(convert)),
-    offset,
-    size,
-    hasMore: hasMore,
+    items: List<U>.unmodifiable(items.map(convert)),
+    offset: offset,
+    size: size,
+    isMoreAvailable: isMoreAvailable,
   );
 
   /// The page as it goes on the wire, each item turned by [item].
   Map<String, Object?> toJson(Object? Function(T value) item) => {
     'items': items.map(item).toList(),
-    'pagination': {'offset': offset, 'size': size, 'has_more': hasMore},
+    'pagination': {'offset': offset, 'size': size, 'has_more': isMoreAvailable},
   };
 }

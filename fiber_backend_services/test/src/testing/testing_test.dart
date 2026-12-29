@@ -33,9 +33,7 @@ import 'package:fiber_backend_services/server.dart';
 import 'package:fiber_backend_services/testing.dart';
 
 Response _route(RequestContext context) {
-  if (context.request.method != HttpMethod.get) {
-    return Response(statusCode: HttpStatus.methodNotAllowed);
-  }
+  if (context.request.method != HttpMethod.get) return Response(statusCode: HttpStatus.methodNotAllowed);
   return Response.json(body: {'greeting': context.read<String>()});
 }
 
@@ -106,12 +104,15 @@ void main() {
     });
 
     test('match the response of an Ok or a Failure', () {
-      expect(const Ok('hi'), isOk);
-      expect(const Ok(null, status: 204), isNoContent);
+      expect(const Ok(value: 'hi'), isOk);
+      expect(const Ok(value: null, status: 204), isNoContent);
       expect(const Failure(Refusal.conflict('Taken.')), isConflict);
-      expectBody(const Ok('hi'), body: 'hi');
+      expectBody(
+        result: const Ok(value: 'hi'),
+        body: 'hi',
+      );
       expectJsonBody(
-        const Failure(Refusal.missing('Gone.')),
+        result: const Failure(Refusal.missing('Gone.')),
         body: {
           'error': {'kind': 'missing', 'message': 'Gone.'},
         },
@@ -166,22 +167,27 @@ void main() {
     test('check a text or JSON body', () {
       final context = TestRequestContext(path: '/')..provide<String>('hi');
 
-      expectJsonBody(_route(context.context), body: {'greeting': 'hi'});
-      expectBody(Response(body: 'plain'), body: 'plain');
-    });
-
-    test('check the methods a route refuses', () async {
-      await expectNotAllowedMethods(
-        _route,
-        contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
-        allowedMethods: [HttpMethod.get],
+      expectJsonBody(result: _route(context.context), body: {'greeting': 'hi'});
+      expectBody(
+        result: Response(body: 'plain'),
+        body: 'plain',
       );
     });
 
-    test('fail when a route accepts a method it should refuse', () async {
-      await expectLater(
+    test(
+      'check the methods a route refuses',
+      () => expectNotAllowedMethods(
+        handler: _route,
+        contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
+        allowedMethods: [HttpMethod.get],
+      ),
+    );
+
+    test(
+      'fail when a route accepts a method it should refuse',
+      () => expectLater(
         expectNotAllowedMethods(
-          _route,
+          handler: _route,
           contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
           allowedMethods: [HttpMethod.post],
         ),
@@ -192,7 +198,7 @@ void main() {
             contains('GET is allowed'),
           ),
         ),
-      );
-    });
+      ),
+    );
   });
 }

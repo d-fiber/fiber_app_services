@@ -32,7 +32,7 @@ library;
 
 import 'dart:async';
 
-import '../runtime.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
 
 /// A function that answers the request of a [RequestContext].
 ///
@@ -61,7 +61,7 @@ typedef Handler = FutureOr<Response> Function(RequestContext context);
 typedef Middleware = Handler Function(Handler handler);
 
 /// The way a handler takes a middleware.
-extension HandlerUse on Handler {
+extension HandlerExtension on Handler {
   /// This handler wrapped in [middleware], so a request goes through
   /// [middleware] first.
   ///
@@ -93,9 +93,7 @@ class Pipeline {
   const Pipeline();
 
   /// A pipeline that runs [middleware] after the middleware of this one.
-  Pipeline addMiddleware(Middleware middleware) {
-    return _ChainedPipeline(middleware, parent: addHandler);
-  }
+  Pipeline addMiddleware(Middleware middleware) => _ChainedPipeline(middleware: middleware, parent: addHandler);
 
   /// [handler] wrapped in every middleware of this pipeline, the first one
   /// added outermost.
@@ -104,15 +102,15 @@ class Pipeline {
 
 /// A pipeline made of an earlier one and one more middleware.
 final class _ChainedPipeline extends Pipeline {
-  /// The pipeline that runs [_parent] then [_middleware].
-  _ChainedPipeline(this._middleware, {required this._parent});
-
   /// The middleware added last, the innermost.
   final Middleware _middleware;
 
   /// The earlier pipeline, as the function that wraps a handler in its
   /// middleware.
   final Middleware _parent;
+
+  /// The pipeline that runs [_parent] then [_middleware].
+  _ChainedPipeline({required this._middleware, required this._parent});
 
   @override
   Handler addHandler(Handler handler) => _parent(_middleware(handler));

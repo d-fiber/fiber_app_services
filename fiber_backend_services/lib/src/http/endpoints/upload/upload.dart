@@ -69,23 +69,23 @@ part of '../../runtime.dart';
 ///   @override
 ///   Future<Result<StoredObject>> call(UploadContext<VideoNote?> context) async {
 ///     final file = context.file;
-///     switch (await Bucket.videos.uploadStream(file.bytes(), [context.account!.id], filename: file.name, length: file.size)) {
+///     switch (await Bucket.videos.uploadStream(body: file.bytes(), arguments: [context.account!.id], filename: file.name, length: file.size)) {
 ///       case Stored(:final object):
-///         return Ok(object, status: 201);
+///         return Ok(value: object, status: 201);
 ///       case TooLarge(:final limit):
 ///         return Failure(Refusal.tooLarge('The video is larger than $limit.'));
 ///       case UploadRejected(:final reason):
-///         return Failure(Refusal.invalid(reason, field: 'name'));
+///         return Failure(Refusal.invalid(message: reason, field: 'name'));
 ///     }
 ///   }
 /// }
 /// ```
 abstract class Upload<T> extends Endpoint<T> {
-  /// An upload endpoint.
-  const Upload();
-
   /// The largest first request, the name, the size and the data, 1 MiB.
   static const int _maxStartBytes = 1 << 20;
+
+  /// An upload endpoint.
+  const Upload();
 
   @override
   HttpMethod get method => HttpMethod.post;
@@ -141,14 +141,12 @@ abstract class Upload<T> extends Endpoint<T> {
   ///
   /// Throws an [ArgumentError] when [maxFileBytes] is outside 1 to
   /// `uploadMaxFileBytes`.
-  void _check() {
-    RangeError.checkValueInInterval(
-      maxFileBytes,
-      1,
-      uploadMaxFileBytes,
-      '$runtimeType.maxFileBytes',
-    );
-  }
+  void _check() => RangeError.checkValueInInterval(
+    maxFileBytes,
+    1,
+    uploadMaxFileBytes,
+    '$runtimeType.maxFileBytes',
+  );
 
   /// Answers one request of an upload: its start, a part, its state or its
   /// cancellation, as its headers say.
@@ -160,21 +158,23 @@ abstract class Upload<T> extends Endpoint<T> {
     final upload = await uploads.key(token).require(path: context.path, account: context.account?.id);
     if (context.header('upload-cancel') != null) {
       await uploads.cancel(upload);
-      return const Ok(null, status: 204);
+      return const Ok(value: null, status: 204);
     }
     final offset = context.header('upload-offset');
     if (offset == null) {
-      return Ok({
-        'offset': upload.received,
-        'size': upload.byteSize,
-        'chunkSize': uploadChunkBytes,
-        'expiresAt': upload.expiresAt.toUtc().toIso8601String(),
-      });
+      return Ok(
+        value: {
+          'offset': upload.received,
+          'size': upload.byteSize,
+          'chunkSize': uploadChunkBytes,
+          'expiresAt': upload.expiresAt.toUtc().toIso8601String(),
+        },
+      );
     }
     final start =
         int.tryParse(offset) ??
         (throw const Refusal.invalid(
-          'Expected the offset of the part in Upload-Offset.',
+          message: 'Expected the offset of the part in Upload-Offset.',
           field: 'offset',
         ));
     final builder = BytesBuilder(copy: false);
@@ -185,9 +185,9 @@ abstract class Upload<T> extends Endpoint<T> {
       part: builder.takeBytes(),
     )) {
       case UploadPartial(:final received):
-        return Ok({'offset': received});
+        return Ok(value: {'offset': received});
       case UploadComplete(:final upload):
-        return _finish(context, uploads: uploads, upload: upload);
+        return _finish(context: context, uploads: uploads, upload: upload);
     }
   }
 
@@ -214,29 +214,29 @@ abstract class Upload<T> extends Endpoint<T> {
     try {
       json = jsonDecode(text);
     } on FormatException {
-      throw const Refusal.invalid('Expected a JSON body.');
+      throw const Refusal.invalid(message: 'Expected a JSON body.');
     }
     if (json is! Map<String, Object?>) {
-      throw const Refusal.invalid('Expected an object with a name and a size.');
+      throw const Refusal.invalid(message: 'Expected an object with a name and a size.');
     }
     final name = switch (json['name']) {
       final String name => name,
       _ => throw const Refusal.invalid(
-        'Expected the name of the file.',
+        message: 'Expected the name of the file.',
         field: 'name',
       ),
     };
     final size = switch (json['size']) {
       final int size => size,
       _ => throw const Refusal.invalid(
-        'Expected the size of the file in bytes.',
+        message: 'Expected the size of the file in bytes.',
         field: 'size',
       ),
     };
     final data = json['data'];
     final uploads = PendingUploads.current..checkStart(name, size, maxFileBytes: maxFileBytes);
     await start(
-      UploadStartContext(context, body: _dataOf(data), name: name, size: size),
+      UploadStartContext(context: context, body: _dataOf(data), name: name, size: size),
     );
     final started = await uploads.start(
       path: context.path,
@@ -246,7 +246,7 @@ abstract class Upload<T> extends Endpoint<T> {
       data: data == null ? null : jsonEncode(data),
     );
     return Ok(
-      {
+      value: {
         'upload': started.token,
         'offset': 0,
         'chunkSize': uploadChunkBytes,
@@ -263,13 +263,13 @@ abstract class Upload<T> extends Endpoint<T> {
   /// A removal that fails is written to the journal rather than answered:
   /// the route did its work, and the sweep of expired uploads takes the
   /// file later.
-  Future<Result> _finish(
-    RequestContext context, {
+  Future<Result> _finish({
+    required RequestContext context,
     required PendingUploads uploads,
     required PendingUpload upload,
   }) async {
     final file = ReceivedFile(
-      upload.name,
+      name: upload.name,
       size: upload.byteSize,
       read: () => uploads.bytesOf(upload),
     );
@@ -279,7 +279,7 @@ abstract class Upload<T> extends Endpoint<T> {
     });
     Response response;
     try {
-      final result = await call(UploadContext(context, body: data, file: file));
+      final result = await call(UploadContext(context: context, body: data, file: file));
       response = result.toResponse();
     } on Refusal catch (refusal) {
       response = Failure(refusal).toResponse();
@@ -289,7 +289,7 @@ abstract class Upload<T> extends Endpoint<T> {
         await uploads.finish(upload);
       } on Object catch (error) {
         _uploadLog.warning(
-          'finished upload not removed',
+          message: 'finished upload not removed',
           fields: {'upload': upload.id, 'error': '$error'},
         );
       }
@@ -307,14 +307,14 @@ abstract class Upload<T> extends Endpoint<T> {
     if (json == null) {
       if (null is T) return null as T;
       throw const Refusal.invalid(
-        'Expected data beside the file.',
+        message: 'Expected data beside the file.',
         field: 'data',
       );
     }
     try {
       return _fromJson<T>(json);
     } on Refusal catch (refusal) {
-      throw Refusal.invalid(refusal.message, field: 'data');
+      throw Refusal.invalid(message: refusal.message, field: 'data');
     }
   }
 }
@@ -332,16 +332,9 @@ const Logger _uploadLog = Logger('http:upload');
 /// two passes takes two streams.
 ///
 /// ```dart
-/// final result = await Bucket.videos.uploadStream(file.bytes(), [id], filename: file.name, length: file.size);
+/// final result = await Bucket.videos.uploadStream(body: file.bytes(), arguments: [id], filename: file.name, length: file.size);
 /// ```
 final class ReceivedFile {
-  /// The file [name] of [size] bytes, whose bytes `read` streams.
-  ReceivedFile(this.name, {required this.size, required this._read});
-
-  /// The file [name] whose bytes are [bytes], for a test.
-  ReceivedFile.fromBytes(String name, {required List<int> bytes})
-    : this(name, size: bytes.length, read: () => Stream.value(bytes));
-
   /// The name of the file, as the client sent it.
   final String name;
 
@@ -350,6 +343,13 @@ final class ReceivedFile {
 
   /// Streams the bytes of the file.
   final Stream<List<int>> Function() _read;
+
+  /// The file [name] of [size] bytes, whose bytes `read` streams.
+  ReceivedFile({required this.name, required this.size, required this._read});
+
+  /// The file [name] whose bytes are [bytes], for a test.
+  ReceivedFile.fromBytes({required String name, required List<int> bytes})
+    : this(name: name, size: bytes.length, read: () => Stream.value(bytes));
 
   /// The bytes of the file, a part at a time.
   Stream<List<int>> bytes() => _read();
@@ -362,19 +362,19 @@ final class ReceivedFile {
 /// ```dart
 /// @override
 /// void start(UploadStartContext<void> context) {
-///   if (!context.name.endsWith('.mp4')) throw const Refusal.invalid('Expected an MP4.', field: 'name');
+///   if (!context.name.endsWith('.mp4')) throw const Refusal.invalid(message: 'Expected an MP4.', field: 'name');
 /// }
 /// ```
 final class UploadStartContext<T> extends _DecodedContext<T> {
-  /// The context of a request, wrapped, that starts an upload of [size]
-  /// bytes named [name] with the data [body].
-  UploadStartContext(super.context, {required super.body, required this.name, required this.size});
-
   /// The name of the file to come, not checked yet.
   final String name;
 
   /// The size of the file to come, in bytes, not checked yet.
   final int size;
+
+  /// The context of a request, wrapped, that starts an upload of [size]
+  /// bytes named [name] with the data [body].
+  UploadStartContext({required super.context, required super.body, required this.name, required this.size});
 }
 
 /// What [Upload.call] receives once the last part arrived: the request of
@@ -385,10 +385,10 @@ final class UploadStartContext<T> extends _DecodedContext<T> {
 /// final file = context.file; // clip.mp4, 52428800 bytes
 /// ```
 final class UploadContext<T> extends _DecodedContext<T> {
-  /// The context of the last request, wrapped, with the data [body] and
-  /// [file].
-  UploadContext(super.context, {required super.body, required this.file});
-
   /// The file the parts made.
   final ReceivedFile file;
+
+  /// The context of the last request, wrapped, with the data [body] and
+  /// [file].
+  UploadContext({required super.context, required super.body, required this.file});
 }

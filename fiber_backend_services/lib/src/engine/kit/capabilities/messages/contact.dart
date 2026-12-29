@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -52,7 +52,8 @@ abstract final class _Op {
 /// normalizeContactEmail('ada@localhost'); // null
 /// normalizeContactEmail('ada@example.com.'); // null
 /// ```
-String? normalizeContactEmail(String raw) => kitCall(_Op.email, (arguments) => arguments.text(raw)).optionalText();
+String? normalizeContactEmail(String raw) =>
+    kitCall(op: _Op.email, write: (arguments) => arguments.text(raw)).optionalText();
 
 /// The number [raw] spells in the form E.164, `+` then 7 to 15 digits,
 /// once spaces, dots, dashes and parentheses are dropped, or null.
@@ -61,7 +62,8 @@ String? normalizeContactEmail(String raw) => kitCall(_Op.email, (arguments) => a
 /// normalizeContactPhone('+33 6 12 34 56 78'); // +33612345678
 /// normalizeContactPhone('06 12 34 56 78'); // null
 /// ```
-String? normalizeContactPhone(String raw) => kitCall(_Op.phone, (arguments) => arguments.text(raw)).optionalText();
+String? normalizeContactPhone(String raw) =>
+    kitCall(op: _Op.phone, write: (arguments) => arguments.text(raw)).optionalText();
 
 /// [phone] with all but its first three and last two characters replaced
 /// by `*`, or every character when it has six or fewer.
@@ -69,4 +71,4 @@ String? normalizeContactPhone(String raw) => kitCall(_Op.phone, (arguments) => a
 /// ```dart
 /// maskContactPhone('+33612345678'); // +33*******78
 /// ```
-String maskContactPhone(String phone) => kitCall(_Op.maskPhone, (arguments) => arguments.text(phone)).text();
+String maskContactPhone(String phone) => kitCall(op: _Op.maskPhone, write: (arguments) => arguments.text(phone)).text();

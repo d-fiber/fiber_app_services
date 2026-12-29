@@ -66,7 +66,7 @@ void main() {
 
       // Assert
       expect(result, isA<Stored>());
-      final listed = await Bucket.attachments.list(const [], PageRequest(offset: 0, size: 100));
+      final listed = await Bucket.attachments.list(arguments: const [], request: PageRequest(offset: 0, size: 100));
       expect(listed.items.map((object) => object.key.value), contains('todos/${todo.id}/attachment'));
     });
 
@@ -106,7 +106,7 @@ void main() {
       await Services.attachments.attachment.detach(todo.id);
 
       // Assert
-      final listed = await Bucket.attachments.list(const [], PageRequest(offset: 0, size: 100));
+      final listed = await Bucket.attachments.list(arguments: const [], request: PageRequest(offset: 0, size: 100));
       expect(listed.items.map((object) => object.key.value), isNot(contains('todos/${todo.id}/attachment')));
     });
   });

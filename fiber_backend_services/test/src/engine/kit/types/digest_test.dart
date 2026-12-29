@@ -66,18 +66,18 @@ const List<String> nistSha1 = [
 ];
 
 /// Bytes of a random length up to [max], drawn from [random].
-Uint8List randomBytes(Random random, int max) =>
+Uint8List randomBytes({required Random random, required int max}) =>
     Uint8List.fromList(List<int>.generate(random.nextInt(max + 1), (_) => random.nextInt(256)));
 
 /// A random text of up to [max] characters, from ASCII to emoji.
-String randomText(Random random, int max) {
+String randomText({required Random random, required int max}) {
   const alphabet = ['a', 'Z', '0', ':', ' ', 'é', '€', '漢', '😀', '\n', '\u0000'];
   return List<String>.generate(random.nextInt(max + 1), (_) => alphabet[random.nextInt(alphabet.length)]).join();
 }
 
 /// Whether [answer] lists [suffix], as `BreachedPasswords` of scribe read
 /// it in Dart before the kit did.
-bool dartListed(String answer, String suffix) {
+bool dartListed({required String answer, required String suffix}) {
   for (final line in const LineSplitter().convert(answer)) {
     final colon = line.indexOf(':');
     if (colon < 0 || line.substring(0, colon) != suffix) continue;
@@ -90,30 +90,28 @@ void main() {
   group('the NIST vectors', () {
     test('hash with SHA-256 as the NIST and package:crypto do', () {
       // Arrange
-      final expected = [for (final message in nistMessages) crypto.sha256.convert(message).toString()];
+      final expected = nistMessages.map((message) => crypto.sha256.convert(message).toString()).toList();
 
       // Act
-      final digests = [for (final message in nistMessages) sha256Hex(message)];
-      final raw = [for (final message in nistMessages) sha256Digest(message)];
+      final digests = nistMessages.map(sha256Hex).toList();
+      final raw = nistMessages.map(sha256Digest).toList();
 
       // Assert
       expect(digests, nistSha256);
       expect(expected, nistSha256);
-      expect(raw, [for (final message in nistMessages) crypto.sha256.convert(message).bytes]);
+      expect(raw, nistMessages.map((message) => crypto.sha256.convert(message).bytes).toList());
     });
 
     test('hash with SHA-1 as the NIST and package:crypto do', () {
       // Arrange
-      final passwords = [for (final message in nistMessages) utf8.decode(message)];
+      final passwords = nistMessages.map(utf8.decode).toList();
 
       // Act
-      final ranges = [for (final password in passwords) BreachRange.of(password)];
+      final ranges = passwords.map(BreachRange.of).toList();
 
       // Assert
-      expect([for (final range in ranges) '${range.prefix}${range.suffix}'], nistSha1);
-      expect([
-        for (final message in nistMessages) crypto.sha1.convert(message).toString().toUpperCase(),
-      ], nistSha1);
+      expect(ranges.map((range) => '${range.prefix}${range.suffix}').toList(), nistSha1);
+      expect(nistMessages.map((message) => crypto.sha1.convert(message).toString().toUpperCase()).toList(), nistSha1);
     });
 
     test('sign the RFC 4231 vectors with HMAC-SHA256', () {
@@ -132,7 +130,7 @@ void main() {
       ];
 
       // Act
-      final signatures = [for (var at = 0; at < keys.length; at++) hmacSha256Hex(messages[at], key: keys[at])];
+      final signatures = [for (var at = 0; at < keys.length; at++) hmacSha256Hex(message: messages[at], key: keys[at])];
 
       // Assert
       expect(signatures, [
@@ -148,19 +146,19 @@ void main() {
     test('hash and sign the same bytes as package:crypto', () {
       // Arrange
       final random = Random(20261214);
-      final inputs = [for (var at = 0; at < 3000; at++) randomBytes(random, at < 2000 ? 300 : 70000)];
-      final keys = [for (final _ in inputs) randomBytes(random, 200)];
+      final inputs = [for (var at = 0; at < 3000; at++) randomBytes(random: random, max: at < 2000 ? 300 : 70000)];
+      final keys = inputs.map((_) => randomBytes(random: random, max: 200)).toList();
 
       // Act
       final mismatches = [
         for (var at = 0; at < inputs.length; at++)
           if (sha256Hex(inputs[at]) != crypto.sha256.convert(inputs[at]).toString() ||
-              !_same(sha256Digest(inputs[at]), crypto.sha256.convert(inputs[at]).bytes) ||
+              !_same(a: sha256Digest(inputs[at]), b: crypto.sha256.convert(inputs[at]).bytes) ||
               !_same(
-                hmacSha256(inputs[at], key: keys[at]),
-                crypto.Hmac(crypto.sha256, keys[at]).convert(inputs[at]).bytes,
+                a: hmacSha256(message: inputs[at], key: keys[at]),
+                b: crypto.Hmac(crypto.sha256, keys[at]).convert(inputs[at]).bytes,
               ) ||
-              hmacSha256Hex(inputs[at], key: keys[at]) !=
+              hmacSha256Hex(message: inputs[at], key: keys[at]) !=
                   crypto.Hmac(crypto.sha256, keys[at]).convert(inputs[at]).toString())
             at,
       ];
@@ -172,7 +170,7 @@ void main() {
     test('hash parts cut anywhere as package:crypto hashes the whole', () {
       // Arrange
       final random = Random(1214);
-      final files = [for (var at = 0; at < 300; at++) randomBytes(random, 200000)];
+      final files = [for (var at = 0; at < 300; at++) randomBytes(random: random, max: 200000)];
 
       // Act
       final mismatches = <int>[];
@@ -195,7 +193,7 @@ void main() {
     test('split the SHA-1 of a password as package:crypto does', () {
       // Arrange
       final random = Random(42);
-      final passwords = [for (var at = 0; at < 3000; at++) randomText(random, 64)];
+      final passwords = [for (var at = 0; at < 3000; at++) randomText(random: random, max: 64)];
 
       // Act
       final mismatches = [
@@ -232,7 +230,7 @@ void main() {
       final mismatches = [
         for (final answer in answers)
           for (final suffix in suffixes)
-            if (isBreachListed(answer, suffix: suffix) != dartListed(answer, suffix))
+            if (isBreachListed(answer, suffix: suffix) != dartListed(answer: answer, suffix: suffix))
               '$suffix in ${jsonEncode(answer)}',
       ];
 
@@ -260,7 +258,7 @@ void main() {
 String _rangeText(BreachRange range) => '${range.prefix}${range.suffix}';
 
 /// Whether [a] and [b] hold the same bytes.
-bool _same(List<int> a, List<int> b) {
+bool _same({required List<int> a, required List<int> b}) {
   if (a.length != b.length) return false;
   for (var at = 0; at < a.length; at++) {
     if (a[at] != b[at]) return false;

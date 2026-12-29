@@ -29,13 +29,12 @@
 
 import 'dart:convert';
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 import 'package:meta/meta.dart';
-
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import 'valkey_exception.dart';
-import 'valkey_url.dart';
 
 /// The number of hash slots a cluster divides its keys among, 16384.
 const int valkeySlotCount = 16384;
@@ -69,18 +68,6 @@ const int valkeySlotCount = 16384;
 /// await client.dispose();
 /// ```
 final class ValkeyClient {
-  ValkeyClient._(this.url)
-    : _handle = kitCall(
-        _Op.client,
-        (arguments) => arguments.u64(url.handle),
-      ).u64() {
-    kitHandles.attach(this, _handle);
-  }
-
-  /// The client of [url], ready; no connection opens before the first
-  /// command.
-  static Future<ValkeyClient> initialize(ValkeyUrl url) async => ValkeyClient._(url);
-
   /// How many times a command to a cluster follows a `MOVED` or an `ASK`
   /// before its error is thrown, 5.
   static const int maxRedirects = 5;
@@ -90,6 +77,19 @@ final class ValkeyClient {
 
   /// The number of the client in Rust.
   final int _handle;
+  bool _isDisposed = false;
+
+  ValkeyClient._(this.url)
+    : _handle = kitCall(
+        op: _Op.client,
+        write: (arguments) => arguments.u64(url.handle),
+      ).u64() {
+    kitHandles.attach(this, _handle);
+  }
+
+  /// The client of [url], ready; no connection opens before the first
+  /// command.
+  static Future<ValkeyClient> initialize(ValkeyUrl url) async => ValkeyClient._(url);
 
   /// The number of the client in Rust, which the operations of the
   /// services that run their own commands on this client, such as the
@@ -107,7 +107,7 @@ final class ValkeyClient {
   Future<Object?> command(List<Object> command) async {
     final answer = await ServiceMailbox.call(
       _Op.command,
-      (arguments) => _writeCommand(arguments..u64(_handle), command),
+      (arguments) => _writeCommand(arguments: arguments..u64(_handle), command: command),
     );
     final outcome = _readOutcome(answer);
     answer.end();
@@ -132,7 +132,7 @@ final class ValkeyClient {
         ..u64(_handle)
         ..u32(commands.length);
       for (final command in commands) {
-        _writeCommand(arguments, command);
+        _writeCommand(arguments: arguments, command: command);
       }
     });
     final count = answer.u32();
@@ -150,14 +150,13 @@ final class ValkeyClient {
 
   /// Whether [dispose] ran.
   bool get isDisposed => _isDisposed;
-  bool _isDisposed = false;
 
   /// Closes every connection; every command afterwards throws a
   /// [StateError]. Does nothing the second time.
   Future<void> dispose() async {
     if (_isDisposed) return;
     _isDisposed = true;
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle));
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle));
   }
 }
 
@@ -173,8 +172,8 @@ final class ValkeyClient {
 /// valkeyKeySlot('{user:42}:a') == valkeyKeySlot('{user:42}:b'); // true
 /// ```
 int valkeyKeySlot(Object key) => kitCall(
-  _Op.keySlot,
-  (arguments) => arguments.bytes(_bytesOf(key)),
+  op: _Op.keySlot,
+  write: (arguments) => arguments.bytes(_bytesOf(key)),
 ).u32();
 
 /// The slot every key of [command] belongs to, or null for a command that
@@ -190,8 +189,8 @@ int valkeyKeySlot(Object key) => kitCall(
 /// ```
 int? valkeyCommandSlot(List<Object> command) {
   final answer = kitCall(
-    _Op.commandSlot,
-    (arguments) => _writeCommand(arguments, command),
+    op: _Op.commandSlot,
+    write: (arguments) => _writeCommand(arguments: arguments, command: command),
   );
   return switch (answer.u8()) {
     0 => null,
@@ -202,7 +201,7 @@ int? valkeyCommandSlot(List<Object> command) {
 
 /// Writes [command] to [arguments]: its count, then each argument as
 /// bytes.
-void _writeCommand(KitWriter arguments, List<Object> command) {
+void _writeCommand({required KitWriter arguments, required List<Object> command}) {
   arguments.u32(command.length);
   for (final argument in command) {
     arguments.bytes(_bytesOf(argument));
@@ -227,21 +226,21 @@ List<int> _bytesOf(Object argument) => switch (argument) {
 /// The outcome [answer] reads next: its reply, or what it failed with, a
 /// [ValkeyCommandFailure], a [ValkeyUnavailable] or a [StateError].
 _Outcome _readOutcome(KitReader answer) => switch (answer.u8()) {
-  0 => _Outcome(_readReply(answer)),
-  1 => _Outcome(null, failure: ValkeyCommandFailure(answer.text())),
-  2 => _Outcome(null, failure: ValkeyUnavailable(answer.text())),
-  _ => _Outcome(null, failure: StateError(answer.text())),
+  0 => _Outcome(reply: _readReply(answer)),
+  1 => _Outcome(reply: null, failure: ValkeyCommandFailure(answer.text())),
+  2 => _Outcome(reply: null, failure: ValkeyUnavailable(answer.text())),
+  _ => _Outcome(reply: null, failure: StateError(answer.text())),
 };
 
 /// The outcome of one command: its reply, or what it failed with.
 final class _Outcome {
-  const _Outcome(this.reply, {this.failure});
-
   /// The reply, null when the command failed.
   final Object? reply;
 
   /// What the command failed with, or null when it answered.
   final Object? failure;
+
+  const _Outcome({required this.reply, this.failure});
 }
 
 /// Throws [failure], a failure [_readOutcome] read.

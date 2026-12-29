@@ -48,16 +48,16 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/count'),
+          EngineRoute(methods: ['POST'], pattern: '/count'),
         ],
         onRequest: (request) async {
           final body = await request.readBody();
           request.respond(200, body: utf8.encode('${body.length}'));
         },
       );
-      expect((await send(server, 'POST', '/count', body: [1, 2, 3])).body, '3');
+      expect((await send(server: server, method: 'POST', path: '/count', body: [1, 2, 3])).body, '3');
       final large = Uint8List(300000);
-      expect((await send(server, 'POST', '/count', body: large)).body, '300000');
+      expect((await send(server: server, method: 'POST', path: '/count', body: large)).body, '300000');
     },
   );
 
@@ -67,14 +67,14 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/small', maxBodyBytes: 10),
+          EngineRoute(methods: ['POST'], pattern: '/small', maxBodyBytes: 10),
         ],
-        onRequest: (request) => fail('the declared length is refused first'),
+        onRequest: (_) => fail('the declared length is refused first'),
       );
       final reply = await send(
-        server,
-        'POST',
-        '/small',
+        server: server,
+        method: 'POST',
+        path: '/small',
         body: Uint8List(11),
       );
       final status = reply.status;
@@ -90,8 +90,8 @@ void main() {
         settings: const EngineSettings(
           address: '127.0.0.1',
           port: 0,
-          accessLog: false,
-          fallback: true,
+          isAccessLogged: false,
+          isFallback: true,
           fallbackMaxBodyBytes: 10,
           fallbackBodyTimeout: Duration(seconds: 5),
         ),
@@ -102,8 +102,8 @@ void main() {
       );
 
       // Act
-      final within = await send(server, 'POST', '/anywhere', body: Uint8List(10));
-      final past = await send(server, 'POST', '/anywhere', body: Uint8List(11));
+      final within = await send(server: server, method: 'POST', path: '/anywhere', body: Uint8List(10));
+      final past = await send(server: server, method: 'POST', path: '/anywhere', body: Uint8List(11));
 
       // Assert
       expect(within.body, '10');
@@ -118,7 +118,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['POST'], '/small', maxBodyBytes: 10),
+          EngineRoute(methods: ['POST'], pattern: '/small', maxBodyBytes: 10),
         ],
         onRequest: (request) async {
           try {
@@ -149,7 +149,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/count'),
+        EngineRoute(methods: ['POST'], pattern: '/count'),
       ],
       onRequest: (request) async {
         request.respond(202);
@@ -162,9 +162,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'POST',
-      '/count',
+      server: server,
+      method: 'POST',
+      path: '/count',
       body: Uint8List(300000),
     );
     final status = reply.status;
@@ -176,7 +176,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/count'),
+        EngineRoute(methods: ['POST'], pattern: '/count'),
       ],
       onRequest: (request) async {
         final first = await request.readBody();
@@ -188,11 +188,11 @@ void main() {
       },
     );
     expect(
-      (await send(server, 'POST', '/count', body: [1, 2, 3])).body,
+      (await send(server: server, method: 'POST', path: '/count', body: [1, 2, 3])).body,
       '3 StateError',
     );
     expect(
-      (await send(server, 'POST', '/count', body: Uint8List(300000))).body,
+      (await send(server: server, method: 'POST', path: '/count', body: Uint8List(300000))).body,
       '300000 StateError',
     );
   });
@@ -202,12 +202,12 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/up'),
+        EngineRoute(methods: ['POST'], pattern: '/up'),
       ],
       onRequest: (request) async {
         final max = int.parse(request.head.query!);
         final bound = request.bound(maxBytes: max, timeout: const Duration(seconds: 30));
-        bounds['${request.head.bodyStreams} $max'] = bound;
+        bounds['${request.head.isBodyStreamed} $max'] = bound;
         if (bound == BodyBound.tooLarge) {
           request.respond(413);
           return;
@@ -221,10 +221,10 @@ void main() {
       },
     );
 
-    final small = (await send(server, 'POST', '/up?10', body: Uint8List(11))).status;
-    final fits = (await send(server, 'POST', '/up?11', body: Uint8List(11))).status;
-    final declared = (await send(server, 'POST', '/up?100000', body: Uint8List(100001))).status;
-    final streamed = (await send(server, 'POST', '/up?200000', body: Uint8List(100001))).status;
+    final small = (await send(server: server, method: 'POST', path: '/up?10', body: Uint8List(11))).status;
+    final fits = (await send(server: server, method: 'POST', path: '/up?11', body: Uint8List(11))).status;
+    final declared = (await send(server: server, method: 'POST', path: '/up?100000', body: Uint8List(100001))).status;
+    final streamed = (await send(server: server, method: 'POST', path: '/up?200000', body: Uint8List(100001))).status;
 
     expect([small, fits, declared, streamed], [413, 200, 413, 200]);
     expect(bounds, {
@@ -241,7 +241,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['POST'], '/up'),
+        EngineRoute(methods: ['POST'], pattern: '/up'),
       ],
       onRequest: (request) async {
         bound.complete(request.bound(maxBytes: 10, timeout: const Duration(seconds: 30)));

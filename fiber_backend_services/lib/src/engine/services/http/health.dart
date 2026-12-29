@@ -27,15 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../kit/call/call.dart';
-import '../clients/postgres/postgres.dart';
-import '../clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
 
-/// The operations of `engine_services` this file calls.
-abstract final class _Op {
-  /// `HEALTH_FOLLOW`.
-  static const int follow = 0x2020;
-}
+/// The operation `HEALTH_FOLLOW` of `engine_kit::op` this file calls.
+const int _followOp = 0x2020;
 
 /// Has the readiness probe of the engine, `/_health/ready`, check [pool]
 /// with `SELECT 1`.
@@ -49,7 +46,7 @@ abstract final class _Op {
 /// ```dart
 /// followDatabaseHealth(pool);
 /// ```
-void followDatabaseHealth(PostgresPoolHandle pool) => _follow(0, pool.handle);
+void followDatabaseHealth(PostgresPoolHandle pool) => _follow(service: 0, handle: pool.handle);
 
 /// Has the readiness probe of the engine check [client] with `PING`, as
 /// [followDatabaseHealth] says.
@@ -57,12 +54,12 @@ void followDatabaseHealth(PostgresPoolHandle pool) => _follow(0, pool.handle);
 /// ```dart
 /// followValkeyHealth(client);
 /// ```
-void followValkeyHealth(ValkeyClient client) => _follow(1, client.handle);
+void followValkeyHealth(ValkeyClient client) => _follow(service: 1, handle: client.handle);
 
 /// Follows the [handle] of a pool (0) or a client (1) of [service].
-void _follow(int service, int handle) => kitCall(
-  _Op.follow,
-  (arguments) => arguments
+void _follow({required int service, required int handle}) => kitCall(
+  op: _followOp,
+  write: (arguments) => arguments
     ..u8(service)
     ..u64(handle),
 ).end();

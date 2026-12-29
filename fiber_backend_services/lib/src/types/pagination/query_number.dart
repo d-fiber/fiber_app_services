@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../engine/kit.dart' as kit;
+import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 
-import '../errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 
 /// The whole number the query parameter [name] holds, or [fallback] when it
 /// is absent or empty.
@@ -41,20 +41,20 @@ import '../errors/refusal.dart';
 /// whole number.
 ///
 /// ```dart
-/// readQueryNumber({'size': '30'}, 'size', 20); // 30
-/// readQueryNumber({}, 'size', 20); // 20
+/// readQueryNumber(query: {'size': '30'}, name: 'size', fallback: 20); // 30
+/// readQueryNumber(query: {}, name: 'size', fallback: 20); // 20
 /// ```
-int readQueryNumber(Map<String, String> query, String name, int fallback) {
+int readQueryNumber({required Map<String, String> query, required String name, required int fallback}) {
   final raw = query[name];
   if (raw == null || raw.isEmpty) return fallback;
-  return kit.wholeNumber(raw) ?? (throw Refusal.invalid('$name is not a number', field: name));
+  return kit.wholeNumber(raw) ?? (throw Refusal.invalid(message: '$name is not a number', field: name));
 }
 
 /// Checks that [size] is a page size from 1 to [maxSize].
 ///
 /// Throws a [Refusal] of kind `invalid` on `size` otherwise.
-void checkPageSize(int size, int maxSize) {
+void checkPageSize({required int size, required int maxSize}) {
   if (size < 1 || size > maxSize) {
-    throw Refusal.invalid('size must be 1 to $maxSize', field: 'size');
+    throw Refusal.invalid(message: 'size must be 1 to $maxSize', field: 'size');
   }
 }

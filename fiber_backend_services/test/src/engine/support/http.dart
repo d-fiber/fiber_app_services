@@ -39,26 +39,24 @@ import 'package:fiber_backend_services/src/engine/engine.dart';
 
 /// The settings of a test server: the loopback, a free port, no access
 /// record, so a test reads only the lines it causes.
-const local = EngineSettings(address: '127.0.0.1', port: 0, accessLog: false);
+const local = EngineSettings(address: '127.0.0.1', port: 0, isAccessLogged: false);
 
 /// The answer of a request `send` made: its status, its headers, several
 /// values joined by commas, and its body as text.
 final class Sent {
-  const Sent(this.status, {required this.headers, required this.body});
-
   final int status;
-
   final Map<String, String> headers;
-
   final String body;
+
+  const Sent({required this.status, required this.headers, required this.body});
 }
 
 /// Sends [method] on [path] to [server], with [headers] and [body], and
 /// gives the status, the headers joined by `, `, and the body as text.
-Future<Sent> send(
-  EngineServer server,
-  String method,
-  String path, {
+Future<Sent> send({
+  required EngineServer server,
+  required String method,
+  required String path,
   List<int>? body,
   Map<String, String> headers = const {},
 }) async {
@@ -75,7 +73,7 @@ Future<Sent> send(
     final text = await utf8.decodeStream(response);
     final kept = <String, String>{};
     response.headers.forEach((name, values) => kept[name] = values.join(', '));
-    return Sent(response.statusCode, headers: kept, body: text);
+    return Sent(status: response.statusCode, headers: kept, body: text);
   } finally {
     client.close(force: true);
   }

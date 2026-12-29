@@ -33,45 +33,43 @@ import 'dart:io';
 import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('sends a call and reads its answer, or names its failure', () async {
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) async {
-      final body = await utf8.decodeStream(request);
-      request.response
-        ..statusCode = request.uri.path == '/missing' ? 404 : 200
-        ..headers.set('x-echo', '${request.method} $body')
-        ..write(request.uri.path == '/big' ? 'x' * 100 : 'ok');
-      await request.response.close();
-    });
-    final client = await CloudHttpClient.initialize(maxBytes: 64);
-    addTearDown(client.dispose);
-    final base = Uri.parse('http://127.0.0.1:${server.port}');
-
-    final answer = await client.send(
-      'POST',
-      base.replace(path: '/a'),
-      body: utf8.encode('hi'),
-    );
-    final missing = await client.send('GET', base.replace(path: '/missing'));
-
-    expect(answer.status, 200);
-    expect(answer.headers['x-echo'], 'POST hi');
-    expect(utf8.decode(answer.body), 'ok');
-    expect(missing.status, 404);
-    await expectLater(
-      client.send('GET', base.replace(path: '/big')),
-      throwsA(isA<CloudHttpRefused>().having((f) => f.status, 'status', 200)),
-    );
-    await expectLater(
-      client.send('GET', Uri.parse('http://127.0.0.1:1/')),
-      throwsA(isA<CloudHttpUnavailable>()),
-    );
-    client.dispose();
-    await expectLater(
-      client.send('GET', base.replace(path: '/a')),
-      throwsStateError,
-    );
+void main() => test('sends a call and reads its answer, or names its failure', () async {
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) async {
+    final body = await utf8.decodeStream(request);
+    request.response
+      ..statusCode = request.uri.path == '/missing' ? 404 : 200
+      ..headers.set('x-echo', '${request.method} $body')
+      ..write(request.uri.path == '/big' ? 'x' * 100 : 'ok');
+    await request.response.close();
   });
-}
+  final client = await CloudHttpClient.initialize(maxBytes: 64);
+  addTearDown(client.dispose);
+  final base = Uri.parse('http://127.0.0.1:${server.port}');
+
+  final answer = await client.send(
+    'POST',
+    base.replace(path: '/a'),
+    body: utf8.encode('hi'),
+  );
+  final missing = await client.send('GET', base.replace(path: '/missing'));
+
+  expect(answer.status, 200);
+  expect(answer.headers['x-echo'], 'POST hi');
+  expect(utf8.decode(answer.body), 'ok');
+  expect(missing.status, 404);
+  await expectLater(
+    client.send('GET', base.replace(path: '/big')),
+    throwsA(isA<CloudHttpRefused>().having((f) => f.status, 'status', 200)),
+  );
+  await expectLater(
+    client.send('GET', Uri.parse('http://127.0.0.1:1/')),
+    throwsA(isA<CloudHttpUnavailable>()),
+  );
+  client.dispose();
+  await expectLater(
+    client.send('GET', base.replace(path: '/a')),
+    throwsStateError,
+  );
+});

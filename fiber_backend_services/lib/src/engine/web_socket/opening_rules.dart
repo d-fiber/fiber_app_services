@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -67,25 +67,28 @@ enum WebSocketOpening {
 /// so a socket opens on the same requests whichever way it is declared.
 ///
 /// ```dart
-/// webSocketOpening('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
+/// checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: {'upgrade': 'websocket'});
 /// // WebSocketOpening.invalid: no Connection, version or key
 /// ```
-WebSocketOpening webSocketOpening(
-  String method,
-  String version,
-  Map<String, String> headers,
-) {
-  final answer = kitCall(_Op.opening, (arguments) {
-    arguments
-      ..text(method)
-      ..text(version)
-      ..u32(headers.length);
-    for (final MapEntry(:key, :value) in headers.entries) {
+WebSocketOpening checkWebSocketHandshake({
+  required String method,
+  required String version,
+  required Map<String, String> headers,
+}) {
+  final answer = kitCall(
+    op: _Op.opening,
+    write: (arguments) {
       arguments
-        ..text(key)
-        ..text(value);
-    }
-  });
+        ..text(method)
+        ..text(version)
+        ..u32(headers.length);
+      for (final MapEntry(:key, :value) in headers.entries) {
+        arguments
+          ..text(key)
+          ..text(value);
+      }
+    },
+  );
   return WebSocketOpening.values[answer.u8()];
 }
 
@@ -96,33 +99,36 @@ WebSocketOpening webSocketOpening(
 /// its origins alone, without case, otherwise.
 ///
 /// ```dart
-/// webSocketOriginAdmitted('https://app.test', scheme: 'https', host: 'app.test'); // true
-/// webSocketOriginAdmitted('https://evil.test', scheme: 'https', host: 'app.test'); // false
+/// webSocketOriginAdmitted(origin: 'https://app.test', scheme: 'https', host: 'app.test'); // true
+/// webSocketOriginAdmitted(origin: 'https://evil.test', scheme: 'https', host: 'app.test'); // false
 /// ```
-bool webSocketOriginAdmitted(
-  String origin, {
+bool webSocketOriginAdmitted({
+  required String origin,
   required String scheme,
   required String host,
   List<String>? allowed,
-}) => kitCall(_Op.origin, (arguments) {
-  arguments
-    ..text(origin)
-    ..text(scheme)
-    ..text(host)
-    ..u8(allowed == null ? 0 : 1);
-  if (allowed != null) arguments.texts(allowed);
-}).boolean();
+}) => kitCall(
+  op: _Op.origin,
+  write: (arguments) {
+    arguments
+      ..text(origin)
+      ..text(scheme)
+      ..text(host)
+      ..u8(allowed == null ? 0 : 1);
+    if (allowed != null) arguments.texts(allowed);
+  },
+).boolean();
 
 /// The subprotocol a socket opens with: the first of [preferred], the
 /// server's in its order, that [requested], the `Sec-WebSocket-Protocol`
 /// of the client, offers, or null.
 ///
 /// ```dart
-/// webSocketProtocol('bearer.abc, scribe', ['scribe']); // scribe
+/// webSocketProtocol(requested: 'bearer.abc, scribe', preferred: ['scribe']); // scribe
 /// ```
-String? webSocketProtocol(String? requested, List<String> preferred) => kitCall(
-  _Op.protocol,
-  (arguments) => arguments
+String? webSocketProtocol({required String? requested, required List<String> preferred}) => kitCall(
+  op: _Op.protocol,
+  write: (arguments) => arguments
     ..texts([?requested])
     ..texts(preferred),
 ).optionalText();

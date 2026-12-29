@@ -34,48 +34,46 @@ import 'package:test/test.dart';
 
 import '../../../../support/valkey.dart';
 
-void main() {
-  group('ValkeySubscriber', () {
-    test('hands over each message published after it is ready', () async {
-      final received = Completer<String>();
-      final subscriber = ValkeySubscriber(
-        ValkeyUrl.parse(valkeyTestUrl),
-        'engine-test:news:*',
-        (channel, payload) => received.complete('$channel $payload'),
-      );
-      addTearDown(subscriber.close);
-      await subscriber.ready;
+void main() => group('ValkeySubscriber', () {
+  test('hands over each message published after it is ready', () async {
+    final received = Completer<String>();
+    final subscriber = ValkeySubscriber(
+      url: ValkeyUrl.parse(raw: valkeyTestUrl),
+      pattern: 'engine-test:news:*',
+      onMessage: (channel, payload) => received.complete('$channel $payload'),
+    );
+    addTearDown(subscriber.close);
+    await subscriber.ready;
 
-      await (await live()).command(['PUBLISH', 'engine-test:news:today', 'hello']);
+    await (await live()).command(['PUBLISH', 'engine-test:news:today', 'hello']);
 
-      expect(
-        await received.future.timeout(const Duration(seconds: 5)),
-        'engine-test:news:today hello',
-      );
-    });
-
-    test('fails ready when nobody answers, and once closed', () async {
-      final broken = <ValkeyException>[];
-      final down = ValkeySubscriber(
-        ValkeyUrl.parse(
-          'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
-        ),
-        'engine-test:*',
-        (channel, payload) {},
-        onBroken: broken.add,
-      );
-      addTearDown(down.close);
-      final up = ValkeySubscriber(
-        ValkeyUrl.parse(valkeyTestUrl),
-        'engine-test:*',
-        (channel, payload) {},
-      );
-      await up.ready;
-
-      await expectLater(down.ready, throwsA(isA<ValkeyUnavailable>()));
-      expect(broken, isNotEmpty);
-      await up.close();
-      await expectLater(up.ready, throwsA(isA<ValkeyUnavailable>()));
-    });
+    expect(
+      await received.future.timeout(const Duration(seconds: 5)),
+      'engine-test:news:today hello',
+    );
   });
-}
+
+  test('fails ready when nobody answers, and once closed', () async {
+    final broken = <ValkeyException>[];
+    final down = ValkeySubscriber(
+      url: ValkeyUrl.parse(
+        raw: 'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
+      ),
+      pattern: 'engine-test:*',
+      onMessage: (_, _) {},
+      onBroken: broken.add,
+    );
+    addTearDown(down.close);
+    final up = ValkeySubscriber(
+      url: ValkeyUrl.parse(raw: valkeyTestUrl),
+      pattern: 'engine-test:*',
+      onMessage: (_, _) {},
+    );
+    await up.ready;
+
+    await expectLater(down.ready, throwsA(isA<ValkeyUnavailable>()));
+    expect(broken, isNotEmpty);
+    await up.close();
+    await expectLater(up.ready, throwsA(isA<ValkeyUnavailable>()));
+  });
+});

@@ -70,10 +70,10 @@ Future<void> main() async {
     settings: const EngineSettings(
       address: '127.0.0.1',
       port: 0,
-      accessLog: false,
+      isAccessLogged: false,
     ),
     routes: const [
-      EngineRoute(['GET'], '/todos/<id>'),
+      EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
     ],
     onRequest: (request) => request.respond(204),
   );

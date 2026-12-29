@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:meta/meta.dart';
-
-import '../../../call/codec.dart';
-import 'layout.dart';
 
 /// An index a table declares, written by the generator of
 /// `scribe_cli` from its `indexes` or its `unique`.
@@ -49,47 +48,47 @@ import 'layout.dart';
 /// The generated code lists it in `TableSchema.indexes`:
 ///
 /// ```dart
-/// const index = IndexSchema([IndexColumn('owner_id'), IndexColumn('created_at', isDescending: true)]);
+/// const index = IndexSchema(columns: [IndexColumn(name: 'owner_id'), IndexColumn(name: 'created_at', isDescending: true)]);
 ///
 /// index.createSql('orders');
 /// // CREATE INDEX "orders_owner_id_created_at" ON "orders" ("owner_id", "created_at" DESC);
 /// ```
 @immutable
 final class IndexSchema {
-  /// The index of [columns], each ascending or descending, over the
-  /// rows that meet [where] when given, unique when [unique].
-  const IndexSchema(this.columns, {this.unique = false, this.where});
-
   /// The columns, in order, each with whether it is descending; never
   /// empty, since the first one is the column the index leads.
   final List<IndexColumn> columns;
 
   /// Whether two rows may not hold the same values, among the rows of
   /// [where] when it is given.
-  final bool unique;
+  final bool isUnique;
 
   /// The SQL condition of the rows it holds, such as
   /// `"deleted_at" IS NULL`, or null for all.
   final String? where;
+
+  /// The index of [columns], each ascending or descending, over the
+  /// rows that meet [where] when given, unique when [isUnique].
+  const IndexSchema({required this.columns, this.isUnique = false, this.where});
 
   /// The name of the index on [table]: the table and its columns, cut to
   /// the 63 bytes of a Postgres name with a hash of the whole kept.
   ///
   /// Throws an [ArgumentError] when [table] or a column is not a lower-case
   /// identifier.
-  String nameOn(String table) => _sql(table, null).text();
+  String nameOn(String table) => _sql(table: table, name: null).text();
 
   /// The statement that creates this index on [table], named [name], or
   /// [nameOn] of [table] when [name] is null.
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
-  String createSql(String table, {String? name}) => (_sql(table, name)..text()).text();
+  String createSql(String table, {String? name}) => (_sql(table: table, name: name)..text()).text();
 
   /// The answer of the kit for this index on [table], named [name]: its
   /// [nameOn], then its [createSql].
-  KitReader _sql(String table, String? name) => schemaCall(
-    SchemaOp.index,
-    (arguments) {
+  KitReader _sql({required String table, required String? name}) => schemaCall(
+    op: SchemaOp.index,
+    write: (arguments) {
       writeIndex(arguments, this);
       arguments
         ..text(table)
@@ -102,16 +101,16 @@ final class IndexSchema {
 /// descending.
 ///
 /// ```dart
-/// const newest = IndexColumn('created_at', isDescending: true);
+/// const newest = IndexColumn(name: 'created_at', isDescending: true);
 /// ```
 @immutable
 final class IndexColumn {
-  /// The column [name], descending when [isDescending].
-  const IndexColumn(this.name, {this.isDescending = false});
-
   /// The name of the column.
   final String name;
 
   /// Whether the index sorts the column descending.
   final bool isDescending;
+
+  /// The column [name], descending when [isDescending].
+  const IndexColumn({required this.name, this.isDescending = false});
 }

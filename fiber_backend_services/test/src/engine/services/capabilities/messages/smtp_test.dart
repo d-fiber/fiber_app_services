@@ -38,13 +38,11 @@ import 'package:test/test.dart';
 
 /// A fake SMTP server, the lines it received and the messages it took.
 final class _FakeSmtp {
-  const _FakeSmtp(this.server, {required this.received, required this.messages});
-
   final ServerSocket server;
-
   final List<String> received;
-
   final List<List<String>> messages;
+
+  const _FakeSmtp({required this.server, required this.received, required this.messages});
 }
 
 Future<_FakeSmtp> _server(
@@ -80,13 +78,13 @@ Future<_FakeSmtp> _server(
       if (line == 'QUIT') unawaited(socket.close());
     }, onError: (Object _) {});
   });
-  return _FakeSmtp(server, received: received, messages: messages);
+  return _FakeSmtp(server: server, received: received, messages: messages);
 }
 
 MimeEmail _email({List<MimeAttachment> attachments = const []}) => MimeEmail(
   id: '0192f0c4-1a2b-7c3d-8e4f-5a6b7c8d9e0f',
-  from: const MimeAddress('no-reply@fiber.dev'),
-  to: const [MimeAddress('ada@example.com')],
+  from: const MimeAddress(email: 'no-reply@fiber.dev'),
+  to: const [MimeAddress(email: 'ada@example.com')],
   subject: 'Hello',
   sentAt: DateTime.utc(2026, 10, 22, 9),
   text: 'Hi',
@@ -112,7 +110,7 @@ void main() {
         sender: 'no-reply@fiber.dev',
         recipients: ['ada@example.com', 'secret@example.com'],
         email: _email(
-          attachments: const [MimeAttachment('a.txt', 'text/plain')],
+          attachments: const [MimeAttachment(filename: 'a.txt', contentType: 'text/plain')],
         ),
         files: [Uint8List.fromList(utf8.encode('hello'))],
       );

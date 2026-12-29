@@ -57,17 +57,17 @@ Future<void> main(List<String> arguments) async {
     settings: const EngineSettings(
       address: '127.0.0.1',
       port: 0,
-      accessLog: false,
+      isAccessLogged: false,
     ),
     routes: const [
-      EngineRoute(['GET'], '/todos/<id>'),
+      EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
     ],
     onRequest: answer,
   );
   final stops = <SendPort>[];
   for (var index = 1; index < isolates; index++) {
     final ready = ReceivePort();
-    await Isolate.spawn(attach, AttachStart(server.address, ready: ready.sendPort));
+    await Isolate.spawn(attach, AttachStart(address: server.address, ready: ready.sendPort));
     stops.add(await ready.first as SendPort);
   }
   stdout.writeln(server.port);
@@ -82,7 +82,7 @@ Future<void> main(List<String> arguments) async {
 /// garbage collector.
 void answer(EngineRequest request) => request.respond(
   200,
-  headers: const [HeaderField('content-type', 'application/json')],
+  headers: const [HeaderField(name: 'content-type', value: 'application/json')],
   body: utf8.encode(
     jsonEncode({
       'id': request.head.params['id'],
@@ -94,21 +94,21 @@ void answer(EngineRequest request) => request.respond(
 /// What an isolate needs to attach to the server: its [address] and the
 /// port the isolate hands back the port that stops it on.
 final class AttachStart {
-  /// The start of an isolate on the server at [address], ready on [ready].
-  const AttachStart(this.address, {required this.ready});
-
   /// The address of the server.
   final int address;
 
   /// The port the isolate sends the port that stops it to.
   final SendPort ready;
+
+  /// The start of an isolate on the server at [address], ready on [ready].
+  const AttachStart({required this.address, required this.ready});
 }
 
 /// Attaches the isolate it runs on to the server at the address of
 /// [start], and hands back the port that stops it.
 void attach(AttachStart start) {
   final ready = start.ready;
-  final worker = EngineWorker.attach(start.address, answer);
+  final worker = EngineWorker.attach(address: start.address, onRequest: answer);
   final stop = ReceivePort();
   stop.first.then((_) {
     worker.close();

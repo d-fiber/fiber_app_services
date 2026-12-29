@@ -33,7 +33,7 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-import 'codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The failure of a call of the kit.
 ///
@@ -50,15 +50,15 @@ import 'codec.dart';
 /// }
 /// ```
 final class KitFailure implements Exception {
-  /// A failure of [kind] saying [message].
-  const KitFailure(this.kind, this.message);
-
   /// What kind of failure it is.
   final KitFailureKind kind;
 
   /// What went wrong; for a setting, what was expected, such as `the key k1
   /// of 32 bytes`.
   final String message;
+
+  /// A failure of [kind] saying [message].
+  const KitFailure({required this.kind, required this.message});
 
   @override
   String toString() => 'KitFailure (${kind.name}): $message';
@@ -86,12 +86,12 @@ enum KitFailureKind {
 /// Throws a [KitFailure] when the kit refuses the call.
 ///
 /// ```dart
-/// final reader = kitCall(0x010D, (arguments) => arguments
+/// final reader = kitCall(op: 0x010D, write: (arguments) => arguments
 ///   ..text('secret')
 ///   ..text('access-token v1'));
 /// reader.bytes().length; // 32
 /// ```
-KitReader kitCall(int op, void Function(KitWriter arguments) write) {
+KitReader kitCall({required int op, required void Function(KitWriter arguments) write}) {
   final arguments = KitWriter();
   write(arguments);
   final input = arguments.finish();
@@ -102,8 +102,8 @@ KitReader kitCall(int op, void Function(KitWriter arguments) write) {
   final status = framed.isEmpty ? KitFailureKind.internal.index + 1 : framed[0];
   if (status != 0) {
     throw KitFailure(
-      KitFailureKind.values[(status - 1).clamp(0, 2)],
-      utf8.decode(Uint8List.sublistView(framed, 1), allowMalformed: true),
+      kind: KitFailureKind.values[(status - 1).clamp(0, 2)],
+      message: utf8.decode(Uint8List.sublistView(framed, 1), allowMalformed: true),
     );
   }
   return KitReader(Uint8List.sublistView(framed, 1));
@@ -155,7 +155,7 @@ const int _release = 0x0001;
 /// Releases [handle], a value the kit keeps for this binding.
 void kitRelease(int handle) {
   if (handle == 0) return;
-  kitCall(_release, (arguments) => arguments.u64(handle)).boolean();
+  kitCall(op: _release, write: (arguments) => arguments.u64(handle)).boolean();
 }
 
 /// The finalizer that releases the handle of a value Dart no longer holds.

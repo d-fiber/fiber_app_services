@@ -39,8 +39,8 @@ part of '../runtime.dart';
 /// a WebSocket upgrade, returns a [Response], which is a result too.
 ///
 /// ```dart
-/// return Ok(todo); // 200, the JSON of todo.toJson()
-/// return Ok(todo, status: 201);
+/// return Ok(value: todo); // 200, the JSON of todo.toJson()
+/// return Ok(value: todo, status: 201);
 /// return const Failure(Refusal.missing('No todo numbered 7.'));
 /// return Response(body: 'raw', headers: {'x-kind': 'raw'});
 /// ```
@@ -64,14 +64,11 @@ sealed class Result<T extends Object?> {
 /// object: a model with a `toJson` is returned as it is.
 ///
 /// ```dart
-/// Ok('Welcome!'); // 200 text/plain
-/// Ok({'id': 1}); // 200 application/json
-/// const Ok(null, status: 204); // 204, no body
+/// Ok(value: 'Welcome!'); // 200 text/plain
+/// Ok(value: {'id': 1}); // 200 application/json
+/// const Ok(value: null, status: 204); // 204, no body
 /// ```
 final class Ok<T> extends Result<T> {
-  /// The result of [value], sent with [status] and [headers].
-  const Ok(this.value, {this.status = HttpStatus.ok, this.headers = const {}});
-
   /// What the route produced: null, a string, or a value JSON encodes.
   final T value;
 
@@ -81,31 +78,32 @@ final class Ok<T> extends Result<T> {
   /// The headers of the response, beside the content type the body sets.
   final Map<String, Object> headers;
 
+  /// The result of [value], sent with [status] and [headers].
+  const Ok({required this.value, this.status = HttpStatus.ok, this.headers = const {}});
+
   /// A null [value] with a status that has no body, a 1xx, a 204 or a
   /// 304, is sent as an empty stream, whose length is unknown, so that no
   /// `Content-Length` goes out, which RFC 9110 forbids on them; a null
   /// [value] with another status sends a `Content-Length` of zero.
   @override
-  Response toResponse() {
-    return switch (value) {
-      null when status < 200 || status == 204 || status == 304 => Response.stream(
-        statusCode: status,
-        headers: headers,
-        body: const Stream<List<int>>.empty(),
-      ),
-      null => Response(statusCode: status, headers: headers),
-      final String text => Response(
-        statusCode: status,
-        headers: headers,
-        body: text,
-      ),
-      final json => Response.json(
-        statusCode: status,
-        headers: headers,
-        body: json,
-      ),
-    };
-  }
+  Response toResponse() => switch (value) {
+    null when status < 200 || status == 204 || status == 304 => Response.stream(
+      statusCode: status,
+      headers: headers,
+      body: const Stream<List<int>>.empty(),
+    ),
+    null => Response(statusCode: status, headers: headers),
+    final String text => Response(
+      statusCode: status,
+      headers: headers,
+      body: text,
+    ),
+    final json => Response.json(
+      statusCode: status,
+      headers: headers,
+      body: json,
+    ),
+  };
 }
 
 /// A result refusing the request for [refusal].
@@ -120,19 +118,19 @@ final class Ok<T> extends Result<T> {
 /// // 409 {"error":{"kind":"conflict","message":"..."}}
 /// ```
 final class Failure extends Result<Never> {
-  /// The result refusing for [refusal].
-  const Failure(this.refusal);
-
   /// Why the request is refused.
   final Refusal refusal;
+
+  /// The result refusing for [refusal].
+  const Failure(this.refusal);
 
   /// The answer `engine_kit` writes for [refusal]: the status of its kind,
   /// its JSON body, and its `Retry-After` in whole seconds rounded up.
   @override
   Response toResponse() {
     final answer = refusalAnswer(
-      refusal.kind.name,
-      refusal.message,
+      kind: refusal.kind.name,
+      message: refusal.message,
       field: refusal.field,
       retryAfter: refusal.retryAfter,
     );

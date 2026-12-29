@@ -30,9 +30,9 @@
 import 'dart:async';
 import 'dart:convert';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 
 abstract final class _Op {
   /// `TABLE_REALTIME_INITIALIZE`.
@@ -66,9 +66,6 @@ enum TableRealtimeLevel {
 /// A line the realtime of a table asks its host to write, such as an event
 /// the bus never took.
 final class TableRealtimeLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const TableRealtimeLine({required this.scope, required this.level, required this.message, required this.fields});
-
   /// The scope of the logger, `realtime`.
   final String scope;
 
@@ -80,6 +77,9 @@ final class TableRealtimeLine {
 
   /// What it carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const TableRealtimeLine({required this.scope, required this.level, required this.message, required this.fields});
 }
 
 /// Where the changes of a table go out: the bus of the host, its log and
@@ -90,7 +90,7 @@ abstract interface class TableRealtimeHost {
   /// Publishes [payload] on the topic [name], narrowed to [key] when given.
   ///
   /// What it throws is the reason the event is tried again, then logged.
-  Future<void> publish(String name, String? key, String payload);
+  Future<void> publish({required String name, required String? key, required String payload});
 
   /// Writes [line].
   void log(TableRealtimeLine line);
@@ -105,19 +105,6 @@ abstract interface class TableRealtimeHost {
 
 /// The settings of the realtime of a table.
 final class TableRealtimeSettings {
-  /// The topics named [name], keyed by the column [key], of the rows
-  /// identified by [primaryKey], sent on the whole topic too when
-  /// [isWholeTable], read again for each follower when [isPerCaller], an
-  /// event the bus refuses tried again after each of [retryWaits].
-  const TableRealtimeSettings({
-    required this.name,
-    required this.key,
-    required this.primaryKey,
-    required this.isWholeTable,
-    required this.isPerCaller,
-    required this.retryWaits,
-  });
-
   /// The name of the topics, such as `todos`.
   final String name;
 
@@ -136,6 +123,19 @@ final class TableRealtimeSettings {
 
   /// The waits before each new try of an event the bus did not take.
   final List<Duration> retryWaits;
+
+  /// The topics named [name], keyed by the column [key], of the rows
+  /// identified by [primaryKey], sent on the whole topic too when
+  /// [isWholeTable], read again for each follower when [isPerCaller], an
+  /// event the bus refuses tried again after each of [retryWaits].
+  const TableRealtimeSettings({
+    required this.name,
+    required this.key,
+    required this.primaryKey,
+    required this.isWholeTable,
+    required this.isPerCaller,
+    required this.retryWaits,
+  });
 }
 
 /// What happened to a row.
@@ -170,22 +170,22 @@ final class TableRealtimeSame extends TableRealtimeView {
 
 /// The follower receives [data] instead.
 final class TableRealtimeEvent extends TableRealtimeView {
-  /// The event [data].
-  const TableRealtimeEvent(this.data);
-
   /// The event, encoded as JSON.
   final String data;
+
+  /// The event [data].
+  const TableRealtimeEvent(this.data);
 }
 
 /// The row of the primary key [key] is read again for the follower first,
 /// then [TableRealtimeHandle.viewed] says what it sees.
 final class TableRealtimeRead extends TableRealtimeView {
-  /// The read of [key].
-  const TableRealtimeRead(this.key);
-
   /// Each column of the primary key with its value, as `jsonDecode` reads
   /// it from the event.
   final Map<String, Object?> key;
+
+  /// The read of [key].
+  const TableRealtimeRead(this.key);
 }
 
 /// Nothing goes to the follower.
@@ -210,34 +210,6 @@ final class TableRealtimeNothing extends TableRealtimeView {
 /// final view = realtime.view(event.data, isNarrowed: false);
 /// ```
 final class TableRealtimeHandle {
-  TableRealtimeHandle._(this._handle, this._lane, this._host);
-
-  /// The realtime of a table of [settings], served by [host], ready.
-  static Future<TableRealtimeHandle> initialize(TableRealtimeSettings settings, TableRealtimeHost host) async {
-    final initialized = kitCall(_Op.initialize, (arguments) {
-      arguments
-        ..text(settings.name)
-        ..text(settings.key)
-        ..u32(settings.primaryKey.length);
-      for (final column in settings.primaryKey) {
-        arguments.text(column);
-      }
-      arguments
-        ..u8(settings.isWholeTable ? 1 : 0)
-        ..u8(settings.isPerCaller ? 1 : 0)
-        ..u32(settings.retryWaits.length);
-      for (final wait in settings.retryWaits) {
-        arguments.u64(wait.inMicroseconds);
-      }
-    });
-    final handle = initialized.u64();
-    final lane = initialized.u32();
-    initialized.end();
-    final realtime = TableRealtimeHandle._(handle, lane, host);
-    _released.attach(realtime, handle, detach: realtime);
-    return realtime;
-  }
-
   /// Lets go of the realtime of a handle nobody holds any more.
   static final Finalizer<int> _released = Finalizer(_release);
 
@@ -258,6 +230,37 @@ final class TableRealtimeHandle {
 
   /// The number of the next announcement.
   int _next = 0;
+
+  TableRealtimeHandle._({required this._handle, required this._lane, required this._host});
+
+  /// The realtime of a table of [settings], served by [host], ready.
+  static Future<TableRealtimeHandle> initialize(TableRealtimeSettings settings, TableRealtimeHost host) async {
+    final initialized = kitCall(
+      op: _Op.initialize,
+      write: (arguments) {
+        arguments
+          ..text(settings.name)
+          ..text(settings.key)
+          ..u32(settings.primaryKey.length);
+        for (final column in settings.primaryKey) {
+          arguments.text(column);
+        }
+        arguments
+          ..u8(settings.isWholeTable ? 1 : 0)
+          ..u8(settings.isPerCaller ? 1 : 0)
+          ..u32(settings.retryWaits.length);
+        for (final wait in settings.retryWaits) {
+          arguments.u64(wait.inMicroseconds);
+        }
+      },
+    );
+    final handle = initialized.u64();
+    final lane = initialized.u32();
+    initialized.end();
+    final realtime = TableRealtimeHandle._(handle: handle, lane: lane, host: host);
+    _released.attach(realtime, handle, detach: realtime);
+    return realtime;
+  }
 
   /// Announces the change [id] of [kind], whose transaction started at
   /// [at], to [row] from [before], each the `jsonEncode` of a `toJson`:
@@ -304,8 +307,8 @@ final class TableRealtimeHandle {
   /// too large for a double, which `jsonEncode` refuses to write again.
   TableRealtimeView view(String data, {required bool isNarrowed}) => _answer(
     kitCall(
-      _Op.view,
-      (arguments) => arguments
+      op: _Op.view,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(data)
         ..u8(isNarrowed ? 1 : 0),
@@ -318,17 +321,20 @@ final class TableRealtimeHandle {
   ///
   /// Throws as [view] does.
   TableRealtimeView viewed(String data, {required String? row, required List<String>? columns}) {
-    final answer = kitCall(_Op.viewed, (arguments) {
-      arguments
-        ..u64(_handle)
-        ..text(data)
-        ..optionalText(row)
-        ..u8(columns == null ? 0 : 1)
-        ..u32(columns?.length ?? 0);
-      for (final column in columns ?? const <String>[]) {
-        arguments.text(column);
-      }
-    });
+    final answer = kitCall(
+      op: _Op.viewed,
+      write: (arguments) {
+        arguments
+          ..u64(_handle)
+          ..text(data)
+          ..optionalText(row)
+          ..u8(columns == null ? 0 : 1)
+          ..u32(columns?.length ?? 0);
+        for (final column in columns ?? const <String>[]) {
+          arguments.text(column);
+        }
+      },
+    );
     return _answer(answer);
   }
 
@@ -338,7 +344,7 @@ final class TableRealtimeHandle {
     _release(_handle);
   }
 
-  static void _release(int handle) => kitCall(_Op.release, (arguments) => arguments.u64(handle)).end();
+  static void _release(int handle) => kitCall(op: _Op.release, write: (arguments) => arguments.u64(handle)).end();
 
   static TableRealtimeView _answer(KitReader answer) {
     final TableRealtimeView view;
@@ -370,15 +376,15 @@ final class TableRealtimeHandle {
     final number = reader.u32();
     final zone = _calls[number];
     if (zone == null) return Future.value(_failed(StateError('The announcement $number ended.')));
-    return zone.run(() => _serveTask(kind, reader));
+    return zone.run(() => _serveTask(kind: kind, reader: reader));
   }
 
-  Future<List<int>> _serveTask(int kind, KitReader reader) async {
+  Future<List<int>> _serveTask({required int kind, required KitReader reader}) async {
     final answer = KitWriter()..u8(0);
     switch (kind) {
       case 0:
         try {
-          await _host.publish(reader.text(), reader.optionalText(), reader.text());
+          await _host.publish(name: reader.text(), key: reader.optionalText(), payload: reader.text());
         } on Object catch (error) {
           return _failed(error);
         }

@@ -37,7 +37,7 @@ import '../../support/serving.dart';
 
 final class _Hello extends Get<void> {
   @override
-  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok({'message': 'hello world'});
+  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok(value: {'message': 'hello world'});
 }
 
 final class _Streamed extends Get<void> {
@@ -52,7 +52,7 @@ final class _Streamed extends Get<void> {
 
 final class _Empty extends Get<void> {
   @override
-  Result<void> call(RequestContext<void> context) => const Ok(null, status: 204);
+  Result<void> call(RequestContext<void> context) => const Ok(value: null, status: 204);
 }
 
 late HttpServer _server;
@@ -81,20 +81,20 @@ Future<String> _raw(String request) async {
   }
 }
 
-Future<String> _headers(String method, {required String path}) =>
+Future<String> _headers({required String method, required String path}) =>
     _raw('$method $path HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n');
 
 void main() {
   setUpAll(() async {
     final table = RouteTable([
-      ScribeRoute('/hello', endpoints: Endpoints([_Hello()])),
-      ScribeRoute('/streamed', endpoints: Endpoints([_Streamed()])),
-      ScribeRoute('/empty', endpoints: Endpoints([_Empty()])),
+      ScribeRoute(pattern: '/hello', endpoints: Endpoints([_Hello()])),
+      ScribeRoute(pattern: '/streamed', endpoints: Endpoints([_Streamed()])),
+      ScribeRoute(pattern: '/empty', endpoints: Endpoints([_Empty()])),
     ]);
     final bare = routesByPath({
-      '/not-modified': (context) => const Ok(null, status: 304).toResponse(),
-      '/routed': (context) => Response(body: 'some text'),
-      '/routed-stream': (context) => Response.stream(body: Stream.value(utf8.encode('a'))),
+      '/not-modified': (_) => const Ok(value: null, status: 304).toResponse(),
+      '/routed': (_) => Response(body: 'some text'),
+      '/routed-stream': (_) => Response.stream(body: Stream.value(utf8.encode('a'))),
     });
     Future<Response> handler(RequestContext context) async {
       final response = await table.call(context);
@@ -112,29 +112,30 @@ void main() {
 
   group('HEAD', () {
     test('announces the length GET sends, through Endpoints', () async {
-      expect(await _headers('GET', path: '/hello'), contains('content-length: 25'));
-      expect(await _headers('HEAD', path: '/hello'), contains('content-length: 25'));
+      expect(await _headers(method: 'GET', path: '/hello'), contains('content-length: 25'));
+      expect(await _headers(method: 'HEAD', path: '/hello'), contains('content-length: 25'));
     });
 
-    test('announces the length GET sends, through the router', () async {
-      expect(await _headers('HEAD', path: '/routed'), contains('content-length: 9'));
-    });
+    test(
+      'announces the length GET sends, through the router',
+      () async => expect(await _headers(method: 'HEAD', path: '/routed'), contains('content-length: 9')),
+    );
 
     test('announces no length for a streamed GET', () async {
       expect(
-        await _headers('GET', path: '/streamed'),
+        await _headers(method: 'GET', path: '/streamed'),
         isNot(contains('content-length')),
       );
       expect(
-        await _headers('HEAD', path: '/streamed'),
+        await _headers(method: 'HEAD', path: '/streamed'),
         isNot(contains('content-length')),
       );
     });
 
     test('sets no framing header itself on a streamed answer', () async {
-      expect(await _headers('HEAD', path: '/streamed'), contains('x-framing: none'));
+      expect(await _headers(method: 'HEAD', path: '/streamed'), contains('x-framing: none'));
       expect(
-        await _headers('HEAD', path: '/routed-stream'),
+        await _headers(method: 'HEAD', path: '/routed-stream'),
         contains('x-framing: none'),
       );
     });
@@ -149,15 +150,16 @@ void main() {
     });
   });
 
-  group('a response without a body', () {
-    test('sends no content length on a 204 or a 304', () async {
-      final empty = await _headers('GET', path: '/empty');
-      final notModified = await _headers('GET', path: '/not-modified');
+  group(
+    'a response without a body',
+    () => test('sends no content length on a 204 or a 304', () async {
+      final empty = await _headers(method: 'GET', path: '/empty');
+      final notModified = await _headers(method: 'GET', path: '/not-modified');
 
       expect(empty, startsWith('http/1.1 204'));
       expect(empty, isNot(contains('content-length')));
       expect(notModified, startsWith('http/1.1 304'));
       expect(notModified, isNot(contains('content-length')));
-    });
-  });
+    }),
+  );
 }

@@ -1,0 +1,96 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/kit.dart' show MailDeliveryOutcome;
+import 'package:fiber_backend_services/src/smtp/delivery/mail_event.dart';
+import 'package:fiber_backend_services/src/smtp/message/email.dart';
+import 'package:fiber_backend_services/src/support/callbacks.dart';
+
+/// The logger of mail, whose lines carry the scope `mail`.
+const Logger _log = Logger('mail');
+
+/// The callbacks a project gives to hear how each try to deliver an email
+/// ended: [sent], [refused] or [failed].
+///
+/// A project counts its emails or alerts on refusals with a callback, without
+/// mail knowing what it does with them.
+///
+/// [tell] tells one list per outcome a [MailEvent], built only when a
+/// callback listens, with the identifier, template, tag and number of
+/// recipients of the email, never an address. A callback that throws is
+/// logged as `callback failed` and the delivery goes on.
+///
+/// `SmtpCapability` holds one, adds to it through `onSent`, `onRefused` and
+/// `onFailed`, and gives it to the delivery, which tells it last of what an
+/// outcome leaves behind.
+///
+/// ```dart
+/// final callbacks = DeliveryCallbacks();
+/// callbacks.refused.add((event) async => alerts.send('${event.template} refused'));
+/// await callbacks.tell(MailDeliveryOutcome.refused, email: email, reason: '550 unknown');
+/// ```
+final class DeliveryCallbacks {
+  /// The callbacks told when the service took an email.
+  final Callbacks<MailEvent> sent = Callbacks(name: 'sent', log: _log);
+
+  /// The callbacks told when the service refused an email for good.
+  final Callbacks<MailEvent> refused = Callbacks(name: 'refused', log: _log);
+
+  /// The callbacks told when the service could not take an email now.
+  final Callbacks<MailEvent> failed = Callbacks(name: 'failed', log: _log);
+
+  /// Calls the callbacks of [outcome] for [email], each in turn, logging
+  /// rather than throwing what one throws; [reason] is the words of the
+  /// service for a refusal or a failure.
+  Future<void> tell(MailDeliveryOutcome outcome, {required Email email, String? reason}) {
+    final callbacks = switch (outcome) {
+      MailDeliveryOutcome.sent => sent,
+      MailDeliveryOutcome.refused => refused,
+      MailDeliveryOutcome.failed => failed,
+    };
+    return callbacks.tell(
+      () => MailEvent(
+        id: email.id,
+        recipients: email.recipients.length,
+        template: email.template,
+        tag: email.tag,
+        reason: reason,
+      ),
+      {'id': email.id},
+    );
+  }
+
+  /// Forgets every callback, for the reset of tests.
+  void clear() {
+    for (final callbacks in [sent, refused, failed]) {
+      callbacks.clear();
+    }
+  }
+}

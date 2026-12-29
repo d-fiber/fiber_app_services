@@ -49,7 +49,7 @@ final _site = p.join(Directory.current.path, 'test', 'src', 'http', 'alchemy', '
 /// of a VPN may take no connection. Each address is tried in turn, and the
 /// list is read again for up to 20 seconds until one of them reaches the
 /// server.
-Future<String> _getFromNetwork(Handler handler, {required String path}) async {
+Future<String> _fetch({required Handler handler, required String path}) async {
   final server = await serve(handler, address: InternetAddress.anyIPv4, port: 0);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   final deadline = DateTime.now().add(const Duration(seconds: 20));
@@ -84,7 +84,7 @@ Future<String> _getFromNetwork(Handler handler, {required String path}) async {
 
 void main() {
   final handler = withAlchemy(
-    (context) => Response(body: 'project'),
+    project: (_) => Response(body: 'project'),
     site: _site,
   );
 
@@ -131,7 +131,7 @@ void main() {
       () async {
         for (final site in [null, p.join(_site, 'missing')]) {
           final alone = withAlchemy(
-            (context) => Response(body: 'project'),
+            project: (_) => Response(body: 'project'),
             api: 49152,
             site: site,
           );
@@ -151,9 +151,10 @@ void main() {
       }
     });
 
-    test('leaves a path below it with no file to the project', () async {
-      expect((await send(handler, method: 'GET', path: '/_alchemy/missing')).body, 'project');
-    });
+    test(
+      'leaves a path below it with no file to the project',
+      () async => expect((await send(handler, method: 'GET', path: '/_alchemy/missing')).body, 'project'),
+    );
 
     test('never serves a file outside its folder', () async {
       final reply = await send(handler, method: 'GET', path: '/_alchemy/../pubspec.yaml');
@@ -251,9 +252,10 @@ void main() {
       }
     });
 
-    test('leaves a request from another address to the project', () async {
-      expect(await _getFromNetwork(handler, path: '/_alchemy/'), 'project');
-    });
+    test(
+      'leaves a request from another address to the project',
+      () async => expect(await _fetch(handler: handler, path: '/_alchemy/'), 'project'),
+    );
 
     test('answers HEAD without a body', () async {
       final reply = await send(handler, method: 'HEAD', path: '/_alchemy/');
@@ -265,7 +267,7 @@ void main() {
 
   group('the reserve of the development server', () {
     final handler = withAlchemy(
-      (context) => RouteTable.routeNotFound,
+      project: (_) => RouteTable.routeNotFound,
       site: _site,
     );
 
@@ -286,7 +288,7 @@ void main() {
 
       expect(missing.status, HttpStatus.notFound);
       expect(otherHost.status, HttpStatus.notFound);
-      expect(await _getFromNetwork(handler, path: '/_alchemy/'), missingBody);
+      expect(await _fetch(handler: handler, path: '/_alchemy/'), missingBody);
     });
   });
 
@@ -318,7 +320,7 @@ void main() {
         await request.response.close();
       });
       final forwarding = withAlchemy(
-        (context) => Response(body: 'project'),
+        project: (_) => Response(body: 'project'),
         api: api.port,
         site: _site,
       );
@@ -354,7 +356,7 @@ void main() {
       });
       final server = await serve(
         withAlchemy(
-          (context) => Response(body: 'project'),
+          project: (_) => Response(body: 'project'),
           api: api.port,
           site: _site,
         ),
@@ -397,7 +399,7 @@ void main() {
         });
         final server = await serve(
           withAlchemy(
-            (context) => Response(body: 'project'),
+            project: (_) => Response(body: 'project'),
             api: api.port,
             site: _site,
           ),
@@ -437,7 +439,7 @@ void main() {
       final port = closed.port;
       await closed.close();
       final forwarding = withAlchemy(
-        (context) => Response(body: 'project'),
+        project: (_) => Response(body: 'project'),
         api: port,
         site: _site,
       );
@@ -447,11 +449,12 @@ void main() {
       expect(reply.status, HttpStatus.badGateway);
     });
 
-    test('keeps the API from another machine', () async {
-      expect(
-        await _getFromNetwork(handler, path: '/_alchemy/api/variables'),
+    test(
+      'keeps the API from another machine',
+      () async => expect(
+        await _fetch(handler: handler, path: '/_alchemy/api/variables'),
         'project',
-      );
-    });
+      ),
+    );
   });
 }

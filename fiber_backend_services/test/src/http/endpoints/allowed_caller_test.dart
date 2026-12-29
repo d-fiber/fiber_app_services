@@ -35,34 +35,36 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Who extends Get<void> {
-  _Who(this.caller);
-
   @override
   final AllowedCaller caller;
+
+  _Who(this.caller);
 
   @override
   Future<bool> verify(RequestContext context) async => context.request.headers['x-signature'] == 'signed';
 
   @override
-  Result call(RequestContext<void> context) => Ok('${RequestScope.current?.caller.runtimeType}');
+  Result call(RequestContext<void> context) => Ok(value: '${RequestScope.current?.caller.runtimeType}');
 }
 
 final class _Anyone extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null);
+  Result call(RequestContext<void> context) => const Ok(value: null);
 }
 
 final class _Job extends Internal<Map<String, Object?>> {
   @override
-  Result call(RequestContext<Map<String, Object?>> context) => Ok({
-    'got': context.body,
-    'caller': '${context.caller.runtimeType}',
-  });
+  Result call(RequestContext<Map<String, Object?>> context) => Ok(
+    value: {
+      'got': context.body,
+      'caller': '${context.caller.runtimeType}',
+    },
+  );
 }
 
-Future<Reply> _job(String method, {String? secret}) {
+Future<Reply> _job({required String method, String? secret}) {
   final router = RouteTable([
-    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
+    ScribeRoute(pattern: '/job', endpoints: Endpoints([_Job()])),
   ]);
   return send(
     const Pipeline().addMiddleware(requestScope()).addHandler(router.call),
@@ -75,33 +77,28 @@ Future<Reply> _job(String method, {String? secret}) {
 
 const _account = AuthenticatedCaller(id: 'ana', role: 'member');
 
-Handler _serving(AllowedCaller caller, {bool signedIn = false}) {
+Handler _serving({required AllowedCaller caller, bool isSignedIn = false}) {
   final router = RouteTable([
-    ScribeRoute('/who', endpoints: Endpoints([_Who(caller)])),
+    ScribeRoute(pattern: '/who', endpoints: Endpoints([_Who(caller)])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
       .addMiddleware(
         (handler) => (context) {
-          if (signedIn) RequestScope.current!.identify(_account);
+          if (isSignedIn) RequestScope.current!.identify(_account);
           return handler(context);
         },
       )
       .addHandler(router.call);
 }
 
-Future<Reply> _ask(
-  AllowedCaller caller, {
-  bool signedIn = false,
-  Map<String, String> headers = const {},
-}) {
-  return send(
-    _serving(caller, signedIn: signedIn),
-    method: 'GET',
-    path: '/who',
-    headers: headers,
-  );
-}
+Future<Reply> _ask({required AllowedCaller caller, bool isSignedIn = false, Map<String, String> headers = const {}}) =>
+    send(
+      _serving(caller: caller, isSignedIn: isSignedIn),
+      method: 'GET',
+      path: '/who',
+      headers: headers,
+    );
 
 void main() {
   setUpAll(() {
@@ -110,14 +107,14 @@ void main() {
 
   group('callers', () {
     test('lets anyone through a route that allows anonymous', () async {
-      final reply = await _ask(AllowedCaller.anonymous);
+      final reply = await _ask(caller: AllowedCaller.anonymous);
 
       expect(reply.status, 200);
       expect(reply.body, 'AnonymousCaller');
     });
 
     test('answers 401 to a caller the route does not allow', () async {
-      final reply = await _ask(AllowedCaller.authenticated);
+      final reply = await _ask(caller: AllowedCaller.authenticated);
 
       expect(reply.status, 401);
       expect(reply.body, contains('"kind":"unauthenticated"'));
@@ -128,7 +125,7 @@ void main() {
     });
 
     test('takes the account a middleware recorded', () async {
-      final reply = await _ask(AllowedCaller.authenticated, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.authenticated, isSignedIn: true);
 
       expect(reply.status, 200);
       expect(reply.body, 'AuthenticatedCaller');
@@ -136,11 +133,11 @@ void main() {
 
     test('takes a service that proves the internal secret', () async {
       final right = await _ask(
-        AllowedCaller.service,
+        caller: AllowedCaller.service,
         headers: {'x-internal-secret': 's3cret'},
       );
       final wrong = await _ask(
-        AllowedCaller.service,
+        caller: AllowedCaller.service,
         headers: {'x-internal-secret': 's3crex'},
       );
 
@@ -151,21 +148,22 @@ void main() {
 
     test('takes a webhook whose signature verify accepts', () async {
       final signed = await _ask(
-        AllowedCaller.webhook,
+        caller: AllowedCaller.webhook,
         headers: {'x-signature': 'signed'},
       );
-      final unsigned = await _ask(AllowedCaller.webhook);
+      final unsigned = await _ask(caller: AllowedCaller.webhook);
 
       expect(signed.body, 'WebhookCaller');
       expect(unsigned.status, 401);
     });
 
-    test('lets anyone through a route that does not override caller', () {
-      expect(_Anyone().caller, AllowedCaller.anonymous);
-    });
+    test(
+      'lets anyone through a route that does not override caller',
+      () => expect(_Anyone().caller, AllowedCaller.anonymous),
+    );
 
     test('refuses an account on a route for services', () async {
-      final reply = await _ask(AllowedCaller.service, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.service, isSignedIn: true);
 
       expect(reply.status, 401);
     });
@@ -173,7 +171,7 @@ void main() {
 
   group('Internal', () {
     test('answers a POST that carries the internal secret', () async {
-      final reply = await _job('POST', secret: 's3cret');
+      final reply = await _job(method: 'POST', secret: 's3cret');
 
       expect(reply.status, 200);
       expect(jsonDecode(reply.body), {
@@ -183,9 +181,9 @@ void main() {
     });
 
     test('refuses a POST without the secret, and other methods', () async {
-      expect((await _job('POST')).status, 401);
-      expect((await _job('POST', secret: 'guess')).status, 401);
-      expect((await _job('GET', secret: 's3cret')).status, 405);
+      expect((await _job(method: 'POST')).status, 401);
+      expect((await _job(method: 'POST', secret: 'guess')).status, 401);
+      expect((await _job(method: 'GET', secret: 's3cret')).status, 405);
       expect(_Job().caller, AllowedCaller.service);
     });
   });
@@ -218,16 +216,17 @@ void main() {
 
   group('sameSecret', () {
     test('accepts the secret only, whatever its length', () {
-      expect(sameSecret('s3cret', 's3cret'), isTrue);
-      expect(sameSecret('s3cret', 's3crex'), isFalse);
-      expect(sameSecret('s3cret', 's3cre'), isFalse);
-      expect(sameSecret('s3cret', 's3crets'), isFalse);
-      expect(sameSecret('s3cret', ''), isFalse);
-      expect(sameSecret('', ''), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3cret'), isTrue);
+      expect(sameSecret(secret: 's3cret', presented: 's3crex'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3cre'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3crets'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: ''), isFalse);
+      expect(sameSecret(secret: '', presented: ''), isFalse);
     });
 
-    test('refuses anything against an empty secret, without throwing', () {
-      expect(sameSecret('', 'guess'), isFalse);
-    });
+    test(
+      'refuses anything against an empty secret, without throwing',
+      () => expect(sameSecret(secret: '', presented: 'guess'), isFalse),
+    );
   });
 }

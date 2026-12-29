@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -60,28 +60,6 @@ abstract final class _Op {
 /// ).encode(); // {"v":[1,2],"e":1792627200000,"c":3000,"g":"0"}
 /// ```
 final class CacheText {
-  /// The entry of [valueJson], expiring at [expiresAt], computed in
-  /// [cost], of [generation].
-  const CacheText({
-    required this.valueJson,
-    required this.expiresAt,
-    required this.cost,
-    required this.generation,
-  });
-
-  /// The entry [text] holds, or null for a text that is not one: not JSON,
-  /// not an object, or without a whole `e` and `c` and a text `g`.
-  static CacheText? decode(String text) {
-    final answer = kitCall(_Op.decode, (arguments) => arguments.text(text));
-    if (!answer.boolean()) return null;
-    return CacheText(
-      valueJson: answer.text(),
-      expiresAt: DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true),
-      cost: Duration(microseconds: answer.i64()),
-      generation: answer.text(),
-    );
-  }
-
   /// The value, as JSON.
   final String valueJson;
 
@@ -94,10 +72,32 @@ final class CacheText {
   /// The generation of its namespace it was written in.
   final String generation;
 
+  /// The entry of [valueJson], expiring at [expiresAt], computed in
+  /// [cost], of [generation].
+  const CacheText({
+    required this.valueJson,
+    required this.expiresAt,
+    required this.cost,
+    required this.generation,
+  });
+
+  /// The entry [text] holds, or null for a text that is not one: not JSON,
+  /// not an object, or without a whole `e` and `c` and a text `g`.
+  static CacheText? decode(String text) {
+    final answer = kitCall(op: _Op.decode, write: (arguments) => arguments.text(text));
+    if (!answer.boolean()) return null;
+    return CacheText(
+      valueJson: answer.text(),
+      expiresAt: DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true),
+      cost: Duration(microseconds: answer.i64()),
+      generation: answer.text(),
+    );
+  }
+
   /// The text the store holds.
   String encode() => kitCall(
-    _Op.encode,
-    (arguments) => arguments
+    op: _Op.encode,
+    write: (arguments) => arguments
       ..text(valueJson)
       ..i64(expiresAt.millisecondsSinceEpoch)
       ..i64(cost.inMicroseconds)
@@ -112,18 +112,18 @@ final class CacheText {
 /// than a tenth past that.
 ///
 /// ```dart
-/// cacheServedUntil(expiresAt, now: now, ttl: ttl, generation: 'g', current: 'h'); // null
+/// cacheServedUntil(expiresAt: expiresAt, now: now, ttl: ttl, generation: 'g', current: 'h'); // null
 /// ```
-DateTime? cacheServedUntil(
-  DateTime expiresAt, {
+DateTime? cacheServedUntil({
+  required DateTime expiresAt,
   required DateTime now,
   required Duration ttl,
   required String generation,
   required String? current,
 }) {
   final answer = kitCall(
-    _Op.served,
-    (arguments) => arguments
+    op: _Op.served,
+    write: (arguments) => arguments
       ..i64(expiresAt.microsecondsSinceEpoch)
       ..i64(now.microsecondsSinceEpoch)
       ..i64(ttl.inMicroseconds)
@@ -152,12 +152,15 @@ bool cacheRefreshesEarly({
   required Duration cost,
   required double beta,
   double? draw,
-}) => kitCall(_Op.refreshes, (arguments) {
-  arguments
-    ..i64(now.microsecondsSinceEpoch)
-    ..i64(expiresAt.microsecondsSinceEpoch)
-    ..i64(cost.inMicroseconds)
-    ..f64(beta)
-    ..u8(draw == null ? 0 : 1);
-  if (draw != null) arguments.f64(draw);
-}).boolean();
+}) => kitCall(
+  op: _Op.refreshes,
+  write: (arguments) {
+    arguments
+      ..i64(now.microsecondsSinceEpoch)
+      ..i64(expiresAt.microsecondsSinceEpoch)
+      ..i64(cost.inMicroseconds)
+      ..f64(beta)
+      ..u8(draw == null ? 0 : 1);
+    if (draw != null) arguments.f64(draw);
+  },
+).boolean();

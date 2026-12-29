@@ -43,54 +43,12 @@ part of '../runtime.dart';
 /// does.
 ///
 /// ```dart
-/// final body = _Body('hi');
+/// final body = _Body(body: 'hi');
 /// body.contentLength; // 2
 /// await body.read().first; // [104, 105]
 /// body.read(); // throws a StateError
 /// ```
 final class _Body {
-  /// The body of [body], a [String] encoded with [encoding], UTF-8 when it
-  /// is null, a list of bytes, a byte stream, or null for none.
-  ///
-  /// A text that is plain ASCII keeps no encoding, so that its content type
-  /// is left as it was set; one that is not is encoded in UTF-8 and says
-  /// so. Throws an [ArgumentError] for a body of another type.
-  factory _Body(Object? body, {Encoding? encoding}) {
-    switch (body) {
-      case null:
-        return _Body._(const [], stream: null, encoding: null);
-      case final String text when encoding == null:
-        final bytes = utf8.encode(text);
-        return _Body._(bytes, stream: null, encoding: _isPlainAscii(bytes, text: text) ? null : utf8);
-      case final String text:
-        return _Body._(encoding!.encode(text), stream: null, encoding: encoding);
-      case final List<int> bytes:
-        return _Body._(bytes, stream: null, encoding: null);
-      case final List<Object?> bytes:
-        return _Body._(bytes.cast(), stream: null, encoding: null);
-      case final Stream<List<int>> stream:
-        return _Body._(null, stream: stream, encoding: null);
-      case final Stream<Object?> stream:
-        return _Body._(null, stream: stream.cast(), encoding: null);
-      default:
-        throw ArgumentError(
-          'Response body "$body" must be a String or a Stream.',
-        );
-    }
-  }
-
-  /// An empty body that announces no length, the body of the answer to a
-  /// `HEAD`, whose headers keep the length GET would send.
-  _Body.unannounced() : this._(null, stream: const Stream.empty(), encoding: null);
-
-  /// The body of [_bytes], known in advance, or of [_stream], with the
-  /// charset [encoding] its text was encoded with.
-  _Body._(
-    this._bytes, {
-    required this._stream,
-    required this.encoding,
-  }) : contentLength = _bytes?.length;
-
   /// The bytes of this body when they are known in advance, until [read]
   /// hands them out.
   List<int>? _bytes;
@@ -100,7 +58,7 @@ final class _Body {
   Stream<List<int>>? _stream;
 
   /// Whether [read] already handed this body out.
-  bool _taken = false;
+  bool _isTaken = false;
 
   /// The charset this body encoded its text with, or null when it is plain
   /// ASCII, bytes or a stream.
@@ -110,17 +68,63 @@ final class _Body {
   /// read, or null for a stream.
   final int? contentLength;
 
+  /// The body of [body], a [String] encoded with [encoding], UTF-8 when it
+  /// is null, a list of bytes, a byte stream, or null for none.
+  ///
+  /// A text that is plain ASCII keeps no encoding, so that its content type
+  /// is left as it was set; one that is not is encoded in UTF-8 and says
+  /// so. Throws an [ArgumentError] for a body of another type.
+  factory _Body({required Object? body, Encoding? encoding}) {
+    switch (body) {
+      case null:
+        return _Body._(bytes: const [], stream: null, encoding: null);
+      case final String text when encoding == null:
+        final bytes = utf8.encode(text);
+        return _Body._(
+          bytes: bytes,
+          stream: null,
+          encoding: _isPlainAscii(bytes: bytes, text: text) ? null : utf8,
+        );
+      case final String text:
+        return _Body._(bytes: encoding!.encode(text), stream: null, encoding: encoding);
+      case final List<int> bytes:
+        return _Body._(bytes: bytes, stream: null, encoding: null);
+      case final List<Object?> bytes:
+        return _Body._(bytes: bytes.cast(), stream: null, encoding: null);
+      case final Stream<List<int>> stream:
+        return _Body._(bytes: null, stream: stream, encoding: null);
+      case final Stream<Object?> stream:
+        return _Body._(bytes: null, stream: stream.cast(), encoding: null);
+      default:
+        throw ArgumentError(
+          'Response body "$body" must be a String or a Stream.',
+        );
+    }
+  }
+
+  /// An empty body that announces no length, the body of the answer to a
+  /// `HEAD`, whose headers keep the length GET would send.
+  _Body.unannounced() : this._(bytes: null, stream: const Stream.empty(), encoding: null);
+
+  /// The body of [_bytes], known in advance, or of [_stream], with the
+  /// charset [encoding] its text was encoded with.
+  _Body._({
+    required this._bytes,
+    required this._stream,
+    required this.encoding,
+  }) : contentLength = _bytes?.length;
+
   /// The bytes of this body, as they arrive.
   ///
   /// Throws a [StateError] when this body was read already.
   Stream<List<int>> read() {
-    if (_taken) {
+    if (_isTaken) {
       throw StateError(
         "The 'read' method can only be called once on a request or a "
         'response.',
       );
     }
-    _taken = true;
+    _isTaken = true;
     final bytes = _bytes;
     final stream = _stream;
     _bytes = null;
@@ -137,13 +141,13 @@ final class _Body {
   /// takes it this way and falls back on [read] for a stream.
   ///
   /// ```dart
-  /// _Body('hi').takeBytes(); // [104, 105]
-  /// _Body(Stream.value([1])).takeBytes(); // null
+  /// _Body(body: 'hi').takeBytes(); // [104, 105]
+  /// _Body(body: Stream.value([1])).takeBytes(); // null
   /// ```
   List<int>? takeBytes() {
     final bytes = _bytes;
-    if (_taken || bytes == null) return null;
-    _taken = true;
+    if (_isTaken || bytes == null) return null;
+    _isTaken = true;
     _bytes = null;
     return bytes;
   }
@@ -155,5 +159,5 @@ final class _Body {
   /// or three, a lone surrogate included, so the two counts are equal only
   /// when every code unit is ASCII; reading each byte again cost a quarter
   /// of the encoding of a text body.
-  static bool _isPlainAscii(List<int> bytes, {required String text}) => bytes.length == text.length;
+  static bool _isPlainAscii({required List<int> bytes, required String text}) => bytes.length == text.length;
 }

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
-import '../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::service::ops` this file calls.
 abstract final class _Op {
@@ -89,19 +89,16 @@ sealed class StartupStart {
 
 /// Joins the start already running, numbered [run].
 final class StartupJoin extends StartupStart {
-  /// The join of [run].
-  const StartupJoin(this.run);
-
   /// The start joined.
   final int run;
+
+  /// The join of [run].
+  const StartupJoin(this.run);
 }
 
 /// Starts as [run], after the disposal [after] when one is running, through
 /// [steps].
 final class StartupRun extends StartupStart {
-  /// A start of its parts.
-  const StartupRun({required this.run, required this.after, required this.steps});
-
   /// The number of this start.
   final int run;
 
@@ -110,18 +107,21 @@ final class StartupRun extends StartupStart {
 
   /// What the start runs, in order.
   final List<StartupStep> steps;
+
+  /// A start of its parts.
+  const StartupRun({required this.run, required this.after, required this.steps});
 }
 
 /// What follows a failed start, which [ServerStartup.failed] decides.
 final class StartupFailure {
-  /// A failure of its parts.
-  const StartupFailure({required this.isCurrent, required this.steps});
-
   /// Whether it was still the start running, which is then forgotten.
   final bool isCurrent;
 
   /// What undoes it, each step run whatever the others give.
   final List<StartupStep> steps;
+
+  /// A failure of its parts.
+  const StartupFailure({required this.isCurrent, required this.steps});
 }
 
 /// What a call to dispose of a server does, which [ServerStartup.decideDispose]
@@ -134,28 +134,25 @@ sealed class StartupDispose {
 /// Runs [steps] alone: the closing of the capabilities for a server whose
 /// start never gave a release, or a release when nothing runs.
 final class StartupDisposeAlone extends StartupDispose {
-  /// The steps of the disposal.
-  const StartupDisposeAlone(this.steps);
-
   /// What the disposal runs.
   final List<StartupStep> steps;
+
+  /// The steps of the disposal.
+  const StartupDisposeAlone(this.steps);
 }
 
 /// Joins the disposal already running, numbered [run].
 final class StartupDisposeJoin extends StartupDispose {
-  /// The join of [run].
-  const StartupDisposeJoin(this.run);
-
   /// The disposal joined.
   final int run;
+
+  /// The join of [run].
+  const StartupDisposeJoin(this.run);
 }
 
 /// Closes as [run], after the start [after] when it is not ready yet,
 /// through [steps].
 final class StartupDisposeRun extends StartupDispose {
-  /// A disposal of its parts.
-  const StartupDisposeRun({required this.run, required this.after, required this.steps});
-
   /// The number of this disposal.
   final int run;
 
@@ -164,6 +161,9 @@ final class StartupDisposeRun extends StartupDispose {
 
   /// What the disposal runs, in order.
   final List<StartupStep> steps;
+
+  /// A disposal of its parts.
+  const StartupDisposeRun({required this.run, required this.after, required this.steps});
 }
 
 /// The start and the disposal of the services of a server, decided by the
@@ -180,22 +180,22 @@ final class StartupDisposeRun extends StartupDispose {
 /// start.steps; // [StartupStep.create, StartupStep.ready]
 /// ```
 final class ServerStartup {
+  /// The handle of the state in the engine.
+  final int _handle;
+
   /// A server that has not started.
-  factory ServerStartup() => ServerStartup._(kitCall(_Op.create, (arguments) {}).u64());
+  factory ServerStartup() => ServerStartup._(kitCall(op: _Op.create, write: (_) {}).u64());
 
   ServerStartup._(this._handle) {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the state in the engine.
-  final int _handle;
-
   /// Decides a call to start, with the capabilities when
   /// [isWithCapabilities].
   StartupStart decideInitialize({required bool isWithCapabilities}) {
     final answer = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
+      op: _Op.initialize,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u8(isWithCapabilities ? 1 : 0),
     );
@@ -206,8 +206,8 @@ final class ServerStartup {
   /// Records whether the services are ready, as [StartupStep.ready] or
   /// [StartupStep.unready] runs.
   void mark({required bool isReady}) => kitCall(
-    _Op.mark,
-    (arguments) => arguments
+    op: _Op.mark,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u8(isReady ? 1 : 0),
   );
@@ -215,8 +215,8 @@ final class ServerStartup {
   /// Decides what follows the failure of the start [run].
   StartupFailure failed(int run) {
     final answer = kitCall(
-      _Op.failed,
-      (arguments) => arguments
+      op: _Op.failed,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u64(run),
     );
@@ -227,8 +227,8 @@ final class ServerStartup {
   /// server, which uses the release the last start gave.
   StartupDispose decideDispose({required bool isServer}) {
     final answer = kitCall(
-      _Op.dispose,
-      (arguments) => arguments
+      op: _Op.dispose,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..u8(isServer ? 1 : 0),
     );
@@ -242,8 +242,8 @@ final class ServerStartup {
   /// Records that the disposal [run] ended, and answers whether it was
   /// still the disposal running.
   bool disposed(int run) => kitCall(
-    _Op.disposed,
-    (arguments) => arguments
+    op: _Op.disposed,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u64(run),
   ).boolean();
@@ -253,5 +253,4 @@ final class ServerStartup {
 int? _optional(KitReader answer) => answer.boolean() ? answer.u64() : null;
 
 /// The steps [answer] holds next.
-List<StartupStep> _steps(KitReader answer) =>
-    List.unmodifiable([for (final code in answer.bytes()) StartupStep.values[code]]);
+List<StartupStep> _steps(KitReader answer) => List.unmodifiable(answer.bytes().map((code) => StartupStep.values[code]));

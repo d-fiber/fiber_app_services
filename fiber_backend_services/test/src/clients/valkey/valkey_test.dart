@@ -40,25 +40,25 @@ import '../../support/clients.dart';
 String get _valkeyUrl => Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set'));
 
 ValkeyUrl _onePool() => ValkeyUrl.parse(
-  _valkeyUrl.contains('?') ? '$_valkeyUrl&pool=1' : '$_valkeyUrl?pool=1',
+  raw: _valkeyUrl.contains('?') ? '$_valkeyUrl&pool=1' : '$_valkeyUrl?pool=1',
 );
 
 final class _Gate {
-  _Gate(this._server, this._target);
+  final ServerSocket _server;
+  final Uri _target;
+  bool isPassing = false;
 
-  static Future<_Gate> open() async {
+  _Gate({required this._server, required this._target});
+
+  static Future<_Gate> start() async {
     final target = Uri.parse(_valkeyUrl);
     final gate = _Gate(
-      await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-      target,
+      server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+      target: target,
     );
     gate._server.listen(gate._accept);
     return gate;
   }
-
-  final ServerSocket _server;
-  final Uri _target;
-  bool passing = false;
 
   String get url => _valkeyUrl.replaceFirst(
     '${_target.host}:${_target.port}',
@@ -66,7 +66,7 @@ final class _Gate {
   );
 
   Future<void> _accept(Socket client) async {
-    if (!passing) {
+    if (!isPassing) {
       client.destroy();
       return;
     }
@@ -121,21 +121,21 @@ void main() {
       () async {
         var received = 0;
         final server = await _fakeValkey((client) {
-          var answered = false;
+          var isAnswered = false;
           client
             ..done.ignore()
             ..listen((_) {
               received++;
-              if (answered) {
+              if (isAnswered) {
                 client.destroy();
                 return;
               }
-              answered = true;
+              isAnswered = true;
               client.add(utf8.encode('+PONG\r\n'));
             });
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -150,8 +150,9 @@ void main() {
     );
   });
 
-  group('ValkeyClient on one connection', () {
-    test(
+  group(
+    'ValkeyClient on one connection',
+    () => test(
       'answers each of many commands sent in one turn with its reply',
       () async {
         final client = await ValkeyClient.initialize(_onePool());
@@ -165,8 +166,8 @@ void main() {
           for (var index = 0; index < 2000; index++) 'reply-$index',
         ]);
       },
-    );
-  });
+    ),
+  );
 
   group('ValkeyClient facing a hostile server', () {
     test(
@@ -183,7 +184,7 @@ void main() {
             );
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -211,7 +212,7 @@ void main() {
             ..listen((_) {});
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -232,36 +233,36 @@ void main() {
     test(
       'is ready again once Valkey comes back after a failed start',
       () async {
-        final gate = await _Gate.open();
+        final gate = await _Gate.start();
         addTearDown(gate.dispose);
         final subscriber = ValkeySubscriber(
-          ValkeyUrl.parse(gate.url),
-          'scribe-test:*',
-          (channel, payload) {},
+          url: ValkeyUrl.parse(raw: gate.url),
+          pattern: 'scribe-test:*',
+          onMessage: (_, _) {},
         );
         addTearDown(subscriber.close);
 
         await expectLater(subscriber.ready, throwsA(isA<ValkeyException>()));
-        gate.passing = true;
+        gate.isPassing = true;
         final deadline = DateTime.now().add(const Duration(seconds: 5));
-        var ready = false;
-        while (!ready && DateTime.now().isBefore(deadline)) {
+        var isReady = false;
+        while (!isReady && DateTime.now().isBefore(deadline)) {
           await Future<void>.delayed(const Duration(milliseconds: 100));
-          ready = await subscriber.ready.then(
+          isReady = await subscriber.ready.then(
             (_) => true,
             onError: (_) => false,
           );
         }
 
-        expect(ready, isTrue);
+        expect(isReady, isTrue);
       },
     );
 
     test('is not ready once closed', () async {
       final subscriber = ValkeySubscriber(
-        _onePool(),
-        'scribe-test:*',
-        (channel, payload) {},
+        url: _onePool(),
+        pattern: 'scribe-test:*',
+        onMessage: (_, _) {},
       );
       await subscriber.ready;
 

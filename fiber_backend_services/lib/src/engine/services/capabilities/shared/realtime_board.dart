@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
 
 abstract final class _Op {
   /// `BOARD_INITIALIZE`.
@@ -86,9 +86,6 @@ enum PresenceLevel {
 /// A line the board asks its host to write, such as a renewal that could
 /// not hold the presences of a topic.
 final class PresenceLine {
-  /// The line [message] of [scope] as [level], carrying [fields].
-  const PresenceLine({required this.scope, required this.level, required this.message, required this.fields});
-
   /// The scope of the logger, `realtime`.
   final String scope;
 
@@ -100,6 +97,9 @@ final class PresenceLine {
 
   /// What it carries, in order.
   final Map<String, Object?> fields;
+
+  /// The line [message] of [scope] as [level], carrying [fields].
+  const PresenceLine({required this.scope, required this.level, required this.message, required this.fields});
 }
 
 /// Where the board holds and tells presences: the transport of a bus and
@@ -111,17 +111,17 @@ final class PresenceLine {
 abstract interface class PresenceHost {
   /// Holds [fields], JSON texts by the reference of their socket, on
   /// [topic], the whole topic kept [keep] long unless held again.
-  Future<void> hold(String topic, Map<String, String> fields, Duration keep);
+  Future<void> hold({required String topic, required Map<String, String> fields, required Duration keep});
 
   /// The fields held on [topic], by reference.
   Future<Map<String, String>> presenceOn(String topic);
 
   /// Removes the presence of the socket [reference] from [topic], and
   /// answers whether this removal took it.
-  Future<bool> drop(String topic, String reference);
+  Future<bool> drop({required String topic, required String reference});
 
   /// Tells [payload], a change of who is on [topic], to every instance.
-  Future<void> publish(String topic, String payload);
+  Future<void> publish({required String topic, required String payload});
 
   /// Writes [line].
   void log(PresenceLine line);
@@ -129,9 +129,6 @@ abstract interface class PresenceHost {
 
 /// A presence on a topic, as a join answers it.
 final class PresenceMember {
-  /// The presence of [key] with [state] held by the socket [reference].
-  const PresenceMember({required this.reference, required this.key, required this.state});
-
   /// The socket that holds it.
   final String reference;
 
@@ -140,19 +137,22 @@ final class PresenceMember {
 
   /// Its state, as JSON.
   final String state;
+
+  /// The presence of [key] with [state] held by the socket [reference].
+  const PresenceMember({required this.reference, required this.key, required this.state});
 }
 
 /// Whether the sockets of a host hold a presence, and how often the host
 /// renews them while they do.
 final class PresenceHolding {
-  /// Holding when [isHolding], renewed every [renewal].
-  const PresenceHolding({required this.isHolding, required this.renewal});
-
   /// Whether a socket holds a presence.
   final bool isHolding;
 
   /// How often the host renews them.
   final Duration renewal;
+
+  /// Holding when [isHolding], renewed every [renewal].
+  const PresenceHolding({required this.isHolding, required this.renewal});
 }
 
 /// The presences the sockets of a host hold, kept in the engine: what a
@@ -171,19 +171,6 @@ final class PresenceHolding {
 /// if (board.holding().isHolding) startRenewing();
 /// ```
 final class PresenceBoardHandle {
-  PresenceBoardHandle._(this._handle, this._lane, this._host);
-
-  /// A board served by [host], ready.
-  static Future<PresenceBoardHandle> initialize(PresenceHost host) async {
-    final initialized = kitCall(_Op.initialize, (arguments) {});
-    final handle = initialized.u64();
-    final lane = initialized.u32();
-    initialized.end();
-    final board = PresenceBoardHandle._(handle, lane, host);
-    _released.attach(board, handle, detach: board);
-    return board;
-  }
-
   /// Lets go of the board of a handle nobody holds any more.
   static final Finalizer<int> _released = Finalizer(_release);
 
@@ -211,6 +198,19 @@ final class PresenceBoardHandle {
   /// The token of the next error.
   int _token = 0;
 
+  PresenceBoardHandle._({required this._handle, required this._lane, required this._host});
+
+  /// A board served by [host], ready.
+  static Future<PresenceBoardHandle> initialize(PresenceHost host) async {
+    final initialized = kitCall(op: _Op.initialize, write: (_) {});
+    final handle = initialized.u64();
+    final lane = initialized.u32();
+    initialized.end();
+    final board = PresenceBoardHandle._(handle: handle, lane: lane, host: host);
+    _released.attach(board, handle, detach: board);
+    return board;
+  }
+
   /// Holds the presence of [key] with [state], encoded as JSON, on [topic]
   /// for the socket [reference], tells its arrival and answers who is on
   /// the topic now, this socket included.
@@ -223,8 +223,8 @@ final class PresenceBoardHandle {
     required String state,
   }) async {
     final answer = await _run(
-      _Op.join,
-      (number, arguments) => arguments
+      op: _Op.join,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference)
@@ -246,8 +246,8 @@ final class PresenceBoardHandle {
   /// Throws what the host threw.
   Future<void> track({required String reference, required String state}) async {
     final answer = await _run(
-      _Op.track,
-      (number, arguments) => arguments
+      op: _Op.track,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference)
@@ -260,10 +260,10 @@ final class PresenceBoardHandle {
   /// for a socket that holds none.
   ///
   /// Throws what the host threw.
-  Future<void> leave({required String reference}) async {
+  Future<void> leave(String reference) async {
     final answer = await _run(
-      _Op.leave,
-      (number, arguments) => arguments
+      op: _Op.leave,
+      write: (number, arguments) => arguments
         ..u64(_handle)
         ..u32(number)
         ..text(reference),
@@ -294,7 +294,7 @@ final class PresenceBoardHandle {
   /// Whether a socket holds a presence now, and how often they are
   /// renewed.
   PresenceHolding holding() {
-    final answer = kitCall(_Op.holding, (arguments) => arguments.u64(_handle));
+    final answer = kitCall(op: _Op.holding, write: (arguments) => arguments.u64(_handle));
     final holding = PresenceHolding(
       isHolding: answer.boolean(),
       renewal: Duration(milliseconds: answer.u64()),
@@ -305,7 +305,7 @@ final class PresenceBoardHandle {
 
   /// Lets go of every presence; they lapse within the lease, and a renewal
   /// under way goes on. [release] then drops the board.
-  void dispose() => kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+  void dispose() => kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
 
   /// Drops the board in the engine; the handle is of no use after.
   void release() {
@@ -313,12 +313,12 @@ final class PresenceBoardHandle {
     _release(_handle);
   }
 
-  static void _release(int handle) => kitCall(_Op.release, (arguments) => arguments.u64(handle)).end();
+  static void _release(int handle) => kitCall(op: _Op.release, write: (arguments) => arguments.u64(handle)).end();
 
   /// Runs the operation [op] that answers an outcome, its arguments written
   /// by [write] with the number of the call, and throws the error of the
   /// host it answers.
-  Future<KitReader> _run(int op, void Function(int number, KitWriter arguments) write) async {
+  Future<KitReader> _run({required int op, required void Function(int number, KitWriter arguments) write}) async {
     final number = ++_next;
     _begin(number);
     try {
@@ -354,11 +354,15 @@ final class PresenceBoardHandle {
     final kind = reader.u8();
     final number = reader.u32();
     final zone = _calls[number];
-    if (zone == null) return Future.value(_failed(number, StateError('The call $number of the board ended.'), null));
-    return zone.run(() => _serveTask(kind, number, reader));
+    if (zone == null) {
+      return Future.value(
+        _failed(number: number, error: StateError('The call $number of the board ended.'), stackTrace: null),
+      );
+    }
+    return zone.run(() => _serveTask(kind: kind, number: number, reader: reader));
   }
 
-  Future<List<int>> _serveTask(int kind, int number, KitReader reader) async {
+  Future<List<int>> _serveTask({required int kind, required int number, required KitReader reader}) async {
     final answer = KitWriter()..u8(0);
     try {
       switch (kind) {
@@ -368,7 +372,7 @@ final class PresenceBoardHandle {
           final fields = <String, String>{
             for (var left = reader.u32(); left > 0; left--) reader.text(): reader.text(),
           };
-          await _host.hold(topic, fields, keep);
+          await _host.hold(topic: topic, fields: fields, keep: keep);
         case 1:
           final fields = await _host.presenceOn(reader.text());
           answer.u32(fields.length);
@@ -378,23 +382,23 @@ final class PresenceBoardHandle {
               ..text(value);
           }
         case 2:
-          answer.u8(await _host.drop(reader.text(), reader.text()) ? 1 : 0);
+          answer.u8(await _host.drop(topic: reader.text(), reference: reader.text()) ? 1 : 0);
         case 3:
-          await _host.publish(reader.text(), reader.text());
+          await _host.publish(topic: reader.text(), payload: reader.text());
         default:
           _host.log(_line(reader));
       }
       return answer.finish();
     } on Object catch (error, stackTrace) {
-      return _failed(number, error, stackTrace);
+      return _failed(number: number, error: error, stackTrace: stackTrace);
     }
   }
 
   /// The answer of a task of the call [number] that threw [error] at
   /// [stackTrace], kept for the call until it ends.
-  List<int> _failed(int number, Object error, StackTrace? stackTrace) {
+  List<int> _failed({required int number, required Object error, required StackTrace? stackTrace}) {
     final token = ++_token;
-    _thrown.putIfAbsent(number, () => {})[token] = _Thrown(error, stackTrace ?? StackTrace.current);
+    _thrown.putIfAbsent(number, () => {})[token] = _Thrown(error: error, stackTrace: stackTrace ?? StackTrace.current);
     return (KitWriter()
           ..u8(1)
           ..u32(token)
@@ -421,22 +425,19 @@ final class PresenceBoardHandle {
 }
 
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown({required this.error, required this.stackTrace});
 }
 
 /// How an event goes out: over the largest size ([isTooLarge], with
 /// [limit]), as it is, or kept among the last [keep] events of its family.
 final class RealtimeRoute {
-  /// The route of an event.
-  const RealtimeRoute({this.isTooLarge = false, this.limit = 0, this.keep});
-
   /// Whether the event is over the largest size and does not go out.
   final bool isTooLarge;
 
@@ -445,18 +446,21 @@ final class RealtimeRoute {
 
   /// How many events its family keeps, null when it goes out as it is.
   final int? keep;
+
+  /// The route of an event.
+  const RealtimeRoute({this.isTooLarge = false, this.limit = 0, this.keep});
 }
 
 /// How the event [payload] goes out, for a family that keeps its events
 /// when [isKept].
 ///
 /// ```dart
-/// realtimeRoute('{"done":true}', isKept: true).keep; // 10000
+/// realtimeRoute(payload: '{"done":true}', isKept: true).keep; // 10000
 /// ```
-RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
+RealtimeRoute realtimeRoute({required String payload, required bool isKept}) {
   final answer = kitCall(
-    _Op.route,
-    (arguments) => arguments
+    op: _Op.route,
+    write: (arguments) => arguments
       ..text(payload)
       ..u8(isKept ? 1 : 0),
   );
@@ -475,12 +479,12 @@ RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
 /// is not a place or is older than what the family keeps.
 ///
 /// ```dart
-/// realtimeReplayLimit('1761000000000-0', keep: const Duration(hours: 1), now: DateTime.now());
+/// realtimeReplayLimit(after: '1761000000000-0', keep: const Duration(hours: 1), now: DateTime.now());
 /// ```
-int? realtimeReplayLimit(String after, {required Duration? keep, required DateTime now}) {
+int? realtimeReplayLimit({required String after, required Duration? keep, required DateTime now}) {
   final answer = kitCall(
-    _Op.replay,
-    (arguments) => arguments
+    op: _Op.replay,
+    write: (arguments) => arguments
       ..u8(keep == null ? 0 : 1)
       ..i64(keep?.inMilliseconds ?? 0)
       ..text(after)
@@ -497,7 +501,7 @@ int? realtimeReplayLimit(String after, {required Duration? keep, required DateTi
 /// isRealtimeEvent('1,"type":"error"'); // false
 /// ```
 bool isRealtimeEvent(String payload) {
-  final answer = kitCall(_Op.eventCheck, (arguments) => arguments.text(payload));
+  final answer = kitCall(op: _Op.eventCheck, write: (arguments) => arguments.text(payload));
   final isJson = answer.boolean();
   answer.end();
   return isJson;
@@ -506,9 +510,6 @@ bool isRealtimeEvent(String payload) {
 /// A change of presence that came in: the socket [reference] of [key]
 /// joined with [state], or left when [state] is null.
 final class PresenceHeard {
-  /// The change of [reference] under [key].
-  const PresenceHeard({required this.reference, required this.key, this.state});
-
   /// The socket.
   final String reference;
 
@@ -517,12 +518,15 @@ final class PresenceHeard {
 
   /// Its state as JSON for a join, null for a leave.
   final String? state;
+
+  /// The change of [reference] under [key].
+  const PresenceHeard({required this.reference, required this.key, this.state});
 }
 
 /// What the change [payload] that came in reads as, or null when it is not
 /// one or is too large.
 PresenceHeard? readPresenceHeard(String payload) {
-  final answer = kitCall(_Op.change, (arguments) => arguments.text(payload));
+  final answer = kitCall(op: _Op.change, write: (arguments) => arguments.text(payload));
   final heard = switch (answer.u8()) {
     1 => PresenceHeard(reference: answer.text(), key: answer.text(), state: answer.text()),
     2 => PresenceHeard(reference: answer.text(), key: answer.text()),

@@ -34,11 +34,10 @@ import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:test/test.dart';
 
 final class _Provider {
-  _Provider(this.base);
-
   final Uri base;
-
   final List<String> seen = [];
+
+  _Provider(this.base);
 }
 
 Future<_Provider> _provider(int status) async {
@@ -66,7 +65,7 @@ void main() {
   });
 
   Future<SmsDriverHandle> brevo(Uri base) =>
-      SmsDriverHandle.initializeBrevo(client, base: base, key: 'k', sender: 'Fiber');
+      SmsDriverHandle.initializeBrevo(client: client, base: base, key: 'k', sender: 'Fiber');
 
   test('sends a message through the driver of its provider', () async {
     final provider = await _provider(200);
@@ -110,7 +109,7 @@ void main() {
 
   test('refuses a driver of Twilio without exactly one origin', () async {
     Future<SmsDriverHandle> twilio({String? from, String? messagingService}) => SmsDriverHandle.initializeTwilio(
-      client,
+      client: client,
       base: Uri.https('api.twilio.com'),
       account: 'AC1',
       user: 'u',

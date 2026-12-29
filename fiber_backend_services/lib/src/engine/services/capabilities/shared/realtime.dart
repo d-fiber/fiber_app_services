@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../../clients/valkey/valkey_client.dart';
-import '../../clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -75,10 +75,6 @@ abstract final class _Op {
 /// if (heard != null && !heard.isPresence) deliver(heard.topic, heard.payload);
 /// ```
 final class ValkeyRealtimeHeard {
-  /// The message [payload] on [topic], kept at [id], a change of presence
-  /// when [isPresence].
-  const ValkeyRealtimeHeard(this.topic, {required this.payload, this.id, this.isPresence = false});
-
   /// The topic the message is on.
   final String topic;
 
@@ -90,18 +86,19 @@ final class ValkeyRealtimeHeard {
 
   /// Whether the message is a change of presence.
   final bool isPresence;
+
+  /// The message [payload] on [topic], kept at [id], a change of presence
+  /// when [isPresence].
+  const ValkeyRealtimeHeard({required this.topic, required this.payload, this.id, this.isPresence = false});
 }
 
 /// An event a replay gives back: its place, its topic and its payload.
 ///
 /// ```dart
-/// final replay = await realtime.keptAfter('todos', '1-0', limit: 100);
+/// final replay = await realtime.keptAfter(family: 'todos', after: '1-0', limit: 100);
 /// replay.events.first.data; // {"done":true}
 /// ```
 final class ValkeyKeptEvent {
-  /// The event at [id] on [topic] with [data].
-  const ValkeyKeptEvent(this.id, {required this.topic, required this.data});
-
   /// The place of the event in the stream of its family.
   final String id;
 
@@ -110,24 +107,27 @@ final class ValkeyKeptEvent {
 
   /// The payload of the event.
   final String data;
+
+  /// The event at [id] on [topic] with [data].
+  const ValkeyKeptEvent({required this.id, required this.topic, required this.data});
 }
 
 /// The events a replay gives back and whether nothing was lost between
 /// the place asked and the last of them.
 ///
 /// ```dart
-/// final replay = await realtime.keptAfter('todos', '1-0', limit: 100);
+/// final replay = await realtime.keptAfter(family: 'todos', after: '1-0', limit: 100);
 /// if (!replay.isComplete) resync();
 /// ```
 final class ValkeyReplay {
-  /// The [events] of a replay, complete when [isComplete].
-  const ValkeyReplay(this.events, {required this.isComplete});
-
   /// The events, in their order in the stream.
   final List<ValkeyKeptEvent> events;
 
   /// Whether nothing was lost between the place asked and the last event.
   final bool isComplete;
+
+  /// The [events] of a replay, complete when [isComplete].
+  const ValkeyReplay({required this.events, required this.isComplete});
 }
 
 /// What the realtime bus writes in the Valkey of [client], each step one
@@ -148,19 +148,10 @@ final class ValkeyReplay {
 ///
 /// ```dart
 /// final realtime = ValkeyRealtime(client);
-/// final id = await realtime.publishKept('todo:7', '{}', family: 'todo', keep: 1000);
-/// final replay = await realtime.keptAfter('todo', id, limit: 100);
+/// final id = await realtime.publishKept(topic: 'todo:7', payload: '{}', family: 'todo', keep: 1000);
+/// final replay = await realtime.keptAfter(family: 'todo', after: id, limit: 100);
 /// ```
 final class ValkeyRealtime {
-  /// The bus in the Valkey of [client].
-  ValkeyRealtime(this.client)
-    : pattern = kitCall(
-        _Op.pattern,
-        (arguments) => arguments
-          ..text(client.url.prefix)
-          ..u32(client.url.database),
-      ).text();
-
   /// The client the commands go through.
   final ValkeyClient client;
 
@@ -168,33 +159,42 @@ final class ValkeyRealtime {
   /// `<prefix>scribe:realtime:<database>:*`.
   final String pattern;
 
+  /// The bus in the Valkey of [client].
+  ValkeyRealtime(this.client)
+    : pattern = kitCall(
+        op: _Op.pattern,
+        write: (arguments) => arguments
+          ..text(client.url.prefix)
+          ..u32(client.url.database),
+      ).text();
+
   /// What [payload], heard on [channel], reads as, or null for a message
   /// to drop: on a channel outside the bus, or a kept event whose place is
   /// not one Valkey writes, which only whoever can publish could send.
   ValkeyRealtimeHeard? read(String channel, String payload) {
     final answer = kitCall(
-      _Op.read,
-      (arguments) => arguments
+      op: _Op.read,
+      write: (arguments) => arguments
         ..text(client.url.prefix)
         ..u32(client.url.database)
         ..text(channel)
         ..text(payload),
     );
     return switch (answer.u8()) {
-      1 => ValkeyRealtimeHeard(answer.text(), payload: answer.text()),
-      2 => ValkeyRealtimeHeard(answer.text(), payload: answer.text(), id: answer.text()),
-      3 => ValkeyRealtimeHeard(answer.text(), payload: answer.text(), isPresence: true),
+      1 => ValkeyRealtimeHeard(topic: answer.text(), payload: answer.text()),
+      2 => ValkeyRealtimeHeard(topic: answer.text(), payload: answer.text(), id: answer.text()),
+      3 => ValkeyRealtimeHeard(topic: answer.text(), payload: answer.text(), isPresence: true),
       _ => null,
     };
   }
 
   /// Publishes the event [payload] of [topic], which no family keeps.
-  Future<void> publish(String topic, String payload) => _call(
-    _Op.publish,
-    (arguments) => arguments
+  Future<void> publish({required String topic, required String payload}) => _call(
+    op: _Op.publish,
+    write: (arguments) => arguments
       ..text(topic)
       ..text(payload),
-    (_) {},
+    read: (_) {},
   );
 
   /// Keeps the event [payload] of [topic] in the stream of [family], near
@@ -203,19 +203,19 @@ final class ValkeyRealtime {
   /// Keeping and publishing run as one script, so no instance receives an
   /// event a replay would not find. Throws a [ValkeyCommandFailure] when
   /// Valkey answers something else than a place.
-  Future<String> publishKept(
-    String topic,
-    String payload, {
+  Future<String> publishKept({
+    required String topic,
+    required String payload,
     required String family,
     required int keep,
   }) => _call(
-    _Op.publishKept,
-    (arguments) => arguments
+    op: _Op.publishKept,
+    write: (arguments) => arguments
       ..text(family)
       ..u64(keep)
       ..text(topic)
       ..text(payload),
-    (answer) => answer.text(),
+    read: (answer) => answer.text(),
   );
 
   /// The events of [family] after the place [after], at most [limit], and
@@ -226,93 +226,97 @@ final class ValkeyRealtime {
   /// [limit], or Valkey refused the reading, as it does for a family that
   /// kept nothing yet; only an unreachable Valkey or a closed client
   /// throws.
-  Future<ValkeyReplay> keptAfter(
-    String family,
-    String after, {
+  Future<ValkeyReplay> keptAfter({
+    required String family,
+    required String after,
     required int limit,
   }) => _call(
-    _Op.keptAfter,
-    (arguments) => arguments
+    op: _Op.keptAfter,
+    write: (arguments) => arguments
       ..text(family)
       ..text(after)
       ..u32(limit),
-    (answer) {
-      final complete = answer.boolean();
+    read: (answer) {
+      final isComplete = answer.boolean();
       final events = [
         for (var index = answer.u32(); index > 0; index--)
-          ValkeyKeptEvent(answer.text(), topic: answer.text(), data: answer.text()),
+          ValkeyKeptEvent(id: answer.text(), topic: answer.text(), data: answer.text()),
       ];
-      return ValkeyReplay(events, isComplete: complete);
+      return ValkeyReplay(events: events, isComplete: isComplete);
     },
   );
 
   /// Marks a gap in the stream of [family], near [keep] entries, which no
   /// replay reads past.
-  Future<void> markGap(String family, {required int keep}) => _call(
-    _Op.markGap,
-    (arguments) => arguments
+  Future<void> markGap({required String family, required int keep}) => _call(
+    op: _Op.markGap,
+    write: (arguments) => arguments
       ..text(family)
       ..u64(keep),
-    (_) {},
+    read: (_) {},
   );
 
   /// Publishes the change of presence [payload] on [topic].
-  Future<void> publishPresence(String topic, String payload) => _call(
-    _Op.publishPresence,
-    (arguments) => arguments
+  Future<void> publishPresence({required String topic, required String payload}) => _call(
+    op: _Op.publishPresence,
+    write: (arguments) => arguments
       ..text(topic)
       ..text(payload),
-    (_) {},
+    read: (_) {},
   );
 
   /// Writes [entries], from the reference of each socket to its field, on
   /// [topic], and keeps the hash [keep] from now; does nothing for no
   /// entry.
-  Future<void> holdPresence(
-    String topic,
-    Map<String, String> entries, {
+  Future<void> holdPresence({
+    required String topic,
+    required Map<String, String> entries,
     required Duration keep,
   }) async {
     if (entries.isEmpty) return;
-    await _call(_Op.holdPresence, (arguments) {
-      arguments
-        ..text(topic)
-        ..u64(keep.inMilliseconds)
-        ..u32(entries.length);
-      for (final MapEntry(key: ref, :value) in entries.entries) {
+    await _call(
+      op: _Op.holdPresence,
+      write: (arguments) {
         arguments
-          ..text(ref)
-          ..text(value);
-      }
-    }, (_) {});
+          ..text(topic)
+          ..u64(keep.inMilliseconds)
+          ..u32(entries.length);
+        for (final MapEntry(key: ref, :value) in entries.entries) {
+          arguments
+            ..text(ref)
+            ..text(value);
+        }
+      },
+      read: (_) {},
+    );
   }
 
   /// Every field held on [topic], by the reference of its socket, in the
   /// order Valkey gives them.
   Future<Map<String, String>> presenceOn(String topic) => _call(
-    _Op.presenceOn,
-    (arguments) => arguments.text(topic),
-    (answer) => {
+    op: _Op.presenceOn,
+    write: (arguments) => arguments.text(topic),
+    read: (answer) => {
       for (var index = answer.u32(); index > 0; index--) answer.text(): answer.text(),
     },
   );
 
   /// Whether the field of [ref] was on [topic] and this call removed it.
-  Future<bool> dropPresence(String topic, String ref) => _call(
-    _Op.dropPresence,
-    (arguments) => arguments
+  Future<bool> dropPresence({required String topic, required String ref}) => _call(
+    op: _Op.dropPresence,
+    write: (arguments) => arguments
       ..text(topic)
       ..text(ref),
-    (answer) => answer.boolean(),
+    read: (answer) => answer.boolean(),
   );
 
   /// The value [read] reads from the answer of [op], the client, the
   /// prefix and the database first, then what [write] writes.
-  Future<T> _call<T>(
-    int op,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)

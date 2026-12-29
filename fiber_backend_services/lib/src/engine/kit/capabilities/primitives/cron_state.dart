@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of the state of the crons, by their number in the
 /// contract.
@@ -46,16 +46,6 @@ abstract final class _Op {
 /// The statements a host runs on `__cron_state__`, each with its
 /// parameters in order.
 final class CronStateStatements {
-  /// The six statements, as the kit gives them.
-  const CronStateStatements({
-    required this.started,
-    required this.ended,
-    required this.pause,
-    required this.resume,
-    required this.isPaused,
-    required this.read,
-  });
-
   /// A try started: the name and the JSON of the try.
   final String started;
 
@@ -75,6 +65,16 @@ final class CronStateStatements {
   /// The states of crons: their names as a JSON array; answers `name`,
   /// `paused`, `last_try` and `last_success`.
   final String read;
+
+  /// The six statements, as the kit gives them.
+  const CronStateStatements({
+    required this.started,
+    required this.ended,
+    required this.pause,
+    required this.resume,
+    required this.isPaused,
+    required this.read,
+  });
 }
 
 /// The fixed texts of the state of the crons, read from the kit once.
@@ -83,14 +83,6 @@ final class CronStateStatements {
 /// final message = cronStateTexts.skipMessages[skip.index];
 /// ```
 final class CronStateTexts {
-  /// The texts the kit gives.
-  const CronStateTexts({
-    required this.skipMessages,
-    required this.statements,
-    required this.keep,
-    required this.pauseFor,
-  });
-
   /// The words of the journal for each reason an occurrence is skipped:
   /// paused, still running here, still running elsewhere, the lock not
   /// taken, a retry dropped, the pause not read.
@@ -104,13 +96,21 @@ final class CronStateTexts {
 
   /// How long the cache keeps a pause.
   final Duration pauseFor;
+
+  /// The texts the kit gives.
+  const CronStateTexts({
+    required this.skipMessages,
+    required this.statements,
+    required this.keep,
+    required this.pauseFor,
+  });
 }
 
 /// The fixed texts of the state of the crons, read from the kit once.
 final CronStateTexts cronStateTexts = _readTexts();
 
 CronStateTexts _readTexts() {
-  final answer = kitCall(_Op.texts, (arguments) {});
+  final answer = kitCall(op: _Op.texts, write: (_) {});
   final skips = List<String>.unmodifiable(answer.texts());
   final statements = answer.texts();
   return CronStateTexts(
@@ -130,15 +130,15 @@ CronStateTexts _readTexts() {
 
 /// What a host keeps of a try that ended, as [cronTryEnded] answers it.
 final class CronTryEndedTexts {
-  /// The [json] of the try, and the instant of its [success].
-  const CronTryEndedTexts(this.json, {required this.success});
-
   /// The JSON of the try.
   final String json;
 
   /// The instant it ended, as `toIso8601String` writes it, when it
   /// succeeded; null otherwise.
   final String? success;
+
+  /// The [json] of the try, and the instant of its [success].
+  const CronTryEndedTexts({required this.json, required this.success});
 }
 
 /// What a host keeps of the try numbered [attempt] of [occurrence] that
@@ -157,29 +157,32 @@ CronTryEndedTexts cronTryEnded({
   required DateTime endedAt,
   String? error,
 }) {
-  final answer = kitCall(_Op.ended, (arguments) {
-    _instant(arguments, occurrence);
-    arguments
-      ..i64(attempt)
-      ..u8(status);
-    _instant(arguments, startedAt);
-    _instant(arguments, endedAt);
-    arguments.optionalText(error);
-  });
-  return CronTryEndedTexts(answer.text(), success: answer.optionalText());
+  final answer = kitCall(
+    op: _Op.ended,
+    write: (arguments) {
+      _instant(arguments: arguments, instant: occurrence);
+      arguments
+        ..i64(attempt)
+        ..u8(status);
+      _instant(arguments: arguments, instant: startedAt);
+      _instant(arguments: arguments, instant: endedAt);
+      arguments.optionalText(error);
+    },
+  );
+  return CronTryEndedTexts(json: answer.text(), success: answer.optionalText());
 }
 
 /// The texts a store kept for one cron: the JSON of its last try and the
 /// instant of its last success, either null when never written.
 final class CronStoredTexts {
-  /// The texts [lastTry] and [lastSuccess].
-  const CronStoredTexts(this.lastTry, {required this.lastSuccess});
-
   /// The JSON of the last try.
   final String? lastTry;
 
   /// The instant of the last success.
   final String? lastSuccess;
+
+  /// The texts [lastTry] and [lastSuccess].
+  const CronStoredTexts({required this.lastTry, required this.lastSuccess});
 }
 
 /// The state of one cron read back, as [readCronStates] answers it.
@@ -189,18 +192,6 @@ sealed class CronStateReading {
 
 /// A state read: each field of the last try, null when absent.
 final class CronStateRead extends CronStateReading {
-  /// The fields read.
-  const CronStateRead({
-    required this.occurrence,
-    required this.attempt,
-    required this.status,
-    required this.startedAt,
-    required this.finishedAt,
-    required this.durationMs,
-    required this.error,
-    required this.succeededAt,
-  });
-
   /// The occurrence of the last try.
   final DateTime? occurrence;
 
@@ -224,16 +215,28 @@ final class CronStateRead extends CronStateReading {
 
   /// When the cron last succeeded.
   final DateTime? succeededAt;
+
+  /// The fields read.
+  const CronStateRead({
+    required this.occurrence,
+    required this.attempt,
+    required this.status,
+    required this.startedAt,
+    required this.finishedAt,
+    required this.durationMs,
+    required this.error,
+    required this.succeededAt,
+  });
 }
 
 /// A state that cannot be read, for [reason]: a host logs it and starts
 /// from an empty state.
 final class CronStateUnread extends CronStateReading {
-  /// A state unread for [reason].
-  const CronStateUnread(this.reason);
-
   /// Why, as the kit words it.
   final String reason;
+
+  /// A state unread for [reason].
+  const CronStateUnread(this.reason);
 }
 
 /// The states [stored] hold, in their order, in one call of the kit: the
@@ -241,17 +244,20 @@ final class CronStateUnread extends CronStateReading {
 /// the local time.
 ///
 /// ```dart
-/// final states = readCronStates([CronStoredTexts(lastTry, lastSuccess: lastSuccess)]);
+/// final states = readCronStates([CronStoredTexts(lastTry: lastTry, lastSuccess: lastSuccess)]);
 /// ```
 List<CronStateReading> readCronStates(List<CronStoredTexts> stored) {
-  final answer = kitCall(_Op.read, (arguments) {
-    arguments.u32(stored.length);
-    for (final texts in stored) {
-      arguments
-        ..optionalText(texts.lastTry)
-        ..optionalText(texts.lastSuccess);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.read,
+    write: (arguments) {
+      arguments.u32(stored.length);
+      for (final texts in stored) {
+        arguments
+          ..optionalText(texts.lastTry)
+          ..optionalText(texts.lastSuccess);
+      }
+    },
+  );
   return [for (var left = answer.u32(); left > 0; left--) _reading(answer)];
 }
 
@@ -286,14 +292,14 @@ CronStateReading _reading(KitReader answer) {
 /// An instant as the kit answers it: microseconds in UTC, or the parts
 /// of a time without a zone.
 final class _Instant {
-  const _Instant(this.parts, {required this.utcUs});
-
   /// The year, month, day, hour, minute, second, millisecond and
   /// microsecond of a local time, or null in UTC.
   final List<int>? parts;
 
   /// The microseconds since the epoch of an instant in UTC.
   final int utcUs;
+
+  const _Instant({required this.parts, required this.utcUs});
 
   /// The [DateTime] it names, a local time placed in the local zone.
   DateTime placed() => switch (parts) {
@@ -306,13 +312,13 @@ final class _Instant {
 /// a local time.
 _Instant? _readInstant(KitReader answer) => switch (answer.u8()) {
   0 => null,
-  1 => _Instant(null, utcUs: answer.i64()),
-  _ => _Instant([for (var left = answer.u32(); left > 0; left--) answer.i64()], utcUs: 0),
+  1 => _Instant(parts: null, utcUs: answer.i64()),
+  _ => _Instant(parts: [for (var left = answer.u32(); left > 0; left--) answer.i64()], utcUs: 0),
 };
 
 /// Writes [instant]: its microseconds since the epoch, then its wall
 /// clock as if it were UTC when it is a local time.
-void _instant(KitWriter arguments, DateTime instant) {
+void _instant({required KitWriter arguments, required DateTime instant}) {
   arguments.i64(instant.microsecondsSinceEpoch);
   if (instant.isUtc) {
     arguments.u8(0);

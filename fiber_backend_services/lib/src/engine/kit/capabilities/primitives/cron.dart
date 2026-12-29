@@ -27,13 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operations of `engine_kit::op` this file calls.
-abstract final class _Op {
-  /// `CRON_KEY`.
-  static const int key = 0x1701;
-}
+/// The operation `CRON_KEY` of `engine_kit::op` this file calls.
+const int _keyOp = 0x1701;
 
 /// The keys the cron [cron] writes in the cache store, named by the kit the
 /// same for every language; the store puts its own prefix before each.
@@ -50,24 +47,24 @@ abstract final class _Op {
 extension type const CronKeyNames(String cron) {
   /// The lock of the occurrence due [at], which one instance takes to run
   /// it.
-  String occurrence(DateTime at) => _key(0, at.millisecondsSinceEpoch);
+  String occurrence(DateTime at) => _key(kind: 0, atMs: at.millisecondsSinceEpoch);
 
   /// The lease of the try under way.
-  String get running => _key(1);
+  String get running => _key(kind: 1);
 
   /// The last try.
-  String get lastTry => _key(2);
+  String get lastTry => _key(kind: 2);
 
   /// When the cron last succeeded.
-  String get lastSuccess => _key(3);
+  String get lastSuccess => _key(kind: 3);
 
   /// Whether the cron is paused.
-  String get paused => _key(4);
+  String get paused => _key(kind: 4);
 
   /// The key of [kind], of the occurrence at [atMs] for the lock.
-  String _key(int kind, [int atMs = 0]) => kitCall(
-    _Op.key,
-    (arguments) => arguments
+  String _key({required int kind, int atMs = 0}) => kitCall(
+    op: _keyOp,
+    write: (arguments) => arguments
       ..text(cron)
       ..u8(kind)
       ..i64(atMs),

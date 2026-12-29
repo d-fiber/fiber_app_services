@@ -30,17 +30,16 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/http/alchemy/alchemy.dart';
+import 'package:fiber_backend_services/src/http/middleware/trusted_origins.dart';
+import 'package:fiber_backend_services/src/server/isolate_count.dart';
+import 'package:fiber_backend_services/src/server/live_reload.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:fiber_backend_services/src/server/server_boot.dart';
+import 'package:fiber_backend_services/src/server/server_isolate.dart';
+import 'package:fiber_backend_services/src/server/shutdown.dart';
 import 'package:meta/meta.dart';
-
-import '../../backend.dart';
-import '../http/alchemy/alchemy.dart';
-import '../http/middleware/trusted_origins.dart';
-import 'isolate_count.dart';
-import 'live_reload.dart';
-import 'scribe_server.dart';
-import 'server_boot.dart';
-import 'server_isolate.dart';
-import 'shutdown.dart';
 
 /// How a [ScribeServer] listens once its services are initialized: reloading in
 /// place for `scribe dev`, or on every core and stopping cleanly on a signal
@@ -67,8 +66,8 @@ sealed class ServerMode {
 
   /// Serves the server of [boot] on [address] and [port] from [isolates]
   /// isolates, the services of this one already initialized.
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
@@ -92,20 +91,6 @@ sealed class ServerMode {
 /// const DevelopmentMode(host: '127.0.0.1', port: 8080)
 /// ```
 final class DevelopmentMode extends ServerMode {
-  /// Listens on [host], every address when empty, and on [port] unless
-  /// `PORT` is set.
-  ///
-  /// [alchemyApi] is the port of the loopback address where `scribe dev`
-  /// serves the API of alchemy, which the server passes `/_alchemy/api/`
-  /// on to, and [alchemySite] the folder of the compiled site of alchemy,
-  /// `alchemy/site/compiled/` of the scribe repository ([withAlchemy]).
-  const DevelopmentMode({
-    required this.port,
-    this.host = '',
-    this.alchemyApi,
-    this.alchemySite,
-  });
-
   /// The address `scribe dev --hostname` gave, empty for every address.
   final String host;
 
@@ -120,6 +105,20 @@ final class DevelopmentMode extends ServerMode {
   /// or null when it gives none, so the server serves no alchemy.
   final String? alchemySite;
 
+  /// Listens on [host], every address when empty, and on [port] unless
+  /// `PORT` is set.
+  ///
+  /// [alchemyApi] is the port of the loopback address where `scribe dev`
+  /// serves the API of alchemy, which the server passes `/_alchemy/api/`
+  /// on to, and [alchemySite] the folder of the compiled site of alchemy,
+  /// `alchemy/site/compiled/` of the scribe repository ([withAlchemy]).
+  const DevelopmentMode({
+    required this.port,
+    this.host = '',
+    this.alchemyApi,
+    this.alchemySite,
+  });
+
   @override
   InternetAddress get address => InternetAddress.tryParse(host) ?? InternetAddress.anyIPv6;
 
@@ -130,24 +129,22 @@ final class DevelopmentMode extends ServerMode {
   int _isolates(Environment environment) => 1;
 
   @override
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
-  }) async {
-    reloadInPlace((running) {
-      boot.initializeEnvironment();
-      boot.server.registerModels();
-      return boot.reload(
-        running,
-        address: address,
-        port: port,
-        alchemyApi: alchemyApi,
-        alchemySite: alchemySite,
-      );
-    });
-  }
+  }) async => reloadInPlace((running) {
+    boot.initializeEnvironment();
+    boot.server.registerModels();
+    return boot.reload(
+      running: running,
+      address: address,
+      port: port,
+      alchemyApi: alchemyApi,
+      alchemySite: alchemySite,
+    );
+  });
 }
 
 /// The mode of a deployed image: every address, port 8080 unless `PORT`
@@ -193,8 +190,8 @@ final class ProductionMode extends ServerMode {
   int _isolates(Environment environment) => serverIsolates(environment);
 
   @override
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
@@ -202,7 +199,7 @@ final class ProductionMode extends ServerMode {
     final listening = await boot.start(
       address,
       port: port,
-      development: false,
+      isDevelopment: false,
       isolates: isolates,
     );
     final others = await Future.wait([
@@ -215,7 +212,7 @@ final class ProductionMode extends ServerMode {
         ),
     ]);
     final stop = signalled();
-    _log.info('listening', fields: {'isolates': others.length + 1});
+    _log.info(message: 'listening', fields: {'isolates': others.length + 1});
     stdout.writeln(
       'Running on http://${listening.address.host}:${listening.port}',
     );
@@ -240,10 +237,10 @@ const _log = Logger('server');
 /// that names the variable, before a service starts or a migration runs.
 ///
 /// ```dart
-/// await runServer(const App(), mode: const ProductionMode());
+/// await runServer(server: const App(), mode: const ProductionMode());
 /// ```
 @internal
-Future<void> runServer(ScribeServer server, {required ServerMode mode}) async {
+Future<void> runServer({required ScribeServer server, required ServerMode mode}) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   final port = environment.get<int>('PORT', fallback: mode.fallbackPort);
@@ -251,5 +248,5 @@ Future<void> runServer(ScribeServer server, {required ServerMode mode}) async {
   ServerBoot.maxConcurrentRequests(environment);
   TrustedOrigins.fromEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  await mode._serve(boot, address: mode.address, port: port, isolates: isolates);
+  await mode._serve(boot: boot, address: mode.address, port: port, isolates: isolates);
 }

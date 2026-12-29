@@ -30,7 +30,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:fiber_backend_services/src/process/logging/trace_context.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/trace_context.dart';
 import 'package:test/test.dart';
 
 import '../../../support/clients.dart';
@@ -59,7 +59,7 @@ void main() {
 
   test('answers any status the server sends', () async {
     final endpoint = await FakeEndpoint.start(
-      (_) async => const FakeAnswer(404, body: {'code': 'missing'}),
+      (_) async => const FakeAnswer(status: 404, body: {'code': 'missing'}),
     );
     addTearDown(endpoint.dispose);
     final response = await client.send('GET', endpoint.uri('/x'));
@@ -81,11 +81,11 @@ void main() {
       'vendor=opaque',
     )!;
 
-    await TraceContext.run(trace, () => client.send('GET', uri));
+    await TraceContext.run(trace: trace, body: () => client.send('GET', uri));
     await client.send('GET', uri);
     await TraceContext.run(
-      trace,
-      () => client.send('GET', uri, headers: {'traceparent': 'kept'}),
+      trace: trace,
+      body: () => client.send('GET', uri, headers: {'traceparent': 'kept'}),
     );
 
     expect(received, [
@@ -98,17 +98,18 @@ void main() {
     ]);
   });
 
-  test('throws when the connection is refused', () {
-    expect(
+  test(
+    'throws when the connection is refused',
+    () => expect(
       client.send('GET', Uri.parse('http://127.0.0.1:1/')),
       throwsA(isA<CloudUnavailable>()),
-    );
-  });
+    ),
+  );
 
   test('throws when the answer takes longer than the timeout', () async {
     final endpoint = await FakeEndpoint.start((_) async {
       await Future<void>.delayed(const Duration(seconds: 1));
-      return const FakeAnswer(200);
+      return const FakeAnswer(status: 200);
     });
     addTearDown(endpoint.dispose);
     expect(
@@ -159,9 +160,7 @@ void main() {
       );
     });
 
-    test('allows sixteen mebibytes by default', () {
-      expect(CloudClient.defaultMaxResponseBytes, 16 * 1024 * 1024);
-    });
+    test('allows sixteen mebibytes by default', () => expect(CloudClient.defaultMaxResponseBytes, 16 * 1024 * 1024));
   });
 
   group('the connections to one host', () {
@@ -213,7 +212,7 @@ void main() {
   group('ensureSuccess', () {
     Future<CloudResponse> answer(int status) async {
       final endpoint = await FakeEndpoint.start(
-        (_) async => FakeAnswer(status, body: {'message': 'no'}),
+        (_) async => FakeAnswer(status: status, body: {'message': 'no'}),
       );
       addTearDown(endpoint.dispose);
       return client.send('GET', endpoint.uri('/'));

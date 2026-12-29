@@ -30,16 +30,15 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/http/auth/account_authentication.dart';
+import 'package:fiber_backend_services/src/http/middleware/request_scope_middleware.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/engine_table.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
 import 'package:meta/meta.dart';
-
-import '../../backend.dart';
-import '../engine/engine.dart' as engine;
-import '../http/auth/account_authentication.dart';
-import '../http/middleware/request_scope_middleware.dart';
-import '../http/routing/pipeline.dart';
-import '../http/runtime.dart';
-import 'engine_table.dart';
-import 'scribe_server.dart';
 
 /// What a [ScribeServer] does once [ScribeServer.run] is called: it sets
 /// the environment, initializes the services of an isolate, and starts, reloads
@@ -55,15 +54,19 @@ import 'scribe_server.dart';
 /// final boot = ServerBoot(server);
 /// final environment = boot.initializeEnvironment();
 /// await boot.initializeServices(environment: environment, address: address, port: 8080, isolates: 1);
-/// final listening = await boot.start(address, port: 8080, development: false);
+/// final listening = await boot.start(address, port: 8080, isDevelopment: false);
 /// ```
 @internal
 final class ServerBoot {
-  /// The steps of [server].
-  const ServerBoot(this.server);
-
   /// The server of the project, whose members say what it declares.
   final ScribeServer server;
+
+  /// The highest `MAX_CONCURRENT_REQUESTS` accepted, 65536 per isolate,
+  /// past which the cap would no longer bound the memory of a server.
+  static const _maxRequestCap = 65536;
+
+  /// The steps of [server].
+  const ServerBoot(this.server);
 
   /// Initializes the capabilities and starts the services of this isolate,
   /// then runs [ScribeServer.initialize], for a server of [isolates] isolates
@@ -83,6 +86,7 @@ final class ServerBoot {
     Logger.configureFrom(environment);
     await server.initializeServices(isolates: isolates);
     await server.initialize(address: address, port: port);
+    markServerInitialized(server);
   }
 
   /// Sets [Environment.current] to [ScribeServer.fileVariables] under the
@@ -92,12 +96,14 @@ final class ServerBoot {
   ///
   /// The key is read from the process, then from [ScribeServer.fileVariables].
   Environment initializeEnvironment() {
-    final sealed = sealedVariables({
-      ...server.fileVariables,
-      ...Platform.environment,
-    });
+    final sealed = sealedVariables(
+      variables: {
+        ...server.fileVariables,
+        ...Platform.environment,
+      },
+    );
     return Environment.current = Environment.withFile(
-      server.fileVariables,
+      file: server.fileVariables,
       sealed: sealed,
     );
   }
@@ -115,16 +121,12 @@ final class ServerBoot {
     if (set == null) return defaultMaxConcurrentRequests;
     if (set < 1 || set > _maxRequestCap) {
       throw ConfigurationError.invalid(
-        'MAX_CONCURRENT_REQUESTS',
-        'a whole number from 1 to $_maxRequestCap',
+        variable: 'MAX_CONCURRENT_REQUESTS',
+        expected: 'a whole number from 1 to $_maxRequestCap',
       );
     }
     return set;
   }
-
-  /// The highest `MAX_CONCURRENT_REQUESTS` accepted, 65536 per isolate,
-  /// past which the cap would no longer bound the memory of a server.
-  static const _maxRequestCap = 65536;
 
   /// The middleware of scribe around each route, in this order:
   /// [requestScope], so an authentication middleware records the caller
@@ -162,14 +164,14 @@ final class ServerBoot {
   Future<EngineHttpServer> start(
     InternetAddress address, {
     required int port,
-    required bool development,
+    required bool isDevelopment,
     int isolates = 1,
     int? alchemyApi,
     String? alchemySite,
   }) async {
     final table = EngineTable.of(
-      this,
-      development: development,
+      boot: this,
+      isDevelopment: isDevelopment,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
     );
@@ -195,8 +197,8 @@ final class ServerBoot {
   /// environment that changed needs a new table: [running] is closed and an
   /// engine started on the same port, which it can bind at once since the
   /// engine sets `SO_REUSEADDR`.
-  Future<HttpServer> reload(
-    HttpServer? running, {
+  Future<HttpServer> reload({
+    required HttpServer? running,
     required InternetAddress address,
     required int port,
     int? alchemyApi,
@@ -204,8 +206,8 @@ final class ServerBoot {
   }) async {
     if (running is EngineHttpServer) {
       final table = EngineTable.of(
-        this,
-        development: true,
+        boot: this,
+        isDevelopment: true,
         alchemyApi: alchemyApi,
         alchemySite: alchemySite,
       );
@@ -221,7 +223,7 @@ final class ServerBoot {
     return start(
       address,
       port: port,
-      development: true,
+      isDevelopment: true,
       alchemyApi: alchemyApi,
       alchemySite: alchemySite,
     );
@@ -246,10 +248,10 @@ final class ServerBoot {
       ),
       corsOrigins: environment.get<List<String>?>('CORS_ORIGINS'),
       trustedProxyHops: environment.get<int?>('TRUSTED_PROXY_HOPS'),
-      fallback: table.dispatch.fallback != null,
+      isFallback: table.dispatch.fallback != null,
       fallbackMaxBodyBytes: Request.defaultMaxBodyBytes,
       fallbackBodyTimeout: Request.defaultBodyTimeout,
-      accessLog: false,
+      isAccessLogged: false,
       metricsPrefix: 'scribe',
     );
   }
@@ -257,16 +259,11 @@ final class ServerBoot {
   /// Attaches this isolate, one of a production server other than the
   /// first, to the engine the first started, whose native address is
   /// [engineAddress], serving the same table on [address] and [port].
-  EngineHttpServer attach(
-    int engineAddress, {
-    required InternetAddress address,
-    required int port,
-  }) {
-    return attachEngine(
-      engineAddress,
-      address: address,
-      port: port,
-      dispatch: EngineTable.of(this, development: false).dispatch,
-    );
-  }
+  EngineHttpServer attach({required int engineAddress, required InternetAddress address, required int port}) =>
+      attachEngine(
+        engineAddress: engineAddress,
+        address: address,
+        port: port,
+        dispatch: EngineTable.of(boot: this, isDevelopment: false).dispatch,
+      );
 }

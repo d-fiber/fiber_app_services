@@ -37,15 +37,15 @@ part of '../wire.dart';
 /// ```
 @immutable
 final class Close {
-  /// The close of [code] for [reason].
-  const Close(this.code, this.reason);
-
   /// The close code: 1000 for a normal close, 1006 when the connection
   /// ended without one.
   final int code;
 
   /// The reason, at most 123 bytes.
   final String reason;
+
+  /// The close of [code] for [reason].
+  const Close({required this.code, required this.reason});
 
   @override
   bool operator ==(Object other) => other is Close && other.code == code && other.reason == reason;
@@ -64,7 +64,7 @@ final class Close {
 Close readClosed(Uint8List bytes) {
   if (bytes.length < 2) throw const FormatException('a close cut short');
   return Close(
-    ByteData.sublistView(bytes).getUint16(0, Endian.little),
-    utf8.decode(Uint8List.sublistView(bytes, 2)),
+    code: ByteData.sublistView(bytes).getUint16(0, Endian.little),
+    reason: utf8.decode(Uint8List.sublistView(bytes, 2)),
   );
 }

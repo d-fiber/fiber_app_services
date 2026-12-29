@@ -59,7 +59,7 @@ part of '../runtime.dart';
 ///   Future<Result> call(RequestContext<void> context) async {
 ///     final todo = context.read<TodoList>().find(context.param('id'));
 ///     if (todo == null) return const Failure(Refusal.missing('No todo.'));
-///     return Ok(todo);
+///     return Ok(value: todo);
 ///   }
 /// }
 ///
@@ -67,11 +67,19 @@ part of '../runtime.dart';
 /// class UserAdd extends Post<User> {
 ///   @override
 ///   Future<Result> call(RequestContext<User> context) async {
-///     return Ok(context.body, status: 201);
+///     return Ok(value: context.body, status: 201);
 ///   }
 /// }
 /// ```
 abstract class Endpoint<T> {
+  /// The limit [defaultRateLimit] built for each endpoint, kept for as long
+  /// as the endpoint lives.
+  static final _defaultLimits = Expando<RateLimit>('defaultRateLimit');
+
+  /// The classes named so far by [_keyOf], by their name, in the order
+  /// their first limit was built.
+  static final _classesByName = <String, List<Type>>{};
+
   /// An endpoint, for the bases of each method.
   const Endpoint();
 
@@ -180,14 +188,6 @@ abstract class Endpoint<T> {
     maxPenalty: const Duration(minutes: 15),
   );
 
-  /// The limit [defaultRateLimit] built for each endpoint, kept for as long
-  /// as the endpoint lives.
-  static final _defaultLimits = Expando<RateLimit>('defaultRateLimit');
-
-  /// The classes named so far by [_keyOf], by their name, in the order
-  /// their first limit was built.
-  static final _classesByName = <String, List<Type>>{};
-
   /// The key of the default limit of the endpoints of [type]: the name of
   /// the class, followed by `#2`, `#3` and so on for each other class of
   /// the same name, in the order their limits are first built.
@@ -289,11 +289,9 @@ abstract class _BodyEndpoint<T> extends Endpoint<T> {
 
   /// Decodes the body of [context] as a [T], then answers with [call].
   @override
-  Future<Result> _run(RequestContext context) async {
-    return call(
-      _DecodedContext(context, body: await _decodeBody<T>(context.request)),
-    );
-  }
+  Future<Result> _run(RequestContext context) async => call(
+    _DecodedContext(context: context, body: await _decodeBody<T>(context.request)),
+  );
 }
 
 /// The deadline the engine gives a route whose class sets none, thirty

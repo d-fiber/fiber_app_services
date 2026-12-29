@@ -38,34 +38,28 @@ import 'package:test/test.dart';
 const _settings = engine.EngineSettings(
   address: '127.0.0.1',
   port: 0,
-  accessLog: false,
+  isAccessLogged: false,
 );
 
 final class _Reply extends Get<void> {
-  _Reply(this.body, {this.maxBodyBytes = 1024});
-
   final String body;
-
   @override
   final int maxBodyBytes;
 
+  _Reply({required this.body, this.maxBodyBytes = 1024});
+
   @override
-  Result call(RequestContext<void> context) => Ok(body);
+  Result call(RequestContext<void> context) => Ok(value: body);
 }
 
 final class _Slow extends Get<void> {
-  _Slow(
-    this.delay, {
-    required this.deadline,
-    Duration? bodyTimeout,
-  }) : _bodyTimeout = bodyTimeout ?? Request.defaultBodyTimeout;
-
   final Duration delay;
-
   @override
   final Duration? deadline;
-
   final Duration _bodyTimeout;
+
+  _Slow({required this.delay, required this.deadline, Duration? bodyTimeout})
+    : _bodyTimeout = bodyTimeout ?? Request.defaultBodyTimeout;
 
   @override
   Duration get bodyTimeout => _bodyTimeout;
@@ -73,25 +67,31 @@ final class _Slow extends Get<void> {
   @override
   Future<Result<String>> call(RequestContext<void> context) async {
     await Future<void>.delayed(delay);
-    return const Ok('done');
+    return const Ok(value: 'done');
   }
 }
 
 engine.EngineRoute _routeOf(Endpoint<void> endpoint) =>
-    engineRoutesOf(ScribeRoute('/', endpoints: Endpoints([endpoint]))).single;
+    engineRoutesOf(ScribeRoute(pattern: '/', endpoints: Endpoints([endpoint]))).single;
 
-EngineTable _table(
-  String body, {
-  int maxBodyBytes = 1024,
-}) {
-  final table = engineTableOf([
-    ScribeRoute('/', endpoints: Endpoints([_Reply(body, maxBodyBytes: maxBodyBytes)])),
-  ], wrap: (handler) => handler);
-  return EngineTable(table.routes, dispatch: EngineDispatch(table.handlers));
+EngineTable _table({required String body, int maxBodyBytes = 1024}) {
+  final table = engineTableOf(
+    routes: [
+      ScribeRoute(
+        pattern: '/',
+        endpoints: Endpoints([_Reply(body: body, maxBodyBytes: maxBodyBytes)]),
+      ),
+    ],
+    wrap: (handler) => handler,
+  );
+  return EngineTable(
+    routes: table.routes,
+    dispatch: EngineDispatch(handlers: table.handlers),
+  );
 }
 
 EngineHttpServer _start(String body) {
-  final table = _table(body);
+  final table = _table(body: body);
   final routes = table.routes;
   final dispatch = table.dispatch;
   final server = startEngine(
@@ -104,24 +104,24 @@ EngineHttpServer _start(String body) {
   return server;
 }
 
-Future<String> _get(HttpClient client, {required int port}) async {
+Future<String> _get({required HttpClient client, required int port}) async {
   final response = await (await client.get('127.0.0.1', port, '/')).close();
   return utf8.decodeStream(response);
 }
 
 final class _Named extends Get<void> {
-  _Named(this.reached);
-
   final List<String> reached;
+
+  _Named(this.reached);
 
   @override
   Result call(RequestContext<void> context) {
     reached.add(context.param('name'));
-    return Ok(context.param('name'));
+    return Ok(value: context.param('name'));
   }
 }
 
-Future<String> _statusLine(int port, {required String path}) async {
+Future<String> _statusLine({required int port, required String path}) async {
   final socket = await Socket.connect('127.0.0.1', port);
   socket.write(
     'GET $path HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
@@ -141,85 +141,85 @@ void main() {
   test('swapHandlers serves the new handlers of the same table on the '
       'engine already running', () async {
     final server = _start('old');
-    expect(await _get(client, port: server.port), 'old');
-    final table = _table('new');
+    expect(await _get(client: client, port: server.port), 'old');
+    final table = _table(body: 'new');
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: routes,
       dispatch: dispatch,
     );
 
-    expect(swapped, isTrue);
-    expect(await _get(client, port: server.port), 'new');
+    expect(isSwapped, isTrue);
+    expect(await _get(client: client, port: server.port), 'new');
   });
 
   test('swapHandlers keeps the old handlers when a bound of a route '
       'changed', () async {
     final server = _start('old');
-    final table = _table('new', maxBodyBytes: 2048);
+    final table = _table(body: 'new', maxBodyBytes: 2048);
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: routes,
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse, reason: 'the engine reads its bounds once');
-    expect(await _get(client, port: server.port), 'old');
+    expect(isSwapped, isFalse, reason: 'the engine reads its bounds once');
+    expect(await _get(client: client, port: server.port), 'old');
   });
 
   test('swapHandlers keeps the old handlers when a setting changed', () async {
     final server = _start('old');
-    final table = _table('new');
+    final table = _table(body: 'new');
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: const engine.EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         corsOrigins: ['https://app.example'],
       ),
       routes: routes,
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse);
-    expect(await _get(client, port: server.port), 'old');
+    expect(isSwapped, isFalse);
+    expect(await _get(client: client, port: server.port), 'old');
   });
 
   test('swapHandlers keeps the old handlers when a route is added', () async {
     final server = _start('old');
-    final table = _table('new');
+    final table = _table(body: 'new');
     final routes = table.routes;
     final dispatch = table.dispatch;
 
-    final swapped = server.swapHandlers(
+    final isSwapped = server.swapHandlers(
       settings: _settings,
       routes: [
         ...routes,
-        const engine.EngineRoute(['GET'], '/added'),
+        const engine.EngineRoute(methods: ['GET'], pattern: '/added'),
       ],
       dispatch: dispatch,
     );
 
-    expect(swapped, isFalse);
-    expect(await _get(client, port: server.port), 'old');
+    expect(isSwapped, isFalse);
+    expect(await _get(client: client, port: server.port), 'old');
   });
 
   test('gives a route the deadline its class sets', () {
     expect(
-      _routeOf(_Slow(Duration.zero, deadline: const Duration(minutes: 2))).deadline,
+      _routeOf(_Slow(delay: Duration.zero, deadline: const Duration(minutes: 2))).deadline,
       const Duration(minutes: 2),
     );
     expect(
-      _routeOf(_Slow(Duration.zero, deadline: const Duration(seconds: 1))).deadline,
+      _routeOf(_Slow(delay: Duration.zero, deadline: const Duration(seconds: 1))).deadline,
       const Duration(seconds: 1),
     );
   });
@@ -227,39 +227,43 @@ void main() {
   test('gives a route that sets no deadline thirty seconds, raised to its '
       'body timeout', () {
     expect(
-      _routeOf(_Slow(Duration.zero, deadline: null)).deadline,
+      _routeOf(_Slow(delay: Duration.zero, deadline: null)).deadline,
       defaultRequestDeadline,
     );
     expect(
       _routeOf(
-        _Slow(Duration.zero, deadline: null, bodyTimeout: const Duration(minutes: 5)),
+        _Slow(delay: Duration.zero, deadline: null, bodyTimeout: const Duration(minutes: 5)),
       ).deadline,
       const Duration(minutes: 5),
     );
   });
 
-  test('refuses a route whose deadline is not positive', () {
-    expect(
-      () => Endpoints([_Slow(Duration.zero, deadline: Duration.zero)]),
+  test(
+    'refuses a route whose deadline is not positive',
+    () => expect(
+      () => Endpoints([_Slow(delay: Duration.zero, deadline: Duration.zero)]),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 
   test('answers 503 to a route that outlives its deadline', () async {
-    final table = engineTableOf([
-      ScribeRoute(
-        '/',
-        endpoints: Endpoints([
-          _Slow(const Duration(seconds: 2), deadline: const Duration(milliseconds: 50)),
-        ]),
-      ),
-    ], wrap: (handler) => handler);
+    final table = engineTableOf(
+      routes: [
+        ScribeRoute(
+          pattern: '/',
+          endpoints: Endpoints([
+            _Slow(delay: const Duration(seconds: 2), deadline: const Duration(milliseconds: 50)),
+          ]),
+        ),
+      ],
+      wrap: (handler) => handler,
+    );
     final routes = table.routes;
     final handlers = table.handlers;
     final server = startEngine(
       settings: _settings,
       routes: routes,
-      dispatch: EngineDispatch(handlers),
+      dispatch: EngineDispatch(handlers: handlers),
       address: InternetAddress.loopbackIPv4,
     );
     addTearDown(() => server.close(force: true));
@@ -279,8 +283,8 @@ void main() {
     final reached = <String>[];
     final guarded = <String>[];
     final table = engineTableOf(
-      [
-        ScribeRoute('/admin/<name>', endpoints: Endpoints([_Named(reached)])),
+      routes: [
+        ScribeRoute(pattern: '/admin/<name>', endpoints: Endpoints([_Named(reached)])),
       ],
       wrap: (handler) => (context) {
         guarded.add(context.request.uri.path);
@@ -292,7 +296,7 @@ void main() {
     final server = startEngine(
       settings: _settings,
       routes: routes,
-      dispatch: EngineDispatch(handlers),
+      dispatch: EngineDispatch(handlers: handlers),
       address: InternetAddress.loopbackIPv4,
     );
     addTearDown(() => server.close(force: true));
@@ -306,7 +310,7 @@ void main() {
       '/admin/%2e.',
     ]) {
       expect(
-        await _statusLine(server.port, path: path),
+        await _statusLine(port: server.port, path: path),
         'HTTP/1.1 400 Bad Request',
         reason: path,
       );
@@ -318,7 +322,7 @@ void main() {
       '/admin/a.b',
     ]) {
       expect(
-        await _statusLine(server.port, path: path),
+        await _statusLine(port: server.port, path: path),
         'HTTP/1.1 200 OK',
         reason: path,
       );

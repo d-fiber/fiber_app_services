@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/engine/engine.dart';
 
 /// The settings of a scenario server: the loopback, a free port, no
 /// access record.
-const _local = EngineSettings(address: '127.0.0.1', port: 0, accessLog: false);
+const _local = EngineSettings(address: '127.0.0.1', port: 0, isAccessLogged: false);
 
 /// Runs the scenario the first of [arguments] names.
 Future<void> main(List<String> arguments) async {
@@ -73,9 +73,9 @@ Future<void> afterShutdown() async {
   final server = EngineServer.start(
     settings: _local,
     routes: const [
-      EngineRoute(['GET'], '/respond'),
-      EngineRoute(['GET'], '/stream'),
-      EngineRoute([], '/socket', socket: EngineSocketOptions()),
+      EngineRoute(methods: ['GET'], pattern: '/respond'),
+      EngineRoute(methods: ['GET'], pattern: '/stream'),
+      EngineRoute(methods: [], pattern: '/socket', socket: EngineSocketOptions()),
     ],
     onRequest: (request) async {
       switch (request.head.path) {
@@ -110,7 +110,7 @@ Future<void> afterShutdown() async {
     _ignored(WebSocket.connect('ws://127.0.0.1:${server.port}/socket')),
   );
   await arrived.future;
-  final extra = EngineWorker.attach(server.address, (request) {});
+  final extra = EngineWorker.attach(address: server.address, onRequest: (_) {});
   await server.shutdown(grace: Duration.zero);
   extra
     ..close()
@@ -118,14 +118,14 @@ Future<void> afterShutdown() async {
   stdout.writeln('closed twice');
   release.complete();
   await Future<void>.delayed(const Duration(milliseconds: 100));
-  _refused('metrics', server.metrics);
-  _refused('address', () => server.address);
+  _refused(name: 'metrics', read: server.metrics);
+  _refused(name: 'address', read: () => server.address);
   client.close(force: true);
 }
 
 /// Calls [read] and prints, under [name], whether it gave a value or the
 /// type of what it threw.
-void _refused(String name, Object Function() read) {
+void _refused({required String name, required Object Function() read}) {
   try {
     read();
     stdout.writeln('$name read');
@@ -140,9 +140,9 @@ Future<void> routeThrows() async {
   final server = EngineServer.start(
     settings: _local,
     routes: const [
-      EngineRoute(['GET'], '/'),
+      EngineRoute(methods: ['GET'], pattern: '/'),
     ],
-    onRequest: (request) => throw StateError('the route failed'),
+    onRequest: (_) => throw StateError('the route failed'),
   );
   final client = HttpClient();
   for (var attempt = 0; attempt < 2; attempt++) {

@@ -27,11 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_observable/fiber_observable.dart';
-
-import '../../capabilities/setup/capabilities_startup.dart';
-import '../../capabilities/setup/project_capabilities.dart';
-import '../../engine/kit.dart'
+import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         ServerStartup,
         StartupDisposeAlone,
@@ -40,7 +36,10 @@ import '../../engine/kit.dart'
         StartupJoin,
         StartupRun,
         StartupStep;
-import '../scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/capabilities_startup.dart';
+import 'package:fiber_backend_services/src/service/startup/capabilities/project_capabilities.dart';
+import 'package:fiber_observable/fiber_observable.dart';
 
 /// What the generated `Services.initialize()` and `Services.dispose()` run:
 /// the setup of the capabilities, the start of the services, and their
@@ -98,14 +97,14 @@ abstract final class ServicesStartup {
   }) {
     switch (_startup.decideInitialize(isWithCapabilities: capabilities != null)) {
       case StartupJoin(:final run):
-        return _future(_started, run);
+        return _future(last: _started, run: run);
       case StartupRun(:final run, :final after, :final steps):
         _disposeServices = disposeServices;
         late final Future<void> started;
         started =
             _start(
-              steps,
-              after: after == null ? null : _future(_disposed, after),
+              steps: steps,
+              after: after == null ? null : _future(last: _disposed, run: after),
               createServices: createServices,
               capabilities: capabilities,
               isolates: isolates,
@@ -114,7 +113,7 @@ abstract final class ServicesStartup {
               if (failure.isCurrent && identical(_started?.future, started)) _started = null;
               for (final step in failure.steps) {
                 try {
-                  await _undo(step, disposeServices: disposeServices);
+                  await _undo(step: step, disposeServices: disposeServices);
                 } on Object {
                   // The error of the start explains more than one of its undoing.
                 }
@@ -147,15 +146,15 @@ abstract final class ServicesStartup {
   static Future<void> _disposeAs({required bool isServer, required DisposeServices? disposeServices}) {
     switch (_startup.decideDispose(isServer: isServer)) {
       case StartupDisposeJoin(:final run):
-        return _future(_disposed, run);
+        return _future(last: _disposed, run: run);
       case StartupDisposeAlone(:final steps):
-        return _undo(steps.single, disposeServices: disposeServices);
+        return _undo(step: steps.single, disposeServices: disposeServices);
       case StartupDisposeRun(:final run, :final after, :final steps):
         late final Future<void> disposal;
         disposal =
             _disposeSteps(
-              steps,
-              after: after == null ? null : _future(_started, after),
+              steps: steps,
+              after: after == null ? null : _future(last: _started, run: after),
               disposeServices: disposeServices!,
             ).whenComplete(() {
               if (_startup.disposed(run) && identical(_disposed?.future, disposal)) _disposed = null;
@@ -166,8 +165,8 @@ abstract final class ServicesStartup {
   }
 
   /// Runs the [steps] of a start, after [after] when a disposal runs.
-  static Future<void> _start(
-    List<StartupStep> steps, {
+  static Future<void> _start({
+    required List<StartupStep> steps,
     required Future<void>? after,
     required CreateServices createServices,
     required ProjectCapabilities? capabilities,
@@ -184,7 +183,7 @@ abstract final class ServicesStartup {
         case StartupStep.start:
           CapabilitiesStartup.start();
         case StartupStep.ready:
-          _mark(isReady: true);
+          _mark(true);
         case StartupStep.unready || StartupStep.dispose || StartupStep.disposeCapabilities:
           throw StateError('$step is not a step of a start');
       }
@@ -194,8 +193,8 @@ abstract final class ServicesStartup {
   /// Runs the [steps] of a disposal, after [after] when the start is not
   /// ready yet; the capabilities are disposed of even when the release
   /// throws.
-  static Future<void> _disposeSteps(
-    List<StartupStep> steps, {
+  static Future<void> _disposeSteps({
+    required List<StartupStep> steps,
     required Future<void>? after,
     required DisposeServices disposeServices,
   }) async {
@@ -210,7 +209,7 @@ abstract final class ServicesStartup {
             return;
           }
         case StartupStep.unready:
-          _mark(isReady: false);
+          _mark(false);
         case StartupStep.dispose:
           try {
             await disposeServices();
@@ -229,7 +228,7 @@ abstract final class ServicesStartup {
 
   /// Runs [step], the release of the services or the disposal of the
   /// capabilities.
-  static Future<void> _undo(StartupStep step, {required DisposeServices? disposeServices}) => switch (step) {
+  static Future<void> _undo({required StartupStep step, required DisposeServices? disposeServices}) => switch (step) {
     StartupStep.dispose => disposeServices!(),
     StartupStep.disposeCapabilities => CapabilitiesStartup.dispose(),
     _ => throw StateError('$step does not undo a start'),
@@ -237,7 +236,7 @@ abstract final class ServicesStartup {
 
   /// Records whether the services are ready, in the engine and in
   /// [isInitialized].
-  static void _mark({required bool isReady}) {
+  static void _mark(bool isReady) {
     _startup.mark(isReady: isReady);
     if (isReady) {
       _isInitialized.set(true);
@@ -247,7 +246,7 @@ abstract final class ServicesStartup {
   }
 
   /// The future of [run], which [last] holds.
-  static Future<void> _future(_Run? last, int run) {
+  static Future<void> _future({required _Run? last, required int run}) {
     if (last == null || last.run != run) throw StateError('no future is kept for the run $run');
     return last.future;
   }
@@ -255,12 +254,12 @@ abstract final class ServicesStartup {
 
 /// A start or a disposal, by the run the engine gave it.
 final class _Run {
-  /// The [future] of [run].
-  const _Run({required this.run, required this.future});
-
   /// The number of the run.
   final int run;
 
   /// What the run completes with.
   final Future<void> future;
+
+  /// The [future] of [run].
+  const _Run({required this.run, required this.future});
 }

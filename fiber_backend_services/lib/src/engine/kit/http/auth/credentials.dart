@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -67,8 +67,8 @@ bool isCrossSite({
   String? upgrade,
   List<String> trusted = const [],
 }) => kitCall(
-  _Op.crossSite,
-  (arguments) => arguments
+  op: _Op.crossSite,
+  write: (arguments) => arguments
     ..text(method)
     ..optionalText(site)
     ..optionalText(origin)
@@ -93,11 +93,11 @@ BasicAuthorization? readBasicCredentials(
   String? authorization,
 ) {
   final answer = kitCall(
-    _Op.basic,
-    (arguments) => arguments.optionalText(authorization),
+    op: _Op.basic,
+    write: (arguments) => arguments.optionalText(authorization),
   );
   if (!answer.boolean()) return null;
-  return BasicAuthorization(answer.text(), password: answer.text());
+  return BasicAuthorization(username: answer.text(), password: answer.text());
 }
 
 /// The username and the password of a `Basic` `Authorization` header, as
@@ -108,14 +108,14 @@ BasicAuthorization? readBasicCredentials(
 /// credentials?.username; // ada
 /// ```
 final class BasicAuthorization {
-  /// The [username] and its [password].
-  const BasicAuthorization(this.username, {required this.password});
-
   /// The username, everything before the first colon.
   final String username;
 
   /// The password, everything after the first colon, colons included.
   final String password;
+
+  /// The [username] and its [password].
+  const BasicAuthorization({required this.username, required this.password});
 }
 
 /// The bearer token a request sends, or null when it sends none.
@@ -136,8 +136,8 @@ String? readBearerToken({
   String? upgrade,
   String? protocols,
 }) => kitCall(
-  _Op.bearer,
-  (arguments) => arguments
+  op: _Op.bearer,
+  write: (arguments) => arguments
     ..optionalText(authorization)
     ..optionalText(upgrade)
     ..optionalText(protocols),
@@ -157,7 +157,7 @@ String? readBearerToken({
 /// // {name: ada, session: a=b, theme: dark}
 /// ```
 Map<String, String> readCookies(String header) {
-  final answer = kitCall(_Op.cookies, (arguments) => arguments.text(header));
+  final answer = kitCall(op: _Op.cookies, write: (arguments) => arguments.text(header));
   return {
     for (var index = answer.u32(); index > 0; index--) answer.text(): answer.text(),
   };

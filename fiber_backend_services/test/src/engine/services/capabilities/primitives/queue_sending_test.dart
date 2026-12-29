@@ -40,7 +40,7 @@ Future<PostgresPoolHandle> _pool({String? schema}) {
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -52,23 +52,23 @@ Future<PostgresPoolHandle> _pool({String? schema}) {
 }
 
 final class _Refused implements Exception {
-  const _Refused(this.what);
-
   final String what;
+
+  const _Refused(this.what);
 
   @override
   String toString() => '_Refused: $what';
 }
 
 final class _Host implements QueueSendingHost {
-  _Host([this.pool]);
-
   final PostgresPoolHandle? pool;
   final List<String> steps = [];
   final List<QueueSendingLine> lines = [];
   final Set<String> refused = {};
   final List<List<String>> claims = [];
   Error? removeFailure;
+
+  _Host([this.pool]);
 
   @override
   PostgresReactionSession session() => switch (pool) {
@@ -77,51 +77,58 @@ final class _Host implements QueueSendingHost {
   };
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     steps.add('publish $queue $body');
     if (refused.contains(queue)) throw _Refused(queue);
   }
 
   @override
-  Future<bool> lock(String key, String token, Duration hold) async {
+  Future<bool> lock({required String key, required String token, required Duration hold}) async {
     steps.add('lock $key $token ${hold.inMilliseconds}');
     return true;
   }
 
   @override
-  Future<void> unlock(String key, String token) async => steps.add('unlock $key $token');
+  Future<void> unlock({required String key, required String token}) async => steps.add('unlock $key $token');
 
   @override
-  Future<List<String>> claim(int turn, Duration lease) async {
+  Future<List<String>> claim({required int turn, required Duration lease}) async {
     steps.add('claim $turn ${lease.inMilliseconds}');
     return claims.isEmpty ? const [] : claims.removeAt(0);
   }
 
   @override
-  Future<void> remove(List<String> members, List<String> ids) async {
+  Future<void> remove({required List<String> members, required List<String> ids}) async {
     steps.add('remove ${members.length} $ids');
     if (removeFailure case final failure?) throw failure;
   }
 
   @override
-  Future<void> park(String queue, String body, String id, Duration delay) async =>
+  Future<void> park({required String queue, required String body, required String id, required Duration delay}) async =>
       steps.add('park $queue $id ${delay.inMilliseconds}');
 
   @override
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease) async =>
-      steps.add('debounce $queue $key $id ${quiet.inMilliseconds} ${lease.inMilliseconds}');
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  }) async => steps.add('debounce $queue $key $id ${quiet.inMilliseconds} ${lease.inMilliseconds}');
 
   @override
   void log(QueueSendingLine line) => lines.add(line);
 }
 
-String _member(String queue, String id) => '{"queue":"$queue","body":${_quoted(envelopeBody(id, 1, '{"n":1}'))}}';
+String _member({required String queue, required String id}) =>
+    '{"queue":"$queue","body":${_quoted(envelopeBody(id: id, attempt: 1, data: '{"n":1}'))}}';
 
 String _quoted(String text) => '"${text.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
-Future<QueueSendingHandle> _sending(_Host host, {required bool isDurable}) async {
+Future<QueueSendingHandle> _sending({required _Host host, required bool isDurable}) async {
   final sending = await QueueSendingHandle.initialize(
-    host,
+    host: host,
     isDurable: isDurable,
     prefix: 'p1',
     turnTimeout: const Duration(seconds: 30),
@@ -134,8 +141,9 @@ void main() {
   group('in Valkey', () {
     test('publishes the due members and removes them with the unreadable ones', () async {
       // Arrange
-      final host = _Host()..claims.add([_member('mail', 'j1'), 'not json', _member('mail', 'j2')]);
-      final sending = await _sending(host, isDurable: false);
+      final host = _Host()
+        ..claims.add([_member(queue: 'mail', id: 'j1'), 'not json', _member(queue: 'mail', id: 'j2')]);
+      final sending = await _sending(host: host, isDurable: false);
 
       // Act
       final promoted = await sending.promote();
@@ -144,7 +152,7 @@ void main() {
       expect(promoted, 2);
       expect(host.steps.first, 'claim 100 30000');
       expect(host.steps.last, 'remove 3 [, j1, j2]');
-      expect([for (final line in host.lines) line.message], ['removed unreadable delayed jobs']);
+      expect(host.lines.map((line) => line.message).toList(), ['removed unreadable delayed jobs']);
       expect(host.lines.single.fields, {'count': 1});
     });
 
@@ -152,9 +160,9 @@ void main() {
       // Arrange
       final failure = StateError('valkey broke');
       final host = _Host()
-        ..claims.add([_member('mail', 'j1')])
+        ..claims.add([_member(queue: 'mail', id: 'j1')])
         ..removeFailure = failure;
-      final sending = await _sending(host, isDurable: false);
+      final sending = await _sending(host: host, isDurable: false);
 
       // Act
       final thrown = await sending.promote().then<Object?>((_) => null, onError: (Object error) => error);
@@ -167,20 +175,20 @@ void main() {
       // Arrange
       final failure = StateError('valkey broke');
       final host = _Host()
-        ..claims.add([_member('mail', 'j1')])
+        ..claims.add([_member(queue: 'mail', id: 'j1')])
         ..removeFailure = failure;
-      final sending = await _sending(host, isDurable: false)
-        ..start(isOutbox: false);
+      final sending = await _sending(host: host, isDurable: false)
+        ..start(false);
 
       // Act
       await Future<void>.delayed(const Duration(milliseconds: 100));
       host.removeFailure = null;
       await Future<void>.delayed(const Duration(milliseconds: 900));
-      await sending.stop(isOutbox: false);
+      await sending.stop(false);
 
       // Assert
       expect(
-        [for (final line in host.lines) line.message],
+        host.lines.map((line) => line.message).toList(),
         ['delayed jobs not promoted', 'delayed jobs promoted again'],
       );
       expect(host.lines.first.level, QueueSendingLevel.failure);
@@ -191,7 +199,7 @@ void main() {
 
   test('throws what the host threw for its session', () async {
     // Arrange
-    final sending = await _sending(_Host(), isDurable: true);
+    final sending = await _sending(host: _Host(), isDurable: true);
 
     // Act
     final thrown = await sending.relay().then<Object?>((_) => null, onError: (Object error) => error);
@@ -210,7 +218,7 @@ void main() {
       admin = await _pool();
       await admin.execute('CREATE SCHEMA $schema');
       pool = await _pool(schema: schema);
-      await pool.execute(ownTablesOf('queue'), simple: true);
+      await pool.execute(ownTablesOf('queue'), isSimple: true);
     });
 
     tearDown(() async {
@@ -219,17 +227,16 @@ void main() {
       admin.dispose();
     });
 
-    Future<List<String>> rows(String sql) async => [
-      for (final row in await pool.execute(sql)) [for (final value in row) '$value'].join(' '),
-    ];
+    Future<List<String>> rows(String sql) async =>
+        (await pool.execute(sql)).map((row) => row.map((value) => '$value').toList().join(' ')).toList();
 
     test('relays the committed jobs, parks a delayed one and holds back a refused one', () async {
       // Arrange
       final host = _Host(pool)..refused.add('refused');
-      final sending = await _sending(host, isDurable: true);
-      final now = envelopeBody('j1', 1, '{}');
-      final later = envelopeBody('j2', 1, '{}');
-      final refused = envelopeBody('j3', 1, '{}');
+      final sending = await _sending(host: host, isDurable: true);
+      final now = envelopeBody(id: 'j1', attempt: 1, data: '{}');
+      final later = envelopeBody(id: 'j2', attempt: 1, data: '{}');
+      final refused = envelopeBody(id: 'j3', attempt: 1, data: '{}');
       await pool.execute(
         'INSERT INTO __queue_outbox__ (queue, body, due_at) VALUES '
         r"('mail', $1, now()), ('mail', $2, now() + interval '1 hour'), ('refused', $3, now())",
@@ -251,7 +258,7 @@ void main() {
     test('publishes the due delayed jobs and counts a failure on a refused one', () async {
       // Arrange
       final host = _Host(pool)..refused.add('refused');
-      final sending = await _sending(host, isDurable: true);
+      final sending = await _sending(host: host, isDurable: true);
       await pool.execute(
         'INSERT INTO __queue_delayed__ (queue, job_id, body, due_at) VALUES '
         "('mail', 'j1', 'b1', now()), ('refused', 'j2', 'b2', now()), ('mail', 'j3', 'b3', now() + interval '1 hour')",

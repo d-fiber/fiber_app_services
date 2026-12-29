@@ -29,11 +29,11 @@
 
 import 'dart:typed_data';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../../clients/cloud/signed_calls.dart';
-import '../../clients/http/cloud_http_client.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/cloud/signed_calls.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -95,14 +95,14 @@ abstract final class _Op {
 /// if (!page.isComplete) await store.listAfter(page.objects.last.key, ...);
 /// ```
 final class ObjectPage {
-  /// The [objects] of one page, the last page when [isComplete].
-  const ObjectPage(this.objects, {required this.isComplete});
-
   /// The objects, in the order of their keys.
   final List<ObjectEntry> objects;
 
   /// Whether no object follows the last of [objects].
   final bool isComplete;
+
+  /// The [objects] of one page, the last page when [isComplete].
+  const ObjectPage({required this.objects, required this.isComplete});
 }
 
 /// An object a page lists: its [key] and when it last changed.
@@ -111,14 +111,14 @@ final class ObjectPage {
 /// final old = page.objects.where((object) => object.changed.isBefore(cutoff));
 /// ```
 final class ObjectEntry {
-  /// The object of [key], last changed at [changed].
-  const ObjectEntry(this.key, {required this.changed});
-
   /// The key of the object.
   final String key;
 
   /// When the object last changed, in UTC.
   final DateTime changed;
+
+  /// The object of [key], last changed at [changed].
+  const ObjectEntry({required this.key, required this.changed});
 }
 
 /// The object store of a bucket, run in Rust by `fiber_scribe_core/services`: S3
@@ -131,21 +131,24 @@ final class ObjectEntry {
 /// address whose validity is under a second or over seven days.
 ///
 /// ```dart
-/// final store = ObjectStoreHandle.s3(s3, region: 'eu-west-3', public: 'pub', private: 'priv');
-/// await store.put('a.txt', bytes, now: DateTime.now(), private: true, contentType: 'text/plain', inline: true);
+/// final store = ObjectStoreHandle.s3(api: s3, region: 'eu-west-3', public: 'pub', private: 'priv');
+/// await store.put(key: 'a.txt', bytes: bytes, now: DateTime.now(), isPrivate: true, contentType: 'text/plain', isInline: true);
 /// ```
 final class ObjectStoreHandle {
+  /// The number of the store in Rust.
+  final int _handle;
+
   /// The store of S3 over [api], in [region], at [endpoint] for a store
   /// that speaks its API.
-  ObjectStoreHandle.s3(
-    AwsSignedApi api, {
+  ObjectStoreHandle.s3({
+    required AwsSignedApi api,
     required String region,
     required String public,
     required String private,
     String? endpoint,
   }) : _handle = kitCall(
-         _Op.s3,
-         (arguments) => arguments
+         op: _Op.s3,
+         write: (arguments) => arguments
            ..u64(api.handle)
            ..text(region)
            ..optionalText(endpoint)
@@ -157,14 +160,14 @@ final class ObjectStoreHandle {
 
   /// The store of Cloud Storage over [api], at [emulator] when it is not
   /// Google.
-  ObjectStoreHandle.gcs(
-    GoogleSignedApi api, {
+  ObjectStoreHandle.gcs({
+    required GoogleSignedApi api,
     required String public,
     required String private,
     String? emulator,
   }) : _handle = kitCall(
-         _Op.gcs,
-         (arguments) => arguments
+         op: _Op.gcs,
+         write: (arguments) => arguments
            ..u64(api.handle)
            ..optionalText(emulator)
            ..text(public)
@@ -173,169 +176,169 @@ final class ObjectStoreHandle {
     kitHandles.attach(this, _handle);
   }
 
-  /// The number of the store in Rust.
-  final int _handle;
-
   /// The address where anyone reads the public object [key].
   Uri publicUrl(String key) => Uri.parse(
     kitCall(
-      _Op.publicUrl,
-      (arguments) => arguments
+      op: _Op.publicUrl,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(key),
     ).text(),
   );
 
   /// Stores [bytes] under [key], with [contentType], shown in a browser
-  /// when [inline]; S3 signs over [sha256] when it is given.
-  Future<void> put(
-    String key,
-    List<int> bytes, {
+  /// when [isInline]; S3 signs over [sha256] when it is given.
+  Future<void> put({
+    required String key,
+    required List<int> bytes,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
     String? sha256,
-  }) => _call(_Op.put, now, (arguments) {
-    arguments
-      ..u8(private ? 1 : 0)
+  }) => _call(
+    op: _Op.put,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0)
+      ..u8(isInline ? 1 : 0)
       ..bytes(bytes)
-      ..optionalText(sha256);
-  }, (_) {});
+      ..optionalText(sha256),
+    read: (_) {},
+  );
 
   /// The bytes of [key], at most [maxBytes] when given, or null when there
   /// is no such object.
-  Future<Uint8List?> get(
-    String key, {
+  Future<Uint8List?> get({
+    required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     int? maxBytes,
   }) => _call(
-    _Op.get,
-    now,
-    (arguments) {
+    op: _Op.get,
+    now: now,
+    write: (arguments) {
       arguments
-        ..u8(private ? 1 : 0)
+        ..u8(isPrivate ? 1 : 0)
         ..text(key)
         ..u8(maxBytes == null ? 0 : 1);
       if (maxBytes != null) arguments.u64(maxBytes);
     },
-    (answer) => answer.boolean() ? answer.bytes() : null,
+    read: (answer) => answer.boolean() ? answer.bytes() : null,
   );
 
   /// Removes each of [keys]; a key already gone is no failure.
-  Future<void> remove(
-    List<String> keys, {
+  Future<void> remove({
+    required List<String> keys,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
   }) => _call(
-    _Op.remove,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.remove,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..texts(keys),
-    (_) {},
+    read: (_) {},
   );
 
   /// The objects whose keys follow [after], at most [limit], 1 to 1000.
-  Future<ObjectPage> listAfter(
-    String after, {
+  Future<ObjectPage> listAfter({
+    required String after,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int limit,
   }) => _call(
-    _Op.list,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.list,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(after)
       ..u32(limit),
-    (answer) {
+    read: (answer) {
       final objects = [
         for (var index = answer.u32(); index > 0; index--)
           ObjectEntry(
-            answer.text(),
+            key: answer.text(),
             changed: DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true),
           ),
       ];
-      return ObjectPage(objects, isComplete: answer.boolean());
+      return ObjectPage(objects: objects, isComplete: answer.boolean());
     },
   );
 
   /// The address that lets anyone read the private object [key] for
   /// [validity].
-  Future<Uri> signedUrl(
-    String key, {
+  Future<Uri> signedUrl({
+    required String key,
     required DateTime now,
     required Duration validity,
   }) => _call(
-    _Op.signedUrl,
-    now,
-    (arguments) => arguments
+    op: _Op.signedUrl,
+    now: now,
+    write: (arguments) => arguments
       ..text(key)
       ..i64(validity.inMilliseconds),
-    (answer) => Uri.parse(answer.text()),
+    read: (answer) => Uri.parse(answer.text()),
   );
 
   /// Opens an upload in parts of [key].
-  Future<PartUploadHandle> openUpload(
+  Future<PartUploadHandle> startUpload(
     String key, {
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => _call(
-    _Op.uploadOpen,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.uploadOpen,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0),
-    (answer) => PartUploadHandle._(answer.u64()),
+      ..u8(isInline ? 1 : 0),
+    read: (answer) => PartUploadHandle._(answer.u64()),
   );
 
   /// The bytes of [key] from [start] up to [end] excluded, 16 MiB at
   /// most, or null when there is no such object; fewer when the object
   /// ends sooner.
-  Future<Uint8List?> getRange(
-    String key, {
+  Future<Uint8List?> getRange({
+    required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int start,
     required int end,
   }) => _call(
-    _Op.getRange,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.getRange,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..u64(start)
       ..u64(end),
-    (answer) => answer.boolean() ? answer.bytes() : null,
+    read: (answer) => answer.boolean() ? answer.bytes() : null,
   );
 
   /// Opens an upload of [key] that any process resumes by the handle this
   /// answers: the identifier of an upload in parts of S3, or the path and
   /// query of a session of Cloud Storage.
-  Future<String> openResumable(
-    String key, {
+  Future<String> startResumable({
+    required String key,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required String contentType,
-    required bool inline,
+    required bool isInline,
   }) => _call(
-    _Op.resumableOpen,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.resumableOpen,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(contentType)
-      ..u8(inline ? 1 : 0),
-    (answer) => answer.text(),
+      ..u8(isInline ? 1 : 0),
+    read: (answer) => answer.text(),
   );
 
   /// Sends [part], the part numbered [number] from 1 that starts at
@@ -345,21 +348,21 @@ final class ObjectStoreHandle {
   /// A part sent again after its answer was lost is no failure. Throws a
   /// [StateError] when the store no longer knows the upload, or holds parts
   /// that do not add up to [total].
-  Future<void> sendResumable(
-    String key,
-    String handle,
-    List<int> part, {
+  Future<void> sendResumable({
+    required String key,
+    required String handle,
+    required List<int> part,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
     required int number,
     required int offset,
     required int total,
     required String sha256,
   }) => _call(
-    _Op.resumableSend,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.resumableSend,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(handle)
       ..u32(number)
@@ -367,92 +370,96 @@ final class ObjectStoreHandle {
       ..u64(total)
       ..bytes(part)
       ..text(sha256),
-    (_) {},
+    read: (_) {},
   );
 
   /// Abandons the upload [handle] of [key]; one the store no longer knows
   /// is no failure.
-  Future<void> abortResumable(
-    String key,
-    String handle, {
+  Future<void> abortResumable({
+    required String key,
+    required String handle,
     required DateTime now,
-    required bool private,
+    required bool isPrivate,
   }) => _call(
-    _Op.resumableAbort,
-    now,
-    (arguments) => arguments
-      ..u8(private ? 1 : 0)
+    op: _Op.resumableAbort,
+    now: now,
+    write: (arguments) => arguments
+      ..u8(isPrivate ? 1 : 0)
       ..text(key)
       ..text(handle),
-    (_) {},
+    read: (_) {},
   );
 
   /// The value [read] reads from the answer of [op] on this store at [now].
-  Future<T> _call<T>(
-    int op,
-    DateTime now,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) => _ask(op, (arguments) {
-    arguments
-      ..u64(_handle)
-      ..i64(now.millisecondsSinceEpoch);
-    write(arguments);
-  }, read);
+  Future<T> _call<T>({
+    required int op,
+    required DateTime now,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) => _ask(
+    op: op,
+    write: (arguments) {
+      arguments
+        ..u64(_handle)
+        ..i64(now.millisecondsSinceEpoch);
+      write(arguments);
+    },
+    read: read,
+  );
 }
 
-/// An upload in parts, opened by [ObjectStoreHandle.openUpload]: its parts
+/// An upload in parts, opened by [ObjectStoreHandle.startUpload]: its parts
 /// sent in order, then the last, which closes the object.
 final class PartUploadHandle {
+  /// The number of the upload in Rust.
+  final int _handle;
+
   /// The upload numbered [_handle] in Rust.
   PartUploadHandle._(this._handle) {
     kitHandles.attach(this, _handle);
   }
 
-  /// The number of the upload in Rust.
-  final int _handle;
-
   /// Sends the next [part], hashed [sha256].
-  Future<void> send(
-    List<int> part, {
+  Future<void> send({
+    required List<int> part,
     required String sha256,
     required DateTime now,
-  }) => _part(_Op.uploadSend, part, sha256, now);
+  }) => _part(op: _Op.uploadSend, part: part, sha256: sha256, now: now);
 
   /// Sends the last [part], hashed [sha256], and closes the object.
-  Future<void> complete(
-    List<int> part, {
+  Future<void> complete({
+    required List<int> part,
     required String sha256,
     required DateTime now,
-  }) => _part(_Op.uploadComplete, part, sha256, now);
+  }) => _part(op: _Op.uploadComplete, part: part, sha256: sha256, now: now);
 
   /// Abandons the upload.
-  Future<void> abort({required DateTime now}) => _ask(
-    _Op.uploadAbort,
-    (arguments) => arguments
+  Future<void> abort(DateTime now) => _ask(
+    op: _Op.uploadAbort,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..i64(now.millisecondsSinceEpoch),
-    (_) {},
+    read: (_) {},
   );
 
   /// Sends [part] by [op].
-  Future<void> _part(int op, List<int> part, String sha256, DateTime now) => _ask(
-    op,
-    (arguments) => arguments
+  Future<void> _part({required int op, required List<int> part, required String sha256, required DateTime now}) => _ask(
+    op: op,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..i64(now.millisecondsSinceEpoch)
       ..bytes(part)
       ..text(sha256),
-    (_) {},
+    read: (_) {},
   );
 }
 
 /// The value [read] reads from the answer of [op], or the failure it names.
-Future<T> _ask<T>(
-  int op,
-  void Function(KitWriter arguments) write,
-  T Function(KitReader answer) read,
-) async {
+Future<T> _ask<T>({
+  required int op,
+  required void Function(KitWriter arguments) write,
+  required T Function(KitReader answer) read,
+}) async {
   final answer = await ServiceMailbox.call(op, write);
   final code = answer.u8();
   if (code == 0) {
@@ -470,7 +477,7 @@ Future<T> _ask<T>(
     case 5:
       throw CloudConfigurationMissing(answer.text());
     case 6:
-      throw CloudConfigurationInvalid(answer.text(), answer.text());
+      throw CloudConfigurationInvalid(variable: answer.text(), expected: answer.text());
     default:
       throw StateError(answer.text());
   }

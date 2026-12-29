@@ -56,12 +56,12 @@
 /// class HelloGet extends Get<void> {
 ///   @override
 ///   Future<Result> call(RequestContext<void> context) async {
-///     return Ok({'hello': context.param('name')});
+///     return Ok(value: {'hello': context.param('name')});
 ///   }
 /// }
 /// ```
 library;
 
-export 'fiber_backend_services.dart';
+export 'package:fiber_backend_services/fiber_backend_services.dart';
 
-export 'http.dart';
+export 'package:fiber_backend_services/http.dart';

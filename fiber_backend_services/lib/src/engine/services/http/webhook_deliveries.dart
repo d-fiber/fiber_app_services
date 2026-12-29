@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../kit/call/call.dart';
-import '../../kit/call/codec.dart';
-import '../call/mailbox.dart';
-import '../clients/valkey/valkey_client.dart';
-import '../clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -78,18 +78,18 @@ enum WebhookDeliveryClaim {
 /// await deliveries.settle(key, status: 200, rememberFor: const Duration(days: 7));
 /// ```
 final class WebhookDeliveries {
-  /// The deliveries kept through [client].
-  const WebhookDeliveries(this.client);
-
   /// The client the commands run on.
   final ValkeyClient client;
+
+  /// The deliveries kept through [client].
+  const WebhookDeliveries(this.client);
 
   /// The key of the delivery that [signed] identifies, among those of the
   /// sender whose secret the variable [secret] holds, under the [prefix]
   /// of the open Valkey: `<prefix>scribe:webhook:<secret>:<digest>`.
   static String keyOf({required String prefix, required String secret, required String signed}) => kitCall(
-    _Op.key,
-    (arguments) => arguments
+    op: _Op.key,
+    write: (arguments) => arguments
       ..text(prefix)
       ..text(secret)
       ..text(signed),
@@ -97,11 +97,11 @@ final class WebhookDeliveries {
 
   /// Takes the delivery under [key] for [handlingFor], unless an instance
   /// already took or handled it.
-  Future<WebhookDeliveryClaim> claim(String key, {required Duration handlingFor}) => _call(
-    _Op.claim,
-    key,
-    (arguments) => arguments.i64(handlingFor.inMilliseconds),
-    (answer) => switch (answer.u8()) {
+  Future<WebhookDeliveryClaim> claim({required String key, required Duration handlingFor}) => _call(
+    op: _Op.claim,
+    key: key,
+    write: (arguments) => arguments.i64(handlingFor.inMilliseconds),
+    read: (answer) => switch (answer.u8()) {
       0 => WebhookDeliveryClaim.taken,
       2 => WebhookDeliveryClaim.handled,
       _ => WebhookDeliveryClaim.handling,
@@ -110,23 +110,23 @@ final class WebhookDeliveries {
 
   /// Marks the delivery under [key] handled for [rememberFor] after an
   /// answer of [status] below 500, and gives it back otherwise.
-  Future<void> settle(String key, {required int status, required Duration rememberFor}) => _call(
-    _Op.settle,
-    key,
-    (arguments) => arguments
+  Future<void> settle({required String key, required int status, required Duration rememberFor}) => _call(
+    op: _Op.settle,
+    key: key,
+    write: (arguments) => arguments
       ..u32(status)
       ..i64(rememberFor.inMilliseconds),
-    (_) {},
+    read: (_) {},
   );
 
   /// The value [read] reads from the answer of [op] on [key], the client
   /// and the key first, then what [write] writes.
-  Future<T> _call<T>(
-    int op,
-    String key,
-    void Function(KitWriter arguments) write,
-    T Function(KitReader answer) read,
-  ) async {
+  Future<T> _call<T>({
+    required int op,
+    required String key,
+    required void Function(KitWriter arguments) write,
+    required T Function(KitReader answer) read,
+  }) async {
     final answer = await ServiceMailbox.call(op, (arguments) {
       arguments
         ..u64(client.handle)

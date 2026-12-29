@@ -44,14 +44,14 @@ import 'package:meta/meta.dart';
 /// who did.
 @immutable
 final class System {
+  /// What holds this proof, such as `cron:purge-drafts` or `role:admin`,
+  /// written with every query that steps past the owner filter.
+  final String origin;
+
   /// The proof, for a package that runs work outside any request, named
   /// by [origin] in the journal of what stepped past the owner filter.
   ///
   /// The project calls it where it means to serve no account, and names the
   /// work in [origin].
   const System.trusted(this.origin);
-
-  /// What holds this proof, such as `cron:purge-drafts` or `role:admin`,
-  /// written with every query that steps past the owner filter.
-  final String origin;
 }

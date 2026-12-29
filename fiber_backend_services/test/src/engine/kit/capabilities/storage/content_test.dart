@@ -88,23 +88,37 @@ String _digestOf(StrippedFile stripped) => switch (stripped) {
 
 /// An image of [kind] and the digest of its bytes once stripped.
 final class _Stripped {
-  _Stripped(this.kind, this.file, {required this.digest});
-
   final String kind;
-
   final Uint8List file;
-
   final String digest;
+
+  _Stripped({required this.kind, required this.file, required this.digest});
 }
 
 void main() {
   test('strips each image to the bytes scribe wrote in pure Dart', () {
     final expected = [
-      _Stripped('jpeg', _scanJpeg, digest: '3e7ab14d10498de048658d24d8e22d0f52da58cfd52fb649ffae3216b886c3e2'),
-      _Stripped('png', _cameraPng, digest: '9cb9361f6dcccff8eeac845265bcb2e24d3249d1c97886f201c5657c0c140754'),
-      _Stripped('webp', _cameraWebp, digest: '3a8826c67aaf12a64a95e048142a314ca1f66fbd95659699bb4ba84a97755db4'),
-      _Stripped('heic', _locatedHeic, digest: '9b5b8763ebcb8a07e3ffbd491bca82f5b25c6e3f3dcfca0edbca2f0ed981d66b'),
-      _Stripped('heic', _unlocatedHeic, digest: 'refused'),
+      _Stripped(
+        kind: 'jpeg',
+        file: _scanJpeg,
+        digest: '3e7ab14d10498de048658d24d8e22d0f52da58cfd52fb649ffae3216b886c3e2',
+      ),
+      _Stripped(
+        kind: 'png',
+        file: _cameraPng,
+        digest: '9cb9361f6dcccff8eeac845265bcb2e24d3249d1c97886f201c5657c0c140754',
+      ),
+      _Stripped(
+        kind: 'webp',
+        file: _cameraWebp,
+        digest: '3a8826c67aaf12a64a95e048142a314ca1f66fbd95659699bb4ba84a97755db4',
+      ),
+      _Stripped(
+        kind: 'heic',
+        file: _locatedHeic,
+        digest: '9b5b8763ebcb8a07e3ffbd491bca82f5b25c6e3f3dcfca0edbca2f0ed981d66b',
+      ),
+      _Stripped(kind: 'heic', file: _unlocatedHeic, digest: 'refused'),
     ];
     for (final stripped in expected) {
       expect(_digestOf(stripFileMetadata(stripped.kind, stripped.file)), stripped.digest, reason: stripped.kind);
@@ -118,14 +132,18 @@ void main() {
 
   test('checks the signature on the first bytes of a large part', () {
     final part = Uint8List(8 << 20)..setAll(0, [0xFF, 0xD8, 0xFF]);
-    expect(fileMatches('jpeg', part), isTrue);
-    expect(fileMatches('png', part), isFalse);
-    expect(fileMatches('text', part), isFalse, reason: 'NUL bytes');
+    expect(fileMatches(kind: 'jpeg', bytes: part), isTrue);
+    expect(fileMatches(kind: 'png', bytes: part), isFalse);
     expect(
-      fileMatches('text', Uint8List.fromList(utf8.encode('héllo'))),
+      fileMatches(kind: 'text', bytes: part),
+      isFalse,
+      reason: 'NUL bytes',
+    );
+    expect(
+      fileMatches(kind: 'text', bytes: Uint8List.fromList(utf8.encode('héllo'))),
       isTrue,
     );
-    expect(fileMatches('binary', Uint8List(0)), isTrue);
+    expect(fileMatches(kind: 'binary', bytes: Uint8List(0)), isTrue);
   });
 
   test('checks a blurhash', () {
@@ -134,14 +152,15 @@ void main() {
     expect(isValidBlurHash('é0000j'), isFalse);
   });
 
-  test('refuses a kind the kit does not name', () {
-    expect(
-      () => fileMatches('svg', Uint8List(4)),
+  test(
+    'refuses a kind the kit does not name',
+    () => expect(
+      () => fileMatches(kind: 'svg', bytes: Uint8List(4)),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.invalid),
       ),
-    );
-  });
+    ),
+  );
 
   test('streams an MP3 in chunks without its tags', () {
     final tagged = Uint8List.fromList([
@@ -159,7 +178,7 @@ void main() {
       1,
       2,
     ]);
-    final stream = MetadataStream(limit: 1024);
+    final stream = MetadataStream(1024);
     final out = <int>[];
     for (var at = 0; at < tagged.length; at += 3) {
       final end = at + 3 < tagged.length ? at + 3 : tagged.length;
@@ -171,7 +190,7 @@ void main() {
   });
 
   test('refuses a stream past its limit, then every call', () {
-    final stream = MetadataStream(limit: 4);
+    final stream = MetadataStream(4);
     final jpeg = Uint8List.fromList([0xFF, 0xD8, 0xFF, ...List.filled(20, 0)]);
     final part = stream.feed(jpeg);
     expect(
@@ -198,20 +217,24 @@ void main() {
         ...List.filled(8, 0),
       ]);
       for (final kind in ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']) {
-        expect(fileMatches(kind, zip), isTrue, reason: kind);
+        expect(
+          fileMatches(kind: kind, bytes: zip),
+          isTrue,
+          reason: kind,
+        );
       }
-      expect(fileMatches('flac', ascii.encode('fLaC\x00\x00\x00\x00')), isTrue);
+      expect(fileMatches(kind: 'flac', bytes: ascii.encode('fLaC\x00\x00\x00\x00')), isTrue);
       expect(
-        fileMatches('mkv', Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3])),
+        fileMatches(kind: 'mkv', bytes: Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3])),
         isTrue,
       );
       expect(
-        fileMatches('avi', ascii.encode('RIFF\x00\x00\x00\x00AVI ')),
+        fileMatches(kind: 'avi', bytes: ascii.encode('RIFF\x00\x00\x00\x00AVI ')),
         isTrue,
       );
-      expect(fileMatches('raw', ascii.encode('IIRO\x08\x00\x00\x00')), isTrue);
+      expect(fileMatches(kind: 'raw', bytes: ascii.encode('IIRO\x08\x00\x00\x00')), isTrue);
       expect(
-        fileMatches('avi', ascii.encode('RIFF\x00\x00\x00\x00WAVE')),
+        fileMatches(kind: 'avi', bytes: ascii.encode('RIFF\x00\x00\x00\x00WAVE')),
         isFalse,
       );
     },

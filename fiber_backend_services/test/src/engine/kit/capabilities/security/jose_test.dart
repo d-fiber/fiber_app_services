@@ -50,7 +50,7 @@ String token(Map<String, Object?> claims) {
   return '$message.${base64Url.encode(signature).replaceAll('=', '')}';
 }
 
-IdTokenVerdict verify(String text, ProviderKeys? keys) => verifyIdToken(
+IdTokenVerdict verify({required String text, required ProviderKeys? keys}) => verifyIdToken(
   text,
   nonce: nonce,
   keys: keys,
@@ -86,28 +86,29 @@ void main() {
       'email_verified': true,
     });
     expect(
-      verify(text, null),
+      verify(text: text, keys: null),
       isA<UnknownIdTokenKey>().having((v) => v.keyId, 'keyId', 'k1'),
     );
     expect(
-      verify(text, ProviderKeys.parse(jwks)),
+      verify(text: text, keys: ProviderKeys.parse(jwks)),
       isA<VerifiedIdToken>()
           .having((v) => v.subject, 'subject', 'person')
           .having((v) => v.clientId, 'clientId', 'app')
           .having((v) => v.email, 'email', 'ada@example.com')
-          .having((v) => v.emailVerified, 'emailVerified', isTrue),
+          .having((v) => v.isEmailVerified, 'emailVerified', isTrue),
     );
   });
 
-  test('verifyIdToken refuses an expired token', () {
-    expect(
-      verify(token({...claims, 'exp': 900}), ProviderKeys.parse(jwks)),
+  test(
+    'verifyIdToken refuses an expired token',
+    () => expect(
+      verify(text: token({...claims, 'exp': 900}), keys: ProviderKeys.parse(jwks)),
       isA<RefusedIdToken>(),
-    );
-  });
+    ),
+  );
 
   test('AccessTokenKeys signs the token scribe signed in pure Dart', () {
-    final keys = AccessTokenKeys('secret');
+    final keys = AccessTokenKeys(current: 'secret');
     final claims = AccessTokenClaims(
       subject: 'acc1',
       role: 'user',
@@ -124,13 +125,13 @@ void main() {
       'eyJzdWIiOiJhY2MxIiwicm9sZSI6InVzZXIiLCJzaWQiOiJzZXMxIiwiZXhwIjoyMDAwMDAwMDAwfQ.'
       'yCvJfxnf88l1KZOeLOtvcNAjCvU3SWi_2_Vo9zc_ihU',
     );
-    expect(keys.verify(text, now: DateTime.utc(2030))?.session, 'ses1');
-    expect(keys.verify(text, now: DateTime.utc(2040)), isNull);
+    expect(keys.verify(token: text, now: DateTime.utc(2030))?.session, 'ses1');
+    expect(keys.verify(token: text, now: DateTime.utc(2040)), isNull);
     expect(
       AccessTokenKeys(
-        'next',
+        current: 'next',
         previous: 'secret',
-      ).verify(text, now: DateTime.utc(2030)),
+      ).verify(token: text, now: DateTime.utc(2030)),
       isNotNull,
     );
   });

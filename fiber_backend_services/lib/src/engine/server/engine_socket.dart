@@ -58,8 +58,6 @@ bool _isSendableCloseCode(int code) =>
 /// socket?.messages.listen((message) => socket.send(message));
 /// ```
 final class EngineSocket {
-  EngineSocket._(this._request);
-
   /// The most messages that wait unread before the socket closes.
   static const maxUnreadMessages = 1024;
 
@@ -84,10 +82,12 @@ final class EngineSocket {
 
   /// Whether the messages are over, by a close or by too many unread, so
   /// that [_messages] closes once [_unread] is delivered.
-  var _ended = false;
+  var _isEnded = false;
 
   /// The close.
   final Completer<Close> _done = Completer();
+
+  EngineSocket._(this._request);
 
   /// The messages of the client: a [String] or a [Uint8List] each.
   Stream<Object> get messages => _messages.stream;
@@ -97,15 +97,15 @@ final class EngineSocket {
 
   /// Receives [message] from the engine, [size] bytes on the wire, and
   /// closes the socket with 1008 when it is one too many unread.
-  void _add(Object message, int size) {
-    if (_ended) return;
-    _unread.add(_Unread(message, size: size));
+  void _add({required Object message, required int size}) {
+    if (_isEnded) return;
+    _unread.add(_Unread(message: message, size: size));
     _unreadBytes += size;
     if (_unread.length > maxUnreadMessages || _unreadBytes > maxUnreadBytes) {
-      _ended = true;
+      _isEnded = true;
       _unread.clear();
       _unreadBytes = 0;
-      close(1008, 'too many unread messages');
+      close(code: 1008, reason: 'too many unread messages');
     }
     _deliver();
   }
@@ -118,12 +118,12 @@ final class EngineSocket {
       _unreadBytes -= unread.size;
       _messages.add(unread.message);
     }
-    if (_ended && _unread.isEmpty && !_messages.isClosed) _messages.close();
+    if (_isEnded && _unread.isEmpty && !_messages.isClosed) _messages.close();
   }
 
   /// Receives the [close] the engine reports.
   void _closed(Close close) {
-    _ended = true;
+    _isEnded = true;
     _deliver();
     if (!_done.isCompleted) _done.complete(close);
   }
@@ -140,7 +140,7 @@ final class EngineSocket {
       _ => throw ArgumentError.value(message, 'message', 'text or bytes'),
     };
     final kind = message is String ? 0 : 1;
-    if (_request._worker._closed) return EngineStatus.unknown;
+    if (_request._worker._isClosed) return EngineStatus.unknown;
     return EngineStatus.of(
       engineSocketSend(
         _request._worker._server,
@@ -165,7 +165,7 @@ final class EngineSocket {
   /// socket.sendUtf8Text(frame);
   /// ```
   EngineStatus sendUtf8Text(Uint8List text) {
-    if (_request._worker._closed) return EngineStatus.unknown;
+    if (_request._worker._isClosed) return EngineStatus.unknown;
     return EngineStatus.of(
       engineSocketSend(
         _request._worker._server,
@@ -184,11 +184,11 @@ final class EngineSocket {
   /// Throws an [ArgumentError] for a [code] a close frame may not carry:
   /// outside 1000 to 4999, or 1004, 1005, 1006 and 1015, which RFC 6455
   /// reserves for what an endpoint reports, never sends.
-  void close([int code = 1000, String reason = '']) {
+  void close({int code = 1000, String reason = ''}) {
     if (!_isSendableCloseCode(code)) {
       throw ArgumentError.value(code, 'code', 'a close frame may not carry it');
     }
-    if (_request._worker._closed) return;
+    if (_request._worker._isClosed) return;
     final bytes = utf8.encode(reason);
     engineSocketClose(
       _request._worker._server,
@@ -202,11 +202,11 @@ final class EngineSocket {
 
 /// A message received while nobody reads, with its size on the wire.
 final class _Unread {
-  const _Unread(this.message, {required this.size});
-
   /// The message, a [String] or a [Uint8List].
   final Object message;
 
   /// Its size in bytes on the wire.
   final int size;
+
+  const _Unread({required this.message, required this.size});
 }

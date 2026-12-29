@@ -49,7 +49,7 @@ void main() {
         .addMiddleware(requestScope())
         .addMiddleware(
           bearerAuthentication<AuthenticatedCaller>(
-            authenticator: (context, token) async =>
+            authenticator: (_, token) async =>
                 token == 'good' ? const AuthenticatedCaller(id: 'a1', role: 'user') : null,
             applies: (context) async => context.request.headers.containsKey('authorization'),
           ),
@@ -74,7 +74,7 @@ void main() {
 
     test('keeps the user agent of the client, cut to 256 characters', () async {
       final handler = pipeline.addHandler(
-        (context) => Response(body: '${RequestScope.current?.userAgent}'),
+        (_) => Response(body: '${RequestScope.current?.userAgent}'),
       );
       final short = await send(
         handler,
@@ -93,12 +93,13 @@ void main() {
       expect(long.body, 'x' * 256);
     });
 
-    test('leaves no scope outside the middleware', () async {
-      expect((await send(describe, method: 'GET', path: '/')).body, 'no scope');
-    });
+    test(
+      'leaves no scope outside the middleware',
+      () async => expect((await send(describe, method: 'GET', path: '/')).body, 'no scope'),
+    );
 
     test('gives a request built in memory a new identifier and no address', () async {
-      final handler = requestScope()((context) {
+      final handler = requestScope()((_) {
         final scope = RequestScope.current!;
         return Response(body: '${scope.requestId.isNotEmpty} ${scope.ip}');
       });
@@ -191,8 +192,8 @@ void main() {
         Environment.current = Environment({'TRUSTED_PROXY_HOPS': '1'});
         addTearDown(() => Environment.current = Environment(const {}));
         final handler = const Pipeline().addMiddleware(requestScope()).addHandler(
-          (context) {
-            const Logger('test:trace').info('served');
+          (_) {
+            const Logger('test:trace').info(message: 'served');
             return Response(body: TraceContext.current!.spanId);
           },
         );

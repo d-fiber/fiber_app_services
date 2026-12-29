@@ -59,6 +59,9 @@ enum HttpMethod {
   /// `PUT`, which replaces a resource.
   put('PUT');
 
+  /// The name of this method as it is sent, upper case.
+  final String value;
+
   /// The method whose name on the wire is [value].
   const HttpMethod(this.value);
 
@@ -78,7 +81,4 @@ enum HttpMethod {
     }
     return null;
   }
-
-  /// The name of this method as it is sent, upper case.
-  final String value;
 }

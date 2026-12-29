@@ -29,14 +29,13 @@
 
 import 'dart:io';
 
+import 'package:fiber_backend_services/src/http/messages/method.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
+import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
 import 'package:mime/mime.dart';
 import 'package:path/path.dart' as p;
-
-import '../messages/method.dart';
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import '../web_socket/route_socket.dart';
-import '../web_socket/upgrade.dart';
 
 /// The path under which `scribe dev` serves alchemy, `/_alchemy`, which
 /// no route of a project answers, in development as in production.
@@ -94,21 +93,21 @@ const alchemyPath = '/_alchemy';
 ///
 /// ```dart
 /// final handler = withAlchemy(
-///   server.handler,
+///   project: server.handler,
 ///   api: 49152,
 ///   site: '/scribe/alchemy/site/compiled',
 /// );
 /// // GET http://localhost:8080/_alchemy/ answers the page of alchemy
 /// // GET http://192.168.1.20:8080/_alchemy/ goes to the project
 /// ```
-Handler withAlchemy(Handler project, {int? api, String? site}) {
+Handler withAlchemy({required Handler project, int? api, String? site}) {
   if (site == null || !Directory(site).existsSync()) return project;
   final toApi = mountedAt(
-    '$alchemyPath/api',
+    prefix: '$alchemyPath/api',
     handler: (context) =>
         _isUpgrade(context.request) ? _relaySocket(context, port: api) : _forward(context.request, port: api),
   );
-  final toSite = mountedAt(alchemyPath, handler: _siteFiles(site));
+  final toSite = mountedAt(prefix: alchemyPath, handler: _siteFiles(site));
   Future<Response> withSite(RequestContext context) async {
     for (final handler in [toApi, toSite]) {
       final response = await handler(context);
@@ -149,9 +148,7 @@ Handler _siteFiles(String root) {
   return (context) {
     final request = context.request;
     final file = files[request.url.pathSegments.join('/')];
-    if (file == null || (request.method != HttpMethod.get && request.method != HttpMethod.head)) {
-      return missingAnswer;
-    }
+    if (file == null || (request.method != HttpMethod.get && request.method != HttpMethod.head)) return missingAnswer;
     return Response.stream(
       body: file.openRead(),
       headers: {
@@ -197,12 +194,8 @@ bool _fromThisMachine(Request request) {
   final headers = request.headers;
   final host = headers['host'];
   if (host == null || !_localHost.hasMatch(host)) return false;
-  if (headers['sec-fetch-site'] case final site? when !_ownFetches.contains(site)) {
-    return false;
-  }
-  if (headers['origin'] case final origin? when origin.toLowerCase() != 'http://${host.toLowerCase()}') {
-    return false;
-  }
+  if (headers['sec-fetch-site'] case final site? when !_ownFetches.contains(site)) return false;
+  if (headers['origin'] case final origin? when origin.toLowerCase() != 'http://${host.toLowerCase()}') return false;
   return request.connectionInfo.remoteAddress.isLoopback;
 }
 
@@ -243,12 +236,12 @@ Future<Response> _relaySocket(RequestContext context, {required int? port}) asyn
     host: '127.0.0.1',
     port: port,
   );
-  return webSocketHandler((page) => _relay(page, target: target))(context);
+  return webSocketHandler((page) => _relay(page: page, target: target))(context);
 }
 
 /// Passes each message of [page] to a socket opened on [target], the API,
 /// and each of its messages back, until either side closes.
-Future<void> _relay(RouteSocket page, {required Uri target}) async {
+Future<void> _relay({required RouteSocket page, required Uri target}) async {
   final WebSocket api;
   try {
     api = await WebSocket.connect(
@@ -256,13 +249,13 @@ Future<void> _relay(RouteSocket page, {required Uri target}) async {
       headers: {'x-scribe-alchemy': '1'},
     );
   } on Object {
-    await page.close(1011, 'The alchemy API of scribe dev did not answer.');
+    await page.close(code: 1011, reason: 'The alchemy API of scribe dev did not answer.');
     return;
   }
   final fromApi = api.listen(
     (message) => page.send(message as Object),
-    onDone: () => page.close(_sendable(api.closeCode), api.closeReason ?? ''),
-    onError: (Object _) => page.close(1011),
+    onDone: () => page.close(code: _sendable(api.closeCode), reason: api.closeReason ?? ''),
+    onError: (Object _) => page.close(code: 1011),
   );
   await for (final message in page.messages) {
     api.add(message);

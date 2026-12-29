@@ -33,9 +33,8 @@ library;
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
 import 'package:meta/meta.dart';
-
-import '../../engine/engine.dart' as engine;
 
 /// A WebSocket open with one client: the messages it sends, what the route
 /// sends back, and the close of either side.
@@ -61,9 +60,6 @@ import '../../engine/engine.dart' as engine;
 /// });
 /// ```
 final class RouteSocket {
-  /// The socket of [_socket], which agreed on [protocol] with its client.
-  RouteSocket._(this._socket, {required this.protocol});
-
   /// The socket the engine accepted.
   final engine.EngineSocket _socket;
 
@@ -74,6 +70,9 @@ final class RouteSocket {
   /// The close code of a socket whose client does not take what the server
   /// sends, 4408, the code `Subscription.slowReaderCode` names.
   static const _slowReaderCode = 4408;
+
+  /// The socket of [_socket], which agreed on [protocol] with its client.
+  RouteSocket._({required this._socket, required this.protocol});
 
   /// The messages of the client, in the order they came: a [String] for a
   /// text message, a [Uint8List] for a binary one.
@@ -97,7 +96,7 @@ final class RouteSocket {
       throw ArgumentError.value(message, 'message', 'text or bytes');
     }
     if (_socket.send(message) == engine.EngineStatus.full) {
-      _socket.close(_slowReaderCode, 'too slow');
+      _socket.close(code: _slowReaderCode, reason: 'too slow');
     }
   }
 
@@ -108,8 +107,8 @@ final class RouteSocket {
   /// [code] is 1000 or a code of the range 3000 to 4999 that the protocol
   /// leaves to applications, and [reason] is cut to the 123 bytes a close
   /// frame holds by the engine that sends it.
-  Future<void> close([int? code, String? reason]) {
-    _socket.close(code ?? 1000, reason ?? '');
+  Future<void> close({int? code, String? reason}) {
+    _socket.close(code: code ?? 1000, reason: reason ?? '');
     return done;
   }
 
@@ -132,11 +131,11 @@ final class RouteSocket {
 /// socket was accepted with, and says so when a message is sent past it.
 ///
 /// ```dart
-/// final socket = engineRouteSocket(request.acceptWebSocket()!, protocol: 'scribe');
+/// final socket = engineRouteSocket(socket: request.acceptWebSocket()!, protocol: 'scribe');
 /// ```
 @internal
-RouteSocket engineRouteSocket(engine.EngineSocket socket, {required String? protocol}) =>
-    RouteSocket._(socket, protocol: protocol);
+RouteSocket engineRouteSocket({required engine.EngineSocket socket, required String? protocol}) =>
+    RouteSocket._(socket: socket, protocol: protocol);
 
 /// What the upgrade of a WebSocket throws once the engine accepted its
 /// socket, so that the middleware above the route knows the request

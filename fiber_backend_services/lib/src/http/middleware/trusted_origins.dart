@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../backend.dart';
-import '../../engine/engine.dart' show trustedOrigin;
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart' show trustedOrigin;
 
 /// The origins of the browser pages a project trusts to call it with the
 /// credentials of their user, read from `CORS_ORIGINS`.
@@ -59,14 +59,19 @@ import '../../engine/engine.dart' show trustedOrigin;
 /// origins.contains('https://app.example.com.evil.test'); // false
 /// ```
 final class TrustedOrigins {
+  /// The name of the variable that lists the origins, `CORS_ORIGINS`.
+  static const variable = 'CORS_ORIGINS';
+
+  /// The origins, as a browser writes them in its `Origin` header: the
+  /// scheme and the host in lower case, the port only when it is not the
+  /// default one of the scheme, each once, in the order listed.
+  final List<String> origins;
+
   /// The trusted [origins], each written as `CORS_ORIGINS` would list it.
   ///
   /// Throws a [ConfigurationError] naming `CORS_ORIGINS` for an entry that
   /// is not the origin of a page.
-  TrustedOrigins(Iterable<String> origins)
-    : origins = List.unmodifiable({
-        for (final origin in origins) _originOf(origin),
-      });
+  TrustedOrigins(Iterable<String> origins) : origins = List.unmodifiable(origins.map(_originOf).toSet());
 
   /// The origins `CORS_ORIGINS` lists in the open [Environment], none when
   /// the variable is unset or no environment is open.
@@ -76,14 +81,6 @@ final class TrustedOrigins {
   factory TrustedOrigins.fromEnvironment() => TrustedOrigins(
     Environment.lookup<List<String>>(variable) ?? const [],
   );
-
-  /// The name of the variable that lists the origins, `CORS_ORIGINS`.
-  static const variable = 'CORS_ORIGINS';
-
-  /// The origins, as a browser writes them in its `Origin` header: the
-  /// scheme and the host in lower case, the port only when it is not the
-  /// default one of the scheme, each once, in the order listed.
-  final List<String> origins;
 
   /// Whether no origin is trusted, so only the pages of the server's own
   /// origin call it from a browser.
@@ -103,7 +100,8 @@ final class TrustedOrigins {
 String _originOf(String entry) =>
     trustedOrigin(entry) ??
     (throw ConfigurationError.invalid(
-      TrustedOrigins.variable,
-      'a list of origins such as https://app.example.com, without a '
-      'wildcard',
+      variable: TrustedOrigins.variable,
+      expected:
+          'a list of origins such as https://app.example.com, without a '
+          'wildcard',
     ));

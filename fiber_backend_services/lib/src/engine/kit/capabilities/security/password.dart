@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -67,8 +67,8 @@ String hashPassword(
   required int memoryKib,
   required int iterations,
 }) => kitCall(
-  _Op.hash,
-  (arguments) => arguments
+  op: _Op.hash,
+  write: (arguments) => arguments
     ..u32(memoryKib)
     ..u32(iterations)
     ..text(password),
@@ -79,9 +79,9 @@ String hashPassword(
 ///
 /// The derived bytes are compared in constant time, and a malformed
 /// [encoded] answers false. It blocks as long as [hashPassword].
-bool verifyPassword(String password, String encoded) => kitCall(
-  _Op.verify,
-  (arguments) => arguments
+bool verifyPassword({required String password, required String encoded}) => kitCall(
+  op: _Op.verify,
+  write: (arguments) => arguments
     ..text(password)
     ..text(encoded),
 ).boolean();
@@ -90,15 +90,15 @@ bool verifyPassword(String password, String encoded) => kitCall(
 /// [iterations], or is not a PHC string the kit reads.
 ///
 /// ```dart
-/// passwordNeedsRehash(stored, memoryKib: 19456, iterations: 2); // false
+/// passwordNeedsRehash(encoded: stored, memoryKib: 19456, iterations: 2); // false
 /// ```
-bool passwordNeedsRehash(
-  String encoded, {
+bool passwordNeedsRehash({
+  required String encoded,
   required int memoryKib,
   required int iterations,
 }) => kitCall(
-  _Op.needsRehash,
-  (arguments) => arguments
+  op: _Op.needsRehash,
+  write: (arguments) => arguments
     ..text(encoded)
     ..u32(memoryKib)
     ..u32(iterations),
@@ -116,20 +116,20 @@ bool passwordNeedsRehash(
 /// range.prefix; // 'E38AD'
 /// ```
 final class BreachRange {
-  /// The range of [password], its SHA-1 in UTF-8, in upper-case hexadecimal.
-  factory BreachRange.of(String password) {
-    final answer = kitCall(_Op.breachRange, (arguments) => arguments.text(password));
-    return BreachRange._(prefix: answer.text(), suffix: answer.text());
-  }
-
-  /// A range of [prefix] and [suffix].
-  const BreachRange._({required this.prefix, required this.suffix});
-
   /// The first five digits, which the service is asked by.
   final String prefix;
 
   /// The other 35 digits, which stay on the server.
   final String suffix;
+
+  /// The range of [password], its SHA-1 in UTF-8, in upper-case hexadecimal.
+  factory BreachRange.of(String password) {
+    final answer = kitCall(op: _Op.breachRange, write: (arguments) => arguments.text(password));
+    return BreachRange._(prefix: answer.text(), suffix: answer.text());
+  }
+
+  /// A range of [prefix] and [suffix].
+  const BreachRange._({required this.prefix, required this.suffix});
 }
 
 /// Whether [answer], the range Have I Been Pwned answered, lists [suffix]
@@ -143,8 +143,8 @@ final class BreachRange {
 /// isBreachListed('...:0\r\nE214...:12', suffix: range.suffix);
 /// ```
 bool isBreachListed(String answer, {required String suffix}) => kitCall(
-  _Op.breachListed,
-  (arguments) => arguments
+  op: _Op.breachListed,
+  write: (arguments) => arguments
     ..text(suffix)
     ..text(answer),
 ).boolean();

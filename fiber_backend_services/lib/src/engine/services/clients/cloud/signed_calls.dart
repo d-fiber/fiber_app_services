@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart';
 import 'package:meta/meta.dart';
-
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../http/cloud_http_client.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -67,11 +66,11 @@ abstract final class _Op {
 /// A configuration a signed call needs and the environment does not hold:
 /// [variables] names what to set.
 final class CloudConfigurationMissing implements Exception {
-  /// The missing configuration of [variables].
-  const CloudConfigurationMissing(this.variables);
-
   /// The variables to set, such as `AWS_ACCESS_KEY_ID`.
   final String variables;
+
+  /// The missing configuration of [variables].
+  const CloudConfigurationMissing(this.variables);
 
   @override
   String toString() => 'CloudConfigurationMissing: $variables is not set';
@@ -80,14 +79,14 @@ final class CloudConfigurationMissing implements Exception {
 /// A variable whose value a signed call refuses, such as an address of the
 /// credentials endpoint that would carry its token off the machine.
 final class CloudConfigurationInvalid implements Exception {
-  /// The refusal of [variable], which should hold [expected].
-  const CloudConfigurationInvalid(this.variable, this.expected);
-
   /// The variable.
   final String variable;
 
   /// What it should hold.
   final String expected;
+
+  /// The refusal of [variable], which should hold [expected].
+  const CloudConfigurationInvalid({required this.variable, required this.expected});
 
   @override
   String toString() => 'CloudConfigurationInvalid: $variable should be $expected';
@@ -100,15 +99,6 @@ final class CloudConfigurationInvalid implements Exception {
 /// set.expiration; // 2026-12-23 12:00:00.000Z, or null for keys of the environment
 /// ```
 final class AwsCredentialSet {
-  /// The credentials of [accessKeyId] and [secretAccessKey], with the
-  /// [sessionToken] of temporary ones, valid until [expiration].
-  const AwsCredentialSet(
-    this.accessKeyId, {
-    required this.secretAccessKey,
-    required this.sessionToken,
-    required this.expiration,
-  });
-
   /// The access key id.
   final String accessKeyId;
 
@@ -120,6 +110,15 @@ final class AwsCredentialSet {
 
   /// When the credentials expire, or null when they do not.
   final DateTime? expiration;
+
+  /// The credentials of [accessKeyId] and [secretAccessKey], with the
+  /// [sessionToken] of temporary ones, valid until [expiration].
+  const AwsCredentialSet({
+    required this.accessKeyId,
+    required this.secretAccessKey,
+    required this.sessionToken,
+    required this.expiration,
+  });
 }
 
 /// The AWS credentials of the process, run in Rust by
@@ -131,31 +130,10 @@ final class AwsCredentialSet {
 /// The host gives the time of each ask, so that its tests drive the clock.
 ///
 /// ```dart
-/// final chain = AwsCredentialChainHandle(Platform.environment, http);
+/// final chain = AwsCredentialChainHandle(variables: Platform.environment, client: http);
 /// final credentials = await chain.current(DateTime.now());
 /// ```
 final class AwsCredentialChainHandle {
-  /// The chain over [variables], calling the endpoint through [client].
-  AwsCredentialChainHandle(
-    Map<String, String> variables,
-    CloudHttpClient client,
-  ) : _handle = kitCall(_Op.awsChain, (arguments) {
-        final read = {
-          for (final name in _variables)
-            if (variables[name] case final value?) name: value,
-        };
-        arguments
-          ..u64(client.handle)
-          ..u32(read.length);
-        for (final MapEntry(:key, :value) in read.entries) {
-          arguments
-            ..text(key)
-            ..text(value);
-        }
-      }).u64() {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The variables the chain reads.
   static const _variables = [
     'AWS_ACCESS_KEY_ID',
@@ -170,6 +148,30 @@ final class AwsCredentialChainHandle {
   /// The number of the chain in Rust.
   final int _handle;
 
+  /// The chain over [variables], calling the endpoint through [client].
+  AwsCredentialChainHandle({
+    required Map<String, String> variables,
+    required CloudHttpClient client,
+  }) : _handle = kitCall(
+         op: _Op.awsChain,
+         write: (arguments) {
+           final read = {
+             for (final name in _variables)
+               if (variables[name] case final value?) name: value,
+           };
+           arguments
+             ..u64(client.handle)
+             ..u32(read.length);
+           for (final MapEntry(:key, :value) in read.entries) {
+             arguments
+               ..text(key)
+               ..text(value);
+           }
+         },
+       ).u64() {
+    kitHandles.attach(this, _handle);
+  }
+
   /// Valid credentials at [now], renewed when they are about to expire.
   ///
   /// Throws a [CloudConfigurationMissing] when no source holds any, a
@@ -183,18 +185,21 @@ final class AwsCredentialChainHandle {
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch),
     );
-    return _read(answer, (answer) {
-      final accessKeyId = answer.text();
-      final secretAccessKey = answer.text();
-      final sessionToken = answer.optionalText();
-      final expiration = answer.boolean() ? DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true) : null;
-      return AwsCredentialSet(
-        accessKeyId,
-        secretAccessKey: secretAccessKey,
-        sessionToken: sessionToken,
-        expiration: expiration,
-      );
-    });
+    return _read(
+      answer: answer,
+      read: (answer) {
+        final accessKeyId = answer.text();
+        final secretAccessKey = answer.text();
+        final sessionToken = answer.optionalText();
+        final expiration = answer.boolean() ? DateTime.fromMillisecondsSinceEpoch(answer.i64(), isUtc: true) : null;
+        return AwsCredentialSet(
+          accessKeyId: accessKeyId,
+          secretAccessKey: secretAccessKey,
+          sessionToken: sessionToken,
+          expiration: expiration,
+        );
+      },
+    );
   }
 }
 
@@ -205,32 +210,32 @@ final class AwsCredentialChainHandle {
 /// `x-amz-content-sha256`; every other service encodes them twice.
 ///
 /// ```dart
-/// final sqs = AwsSignedApi(chain, http, region: 'eu-west-3', service: 'sqs');
+/// final sqs = AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 'sqs');
 /// final answer = await sqs.send('POST', endpoint, now: DateTime.now(), body: body);
 /// ```
 final class AwsSignedApi {
+  /// The number of the API in Rust.
+  final int _handle;
+
   /// The service [service] of [region], its credentials from [chain], its
   /// calls through [client].
-  AwsSignedApi(
-    AwsCredentialChainHandle chain,
-    CloudHttpClient client, {
+  AwsSignedApi({
+    required AwsCredentialChainHandle chain,
+    required CloudHttpClient client,
     required String region,
     required String service,
-    bool s3 = false,
+    bool isS3 = false,
   }) : _handle = kitCall(
-         _Op.awsApi,
-         (arguments) => arguments
+         op: _Op.awsApi,
+         write: (arguments) => arguments
            ..u64(chain._handle)
            ..u64(client.handle)
            ..text(region)
            ..text(service)
-           ..u8(s3 ? 1 : 0),
+           ..u8(isS3 ? 1 : 0),
        ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the API in Rust.
-  final int _handle;
 
   /// The number of the API in Rust, which the object store of S3 names it
   /// by.
@@ -240,14 +245,14 @@ final class AwsSignedApi {
   /// The answer of [method] on [uri], signed at [now], its body hashed
   /// unless [payloadHash] gives the hash its caller computed; [unsigned]
   /// go on the call after the signature, such as the `traceparent` of the
-  /// request, and [poll] sends it through the connections of the calls
+  /// request, and [isPolling] sends it through the connections of the calls
   /// that wait on purpose.
   ///
   /// Throws as [AwsCredentialChainHandle.current] and
   /// [CloudHttpClient.send] do.
-  Future<CloudHttpAnswer> send(
-    String method,
-    Uri uri, {
+  Future<CloudHttpAnswer> send({
+    required String method,
+    required Uri uri,
     required DateTime now,
     Map<String, String> headers = const {},
     List<int>? body,
@@ -255,7 +260,7 @@ final class AwsSignedApi {
     int? maxBytes,
     String? payloadHash,
     Map<String, String> unsigned = const {},
-    bool poll = false,
+    bool isPolling = false,
   }) async {
     final answer = await ServiceMailbox.call(_Op.awsSend, (arguments) {
       arguments
@@ -269,17 +274,17 @@ final class AwsSignedApi {
           ..text(value);
       }
       writeCloudCall(
-        arguments,
-        method,
-        uri,
+        arguments: arguments,
+        method: method,
+        uri: uri,
         headers: headers,
         body: body,
         timeout: timeout,
         maxBytes: maxBytes,
-        poll: poll,
+        isPolling: isPolling,
       );
     });
-    return readCloudAnswer(answer, otherFailure: _configuration);
+    return readCloudAnswer(answer: answer, otherFailure: _configuration);
   }
 }
 
@@ -288,24 +293,24 @@ final class AwsSignedApi {
 /// and its address, read once.
 ///
 /// ```dart
-/// final account = GoogleMetadataAccount(http, host: 'metadata.google.internal');
+/// final account = GoogleMetadataAccount(client: http, host: 'metadata.google.internal');
 /// final token = await account.token(DateTime.now());
 /// ```
 final class GoogleMetadataAccount {
+  /// The number of the account in Rust.
+  final int _handle;
+
   /// The account of the metadata server at [host], called through
   /// [client].
-  GoogleMetadataAccount(CloudHttpClient client, {required String host})
+  GoogleMetadataAccount({required CloudHttpClient client, required String host})
     : _handle = kitCall(
-        _Op.googleAccount,
-        (arguments) => arguments
+        op: _Op.googleAccount,
+        write: (arguments) => arguments
           ..u64(client.handle)
           ..text(host),
       ).u64() {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the account in Rust.
-  final int _handle;
 
   /// A valid token at [now].
   ///
@@ -318,7 +323,7 @@ final class GoogleMetadataAccount {
         ..u64(_handle)
         ..i64(now.millisecondsSinceEpoch),
     );
-    return _read(answer, (answer) => answer.text());
+    return _read(answer: answer, read: (answer) => answer.text());
   }
 
   /// The address of the account.
@@ -330,7 +335,7 @@ final class GoogleMetadataAccount {
       _Op.googleEmail,
       (arguments) => arguments.u64(_handle),
     );
-    return _read(answer, (answer) => answer.text());
+    return _read(answer: answer, read: (answer) => answer.text());
   }
 }
 
@@ -338,23 +343,26 @@ final class GoogleMetadataAccount {
 /// emulator reached without one, run in Rust.
 ///
 /// ```dart
-/// final storage = GoogleSignedApi(http, account);
+/// final storage = GoogleSignedApi(client: http, account: account);
 /// final answer = await storage.send('GET', uri, now: DateTime.now());
 /// ```
 final class GoogleSignedApi {
-  /// The API whose calls carry the token of [account], through [client].
-  GoogleSignedApi(CloudHttpClient client, GoogleMetadataAccount? account)
-    : _handle = kitCall(_Op.googleApi, (arguments) {
-        arguments
-          ..u64(client.handle)
-          ..u8(account == null ? 0 : 1);
-        if (account != null) arguments.u64(account._handle);
-      }).u64() {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The number of the API in Rust.
   final int _handle;
+
+  /// The API whose calls carry the token of [account], through [client].
+  GoogleSignedApi({required CloudHttpClient client, required GoogleMetadataAccount? account})
+    : _handle = kitCall(
+        op: _Op.googleApi,
+        write: (arguments) {
+          arguments
+            ..u64(client.handle)
+            ..u8(account == null ? 0 : 1);
+          if (account != null) arguments.u64(account._handle);
+        },
+      ).u64() {
+    kitHandles.attach(this, _handle);
+  }
 
   /// The number of the API in Rust, which the object store of Cloud
   /// Storage names it by.
@@ -365,9 +373,9 @@ final class GoogleSignedApi {
   /// token of the account at [now].
   ///
   /// Throws as [GoogleMetadataAccount.token] and [CloudHttpClient.send] do.
-  Future<CloudHttpAnswer> send(
-    String method,
-    Uri uri, {
+  Future<CloudHttpAnswer> send({
+    required String method,
+    required Uri uri,
     required DateTime now,
     Map<String, String> headers = const {},
     String? contentType,
@@ -382,23 +390,23 @@ final class GoogleSignedApi {
         ..i64(now.millisecondsSinceEpoch)
         ..optionalText(contentType);
       writeCloudCall(
-        arguments,
-        method,
-        uri,
+        arguments: arguments,
+        method: method,
+        uri: uri,
         headers: headers,
         body: body,
         timeout: null,
         maxBytes: maxBytes,
-        poll: false,
+        isPolling: false,
       );
     });
-    return readCloudAnswer(answer, otherFailure: _configuration);
+    return readCloudAnswer(answer: answer, otherFailure: _configuration);
   }
 }
 
 /// The value [read] reads from [answer] behind a 0, or the failure it
 /// names.
-T _read<T>(KitReader answer, T Function(KitReader answer) read) {
+T _read<T>({required KitReader answer, required T Function(KitReader answer) read}) {
   final code = answer.u8();
   if (code == 0) {
     final value = read(answer);
@@ -420,5 +428,6 @@ T _read<T>(KitReader answer, T Function(KitReader answer) read) {
 }
 
 /// The failure of configuration of [code] that [answer] names.
-Exception _configuration(int code, KitReader answer) =>
-    code == 5 ? CloudConfigurationMissing(answer.text()) : CloudConfigurationInvalid(answer.text(), answer.text());
+Exception _configuration(int code, KitReader answer) => code == 5
+    ? CloudConfigurationMissing(answer.text())
+    : CloudConfigurationInvalid(variable: answer.text(), expected: answer.text());

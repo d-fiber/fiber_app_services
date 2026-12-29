@@ -51,7 +51,7 @@ const String signature =
 List<int> bytes(String text) => base64Url.decode(base64Url.normalize(text));
 
 final party = RelyingParty(
-  'app.example.com',
+  rpId: 'app.example.com',
   origins: ['https://app.example.com'],
 );
 
@@ -75,7 +75,7 @@ void main() {
     expect(data.credentialId, isNull);
     expect(
       RelyingParty(
-        'evil.example.com',
+        rpId: 'evil.example.com',
         origins: const [],
       ).authenticatorData(bytes(signInData)),
       isNull,
@@ -84,27 +84,31 @@ void main() {
 
   test('reads the challenge of client data of one of its origins', () {
     expect(
-      party.challengeOf(bytes(clientData), 'webauthn.get'),
+      party.challengeOf(clientData: bytes(clientData), type: 'webauthn.get'),
       'Y2hhbGxlbmdl',
     );
-    expect(party.challengeOf(bytes(clientData), 'webauthn.create'), isNull);
-    expect(party.challengeOf(utf8.encode('not json'), 'webauthn.get'), isNull);
+    expect(party.challengeOf(clientData: bytes(clientData), type: 'webauthn.create'), isNull);
+    expect(party.challengeOf(clientData: utf8.encode('not json'), type: 'webauthn.get'), isNull);
   });
 
   test('checks the signature of a passkey scribe checked in Dart', () {
     expect(coseKeyAlgorithm(bytes(coseKey)), -7);
     expect(coseKeyAlgorithm(const [0xa0]), isNull);
     expect(
-      verifyCoseSignature(bytes(coseKey), bytes(signed), bytes(signature)),
+      verifyCoseSignature(cose: bytes(coseKey), message: bytes(signed), signature: bytes(signature)),
       isTrue,
     );
     expect(
-      verifyCoseSignature(bytes(coseKey), [
-        ...bytes(signed),
-        0,
-      ], bytes(signature)),
+      verifyCoseSignature(
+        cose: bytes(coseKey),
+        message: [
+          ...bytes(signed),
+          0,
+        ],
+        signature: bytes(signature),
+      ),
       isFalse,
     );
-    expect(verifyCoseSignature(const [0xa0], const [], const []), isFalse);
+    expect(verifyCoseSignature(cose: const [0xa0], message: const [], signature: const []), isFalse);
   });
 }

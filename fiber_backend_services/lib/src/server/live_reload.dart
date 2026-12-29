@@ -67,12 +67,10 @@ const _settleTime = Duration(milliseconds: 500);
 ///   hotReload(() => serve(handler, address: InternetAddress.anyIPv6, port: 8080));
 /// }
 /// ```
-void hotReload(FutureOr<HttpServer> Function() initializer) {
-  reloadInPlace((running) async {
-    await running?.close(force: true);
-    return initializer();
-  });
-}
+void hotReload(FutureOr<HttpServer> Function() initializer) => reloadInPlace((running) async {
+  await running?.close(force: true);
+  return initializer();
+});
 
 /// Starts the server [restart] returns, and calls [restart] again on new code
 /// with the server running then each time a Dart file of the project
@@ -93,15 +91,10 @@ void hotReload(FutureOr<HttpServer> Function() initializer) {
 @internal
 void reloadInPlace(
   FutureOr<HttpServer> Function(HttpServer? running) restart,
-) {
-  unawaited(_HotReload(restart).start());
-}
+) => unawaited(_HotReload(restart).start());
 
 /// One hot-reloading server: the server running now, and what reloads it.
 final class _HotReload {
-  /// The reloading of the server [_restart] opens.
-  _HotReload(this._restart);
-
   /// What opens the server, or keeps the one it receives, on the code
   /// loaded at the time of the call.
   final FutureOr<HttpServer> Function(HttpServer? running) _restart;
@@ -119,7 +112,10 @@ final class _HotReload {
   Future<void>? _reloading;
 
   /// Whether a change arrived while [_reloading] ran.
-  var _changedWhileReloading = false;
+  var _isChangedWhileReloading = false;
+
+  /// The reloading of the server [_restart] opens.
+  _HotReload(this._restart);
 
   /// Connects to the VM service, starts the server and follows the changes
   /// of the project.
@@ -143,7 +139,7 @@ final class _HotReload {
   }
 
   /// Whether [event] changed a Dart file outside the ignored folders.
-  bool _callsForReload(WatchEvent event) => callsForReload(event.path, root: Directory.current.path);
+  bool _callsForReload(WatchEvent event) => callsForReload(path: event.path, root: Directory.current.path);
 
   /// Reloads once the changes have settled, or once more after the reload
   /// under way.
@@ -151,13 +147,13 @@ final class _HotReload {
     _settle?.cancel();
     _settle = Timer(_settleTime, () {
       if (_reloading != null) {
-        _changedWhileReloading = true;
+        _isChangedWhileReloading = true;
         return;
       }
       _reloading = _reload().whenComplete(() {
         _reloading = null;
-        if (_changedWhileReloading) {
-          _changedWhileReloading = false;
+        if (_isChangedWhileReloading) {
+          _isChangedWhileReloading = false;
           _scheduleReload();
         }
       });
@@ -215,11 +211,11 @@ final class _HotReload {
 /// output and version control.
 ///
 /// ```dart
-/// callsForReload('/app/backend/lib/index.dart', root: '/app'); // true
-/// callsForReload('/app/.build/bin/app.dart', root: '/app'); // false
+/// callsForReload(path: '/app/backend/lib/index.dart', root: '/app'); // true
+/// callsForReload(path: '/app/.build/bin/app.dart', root: '/app'); // false
 /// ```
 @internal
-bool callsForReload(String path, {required String root}) {
+bool callsForReload({required String path, required String root}) {
   if (p.extension(path) != '.dart') return false;
   final relative = p.relative(path, from: root);
   return !p.split(relative).any(_ignoredFolders.contains);

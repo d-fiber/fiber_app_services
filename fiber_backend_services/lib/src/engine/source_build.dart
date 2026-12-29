@@ -33,7 +33,7 @@ library;
 
 import 'dart:io';
 
-import 'prebuilt.dart';
+import 'package:fiber_backend_services/src/engine/prebuilt.dart';
 
 /// The crate of the workspace that holds the C interface Dart loads.
 const engineCrate = 'engine-ffi';
@@ -57,15 +57,15 @@ const engineCrates = ['engine', 'host', 'kit', 'services', 'ffi'];
 ///
 /// ```dart
 /// await compileFromSource(
-///   Uri.directory('/work/fiber_scribe_core'),
+///   source: Uri.directory('/work/fiber_scribe_core'),
 ///   cargo: 'cargo',
 ///   triple: 'aarch64-apple-darwin',
 ///   targetDirectory: Uri.directory('/tmp/cargo'),
 ///   fileName: 'libengine_ffi.dylib',
 /// );
 /// ```
-Future<File> compileFromSource(
-  Uri source, {
+Future<File> compileFromSource({
+  required Uri source,
   required String cargo,
   required String triple,
   required Uri targetDirectory,

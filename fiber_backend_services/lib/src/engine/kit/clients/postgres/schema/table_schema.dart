@@ -27,17 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/column_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/foreign_key.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/index_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/membership_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/policy_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/soft_cascade.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/type_schema.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/view_schema.dart';
 import 'package:meta/meta.dart';
-
-import 'column_schema.dart';
-import 'foreign_key.dart';
-import 'index_schema.dart';
-import 'layout.dart';
-import 'membership_schema.dart';
-import 'policy_schema.dart';
-import 'soft_cascade.dart';
-import 'type_schema.dart';
-import 'view_schema.dart';
 
 /// A table as it is declared, written by the
 /// generator of `scribe_cli`, which `Postgres.verify` compares with the
@@ -71,19 +70,19 @@ import 'view_schema.dart';
 /// with the migrations of the project. A small one reads:
 ///
 /// ```dart
-/// const schema = TableSchema('notes', [
+/// const schema = TableSchema(name: 'notes', columns: [
 ///   ColumnSchema(
 ///     name: 'id',
 ///     sqlType: 'uuid',
 ///     catalogType: 'uuid',
-///     notNull: true,
+///     isRequired: true,
 ///     primary: true,
 ///   ),
 ///   ColumnSchema(
 ///     name: 'owner_id',
 ///     sqlType: 'uuid',
 ///     catalogType: 'uuid',
-///     notNull: true,
+///     isRequired: true,
 ///   ),
 /// ], owner: 'owner_id');
 ///
@@ -91,32 +90,6 @@ import 'view_schema.dart';
 /// ```
 @immutable
 final class TableSchema {
-  /// The table [name] of [columns], using [enums] and [composites].
-  ///
-  /// Every other argument is optional and describes nothing when left out:
-  /// no owner, no group, no index, policy, key, check or exclusion beyond
-  /// those of the columns, a table rather than a view, no history, no expiry.
-  const TableSchema(
-    this.name,
-    this.columns, {
-    this.enums = const [],
-    this.composites = const [],
-    this.owner,
-    this.members,
-    this.indexes = const [],
-    this.policies = const [],
-    this.foreignKeys = const [],
-    this.checks = const [],
-    this.exclusions = const [],
-    this.view,
-    this.audited = false,
-    this.auditKeep,
-    this.expiry,
-    this.version,
-    this.changedAt,
-    this.deletedAt,
-  });
-
   /// The name of the table or view, as Postgres knows it, unquoted.
   final String name;
 
@@ -167,7 +140,7 @@ final class TableSchema {
 
   /// Whether a trigger writes the history of each row to `__audit__`, from
   /// the `audited` of the declaration.
-  final bool audited;
+  final bool isAudited;
 
   /// How long a change of a row stays in the history, or null for good.
   ///
@@ -197,6 +170,32 @@ final class TableSchema {
   /// its caller reaches; on a shared table with roles, `owner_scope_write`
   /// is the policy of its writes.
   static const String policy = 'owner_scope';
+
+  /// The table [name] of [columns], using [enums] and [composites].
+  ///
+  /// Every other argument is optional and describes nothing when left out:
+  /// no owner, no group, no index, policy, key, check or exclusion beyond
+  /// those of the columns, a table rather than a view, no history, no expiry.
+  const TableSchema({
+    required this.name,
+    required this.columns,
+    this.enums = const [],
+    this.composites = const [],
+    this.owner,
+    this.members,
+    this.indexes = const [],
+    this.policies = const [],
+    this.foreignKeys = const [],
+    this.checks = const [],
+    this.exclusions = const [],
+    this.view,
+    this.isAudited = false,
+    this.auditKeep,
+    this.expiry,
+    this.version,
+    this.changedAt,
+    this.deletedAt,
+  });
 
   /// The name of the policy [index] of [policies] in Postgres, counted from
   /// one.
@@ -242,7 +241,7 @@ final class TableSchema {
   /// A guarded table runs each statement with the settings of the caller,
   /// and makes `Postgres.verify` check that the server's role does not
   /// bypass row-level security.
-  bool get guarded => _sheet.guarded;
+  bool get isGuarded => _sheet.isGuarded;
 
   /// The column a read is filtered on, the owner or the group, or null for
   /// a table that belongs to no one.
@@ -279,12 +278,16 @@ final class TableSchema {
   /// // CREATE INDEX "notes_owner_id" ON "notes" ("owner_id");
   /// // CREATE INDEX "teams_deleted_at" ON "teams" ("deleted_at") WHERE "deleted_at" IS NOT NULL;
   /// ```
-  String ownerIndexSql(String column) => schemaCall(SchemaOp.ownerIndex, (
-    arguments,
-  ) {
-    writeTable(arguments, this);
-    arguments.text(column);
-  }).text();
+  String ownerIndexSql(String column) => schemaCall(
+    op: SchemaOp.ownerIndex,
+    write:
+        (
+          arguments,
+        ) {
+          writeTable(arguments: arguments, table: this);
+          arguments.text(column);
+        },
+  ).text();
 
   /// The statements that put the row-level security of an owned or shared
   /// table on [table], the table of this schema or a copy of it; empty for
@@ -304,7 +307,8 @@ final class TableSchema {
   /// // CREATE POLICY owner_scope ON "notes" USING (current_setting('fiber.scope', true) = 'system'
   /// //   OR "owner_id" = nullif(current_setting('fiber.owner', true), '')::uuid) WITH CHECK (...);
   /// ```
-  String rowSecuritySql([String? table]) => table == null ? _sheet.rowSecurity : _rowSecuritySql(table, asText: false);
+  String rowSecuritySql([String? table]) =>
+      table == null ? _sheet.rowSecurity : _rowSecuritySql(table: table, isText: false);
 
   /// The statements of [rowSecuritySql] on [table] with the owner or the
   /// member compared as text, the policies of a database migrated before
@@ -314,7 +318,7 @@ final class TableSchema {
   /// database, which it accepts with a warning rather than stopping its
   /// server: the policies keep the same rows, only through a scan of the
   /// table.
-  String textRowSecuritySql(String table) => _rowSecuritySql(table, asText: true);
+  String textRowSecuritySql(String table) => _rowSecuritySql(table: table, isText: true);
 
   /// The statements that create the types this table uses, then the table,
   /// to copy into a migration; for a view, the view and, materialized with
@@ -329,13 +333,16 @@ final class TableSchema {
   String get createSql => _sheet.create;
 
   /// The statements of [rowSecuritySql] on [table], a quoted name, with the
-  /// owner or the member compared as text when [asText].
-  String _rowSecuritySql(String table, {required bool asText}) => schemaCall(SchemaOp.rowSecurity, (arguments) {
-    writeTable(arguments, this);
-    arguments
-      ..optionalText(table)
-      ..u8(asText ? 1 : 0);
-  }).text();
+  /// owner or the member compared as text when [isText].
+  String _rowSecuritySql({required String table, required bool isText}) => schemaCall(
+    op: SchemaOp.rowSecurity,
+    write: (arguments) {
+      writeTable(arguments: arguments, table: this);
+      arguments
+        ..optionalText(table)
+        ..u8(isText ? 1 : 0);
+    },
+  ).text();
 
   /// What the kit gives for this schema, asked for at its first read.
   _Sheet get _sheet => _sheets[this] ??= _Sheet.of(this);
@@ -350,52 +357,6 @@ final Expando<_Sheet> _sheets = Expando('the SQL of a TableSchema');
 /// What the kit gives for a [TableSchema], in the layout of
 /// `SCHEMA_TABLE`.
 final class _Sheet {
-  /// The sheet the kit writes for [schema].
-  factory _Sheet.of(TableSchema schema) {
-    final answer = schemaCall(
-      SchemaOp.table,
-      (arguments) => writeTable(arguments, schema),
-    );
-    return _Sheet._(
-      create: answer.text(),
-      auditTrigger: answer.text(),
-      auditCall: answer.text(),
-      auditSql: answer.text(),
-      auditArguments: answer.texts(),
-      rowSecurity: answer.text(),
-      exclusions: answer.texts(),
-      primaryKey: answer.texts(),
-      textColumns: answer.texts(),
-      guarded: answer.boolean(),
-      scopeColumn: answer.optionalText(),
-      leadingColumns: answer.texts(),
-      readable: [
-        for (var count = answer.u32(); count > 0; count--) answer.optionalText(),
-      ],
-      softCascades: [
-        for (var count = answer.u32(); count > 0; count--) readSoftCascade(answer),
-      ],
-    );
-  }
-
-  /// A sheet of the values the kit gave.
-  const _Sheet._({
-    required this.create,
-    required this.auditTrigger,
-    required this.auditCall,
-    required this.auditSql,
-    required this.auditArguments,
-    required this.rowSecurity,
-    required this.exclusions,
-    required this.primaryKey,
-    required this.textColumns,
-    required this.guarded,
-    required this.scopeColumn,
-    required this.leadingColumns,
-    required this.readable,
-    required this.softCascades,
-  });
-
   /// [TableSchema.createSql].
   final String create;
 
@@ -423,8 +384,8 @@ final class _Sheet {
   /// [TableSchema.textColumns].
   final List<String> textColumns;
 
-  /// [TableSchema.guarded].
-  final bool guarded;
+  /// [TableSchema.isGuarded].
+  final bool isGuarded;
 
   /// [TableSchema.scopeColumn].
   final String? scopeColumn;
@@ -438,6 +399,52 @@ final class _Sheet {
 
   /// [TableSchema.softCascades].
   final List<SoftCascade> softCascades;
+
+  /// The sheet the kit writes for [schema].
+  factory _Sheet.of(TableSchema schema) {
+    final answer = schemaCall(
+      op: SchemaOp.table,
+      write: (arguments) => writeTable(arguments: arguments, table: schema),
+    );
+    return _Sheet._(
+      create: answer.text(),
+      auditTrigger: answer.text(),
+      auditCall: answer.text(),
+      auditSql: answer.text(),
+      auditArguments: answer.texts(),
+      rowSecurity: answer.text(),
+      exclusions: answer.texts(),
+      primaryKey: answer.texts(),
+      textColumns: answer.texts(),
+      isGuarded: answer.boolean(),
+      scopeColumn: answer.optionalText(),
+      leadingColumns: answer.texts(),
+      readable: [
+        for (var count = answer.u32(); count > 0; count--) answer.optionalText(),
+      ],
+      softCascades: [
+        for (var count = answer.u32(); count > 0; count--) readSoftCascade(answer),
+      ],
+    );
+  }
+
+  /// A sheet of the values the kit gave.
+  const _Sheet._({
+    required this.create,
+    required this.auditTrigger,
+    required this.auditCall,
+    required this.auditSql,
+    required this.auditArguments,
+    required this.rowSecurity,
+    required this.exclusions,
+    required this.primaryKey,
+    required this.textColumns,
+    required this.isGuarded,
+    required this.scopeColumn,
+    required this.leadingColumns,
+    required this.readable,
+    required this.softCascades,
+  });
 }
 
 /// Rows of a table that may not overlap: the [columns] compared for
@@ -447,19 +454,19 @@ final class _Sheet {
 /// The generated code lists it in `TableSchema.exclusions`:
 ///
 /// ```dart
-/// const ExclusionSchema('slot', columns: ['room_id']); // one room, slots apart
+/// const ExclusionSchema(range: 'slot', columns: ['room_id']); // one room, slots apart
 /// ```
 @immutable
 final class ExclusionSchema {
-  /// The rows whose [range] overlaps, among those equal on [columns].
-  const ExclusionSchema(this.range, {this.columns = const []});
-
   /// The range column compared for overlap.
   final String range;
 
   /// The columns compared for equality; empty to refuse any two
   /// overlapping rows.
   final List<String> columns;
+
+  /// The rows whose [range] overlaps, among those equal on [columns].
+  const ExclusionSchema({required this.range, this.columns = const []});
 }
 
 /// When the rows of a table expire: the [column] a row expires from and
@@ -470,16 +477,16 @@ final class ExclusionSchema {
 /// sets it in `TableSchema.expiry`:
 ///
 /// ```dart
-/// const ExpirySchema('created_at', after: Duration(days: 30));
+/// const ExpirySchema(column: 'created_at', after: Duration(days: 30));
 /// ```
 @immutable
 final class ExpirySchema {
-  /// The rows that expire [after] the time of [column].
-  const ExpirySchema(this.column, {required this.after});
-
   /// The column a row expires from.
   final String column;
 
   /// How long a row lives past its column.
   final Duration after;
+
+  /// The rows that expire [after] the time of [column].
+  const ExpirySchema({required this.column, required this.after});
 }

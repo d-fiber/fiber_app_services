@@ -188,16 +188,17 @@ void main() {
   });
 
   group('startServicesForTest', () {
-    group('within a test', () {
-      test('starts the services', () async {
+    group(
+      'within a test',
+      () => test('starts the services', () async {
         await startServicesForTest(
           initialize: () => Services.initialize(isInitializingCapabilities: false),
           dispose: Services.dispose,
         );
 
         expect(Services.isInitialized.value, isTrue);
-      });
-    });
+      }),
+    );
 
     test('stops them once that test ended', () {
       expect(Services.isInitialized.value, isFalse);

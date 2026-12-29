@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:meta/meta.dart';
-
-import '../../call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -56,14 +55,14 @@ abstract final class _Op {
 /// ```
 @immutable
 final class MailAddressParts {
-  /// The parts [email] and [name] of a written address.
-  const MailAddressParts(this.email, {this.name});
-
   /// The address, without the white space around it.
   final String email;
 
   /// The display name, absent when the text gave none.
   final String? name;
+
+  /// The parts [email] and [name] of a written address.
+  const MailAddressParts({required this.email, this.name});
 }
 
 /// [text] cut into its address and its display name: `Name <address>`
@@ -73,8 +72,8 @@ final class MailAddressParts {
 /// splitMailAddress('ada@example.com').name; // null
 /// ```
 MailAddressParts splitMailAddress(String text) {
-  final answer = kitCall(_Op.split, (arguments) => arguments.text(text));
-  return MailAddressParts(answer.text(), name: answer.optionalText());
+  final answer = kitCall(op: _Op.split, write: (arguments) => arguments.text(text));
+  return MailAddressParts(email: answer.text(), name: answer.optionalText());
 }
 
 /// Why [email] with the display name [name] cannot be sent to, or null
@@ -85,12 +84,12 @@ MailAddressParts splitMailAddress(String text) {
 /// bracket or a quote, which would let it write another address.
 ///
 /// ```dart
-/// mailAddressProblem('ada@example.com'); // null
-/// mailAddressProblem('ada@localhost'); // The email is not a plain address.
+/// mailAddressProblem(email: 'ada@example.com'); // null
+/// mailAddressProblem(email: 'ada@localhost'); // The email is not a plain address.
 /// ```
-String? mailAddressProblem(String email, {String? name}) => kitCall(
-  _Op.problem,
-  (arguments) => arguments
+String? mailAddressProblem({required String email, String? name}) => kitCall(
+  op: _Op.problem,
+  write: (arguments) => arguments
     ..text(email)
     ..optionalText(name),
 ).optionalText();
@@ -104,7 +103,7 @@ String? mailAddressProblem(String email, {String? name}) => kitCall(
 /// readMailDomains(['example.com', '']); // null
 /// ```
 List<String>? readMailDomains(List<String> entries) {
-  final answer = kitCall(_Op.domains, (arguments) => arguments.texts(entries));
+  final answer = kitCall(op: _Op.domains, write: (arguments) => arguments.texts(entries));
   return answer.boolean() ? answer.texts() : null;
 }
 
@@ -113,12 +112,12 @@ List<String>? readMailDomains(List<String> entries) {
 /// them, whatever its case.
 ///
 /// ```dart
-/// isAllowedMailDomain('mail.example.com', ['example.com']); // true
-/// isAllowedMailDomain('badexample.com', ['example.com']); // false
+/// isAllowedMailDomain(domain: 'mail.example.com', allowed: ['example.com']); // true
+/// isAllowedMailDomain(domain: 'badexample.com', allowed: ['example.com']); // false
 /// ```
-bool isAllowedMailDomain(String domain, List<String> allowed) => kitCall(
-  _Op.allowed,
-  (arguments) => arguments
+bool isAllowedMailDomain({required String domain, required List<String> allowed}) => kitCall(
+  op: _Op.allowed,
+  write: (arguments) => arguments
     ..text(domain)
     ..texts(allowed),
 ).boolean();

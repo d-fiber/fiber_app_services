@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../backend.dart';
+import 'package:fiber_backend_services/backend.dart';
 
-import '../routing/pipeline.dart';
-import '../runtime.dart';
-import '../web_socket/route_socket.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
 
 /// The middleware that runs each request inside its own [RequestScope].
 ///
@@ -100,18 +100,21 @@ Middleware requestScope() {
       userAgent: agent == null || agent.length <= 256 ? agent : agent.substring(0, 256),
     );
     return TraceContext.run(
-      trace,
-      () => RequestScope.run(scope, () async {
-        try {
-          return await handler(context);
-        } on WebSocketAccepted {
-          rethrow;
-        } on Refusal catch (refusal) {
-          return Failure(refusal).toResponse();
-        } on Object catch (error, stackTrace) {
-          return failedRequest(context.request, error: error, stackTrace: stackTrace);
-        }
-      }),
+      trace: trace,
+      body: () => RequestScope.run(
+        scope: scope,
+        body: () async {
+          try {
+            return await handler(context);
+          } on WebSocketAccepted {
+            rethrow;
+          } on Refusal catch (refusal) {
+            return Failure(refusal).toResponse();
+          } on Object catch (error, stackTrace) {
+            return failedRequest(context.request, error: error, stackTrace: stackTrace);
+          }
+        },
+      ),
     );
   };
 }

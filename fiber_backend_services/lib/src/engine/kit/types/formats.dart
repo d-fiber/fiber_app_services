@@ -29,8 +29,8 @@
 
 import 'dart:convert';
 
-import '../call/call.dart';
-import '../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -64,29 +64,27 @@ abstract final class _Op {
 /// keysetCursor(['ada', 1.0, true]); // WyJhZGEiLDEsdHJ1ZV0=
 /// ```
 String keysetCursor(List<Object?> values) =>
-    kitCall(_Op.cursorEncode, (arguments) => arguments.text(jsonEncode(values))).text();
+    kitCall(op: _Op.cursorEncode, write: (arguments) => arguments.text(jsonEncode(values))).text();
 
 /// The [count] values [cursor] holds, or null for a cursor `engine_kit`
 /// did not write: one that does not read, holds another count, or holds a
 /// null, an object or a list.
 ///
 /// ```dart
-/// keysetValues('WyJhZGEiLDEsdHJ1ZV0=', 3); // [ada, 1, true]
+/// keysetValues(cursor: 'WyJhZGEiLDEsdHJ1ZV0=', count: 3); // [ada, 1, true]
 /// ```
-List<Object?>? keysetValues(String cursor, int count) {
-  final values = kitCall(_Op.cursorDecode, (arguments) {
-    arguments
+List<Object?>? keysetValues({required String cursor, required int count}) {
+  final values = kitCall(
+    op: _Op.cursorDecode,
+    write: (arguments) => arguments
       ..text(cursor)
-      ..u32(count);
-  }).optionalText();
+      ..u32(count),
+  ).optionalText();
   return values == null ? null : jsonDecode(values) as List<Object?>;
 }
 
 /// The answer of a refusal, as `engine_kit` writes it.
 final class RefusalAnswer {
-  /// The answer of [status] with [body], and the `Retry-After` of a wait.
-  const RefusalAnswer(this.status, this.body, this.retryAfter);
-
   /// The HTTP status of the kind.
   final int status;
 
@@ -96,6 +94,9 @@ final class RefusalAnswer {
   /// The `Retry-After` header, whole seconds rounded up, when a wait was
   /// given.
   final String? retryAfter;
+
+  /// The answer of [status] with [body], and the `Retry-After` of a wait.
+  const RefusalAnswer({required this.status, required this.body, required this.retryAfter});
 }
 
 /// The answer of a refusal of [kind], the name its body carries, with
@@ -104,26 +105,29 @@ final class RefusalAnswer {
 /// Throws a [KitFailure] for a kind `engine_kit` does not know.
 ///
 /// ```dart
-/// refusalAnswer('conflict', 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
+/// refusalAnswer(kind: 'conflict', message: 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
 /// ```
-RefusalAnswer refusalAnswer(String kind, String message, {String? field, Duration? retryAfter}) {
-  final answer = kitCall(_Op.refusalBody, (arguments) {
-    arguments
-      ..text(kind)
-      ..text(message)
-      ..optionalText(field);
-    if (retryAfter == null) {
-      arguments.u8(0);
-    } else {
+RefusalAnswer refusalAnswer({required String kind, required String message, String? field, Duration? retryAfter}) {
+  final answer = kitCall(
+    op: _Op.refusalBody,
+    write: (arguments) {
       arguments
-        ..u8(1)
-        ..i64(retryAfter.inMilliseconds);
-    }
-  });
-  return RefusalAnswer(answer.u32(), answer.text(), answer.optionalText());
+        ..text(kind)
+        ..text(message)
+        ..optionalText(field);
+      if (retryAfter == null) {
+        arguments.u8(0);
+      } else {
+        arguments
+          ..u8(1)
+          ..i64(retryAfter.inMilliseconds);
+      }
+    },
+  );
+  return RefusalAnswer(status: answer.u32(), body: answer.text(), retryAfter: answer.optionalText());
 }
 
-/// The line `engine_kit` writes for a log entry, as JSON when [json] is
+/// The line `engine_kit` writes for a log entry, as JSON when [isJson] is
 /// true and as text otherwise.
 ///
 /// The fields keep their order. A value is written by its type: `null`,
@@ -138,7 +142,7 @@ RefusalAnswer refusalAnswer(String kind, String message, {String? field, Duratio
 /// // {"severity":"INFO","time":"2026-01-01T00:00:00.000Z","scope":"app","message":"saved"}
 /// ```
 String logLine({
-  required bool json,
+  required bool isJson,
   required String severity,
   required DateTime time,
   required String scope,
@@ -149,10 +153,11 @@ String logLine({
   Map<String, Object?> fields = const {},
   String? error,
   String? stackTrace,
-}) {
-  return kitCall(_Op.logLine, (arguments) {
+}) => kitCall(
+  op: _Op.logLine,
+  write: (arguments) {
     arguments
-      ..u8(json ? 1 : 0)
+      ..u8(isJson ? 1 : 0)
       ..text(severity)
       ..i64(time.microsecondsSinceEpoch)
       ..text(scope)
@@ -169,23 +174,23 @@ String logLine({
     arguments.u32(fields.length);
     for (final MapEntry(:key, :value) in fields.entries) {
       arguments.text(key);
-      _writeValue(arguments, value);
+      _writeValue(arguments: arguments, value: value);
     }
     arguments
       ..optionalText(error)
       ..optionalText(stackTrace);
-  }).text();
-}
+  },
+).text();
 
 /// Writes [value] as a value of a log entry.
-void _writeValue(KitWriter arguments, Object? value) {
+void _writeValue({required KitWriter arguments, required Object? value}) {
   switch (value) {
     case null:
       arguments.u8(0);
-    case final bool flag:
+    case final bool isFlag:
       arguments
         ..u8(1)
-        ..u8(flag ? 1 : 0);
+        ..u8(isFlag ? 1 : 0);
     case final int number:
       arguments
         ..u8(2)
@@ -211,7 +216,7 @@ void _writeValue(KitWriter arguments, Object? value) {
         ..u8(7)
         ..u32(items.length);
       for (final item in items) {
-        _writeValue(arguments, item);
+        _writeValue(arguments: arguments, value: item);
       }
     case final Map<Object?, Object?> entries:
       arguments
@@ -219,7 +224,7 @@ void _writeValue(KitWriter arguments, Object? value) {
         ..u32(entries.length);
       for (final MapEntry(:key, :value) in entries.entries) {
         arguments.text('$key');
-        _writeValue(arguments, value);
+        _writeValue(arguments: arguments, value: value);
       }
     default:
       arguments
@@ -239,18 +244,16 @@ String _textOf(Object value) {
 
 /// The body of the envelope of the job [id] on [attempt], with [data], the
 /// JSON of its data, as `engine_kit` writes it.
-String envelopeBody(String id, int attempt, String data) => kitCall(_Op.envelopeWrite, (arguments) {
-  arguments
+String envelopeBody({required String id, required int attempt, required String data}) => kitCall(
+  op: _Op.envelopeWrite,
+  write: (arguments) => arguments
     ..text(id)
     ..i64(attempt)
-    ..text(data);
-}).text();
+    ..text(data),
+).text();
 
 /// The envelope of a job read back.
 final class EnvelopeRead {
-  /// The envelope of the job [id] on [attempt] with [data].
-  const EnvelopeRead(this.id, this.attempt, this.data);
-
   /// The identifier of the job.
   final String id;
 
@@ -259,14 +262,17 @@ final class EnvelopeRead {
 
   /// The JSON of the data.
   final String data;
+
+  /// The envelope of the job [id] on [attempt] with [data].
+  const EnvelopeRead({required this.id, required this.attempt, required this.data});
 }
 
 /// The envelope [body] holds, or null when it holds none.
 EnvelopeRead? envelopeOf(String body) {
-  final answer = kitCall(_Op.envelopeRead, (arguments) => arguments.text(body));
+  final answer = kitCall(op: _Op.envelopeRead, write: (arguments) => arguments.text(body));
   if (!answer.boolean()) return null;
-  return EnvelopeRead(answer.text(), answer.i64(), answer.text());
+  return EnvelopeRead(id: answer.text(), attempt: answer.i64(), data: answer.text());
 }
 
 /// The start of every body of the job [id].
-String envelopeStart(String id) => kitCall(_Op.envelopeStart, (arguments) => arguments.text(id)).text();
+String envelopeStart(String id) => kitCall(op: _Op.envelopeStart, write: (arguments) => arguments.text(id)).text();

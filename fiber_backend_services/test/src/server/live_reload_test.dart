@@ -30,36 +30,34 @@
 import 'package:fiber_backend_services/src/server/live_reload.dart';
 import 'package:test/test.dart';
 
-void main() {
-  group('callsForReload', () {
-    const root = '/project';
+void main() => group('callsForReload', () {
+  const root = '/project';
 
-    test('reloads for a Dart file of the project', () {
-      final paths = ['/project/backend/lib/index.dart', '/project/services/lib/todo.dart', '/project/main.dart'];
+  test('reloads for a Dart file of the project', () {
+    final paths = ['/project/backend/lib/index.dart', '/project/services/lib/todo.dart', '/project/main.dart'];
 
-      final answers = [for (final path in paths) callsForReload(path, root: root)];
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
 
-      expect(answers, [true, true, true]);
-    });
-
-    test('ignores the output of scribe build in .build and build', () {
-      final paths = ['/project/.build/bin/app.dart', '/project/build/bin/app.dart'];
-
-      final answers = [for (final path in paths) callsForReload(path, root: root)];
-
-      expect(answers, [false, false]);
-    });
-
-    test('ignores the tool output, version control and files that are not Dart', () {
-      final paths = [
-        '/project/.dart_tool/build/entrypoint.dart',
-        '/project/.git/hooks/sample.dart',
-        '/project/backend/lib/notes.txt',
-      ];
-
-      final answers = [for (final path in paths) callsForReload(path, root: root)];
-
-      expect(answers, [false, false, false]);
-    });
+    expect(answers, [true, true, true]);
   });
-}
+
+  test('ignores the output of scribe build in .build and build', () {
+    final paths = ['/project/.build/bin/app.dart', '/project/build/bin/app.dart'];
+
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
+
+    expect(answers, [false, false]);
+  });
+
+  test('ignores the tool output, version control and files that are not Dart', () {
+    final paths = [
+      '/project/.dart_tool/build/entrypoint.dart',
+      '/project/.git/hooks/sample.dart',
+      '/project/backend/lib/notes.txt',
+    ];
+
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
+
+    expect(answers, [false, false, false]);
+  });
+});

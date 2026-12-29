@@ -38,7 +38,7 @@ Future<PostgresPoolHandle> _pool() {
   final url = Uri.parse(raw);
   final credentials = url.userInfo.split(':');
   return PostgresPoolHandle.initialize(
-    endpoints: [PostgresEndpoint(url.host, port: url.port)],
+    endpoints: [PostgresEndpoint(host: url.host, port: url.port)],
     database: url.path.substring(1),
     user: Uri.decodeComponent(credentials.first),
     password: credentials.length > 1 ? Uri.decodeComponent(credentials[1]) : null,
@@ -48,9 +48,9 @@ Future<PostgresPoolHandle> _pool() {
   );
 }
 
-const PostgresSetting _alice = PostgresSetting('fiber.owner', 'alice');
+const PostgresSetting _alice = PostgresSetting(name: 'fiber.owner', value: 'alice');
 
-const PostgresSetting _quoted = PostgresSetting('fiber.owner', "o'neil");
+const PostgresSetting _quoted = PostgresSetting(name: 'fiber.owner', value: "o'neil");
 
 const String _owner = "SELECT current_setting('fiber.owner', true) AS owner";
 
@@ -69,19 +69,18 @@ void main() {
     pool.dispose();
   });
 
-  Future<List<Object?>> ids() async => [
-    for (final row in await pool.execute('SELECT id FROM $table ORDER BY id')) row.single,
-  ];
+  Future<List<Object?>> ids() async =>
+      (await pool.execute('SELECT id FROM $table ORDER BY id')).map((row) => row.single).toList();
 
   test('commits what its body wrote, under the settings each statement reads', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool, settings: [_alice]);
+    final transaction = await PostgresTransaction.begin(pool: pool, settings: [_alice]);
 
     // Act
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
     final start = await transaction.execute(PostgresTransaction.root, _owner);
     final quoted = await transaction.execute(PostgresTransaction.root, _owner, settings: [_quoted]);
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(start.single.toColumnMap(), {'owner': 'alice'});
@@ -91,7 +90,7 @@ void main() {
 
   test('rolls a refused guarded write back alone and commits the others', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
 
     // Act
@@ -102,7 +101,7 @@ void main() {
     );
     await expectLater(duplicate, throwsA(isA<PostgresServerError>().having((e) => e.code, 'code', '23505')));
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (2)');
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(await ids(), [1, 2]);
@@ -110,16 +109,16 @@ void main() {
 
   test('rolls a nested frame back and answers the error that aborted it', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
     final nested = await transaction.savepoint(PostgresTransaction.root);
     await transaction.execute(nested, 'INSERT INTO $table VALUES (2)');
     await expectLater(transaction.execute(nested, 'SELECT 1/0'), throwsA(isA<PostgresServerError>()));
 
     // Act
-    final thrown = await transaction.release(nested, isFailed: false);
+    final thrown = await transaction.release(frame: nested, isFailed: false);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (3)');
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
 
     // Assert
     expect(thrown, isA<PostgresServerError>().having((e) => e.code, 'code', '22012'));
@@ -128,23 +127,23 @@ void main() {
 
   test('refuses a statement of an ended frame or beside a nested one', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     final nested = await transaction.savepoint(PostgresTransaction.root);
 
     // Act
     final beside = expectLater(transaction.execute(PostgresTransaction.root, 'SELECT 1'), throwsStateError);
-    await transaction.release(nested, isFailed: false);
+    await transaction.release(frame: nested, isFailed: false);
     final late = expectLater(transaction.execute(nested, 'SELECT 1'), throwsStateError);
 
     // Assert
     await beside;
     await late;
-    await transaction.end(isCommitted: true);
+    await transaction.end(true);
   });
 
   test('throws the error of a statement it could not write, and again at the end', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
     await transaction.execute(PostgresTransaction.root, 'INSERT INTO $table VALUES (1)');
 
     // Act
@@ -152,34 +151,37 @@ void main() {
 
     // Assert
     await expectLater(unwritten, throwsArgumentError);
-    await expectLater(transaction.end(isCommitted: true), throwsArgumentError);
+    await expectLater(transaction.end(true), throwsArgumentError);
     expect(await ids(), isEmpty);
   });
 
   test('keeps the settings of each statement started at once', () async {
     // Arrange
-    final transaction = await PostgresTransaction.begin(pool);
+    final transaction = await PostgresTransaction.begin(pool: pool);
 
     // Act
-    final answers = await Future.wait([
-      for (final owner in ['a', 'b', 'a', "c'd"])
-        transaction.execute(
-          PostgresTransaction.root,
-          _owner,
-          settings: [PostgresSetting('fiber.owner', owner)],
-        ),
-    ]);
-    await transaction.end(isCommitted: true);
+    final answers = await Future.wait(
+      ['a', 'b', 'a', "c'd"]
+          .map(
+            (owner) => transaction.execute(
+              PostgresTransaction.root,
+              _owner,
+              settings: [PostgresSetting(name: 'fiber.owner', value: owner)],
+            ),
+          )
+          .toList(),
+    );
+    await transaction.end(true);
 
     // Assert
-    expect([for (final answer in answers) answer.single.single], ['a', 'b', 'a', "c'd"]);
+    expect(answers.map((answer) => answer.single.single).toList(), ['a', 'b', 'a', "c'd"]);
   });
 
   test('runs a statement with its settings in one transaction, or answers null', () async {
     // Act
-    final answer = await pool.once(_owner, settings: [_alice]);
-    final quoted = await pool.once(_owner, settings: [_quoted]);
-    final empty = await pool.once(_owner, settings: const []);
+    final answer = await pool.once(sql: _owner, settings: [_alice]);
+    final quoted = await pool.once(sql: _owner, settings: [_quoted]);
+    final empty = await pool.once(sql: _owner, settings: const []);
     final outside = await pool.execute(_owner);
 
     // Assert

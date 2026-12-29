@@ -42,7 +42,7 @@ void main() {
   late AwsApi api;
 
   setUp(() async {
-    endpoint = await FakeEndpoint.start((_) async => const FakeAnswer(200));
+    endpoint = await FakeEndpoint.start((_) async => const FakeAnswer(status: 200));
     api = await AwsApi.initializeS3(
       region: 'us-east-1',
       credentials: await AwsCredentialChain.initialize(
@@ -60,7 +60,7 @@ void main() {
   });
 
   test('signs the hash of the body it computes', () async {
-    await api.send('PUT', endpoint.uri('/b/k'), body: utf8.encode('hello'));
+    await api.send(method: 'PUT', uri: endpoint.uri('/b/k'), body: utf8.encode('hello'));
 
     expect(
       endpoint.requests.single.headers.value('x-amz-content-sha256'),
@@ -72,8 +72,8 @@ void main() {
     const given = '0000000000000000000000000000000000000000000000000000000000000000';
 
     await api.send(
-      'PUT',
-      endpoint.uri('/b/k'),
+      method: 'PUT',
+      uri: endpoint.uri('/b/k'),
       body: utf8.encode('hello'),
       payloadHash: given,
     );

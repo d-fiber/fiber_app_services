@@ -42,28 +42,6 @@ part of '../wire.dart';
 /// head.header('accept'); // application/json
 /// ```
 final class RequestHead {
-  /// The head of a request, as [readRequest] decodes it.
-  const RequestHead({
-    required this.route,
-    required this.method,
-    required this.https,
-    required this.version,
-    required this.opensWebSocket,
-    required this.bodyStreams,
-    required this.path,
-    required this.query,
-    required this.host,
-    required this.clientIp,
-    required this.peerIp,
-    required this.peerPort,
-    required this.requestId,
-    required this.trace,
-    required this.pattern,
-    required this.params,
-    required this.headers,
-    required this.protocols,
-  });
-
   /// The number of the route in the order the routes were given, or
   /// `0xFFFFFFFF` for a request no route matched, handed over because the
   /// fallback is on.
@@ -75,7 +53,7 @@ final class RequestHead {
 
   /// Whether the request arrived over HTTPS, ended by the engine or by a
   /// proxy that says so.
-  final bool https;
+  final bool isHttps;
 
   /// The HTTP version: `HTTP/1.0`, `HTTP/1.1` or `HTTP/2`.
   final String version;
@@ -88,11 +66,11 @@ final class RequestHead {
   /// check but the origin arrives with this set: the code that accepts it
   /// checks the `Origin` first, and code that does not answers it as any
   /// other request.
-  final bool opensWebSocket;
+  final bool isWebSocketOpened;
 
   /// Whether the body arrives from the connection, to read by chunks,
   /// rather than with the request or not at all.
-  final bool bodyStreams;
+  final bool isBodyStreamed;
 
   /// The path, percent-encoded, without its query.
   final String path;
@@ -140,6 +118,28 @@ final class RequestHead {
   /// The subprotocols a WebSocket opening offers, in its order.
   final List<String> protocols;
 
+  /// The head of a request, as [readRequest] decodes it.
+  const RequestHead({
+    required this.route,
+    required this.method,
+    required this.isHttps,
+    required this.version,
+    required this.isWebSocketOpened,
+    required this.isBodyStreamed,
+    required this.path,
+    required this.query,
+    required this.host,
+    required this.clientIp,
+    required this.peerIp,
+    required this.peerPort,
+    required this.requestId,
+    required this.trace,
+    required this.pattern,
+    required this.params,
+    required this.headers,
+    required this.protocols,
+  });
+
   /// The first value of the header [name], lowercase, or null.
   String? header(String name) {
     for (final field in headers) {
@@ -158,15 +158,15 @@ final class RequestHead {
 /// decoded.body?.length; // 12, or null when the body streams
 /// ```
 final class DecodedRequest {
-  /// The [head] of a request and its [body].
-  const DecodedRequest(this.head, {required this.body});
-
   /// The head of the request.
   final RequestHead head;
 
   /// The whole body when it came with the head, or null when it streams or
   /// there is none.
   final Uint8List? body;
+
+  /// The [head] of a request and its [body].
+  const DecodedRequest({required this.head, required this.body});
 }
 
 /// The request in [bytes], in the layout of `wire::request`.

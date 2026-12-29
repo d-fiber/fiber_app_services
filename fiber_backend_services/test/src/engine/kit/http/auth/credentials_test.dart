@@ -32,7 +32,7 @@ import 'package:test/test.dart';
 
 /// Whether [origin] names [host] as `Uri` of Dart reads the origin, the
 /// rule the kit reproduces; a port `Uri` cannot read names no host.
-bool _isHostByUri(String origin, String host) {
+bool _isHostByUri({required String origin, required String host}) {
   final uri = Uri.tryParse(origin);
   if (uri == null || uri.host.isEmpty) return false;
   try {
@@ -114,7 +114,7 @@ void main() {
             origin: origin,
             host: host,
           );
-          if (isCross == _isHostByUri(origin, host)) {
+          if (isCross == _isHostByUri(origin: origin, host: host)) {
             differences.add('$origin -> $host');
           }
         }
@@ -146,13 +146,13 @@ void main() {
         origin: origin,
         trusted: const [origin],
       );
-      final isUnknownMethod = isCrossSite(method: 'TRACE', site: 'same-site');
+      final isTraceCrossSite = isCrossSite(method: 'TRACE', site: 'same-site');
 
       // Assert
       expect(isRead, isFalse);
       expect(isSocket, isTrue);
       expect(isTrusted, isFalse);
-      expect(isUnknownMethod, isTrue);
+      expect(isTraceCrossSite, isTrue);
     });
   });
 

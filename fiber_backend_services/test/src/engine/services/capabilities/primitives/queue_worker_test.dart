@@ -49,18 +49,23 @@ final class _Host implements QueueWorkerHost {
   }
 
   @override
-  Future<void> extend(int id, Duration lease, QueueWorkerLine line) async => steps.add('extend $id');
+  Future<void> extend({required int id, required Duration lease, required QueueWorkerLine line}) async =>
+      steps.add('extend $id');
 
   @override
-  Future<void> acknowledge(int id, QueueWorkerLine line) async => steps.add('ack $id');
+  Future<void> acknowledge({required int id, required QueueWorkerLine line}) async => steps.add('ack $id');
 
   @override
-  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line}) async =>
+  Future<void> publish({required int id, required bool isDead, required QueueWorkerLine line}) async =>
       steps.add('publish $id ${isDead ? 'dead' : 'back'}');
 
   @override
-  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line) async =>
-      steps.add('park $id $attempt ${delay.inMilliseconds}');
+  Future<void> park({
+    required int id,
+    required int attempt,
+    required Duration delay,
+    required QueueWorkerLine line,
+  }) async => steps.add('park $id $attempt ${delay.inMilliseconds}');
 
   @override
   void log(QueueWorkerLine line) => lines.add(line);
@@ -69,9 +74,8 @@ final class _Host implements QueueWorkerHost {
   void forget(List<int> ids) => steps.add('forget $ids');
 
   @override
-  Future<List<QueueAdmission>> admit(List<int> ids) async => [
-    for (final id in ids) admissions[id] ?? const QueueAdmission.ready(),
-  ];
+  Future<List<QueueAdmission>> admit(List<int> ids) async =>
+      ids.map((id) => admissions[id] ?? const QueueAdmission.ready()).toList();
 
   @override
   Future<void> run(List<int> ids) async {
@@ -81,15 +85,15 @@ final class _Host implements QueueWorkerHost {
   }
 
   @override
-  List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) {
+  List<QueueSettlement> failed({required List<int> ids, required Object error, required StackTrace stackTrace}) {
     steps.add('failed $ids ${error.runtimeType}');
-    return [for (final _ in ids) const QueueParked(2, Duration(seconds: 3))];
+    return ids.map<QueueSettlement>((_) => const QueueParked(attempt: 2, delay: Duration(seconds: 3))).toList();
   }
 }
 
-Future<QueueWorkerHandle> _worker(_Host host, {int concurrency = 1, int size = 1, Duration? timeout}) async {
+Future<QueueWorkerHandle> _worker({required _Host host, int concurrency = 1, int size = 1, Duration? timeout}) async {
   final worker = await QueueWorkerHandle.initialize(
-    host,
+    host: host,
     queue: 'mail',
     concurrency: concurrency,
     size: size,
@@ -105,7 +109,7 @@ void main() {
   test('runs what a turn receives in groups and acknowledges each message', () async {
     // Arrange
     final host = _Host()..receives.add([0, 1, 2]);
-    final worker = await _worker(host, concurrency: 2, size: 2);
+    final worker = await _worker(host: host, concurrency: 2, size: 2);
 
     // Act
     final received = await worker.turn(Duration.zero);
@@ -124,9 +128,9 @@ void main() {
     // Arrange
     final host = _Host()
       ..receives.add([0, 1])
-      ..admissions[0] = const QueueAdmission.settled(QueueBuried('unreadable'))
+      ..admissions[0] = const QueueAdmission.settled(settlement: QueueBuried('unreadable'))
       ..failures[1] = StateError('broke');
-    final worker = await _worker(host, size: 2);
+    final worker = await _worker(host: host, size: 2);
 
     // Act
     await worker.turn(Duration.zero);
@@ -157,7 +161,7 @@ void main() {
         [1],
       ])
       ..held[0] = hold;
-    final worker = await _worker(host, timeout: const Duration(milliseconds: 50));
+    final worker = await _worker(host: host, timeout: const Duration(milliseconds: 50));
 
     // Act
     await worker.turn(Duration.zero);
@@ -178,7 +182,7 @@ void main() {
   test('answers no count for a turn whose receive failed', () async {
     // Arrange
     final host = _Host()..receiveFailure = StateError('down');
-    final worker = await _worker(host);
+    final worker = await _worker(host: host);
 
     // Act
     final received = await worker.turn(Duration.zero);

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -54,19 +54,19 @@ abstract final class _Op {
 /// The domain of the passkeys of a project and the origins of its pages.
 ///
 /// ```dart
-/// const domain = PasskeyDomain('example.com', origins: ['https://example.com']);
+/// const domain = PasskeyDomain(rpId: 'example.com', origins: ['https://example.com']);
 /// ```
 final class PasskeyDomain {
-  /// The domain [rpId], such as `example.com`, whose pages are served from
-  /// [origins], such as `https://example.com` or
-  /// `android:apk-key-hash:...` for an app.
-  const PasskeyDomain(this.rpId, {required this.origins});
-
   /// The domain the passkeys are made for.
   final String rpId;
 
   /// The origins whose pages may use the passkeys.
   final List<String> origins;
+
+  /// The domain [rpId], such as `example.com`, whose pages are served from
+  /// [origins], such as `https://example.com` or
+  /// `android:apk-key-hash:...` for an app.
+  const PasskeyDomain({required this.rpId, required this.origins});
 
   /// Writes the domain and its origins, as the kit reads them.
   void _write(KitWriter arguments) => arguments
@@ -79,11 +79,11 @@ final class PasskeyDomain {
 /// passkey it holds for the domain, and the user must be verified.
 ///
 /// ```dart
-/// final options = jsonDecode(passkeySignInOptions(challenge, rpId: 'example.com'));
+/// final options = jsonDecode(passkeySignInOptions(challenge: challenge, rpId: 'example.com'));
 /// ```
-String passkeySignInOptions(String challenge, {required String rpId}) => kitCall(
-  _Op.signInOptions,
-  (arguments) => arguments
+String passkeySignInOptions({required String challenge, required String rpId}) => kitCall(
+  op: _Op.signInOptions,
+  write: (arguments) => arguments
     ..text(challenge)
     ..text(rpId),
 ).text();
@@ -98,7 +98,7 @@ String passkeySignInOptions(String challenge, {required String rpId}) => kitCall
 ///
 /// ```dart
 /// final options = passkeyCreationOptions(
-///   challenge,
+///   challenge: challenge,
 ///   rpId: 'example.com',
 ///   rpName: 'Example',
 ///   account: accountId,
@@ -107,8 +107,8 @@ String passkeySignInOptions(String challenge, {required String rpId}) => kitCall
 ///   excluded: const [],
 /// );
 /// ```
-String passkeyCreationOptions(
-  String challenge, {
+String passkeyCreationOptions({
+  required String challenge,
   required String rpId,
   required String rpName,
   required String account,
@@ -116,8 +116,8 @@ String passkeyCreationOptions(
   required String? phone,
   required List<String> excluded,
 }) => kitCall(
-  _Op.creationOptions,
-  (arguments) => arguments
+  op: _Op.creationOptions,
+  write: (arguments) => arguments
     ..text(challenge)
     ..text(rpId)
     ..text(rpName)
@@ -146,16 +146,16 @@ enum PasskeyOpening {
 }
 
 /// The opening of the registration of a passkey, as
-/// [passkeyRegistrationOpen] judged it.
+/// [checkPasskeyRegistration] judged it.
 final class PasskeyOpened {
-  /// The opening [opening], with the [challenge] the credential signs.
-  const PasskeyOpened(this.opening, {this.challenge});
-
   /// Where the registration stands.
   final PasskeyOpening opening;
 
   /// The challenge to spend, when [opening] is [PasskeyOpening.signed].
   final String? challenge;
+
+  /// The opening [opening], with the [challenge] the credential signs.
+  const PasskeyOpened({required this.opening, this.challenge});
 }
 
 /// Opens the registration of [credential], the JSON of
@@ -166,35 +166,29 @@ final class PasskeyOpened {
 /// client data, which must be a creation from one of the origins.
 ///
 /// ```dart
-/// final opened = passkeyRegistrationOpen(credential, domain: domain, name: 'Phone');
+/// final opened = checkPasskeyRegistration(credential, domain: domain, name: 'Phone');
 /// if (opened.opening == PasskeyOpening.signed) await spend(opened.challenge!);
 /// ```
-PasskeyOpened passkeyRegistrationOpen(String credential, {required PasskeyDomain? domain, required String? name}) {
-  final reader = kitCall(_Op.registrationOpen, (arguments) {
-    _optionalDomain(arguments, domain);
-    arguments
-      ..text(credential)
-      ..optionalText(name);
-  });
+PasskeyOpened checkPasskeyRegistration(String credential, {required PasskeyDomain? domain, required String? name}) {
+  final reader = kitCall(
+    op: _Op.registrationOpen,
+    write: (arguments) {
+      _optionalDomain(arguments: arguments, domain: domain);
+      arguments
+        ..text(credential)
+        ..optionalText(name);
+    },
+  );
   return switch (reader.u8()) {
-    0 => const PasskeyOpened(PasskeyOpening.invalidName),
-    1 => const PasskeyOpened(PasskeyOpening.unsigned),
-    2 => PasskeyOpened(PasskeyOpening.signed, challenge: reader.text()),
-    _ => const PasskeyOpened(PasskeyOpening.unserved),
+    0 => const PasskeyOpened(opening: PasskeyOpening.invalidName),
+    1 => const PasskeyOpened(opening: PasskeyOpening.unsigned),
+    2 => PasskeyOpened(opening: PasskeyOpening.signed, challenge: reader.text()),
+    _ => const PasskeyOpened(opening: PasskeyOpening.unserved),
   };
 }
 
 /// A new passkey, as [passkeyRegistrationCheck] read it.
 final class NewPasskey {
-  /// The passkey of [credentialId].
-  const NewPasskey(
-    this.credentialId, {
-    required this.publicKey,
-    required this.algorithm,
-    required this.signCount,
-    required this.isBackedUp,
-  });
-
   /// The identifier its authenticator chose, in base64url.
   final String credentialId;
 
@@ -209,6 +203,15 @@ final class NewPasskey {
 
   /// Whether it is backed up to the cloud of its maker.
   final bool isBackedUp;
+
+  /// The passkey of [credentialId].
+  const NewPasskey({
+    required this.credentialId,
+    required this.publicKey,
+    required this.algorithm,
+    required this.signCount,
+    required this.isBackedUp,
+  });
 }
 
 /// The passkey [credential] carries for [account], once the challenge it
@@ -228,16 +231,19 @@ NewPasskey? passkeyRegistrationCheck(
   required String? tokenAccount,
   required String account,
 }) {
-  final reader = kitCall(_Op.registrationCheck, (arguments) {
-    domain._write(arguments);
-    arguments
-      ..text(credential)
-      ..optionalText(tokenAccount)
-      ..text(account);
-  });
+  final reader = kitCall(
+    op: _Op.registrationCheck,
+    write: (arguments) {
+      domain._write(arguments);
+      arguments
+        ..text(credential)
+        ..optionalText(tokenAccount)
+        ..text(account);
+    },
+  );
   if (reader.u8() == 0) return null;
   return NewPasskey(
-    reader.text(),
+    credentialId: reader.text(),
     publicKey: reader.text(),
     algorithm: reader.i64(),
     signCount: reader.u32(),
@@ -264,14 +270,11 @@ enum PasskeyRpId {
 /// passkeyRpId('example.com'); // PasskeyRpId.hostName
 /// ```
 PasskeyRpId passkeyRpId(String? rpId) =>
-    PasskeyRpId.values[kitCall(_Op.domain, (arguments) => arguments.optionalText(rpId)).u8()];
+    PasskeyRpId.values[kitCall(op: _Op.domain, write: (arguments) => arguments.optionalText(rpId)).u8()];
 
 /// An origin of the pages of a project, with the scheme and the host its
 /// URI names, empty when it names none.
 final class PasskeyOrigin {
-  /// The origin [origin], of [scheme] and [host].
-  const PasskeyOrigin(this.origin, {required this.scheme, required this.host});
-
   /// The origin, such as `https://example.com`.
   final String origin;
 
@@ -280,6 +283,9 @@ final class PasskeyOrigin {
 
   /// Its host, such as `example.com`.
   final String host;
+
+  /// The origin [origin], of [scheme] and [host].
+  const PasskeyOrigin({required this.origin, required this.scheme, required this.host});
 }
 
 /// Whether every one of [origins] may use the passkeys of [rpId]: on the
@@ -287,19 +293,19 @@ final class PasskeyOrigin {
 /// app of Android.
 ///
 /// ```dart
-/// passkeyOriginsHold('example.com', origins: [PasskeyOrigin('https://example.com', scheme: 'https', host: 'example.com')]); // true
+/// passkeyOriginsHold(rpId: 'example.com', origins: [PasskeyOrigin(origin: 'https://example.com', scheme: 'https', host: 'example.com')]); // true
 /// ```
-bool passkeyOriginsHold(String rpId, {required List<PasskeyOrigin> origins}) => kitCall(
-  _Op.origins,
-  (arguments) => arguments
+bool passkeyOriginsHold({required String rpId, required List<PasskeyOrigin> origins}) => kitCall(
+  op: _Op.origins,
+  write: (arguments) => arguments
     ..text(rpId)
-    ..texts([for (final origin in origins) origin.origin])
-    ..texts([for (final origin in origins) origin.scheme])
-    ..texts([for (final origin in origins) origin.host]),
+    ..texts(origins.map((origin) => origin.origin).toList())
+    ..texts(origins.map((origin) => origin.scheme).toList())
+    ..texts(origins.map((origin) => origin.host).toList()),
 ).boolean();
 
 /// Writes [domain], or its absence, as the kit reads it.
-void _optionalDomain(KitWriter arguments, PasskeyDomain? domain) {
+void _optionalDomain({required KitWriter arguments, required PasskeyDomain? domain}) {
   if (domain == null) {
     arguments.u8(0);
   } else {

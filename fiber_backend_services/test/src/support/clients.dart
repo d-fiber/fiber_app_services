@@ -36,18 +36,17 @@
 /// themselves, and import this library beside `package:fiber_backend_services/server.dart`.
 library;
 
-export 'package:fiber_backend_services/src/capabilities/primitives/queue/brokers/valkey_broker.dart' show ValkeyBroker;
-export 'package:fiber_backend_services/src/capabilities/storage/cache/drivers/valkey_cache_store.dart'
-    show ValkeyCacheStore;
+export 'package:fiber_backend_services/src/cache/drivers/valkey_cache_store.dart' show ValkeyCacheStore;
 export 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart' show AwsCredentialChain;
 export 'package:fiber_backend_services/src/clients/cloud/aws/aws_credentials.dart' show AwsCredentials;
 export 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart' show GoogleServiceAccount;
 export 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart' show CloudClient, CloudResponse;
 export 'package:fiber_backend_services/src/clients/cloud/http/cloud_exception.dart'
     show CloudException, CloudRefusal, CloudTimeout, CloudUnavailable;
-export 'package:fiber_backend_services/src/clients/postgres/connection/database_url.dart' show DatabaseUrl;
-export 'package:fiber_backend_services/src/clients/postgres/database/database.dart' show Postgres;
 export 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart' show ValkeyClient;
 export 'package:fiber_backend_services/src/clients/valkey/valkey.dart' show Valkey;
 export 'package:fiber_backend_services/src/clients/valkey/valkey_exception.dart'
     show ValkeyCommandFailure, ValkeyException, ValkeyUnavailable;
+export 'package:fiber_backend_services/src/database/connection/database_url.dart' show DatabaseUrl;
+export 'package:fiber_backend_services/src/database/database.dart' show Postgres;
+export 'package:fiber_backend_services/src/queue/brokers/valkey_broker.dart' show ValkeyBroker;

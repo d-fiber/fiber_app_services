@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
-import '../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -65,8 +65,8 @@ abstract final class _Op {
 /// rateAddressBucket(null); // ip:unknown
 /// ```
 String rateAddressBucket(String? address) => kitCall(
-  _Op.addressBucket,
-  (arguments) => arguments.optionalText(address),
+  op: _Op.addressBucket,
+  write: (arguments) => arguments.optionalText(address),
 ).text();
 
 /// A rate limit as [RateBuckets] counts it: a burst of [limit] calls,
@@ -83,16 +83,6 @@ String rateAddressBucket(String? address) => kitCall(
 /// );
 /// ```
 final class RateRule {
-  /// The rule of [limit] calls over [window], blocking for [penalty] up to
-  /// [maxPenalty], strikes remembered over [strikeMemory].
-  const RateRule({
-    required this.limit,
-    required this.window,
-    required this.penalty,
-    required this.maxPenalty,
-    required this.strikeMemory,
-  });
-
   /// How many calls may come in a burst, at least one.
   final int limit;
 
@@ -107,6 +97,16 @@ final class RateRule {
 
   /// How long a block counts against the next one, for the doubling.
   final Duration strikeMemory;
+
+  /// The rule of [limit] calls over [window], blocking for [penalty] up to
+  /// [maxPenalty], strikes remembered over [strikeMemory].
+  const RateRule({
+    required this.limit,
+    required this.window,
+    required this.penalty,
+    required this.maxPenalty,
+    required this.strikeMemory,
+  });
 }
 
 /// What [RateBuckets] answers for one call.
@@ -117,20 +117,20 @@ sealed class RateVerdict {
 
 /// A call inside its limit.
 final class RateAllowed extends RateVerdict {
-  /// A call leaving [remaining] calls in the burst.
-  const RateAllowed(this.remaining);
-
   /// How many calls the caller may still make in this burst.
   final int remaining;
+
+  /// A call leaving [remaining] calls in the burst.
+  const RateAllowed(this.remaining);
 }
 
 /// A call over its limit, or made while its bucket is blocked.
 final class RateLimited extends RateVerdict {
-  /// A call refused for [retryAfter].
-  const RateLimited(this.retryAfter);
-
   /// How long the caller waits before calling again.
   final Duration retryAfter;
+
+  /// A call refused for [retryAfter].
+  const RateLimited(this.retryAfter);
 }
 
 /// The buckets of the rate limits of this binding, counted in memory by
@@ -160,20 +160,20 @@ final class RateLimited extends RateVerdict {
 /// }
 /// ```
 final class RateBuckets {
-  /// Buckets remembering at most [capacity], at least one.
-  RateBuckets(this.capacity)
-    : _handle = kitCall(
-        _Op.buckets,
-        (arguments) => arguments.u32(capacity),
-      ).u64() {
-    kitHandles.attach(this, _handle);
-  }
-
   /// The most buckets remembered at once.
   final int capacity;
 
   /// The handle of the buckets in the kit.
   final int _handle;
+
+  /// Buckets remembering at most [capacity], at least one.
+  RateBuckets(this.capacity)
+    : _handle = kitCall(
+        op: _Op.buckets,
+        write: (arguments) => arguments.u32(capacity),
+      ).u64() {
+    kitHandles.attach(this, _handle);
+  }
 
   /// Counts one call of the bucket [key] under [rule] at [nowMicros], and
   /// says whether it passes.
@@ -181,10 +181,10 @@ final class RateBuckets {
   /// A blocked bucket is refused for the rest of its block without being
   /// counted; a call past the allowance blocks the bucket for the penalty,
   /// doubled at each strike still remembered.
-  RateVerdict hit(String key, RateRule rule, int nowMicros) => _verdict(
+  RateVerdict hit({required String key, required RateRule rule, required int nowMicros}) => _verdict(
     kitCall(
-      _Op.hit,
-      (arguments) => arguments
+      op: _Op.hit,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(key)
         ..u32(rule.limit)
@@ -201,20 +201,22 @@ final class RateBuckets {
   ///
   /// A bucket never counted is allowed its whole limit; one whose allowance
   /// is spent is refused until one call comes back.
-  RateVerdict peek(String key, RateRule rule, int nowMicros) => _verdict(_call(_Op.peek, key, rule, nowMicros));
+  RateVerdict peek({required String key, required RateRule rule, required int nowMicros}) =>
+      _verdict(_call(op: _Op.peek, key: key, rule: rule, nowMicros: nowMicros));
 
   /// Gives back one call counted on the bucket [key] under [rule]; a
   /// bucket never counted, or blocked at [nowMicros], is left as it is.
-  void refund(String key, RateRule rule, int nowMicros) => _call(_Op.refund, key, rule, nowMicros).end();
+  void refund({required String key, required RateRule rule, required int nowMicros}) =>
+      _call(op: _Op.refund, key: key, rule: rule, nowMicros: nowMicros).end();
 
   /// Forgets every bucket.
-  void clear() => kitCall(_Op.clear, (arguments) => arguments.u64(_handle)).end();
+  void clear() => kitCall(op: _Op.clear, write: (arguments) => arguments.u64(_handle)).end();
 
   /// Runs [op], which reads the bucket [key], the limit and the window of
   /// [rule], and [nowMicros].
-  KitReader _call(int op, String key, RateRule rule, int nowMicros) => kitCall(
-    op,
-    (arguments) => arguments
+  KitReader _call({required int op, required String key, required RateRule rule, required int nowMicros}) => kitCall(
+    op: op,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(key)
       ..u32(rule.limit)

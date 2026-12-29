@@ -29,10 +29,10 @@
 
 import 'dart:async';
 
-import '../../../../kit/call/codec.dart';
-import '../../../call/mailbox.dart';
-import '../valkey_exception.dart';
-import '../valkey_url.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 
 /// A connection of its own that listens to every Valkey channel matching a
 /// pattern, and reopens itself when it breaks.
@@ -47,7 +47,7 @@ import '../valkey_url.dart';
 /// it never takes a connection of a client.
 ///
 /// ```dart
-/// final subscriber = ValkeySubscriber(url, 'rt:*', (channel, payload) {
+/// final subscriber = ValkeySubscriber(url: url, pattern: 'rt:*', onMessage: (channel, payload) {
 ///   print('$channel: $payload');
 /// });
 /// await subscriber.ready;
@@ -55,34 +55,6 @@ import '../valkey_url.dart';
 /// await subscriber.close();
 /// ```
 final class ValkeySubscriber {
-  /// A subscriber to the channels of [url] matching [pattern], which hands
-  /// each message to [onMessage] with the channel it was published on.
-  ///
-  /// It connects right away. A failure of the first attempt fails [ready],
-  /// which nobody has to await: it is never reported as an unhandled
-  /// error. [onResubscribed] runs after each subscription that follows a
-  /// break, and [onBroken] with the error of each break or failed attempt.
-  ValkeySubscriber(
-    this.url,
-    this.pattern,
-    this.onMessage, {
-    this.onResubscribed,
-    this.onBroken,
-  }) {
-    _subscribed.future.ignore();
-    _stream = ServiceMailbox.stream(
-      _subscribe,
-      (arguments) => arguments
-        ..u64(url.handle)
-        ..text(pattern),
-      _receive,
-    );
-    _stream.done.then<void>(
-      (_) {},
-      onError: (Object error) => _settle(Future<void>.error(error)..ignore()),
-    );
-  }
-
   /// `VALKEY_SUBSCRIBE`.
   static const int _subscribe = 0x1024;
 
@@ -118,7 +90,35 @@ final class ValkeySubscriber {
   Future<void>? _state;
 
   /// Whether [close] was called.
-  bool _closed = false;
+  bool _isClosed = false;
+
+  /// A subscriber to the channels of [url] matching [pattern], which hands
+  /// each message to [onMessage] with the channel it was published on.
+  ///
+  /// It connects right away. A failure of the first attempt fails [ready],
+  /// which nobody has to await: it is never reported as an unhandled
+  /// error. [onResubscribed] runs after each subscription that follows a
+  /// break, and [onBroken] with the error of each break or failed attempt.
+  ValkeySubscriber({
+    required this.url,
+    required this.pattern,
+    required this.onMessage,
+    this.onResubscribed,
+    this.onBroken,
+  }) {
+    _subscribed.future.ignore();
+    _stream = ServiceMailbox.stream(
+      _subscribe,
+      (arguments) => arguments
+        ..u64(url.handle)
+        ..text(pattern),
+      _receive,
+    );
+    _stream.done.then<void>(
+      (_) {},
+      onError: (Object error) => _settle(Future<void>.error(error)..ignore()),
+    );
+  }
 
   /// Completes once the subscription is in place, so that a message
   /// published after it is received.
@@ -135,18 +135,18 @@ final class ValkeySubscriber {
 
   /// Stops listening and closes the connection.
   Future<void> close() async {
-    if (_closed) return;
+    if (_isClosed) return;
     _settle(
       Future<void>.error(const ValkeyUnavailable('the subscriber is closed'))..ignore(),
     );
-    _closed = true;
+    _isClosed = true;
     _stream.cancel();
   }
 
   /// Makes [outcome] what [ready] answers, completing the first attempt
   /// with it when it is still unsettled; does nothing once closed.
   void _settle(Future<void> outcome) {
-    if (_closed) return;
+    if (_isClosed) return;
     if (!_subscribed.isCompleted) _subscribed.complete(outcome);
     _state = outcome;
   }
@@ -156,19 +156,19 @@ final class ValkeySubscriber {
   void _receive(KitReader event) {
     switch (event.u8()) {
       case 0:
-        final resubscribed = _state != null;
+        final isResubscribed = _state != null;
         _settle(Future<void>.value());
-        if (resubscribed && !_closed) onResubscribed?.call();
+        if (isResubscribed && !_isClosed) onResubscribed?.call();
       case 1:
         final channel = event.text();
         final payload = event.text();
-        if (!_closed) onMessage(channel, payload);
+        if (!_isClosed) onMessage(channel, payload);
       default:
         final kind = event.u8();
         final message = event.text();
         final error = kind == 1 ? ValkeyCommandFailure(message) : ValkeyUnavailable(message);
         _settle(Future<void>.error(error)..ignore());
-        if (!_closed) onBroken?.call(error);
+        if (!_isClosed) onBroken?.call(error);
     }
   }
 }

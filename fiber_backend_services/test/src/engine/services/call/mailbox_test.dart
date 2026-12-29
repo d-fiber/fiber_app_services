@@ -36,31 +36,36 @@ import 'package:test/test.dart';
 const int probeEcho = 0x1001;
 const int probeTicks = 0x1002;
 
-Future<KitReader> echo(int waitMs, List<int> bytes) => ServiceMailbox.call(
+Future<KitReader> echo({required int waitMs, required List<int> bytes}) => ServiceMailbox.call(
   probeEcho,
   (arguments) => arguments
     ..u32(waitMs)
     ..bytes(bytes),
 );
 
-ServiceStream ticks(int count, int everyMs, void Function(int) onTick) => ServiceMailbox.stream(
-  probeTicks,
-  (arguments) => arguments
-    ..u32(count)
-    ..u32(everyMs),
-  (event) => onTick(event.u32()),
-);
+ServiceStream ticks({required int count, required int everyMs, required void Function(int) onTick}) =>
+    ServiceMailbox.stream(
+      probeTicks,
+      (arguments) => arguments
+        ..u32(count)
+        ..u32(everyMs),
+      (event) => onTick(event.u32()),
+    );
 
 Future<void> callThenReturn(SendPort done) async {
-  final answer = await echo(20, [7]);
+  final answer = await echo(waitMs: 20, bytes: [7]);
   done.send(answer.bytes());
 }
 
 Future<void> tickThenEnd(SendPort ticked) async {
   final first = Completer<void>();
-  ticks(1000, 100, (_) {
-    if (!first.isCompleted) first.complete();
-  });
+  ticks(
+    count: 1000,
+    everyMs: 100,
+    onTick: (_) {
+      if (!first.isCompleted) first.complete();
+    },
+  );
   await first.future;
   Isolate.exit(ticked, true);
 }
@@ -69,7 +74,7 @@ void main() {
   tearDown(ServiceMailbox.dispose);
 
   test('answers a call once Rust has waited', () async {
-    final answer = await echo(20, [1, 2, 3]);
+    final answer = await echo(waitMs: 20, bytes: [1, 2, 3]);
 
     expect(answer.bytes(), [1, 2, 3]);
   });
@@ -78,11 +83,11 @@ void main() {
     'answers each of many calls in flight at once with its own bytes',
     () async {
       final answers = await Future.wait([
-        for (var index = 0; index < 500; index++) echo(index % 7, [index % 256]),
+        for (var index = 0; index < 500; index++) echo(waitMs: index % 7, bytes: [index % 256]),
       ]);
 
       expect(
-        [for (final answer in answers) answer.bytes().single],
+        answers.map((answer) => answer.bytes().single).toList(),
         [for (var index = 0; index < 500; index++) index % 256],
       );
     },
@@ -91,7 +96,7 @@ void main() {
   test('streams the events of a call, then its answer', () async {
     final received = <int>[];
 
-    final answer = await ticks(4, 2, received.add).done;
+    final answer = await ticks(count: 4, everyMs: 2, onTick: received.add).done;
 
     expect(received, [0, 1, 2, 3]);
     expect(answer.u32(), 4);
@@ -100,10 +105,14 @@ void main() {
   test('stops a cancelled stream, which then gets no event', () async {
     final received = <int>[];
     final first = Completer<void>();
-    final stream = ticks(10000, 2, (index) {
-      received.add(index);
-      if (!first.isCompleted) first.complete();
-    });
+    final stream = ticks(
+      count: 10000,
+      everyMs: 2,
+      onTick: (index) {
+        received.add(index);
+        if (!first.isCompleted) first.complete();
+      },
+    );
     await first.future;
 
     stream.cancel();
@@ -117,23 +126,24 @@ void main() {
     );
   });
 
-  test('fails a call whose arguments the services refuse', () async {
-    await expectLater(
+  test(
+    'fails a call whose arguments the services refuse',
+    () => expectLater(
       ServiceMailbox.call(probeEcho, (arguments) => arguments.u8(1)),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.invalid),
       ),
-    );
-  });
+    ),
+  );
 
   test('fails the calls still waiting when the mailbox closes, and opens '
       'another one on the next call', () async {
-    final waiting = echo(5000, [1]);
+    final waiting = echo(waitMs: 5000, bytes: [1]);
 
     ServiceMailbox.dispose();
 
     await expectLater(waiting, throwsA(isA<StateError>()));
-    expect((await echo(0, [2])).bytes(), [2]);
+    expect((await echo(waitMs: 0, bytes: [2])).bytes(), [2]);
   });
 
   test('lets an isolate end once its calls are answered', () async {
@@ -161,6 +171,6 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 500));
 
     expect(isEnded, isTrue);
-    expect((await echo(0, [3])).bytes(), [3]);
+    expect((await echo(waitMs: 0, bytes: [3])).bytes(), [3]);
   });
 }

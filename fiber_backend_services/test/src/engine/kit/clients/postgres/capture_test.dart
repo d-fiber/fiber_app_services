@@ -67,8 +67,9 @@ void main() {
     );
   });
 
-  test('throws an ArgumentError for a table that is not an identifier', () {
-    expect(
+  test(
+    'throws an ArgumentError for a table that is not an identifier',
+    () => expect(
       () => CaptureSql(
         schema: 'public',
         table: 'Orders',
@@ -77,6 +78,6 @@ void main() {
         followed: const {},
       ),
       throwsArgumentError,
-    );
-  });
+    ),
+  );
 }

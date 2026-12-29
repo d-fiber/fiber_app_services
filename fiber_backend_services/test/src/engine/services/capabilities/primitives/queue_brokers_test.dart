@@ -33,57 +33,58 @@ import 'dart:io';
 import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:test/test.dart';
 
-void main() {
-  test('publishes, receives and acknowledges through SQS', () async {
-    final targets = <String>[];
-    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(() => server.close(force: true));
-    server.listen((request) async {
-      final target = request.headers.value('x-amz-target')!;
-      targets.add(target);
-      await utf8.decodeStream(request);
-      request.response.write(switch (target) {
-        'AmazonSQS.GetQueueUrl' => '{"QueueUrl":"http://q/app-mail"}',
-        'AmazonSQS.ReceiveMessage' =>
-          '{"Messages":[{"Body":"b","ReceiptHandle":"r","Attributes":{"ApproximateReceiveCount":"2"}}]}',
-        _ => '{}',
-      });
-      await request.response.close();
+void main() => test('publishes, receives and acknowledges through SQS', () async {
+  final targets = <String>[];
+  final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  addTearDown(() => server.close(force: true));
+  server.listen((request) async {
+    final target = request.headers.value('x-amz-target')!;
+    targets.add(target);
+    await utf8.decodeStream(request);
+    request.response.write(switch (target) {
+      'AmazonSQS.GetQueueUrl' => '{"QueueUrl":"http://q/app-mail"}',
+      'AmazonSQS.ReceiveMessage' =>
+        '{"Messages":[{"Body":"b","ReceiptHandle":"r","Attributes":{"ApproximateReceiveCount":"2"}}]}',
+      _ => '{}',
     });
-    final http = await CloudHttpClient.initialize();
-    addTearDown(http.dispose);
-    final chain = AwsCredentialChainHandle({
+    await request.response.close();
+  });
+  final http = await CloudHttpClient.initialize();
+  addTearDown(http.dispose);
+  final chain = AwsCredentialChainHandle(
+    variables: {
       'AWS_ACCESS_KEY_ID': 'AKID',
       'AWS_SECRET_ACCESS_KEY': 'secret',
-    }, http);
-    final sqs = AwsSignedApi(chain, http, region: 'eu-west-3', service: 'sqs');
-    final broker = QueueBrokerHandle.sqs(
-      sqs,
-      endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
-      region: 'eu-west-3',
-      prefix: 'app-',
-      create: false,
-    );
-    final now = DateTime.utc(2026, 10, 22);
+    },
+    client: http,
+  );
+  final sqs = AwsSignedApi(chain: chain, client: http, region: 'eu-west-3', service: 'sqs');
+  final broker = QueueBrokerHandle.sqs(
+    api: sqs,
+    endpoint: Uri.parse('http://127.0.0.1:${server.port}/'),
+    region: 'eu-west-3',
+    prefix: 'app-',
+    isCreating: false,
+  );
+  final now = DateTime.utc(2026, 10, 22);
 
-    await broker.publish('mail', 'hello', now: now);
-    final received = await broker.receive(
-      'mail',
-      now: now,
-      max: 10,
-      visibility: const Duration(seconds: 30),
-      wait: Duration.zero,
-    );
-    await broker.acknowledge('mail', received.single.receipt, now: now);
+  await broker.publish(queue: 'mail', body: 'hello', now: now);
+  final received = await broker.receive(
+    queue: 'mail',
+    now: now,
+    max: 10,
+    visibility: const Duration(seconds: 30),
+    wait: Duration.zero,
+  );
+  await broker.acknowledge(queue: 'mail', receipt: received.single.receipt, now: now);
 
-    expect(received.single.body, 'b');
-    expect(received.single.redeliveries, 1);
-    expect(received.single.receipt, 'r');
-    expect(targets, [
-      'AmazonSQS.GetQueueUrl',
-      'AmazonSQS.SendMessage',
-      'AmazonSQS.ReceiveMessage',
-      'AmazonSQS.DeleteMessage',
-    ]);
-  });
-}
+  expect(received.single.body, 'b');
+  expect(received.single.redeliveries, 1);
+  expect(received.single.receipt, 'r');
+  expect(targets, [
+    'AmazonSQS.GetQueueUrl',
+    'AmazonSQS.SendMessage',
+    'AmazonSQS.ReceiveMessage',
+    'AmazonSQS.DeleteMessage',
+  ]);
+});

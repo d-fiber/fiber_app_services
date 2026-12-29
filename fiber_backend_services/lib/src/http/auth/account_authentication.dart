@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../fiber_backend_services.dart' show AuthCapability, AuthenticatedCaller;
-
-import '../routing/pipeline.dart';
-import 'authentication.dart';
-import 'credentials.dart';
+import 'package:fiber_backend_services/fiber_backend_services.dart' show AuthCapability, AuthenticatedCaller;
+import 'package:fiber_backend_services/src/http/auth/authentication.dart';
+import 'package:fiber_backend_services/src/http/auth/credentials.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
 
 /// The middleware that proves the caller of each request by its
 /// `Authorization: Bearer` access token, which the server puts around the
@@ -51,6 +50,6 @@ import 'credentials.dart';
 /// const Pipeline().addMiddleware(requestScope()).addMiddleware(accountAuthentication());
 /// ```
 Middleware accountAuthentication() => bearerAuthentication<AuthenticatedCaller>(
-  authenticator: (context, token) => AuthCapability.callerOf(token),
+  authenticator: (_, token) => AuthCapability.callerOf(token),
   applies: (context) async => BearerToken.of(context.request) != null,
 );

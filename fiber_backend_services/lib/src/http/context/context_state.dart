@@ -37,13 +37,6 @@ part of '../runtime.dart';
 /// makes a new state that points at the old one, instead of copying a map
 /// several times per request.
 final class _ContextState {
-  /// The state of the given parts.
-  const _ContextState({
-    this.params = const {},
-    this.mountedParams = const {},
-    this.provided,
-  });
-
   /// The parameters the innermost route captured, by name.
   final Map<String, String> params;
 
@@ -53,38 +46,39 @@ final class _ContextState {
   /// The last value provided, or null when none was.
   final _Provided? provided;
 
+  /// The state of the given parts.
+  const _ContextState({
+    this.params = const {},
+    this.mountedParams = const {},
+    this.provided,
+  });
+
   /// This state with [params] as the parameters of the route that matched.
-  _ContextState withParams(Map<String, String> params) {
-    return _ContextState(
-      params: params,
-      mountedParams: mountedParams,
-      provided: provided,
-    );
-  }
+  _ContextState withParams(Map<String, String> params) => _ContextState(
+    params: params,
+    mountedParams: mountedParams,
+    provided: provided,
+  );
 
   /// This state inside a mount whose pattern matched [params], of which
   /// [captured], the parameters of the prefix, join the parameters of the
   /// enclosing mounts.
-  _ContextState mountedWith(
-    Map<String, String> params, {
+  _ContextState mountedWith({
+    required Map<String, String> params,
     required Map<String, String> captured,
-  }) {
-    return _ContextState(
-      params: params,
-      mountedParams: {...mountedParams, ...captured},
-      provided: provided,
-    );
-  }
+  }) => _ContextState(
+    params: params,
+    mountedParams: {...mountedParams, ...captured},
+    provided: provided,
+  );
 
   /// This state with [create] providing the values of type [T], which hides
   /// an earlier value of that type.
-  _ContextState provide<T>(T Function() create) {
-    return _ContextState(
-      params: params,
-      mountedParams: mountedParams,
-      provided: _Provided(T, create: create, parent: provided),
-    );
-  }
+  _ContextState provide<T>(T Function() create) => _ContextState(
+    params: params,
+    mountedParams: mountedParams,
+    provided: _Provided(type: T, create: create, parent: provided),
+  );
 
   /// What creates the value of type [T], or null when nothing provided one.
   Object? Function()? lookup<T>() {
@@ -97,13 +91,6 @@ final class _ContextState {
 
 /// One value a middleware provided, and the ones provided before it.
 final class _Provided {
-  /// The value of [type] that [create] returns, provided after [parent].
-  const _Provided(
-    this.type, {
-    required this.create,
-    required this.parent,
-  });
-
   /// The type the value is read as.
   final Type type;
 
@@ -112,4 +99,11 @@ final class _Provided {
 
   /// The value provided before this one, or null.
   final _Provided? parent;
+
+  /// The value of [type] that [create] returns, provided after [parent].
+  const _Provided({
+    required this.type,
+    required this.create,
+    required this.parent,
+  });
 }

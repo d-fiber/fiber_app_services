@@ -50,20 +50,6 @@ const Logger _sessionLog = Logger('realtime');
 /// the client, against [Subscription.maxBufferedBytes], which the
 /// [RouteSocket] it was opened with counts ([RouteSocket.sendUtf8Text]).
 final class _RealtimeSession {
-  /// The session of [_route] for the client of [_context] on [_socket],
-  /// whose events come from [_hub], null when it follows no topic, shown to
-  /// [follower]; [onEnd] runs once, when it ends.
-  _RealtimeSession(
-    this._route, {
-    required this._context,
-    required this._socket,
-    required this._hub,
-    required this.follower,
-    required this.onEnd,
-  }) : _rate = _route.maxMessagesPerSecond,
-       _tokens = _route.maxMessagesPerSecond.toDouble(),
-       _refilledAt = _clock.elapsedMicroseconds;
-
   /// The clock of the message rate, read in microseconds since it started,
   /// which moves forward whatever happens to the time of day.
   static final _clock = Stopwatch()..start();
@@ -135,6 +121,20 @@ final class _RealtimeSession {
   /// Whether the socket is still open on this side.
   var _isLive = true;
 
+  /// The session of [_route] for the client of [_context] on [_socket],
+  /// whose events come from [_hub], null when it follows no topic, shown to
+  /// [follower]; [onEnd] runs once, when it ends.
+  _RealtimeSession({
+    required this._route,
+    required this._context,
+    required this._socket,
+    required this._hub,
+    required this.follower,
+    required this.onEnd,
+  }) : _rate = _route.maxMessagesPerSecond,
+       _tokens = _route.maxMessagesPerSecond.toDouble(),
+       _refilledAt = _clock.elapsedMicroseconds;
+
   /// Starts forwarding the events of [topics] and answering messages,
   /// until the socket closes or reaches [Subscription.maxSocketAge].
   ///
@@ -144,17 +144,17 @@ final class _RealtimeSession {
   /// once ([_replay]).
   ///
   /// With [presence], the socket holds it while it is open ([_hold]).
-  void start(
-    List<Topic> topics, {
+  void start({
+    required List<Topic> topics,
     Map<String, String> since = const {},
     Presence? presence,
   }) {
-    _sendText(openFrame());
+    _sendText(startFrame());
     final hub = _hub;
     if (hub != null && presence != null) unawaited(_hold(hub, presence: presence));
     if (hub != null && topics.isNotEmpty) {
       final followed = {for (final topic in topics) topic.id: topic};
-      final names = {for (final topic in topics) topic.name};
+      final names = topics.map((topic) => topic.name).toSet();
       final replayed = {
         for (final MapEntry(key: family, value: after) in since.entries)
           if (names.contains(family)) family: after,
@@ -165,11 +165,11 @@ final class _RealtimeSession {
           final held = waiting;
           if (held == null) return _forward(event, followed: followed);
           if (held.length >= Subscription.maxPendingEvents) {
-            return _close(Subscription.slowReaderCode, reason: 'too slow');
+            return _close(code: Subscription.slowReaderCode, reason: 'too slow');
           }
           held.add(event);
         },
-        onDone: () => _close(Subscription.goingAwayCode, reason: 'going away'),
+        onDone: () => _close(code: Subscription.goingAwayCode, reason: 'going away'),
       );
       if (replayed.isNotEmpty) {
         unawaited(
@@ -177,7 +177,7 @@ final class _RealtimeSession {
             final held = waiting ?? const <RealtimeEvent>[];
             waiting = null;
             for (final event in held) {
-              if (_after(event, last: last)) _forward(event, followed: followed);
+              if (_after(event: event, last: last)) _forward(event, followed: followed);
             }
           }),
         );
@@ -185,12 +185,12 @@ final class _RealtimeSession {
     }
     _aging = Timer(
       _lifeOf(_route.maxSocketAge),
-      () => _close(Subscription.goingAwayCode, reason: 'reconnect'),
+      () => _close(code: Subscription.goingAwayCode, reason: 'reconnect'),
     );
     _socket.messages.listen(
       _received,
-      onDone: () => _close(null, reason: null),
-      onError: (Object _) => _close(null, reason: null),
+      onDone: () => _close(code: null, reason: null),
+      onError: (Object _) => _close(code: null, reason: null),
       cancelOnError: true,
     );
   }
@@ -212,32 +212,36 @@ final class _RealtimeSession {
       if (waiting != null) {
         waiting.add(change);
       } else {
-        _sendText(_presenceFrame(topicId, change: change));
+        _sendText(_presenceFrame(topicId: topicId, change: change));
       }
     });
     try {
-      final members = await hub.presence.join(presence, _ref);
+      final members = await hub.presence.join(presence: presence, ref: _ref);
       if (!_isLive) return;
       _sendText(
-        presenceStateFrame(topicId, [
-          for (final PresenceJoin(:ref, :key, :state) in members.values) FramedPresence(ref, key: key, state: state),
-        ]),
+        presenceStateFrame(
+          topic: topicId,
+          members: [
+            for (final PresenceJoin(:ref, :key, :state) in members.values)
+              FramedPresence(ref: ref, key: key, state: state),
+          ],
+        ),
       );
       final waiting = early;
       early = null;
       for (final change in waiting) {
-        final listed = switch (change) {
+        final isListed = switch (change) {
           PresenceJoin(:final ref, :final state) => members[ref]?.state == state,
           PresenceLeave(:final ref) => !members.containsKey(ref),
         };
-        if (!listed) _sendText(_presenceFrame(topicId, change: change));
+        if (!isListed) _sendText(_presenceFrame(topicId: topicId, change: change));
       }
     } on Object catch (error) {
       _sessionLog.warning(
-        'presence not held, socket closed',
+        message: 'presence not held, socket closed',
         fields: {'topic': topicId, 'reason': '$error'},
       );
-      _close(Subscription.goingAwayCode, reason: 'going away');
+      _close(code: Subscription.goingAwayCode, reason: 'going away');
     }
   }
 
@@ -248,25 +252,27 @@ final class _RealtimeSession {
   bool _tracking(Object? message) {
     final presence = _presence;
     final hub = _hub;
-    if (presence == null || !presence.tracks || hub == null) return false;
+    if (presence == null || !presence.isTracking || hub == null) return false;
     if (message is! String) return false;
     final encoded = readTrackFrame(message);
     if (encoded != null) {
       if (utf8.encode(encoded).length > Presence.maxStateBytes) {
         _error(
           const Refusal.invalid(
-            'A presence holds at most ${Presence.maxStateBytes} bytes.',
+            message: 'A presence holds at most ${Presence.maxStateBytes} bytes.',
           ),
         );
         return true;
       }
       unawaited(
-        hub.presence.track(_ref, encoded).catchError((Object error) {
-          _sessionLog.warning(
-            'presence not tracked',
-            fields: {'reason': '$error'},
-          );
-        }),
+        hub.presence
+            .track(ref: _ref, state: encoded)
+            .catchError(
+              (Object error) => _sessionLog.warning(
+                message: 'presence not tracked',
+                fields: {'reason': '$error'},
+              ),
+            ),
       );
       return true;
     }
@@ -290,7 +296,7 @@ final class _RealtimeSession {
   }) async {
     final last = <String, String>{};
     for (final MapEntry(key: family, value: after) in since.entries) {
-      final kept = await hub.replay(family, after);
+      final kept = await hub.replay(family: family, after: after);
       if (!_isLive) return last;
       if (!kept.isComplete) {
         _sendText(gapFrame(family));
@@ -308,7 +314,7 @@ final class _RealtimeSession {
   /// Whether [event], which arrived during a replay, comes after the last
   /// event the replay of its family sent, by [last], so that none is sent
   /// twice.
-  static bool _after(RealtimeEvent event, {required Map<String, String> last}) {
+  static bool _after({required RealtimeEvent event, required Map<String, String> last}) {
     final id = event.id;
     final replayed = last[event.topicId.split(':').first];
     return id == null || replayed == null || RealtimeEvent.compareIds(id, replayed) > 0;
@@ -330,7 +336,7 @@ final class _RealtimeSession {
       return;
     }
     if (_viewing >= Subscription.maxPendingEvents) {
-      _close(Subscription.slowReaderCode, reason: 'too slow');
+      _close(code: Subscription.slowReaderCode, reason: 'too slow');
       return;
     }
     _viewing++;
@@ -344,10 +350,10 @@ final class _RealtimeSession {
             }
           } on Object catch (error) {
             _sessionLog.warning(
-              'event not shown, socket closed',
+              message: 'event not shown, socket closed',
               fields: {'topic': event.topicId, 'reason': '$error'},
             );
-            _close(Subscription.goingAwayCode, reason: 'going away');
+            _close(code: Subscription.goingAwayCode, reason: 'going away');
           }
         })
         .whenComplete(() => _viewing--);
@@ -362,7 +368,7 @@ final class _RealtimeSession {
   /// [Subscription.maxPendingMessages] ahead.
   void _received(Object? message) {
     if (!_takeToken() || _pending >= Subscription.maxPendingMessages) {
-      _close(Subscription.tooManyMessagesCode, reason: 'too many messages');
+      _close(code: Subscription.tooManyMessagesCode, reason: 'too many messages');
       return;
     }
     if (_tracking(message)) return;
@@ -390,13 +396,13 @@ final class _RealtimeSession {
   void _send(List<int> frame) {
     if (!_isLive) return;
     if (!_socket.sendUtf8Text(frame)) {
-      _close(Subscription.slowReaderCode, reason: 'too slow');
+      _close(code: Subscription.slowReaderCode, reason: 'too slow');
     }
   }
 
   /// Ends the session: stops following the topics and closes this side of
   /// the socket, with [code] and [reason] when this side decides, once.
-  void _close(int? code, {required String? reason}) {
+  void _close({required int? code, required String? reason}) {
     if (!_isLive) return;
     _isLive = false;
     _aging?.cancel();
@@ -405,15 +411,17 @@ final class _RealtimeSession {
     final hub = _hub;
     if (_presence != null && hub != null) {
       unawaited(
-        hub.presence.leave(_ref).catchError((Object error) {
-          _sessionLog.warning(
-            'presence not left, it lapses',
-            fields: {'reason': '$error'},
-          );
-        }),
+        hub.presence
+            .leave(_ref)
+            .catchError(
+              (Object error) => _sessionLog.warning(
+                message: 'presence not left, it lapses',
+                fields: {'reason': '$error'},
+              ),
+            ),
       );
     }
-    _socket.close(code, reason).ignore();
+    _socket.close(code: code, reason: reason).ignore();
     onEnd();
   }
 
@@ -423,9 +431,7 @@ final class _RealtimeSession {
   /// levels and 1000 members to an object ([_checkJsonShape]): one past
   /// them gets an `invalid` error frame and the socket stays open.
   Future<void> _answer(Object? frame) async {
-    if (frame is! String) {
-      return _error(const Refusal.invalid('Expected a JSON text message.'));
-    }
+    if (frame is! String) return _error(const Refusal.invalid(message: 'Expected a JSON text message.'));
     final Object? message;
     try {
       _checkJsonShape(frame);
@@ -433,24 +439,24 @@ final class _RealtimeSession {
     } on Refusal catch (refusal) {
       return _error(refusal);
     } on FormatException {
-      return _error(const Refusal.invalid('Expected a JSON text message.'));
+      return _error(const Refusal.invalid(message: 'Expected a JSON text message.'));
     }
     try {
       final reply = await _route.receive(
-        _route._messages.context(_context, message: message),
+        _route._messages.context(context: _context, message: message),
       );
       _sendText(replyFrame(jsonEncode(reply)));
     } on Refusal catch (refusal) {
       _error(refusal);
     } on Object {
-      _close(Subscription.internalErrorCode, reason: 'internal error');
+      _close(code: Subscription.internalErrorCode, reason: 'internal error');
     }
   }
 
   /// Sends [refusal] to the client as an `error` frame,
   /// `{"type":"error","error":{"kind":...,"message":...}}`.
   void _error(Refusal refusal) => _sendText(
-    errorFrame(refusal.kind.name, refusal.message, field: refusal.field),
+    errorFrame(kind: refusal.kind.name, message: refusal.message, field: refusal.field),
   );
 
   /// Sends [frame], the text of a frame `engine-kit` wrote, to the client,
@@ -460,15 +466,15 @@ final class _RealtimeSession {
   /// The `presence` frame that tells [change] on [topicId]:
   /// `{"type":"presence","topic":...,"joins":{...},"leaves":{...}}`, by
   /// key, a departure without its state.
-  static String _presenceFrame(String topicId, {required PresenceChange change}) => switch (change) {
+  static String _presenceFrame({required String topicId, required PresenceChange change}) => switch (change) {
     PresenceJoin(:final ref, :final key, :final state) => presenceJoinFrame(
-      topicId,
-      FramedPresence(ref, key: key, state: state),
+      topic: topicId,
+      member: FramedPresence(ref: ref, key: key, state: state),
     ),
     PresenceLeave(:final ref, :final key) => presenceLeaveFrame(
-      topicId,
-      ref,
-      key,
+      topic: topicId,
+      ref: ref,
+      key: key,
     ),
   };
 }
@@ -483,6 +489,6 @@ final class _MessageType<M> {
   ///
   /// Throws a [Refusal.invalid] when [message] is not an [M], which the
   /// session answers with an `error` frame.
-  ReceiveContext<M> context(RequestContext context, {required Object? message}) =>
-      ReceiveContext<M>(context, message: _fromJson<M>(message));
+  ReceiveContext<M> context({required RequestContext context, required Object? message}) =>
+      ReceiveContext<M>(context: context, message: _fromJson<M>(message));
 }

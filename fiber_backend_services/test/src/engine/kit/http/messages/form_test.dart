@@ -47,7 +47,7 @@ const String fieldAndFile =
     'PNG\n'
     '--XyZ--\n';
 
-String read(String contentType, List<int> body, int size) {
+String read({required String contentType, required List<int> body, required int size}) {
   final parser = (formEncoding(contentType) as MultipartForm).parser;
   final out = <String>[];
   final file = BytesBuilder();
@@ -127,7 +127,7 @@ void main() {
     () {
       for (final size in [1, 2, 3, 7, 1000]) {
         expect(
-          read('multipart/form-data; boundary=XyZ', wire(fieldAndFile), size),
+          read(contentType: 'multipart/form-data; boundary=XyZ', body: wire(fieldAndFile), size: size),
           'field title=A pen; file photo pen.png image/png; bytes PNG',
           reason: 'by $size',
         );
@@ -138,30 +138,30 @@ void main() {
   test('refuses a nameless part, a cut body and a field over its bound', () {
     expect(
       read(
-        'multipart/form-data; boundary=XyZ',
-        wire(
+        contentType: 'multipart/form-data; boundary=XyZ',
+        body: wire(
           '--XyZ\nContent-Disposition: form-data; filename="a.txt"\n\nx\n--XyZ--\n',
         ),
-        5,
+        size: 5,
       ),
       'refused nameless form-data; filename="a.txt"',
     );
     expect(
       read(
-        'multipart/form-data; boundary=XyZ',
-        wire('--XyZ\nContent-Disposition: form-data; name="a"\n\n1\n'),
-        5,
+        contentType: 'multipart/form-data; boundary=XyZ',
+        body: wire('--XyZ\nContent-Disposition: form-data; name="a"\n\n1\n'),
+        size: 5,
       ),
       'refused malformed the body ends before its closing boundary',
     );
     expect(
       read(
-        'multipart/form-data; boundary=XyZ',
-        [
+        contentType: 'multipart/form-data; boundary=XyZ',
+        body: [
           ...wire('--XyZ\nContent-Disposition: form-data; name="a"\n\n'),
           ...List.filled(1024 * 1024 + 1, 0x78),
         ],
-        65536,
+        size: 65536,
       ),
       'refused overBound a field over 1048576 bytes',
     );

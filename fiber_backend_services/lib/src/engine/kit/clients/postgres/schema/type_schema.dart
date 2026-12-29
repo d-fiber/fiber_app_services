@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:meta/meta.dart';
-
-import 'layout.dart';
 
 /// A Postgres enum a table uses, with the values of its Dart enum.
 ///
@@ -44,14 +43,11 @@ import 'layout.dart';
 /// The generated code lists it in `TableSchema.enums`:
 ///
 /// ```dart
-/// const EnumSchema('order_status', ['draft', 'paid', 'shipped']).createSql;
+/// const EnumSchema(name: 'order_status', values: ['draft', 'paid', 'shipped']).createSql;
 /// // CREATE TYPE "order_status" AS ENUM ('draft', 'paid', 'shipped');
 /// ```
 @immutable
 final class EnumSchema {
-  /// The enum [name] of [values], in order.
-  const EnumSchema(this.name, this.values);
-
   /// The name of the type in Postgres.
   final String name;
 
@@ -59,12 +55,15 @@ final class EnumSchema {
   /// Postgres sorts them.
   final List<String> values;
 
+  /// The enum [name] of [values], in order.
+  const EnumSchema({required this.name, required this.values});
+
   /// The statement that creates the type, each value quoted as a string.
   ///
   /// Throws an [ArgumentError] when [name] is not a lower-case identifier.
   String get createSql => schemaCall(
-    SchemaOp.enumType,
-    (arguments) => writeEnum(arguments, this),
+    op: SchemaOp.enumType,
+    write: (arguments) => writeEnum(arguments, this),
   ).text();
 }
 
@@ -81,15 +80,12 @@ final class EnumSchema {
 /// The generated code lists it in `TableSchema.composites`:
 ///
 /// ```dart
-/// const CompositeSchema('address', [CompositeField('street', type: 'text'), CompositeField('zip', type: 'text')])
+/// const CompositeSchema(name: 'address', fields: [CompositeField(name: 'street', type: 'text'), CompositeField(name: 'zip', type: 'text')])
 ///     .createSql;
 /// // CREATE TYPE "address" AS ("street" text, "zip" text);
 /// ```
 @immutable
 final class CompositeSchema {
-  /// The composite type [name] of [fields], by name and SQL type.
-  const CompositeSchema(this.name, this.fields);
-
   /// The name of the type in Postgres.
   final String name;
 
@@ -97,29 +93,32 @@ final class CompositeSchema {
   /// of the declaration.
   final List<CompositeField> fields;
 
+  /// The composite type [name] of [fields], by name and SQL type.
+  const CompositeSchema({required this.name, required this.fields});
+
   /// The statement that creates the type, the type of each field copied as
   /// it is.
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
   String get createSql => schemaCall(
-    SchemaOp.composite,
-    (arguments) => writeComposite(arguments, this),
+    op: SchemaOp.composite,
+    write: (arguments) => writeComposite(arguments, this),
   ).text();
 }
 
 /// A field of a [CompositeSchema]: its [name] and its SQL [type].
 ///
 /// ```dart
-/// const street = CompositeField('street', type: 'text');
+/// const street = CompositeField(name: 'street', type: 'text');
 /// ```
 @immutable
 final class CompositeField {
-  /// The field [name] of SQL [type].
-  const CompositeField(this.name, {required this.type});
-
   /// The name of the field.
   final String name;
 
   /// The SQL type of the field, such as `text`.
   final String type;
+
+  /// The field [name] of SQL [type].
+  const CompositeField({required this.name, required this.type});
 }

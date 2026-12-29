@@ -50,25 +50,25 @@ Future<List<int>> _gathered(
   final bytes = BytesBuilder(copy: false);
   final gathered = Completer<List<int>>();
   late final StreamSubscription<List<int>> subscription;
-  void refuse(Object error, {StackTrace? stackTrace}) {
+  void refuse({required Object error, StackTrace? stackTrace}) {
     if (gathered.isCompleted) return;
     unawaited(subscription.cancel());
     gathered.completeError(error, stackTrace);
   }
 
-  final deadline = Timer(timeout, () => refuse(_late()));
+  final deadline = Timer(timeout, () => refuse(error: _late()));
   subscription = stream.listen(
     (chunk) {
       if (bytes.length + chunk.length > maxBytes) {
         deadline.cancel();
-        refuse(_tooLarge(maxBytes));
+        refuse(error: _tooLarge(maxBytes));
       } else {
         bytes.add(chunk);
       }
     },
     onError: (Object error, StackTrace stackTrace) {
       deadline.cancel();
-      refuse(error, stackTrace: stackTrace);
+      refuse(error: error, stackTrace: stackTrace);
     },
     onDone: () {
       deadline.cancel();
@@ -92,7 +92,7 @@ Future<List<int>> _collected(Stream<List<int>> stream) async {
 Refusal _tooLarge(int maxBytes) => Refusal.tooLarge('The body is over $maxBytes bytes.');
 
 /// The refusal of a body that did not arrive before its deadline, a 400.
-Refusal _late() => const Refusal.invalid('The body did not arrive in time.');
+Refusal _late() => const Refusal.invalid(message: 'The body did not arrive in time.');
 
 /// The chunks of [stream] as they arrive, ended with a [Refusal.tooLarge]
 /// as soon as the bytes so far pass [maxBytes], or with a
@@ -164,7 +164,7 @@ Stream<List<int>> _within(
 /// are not text in the chosen charset are a [Refusal.invalid], a 400. A
 /// content type without parameters, such as `application/json`, names no
 /// charset, and is not parsed.
-String _bodyText(List<int> bytes, {required Map<String, String> headers}) {
+String _bodyText({required List<int> bytes, required Map<String, String> headers}) {
   var encoding = utf8 as Encoding;
   final type = headers['content-type'];
   if (type != null && type.contains(';')) {
@@ -178,7 +178,7 @@ String _bodyText(List<int> bytes, {required Map<String, String> headers}) {
   try {
     return encoding.decode(bytes);
   } on FormatException {
-    throw const Refusal.invalid('The body is not valid text in its charset.');
+    throw const Refusal.invalid(message: 'The body is not valid text in its charset.');
   }
 }
 
@@ -242,9 +242,7 @@ mixin _MessageBody {
   ///
   /// Throws a [StateError] when the content type is neither
   /// `application/x-www-form-urlencoded` nor `multipart/form-data`.
-  Future<FormData> formData() {
-    return parseFormData(headers: headers, body: body, bytes: bytes);
-  }
+  Future<FormData> formData() => parseFormData(headers: headers, body: body, bytes: bytes);
 
   /// The body of this message decoded as JSON: a map, a list, a string, a
   /// number, a boolean or null.

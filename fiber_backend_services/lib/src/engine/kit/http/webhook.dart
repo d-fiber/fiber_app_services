@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -70,8 +70,8 @@ bool verifyStandardWebhook({
   required String body,
   required DateTime now,
 }) => kitCall(
-  _Op.standard,
-  (arguments) => arguments
+  op: _Op.standard,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(id)
     ..text(timestamp)
@@ -99,8 +99,8 @@ bool verifyHmacWebhook({
   required String presented,
   required String body,
 }) => kitCall(
-  _Op.hmac,
-  (arguments) => arguments
+  op: _Op.hmac,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(presented)
     ..text(body),

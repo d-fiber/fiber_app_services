@@ -108,7 +108,7 @@ final class TodoDraft {
 
 Map<String, Object?> _$TodoDraftToRow(TodoDraft value) => {
   'id': ?value.id,
-  'title': pgCheckNotBlank(value.title, 'title'),
+  'title': pgCheckNotBlank(value: value.title, field: 'title'),
   'done': ?value.done,
   if (value.createdAt != null) 'created_at': pgEncodeTimestamptz(value.createdAt!),
 };
@@ -119,17 +119,17 @@ final class TodoWhere extends Where<TodoWhere> {
   TodoWhere fresh() => TodoWhere();
 
   /// The column `id`.
-  Field<TodoWhere, TodoId> get id => equality<TodoId>('id', (json) => json! as TodoId);
+  Field<TodoWhere, TodoId> get id => equality<TodoId>(name: 'id', decode: (json) => json! as TodoId);
 
   /// The column `title`.
-  TextField<TodoWhere, String> get title => text<String>('title', (json) => json! as String);
+  TextField<TodoWhere, String> get title => text<String>(name: 'title', decode: (json) => json! as String);
 
   /// The column `done`.
-  Field<TodoWhere, bool> get done => equality<bool>('done', (json) => json! as bool);
+  Field<TodoWhere, bool> get done => equality<bool>(name: 'done', decode: (json) => json! as bool);
 
   /// The column `created_at`.
   OrderedField<TodoWhere, DateTime> get createdAt =>
-      ordered<DateTime>('created_at', pgDecodeTimestamptz, pgEncodeTimestamptz);
+      ordered<DateTime>(name: 'created_at', decode: pgDecodeTimestamptz, encode: pgEncodeTimestamptz);
 }
 
 /// The values an update of [Todo] sets, one setter per column that may
@@ -137,37 +137,43 @@ final class TodoWhere extends Where<TodoWhere> {
 /// none.
 final class TodoUpdate extends Updates<TodoUpdate> {
   /// Sets the column `title`.
-  TodoUpdate title(String value) => assign('title', pgCheckNotBlank(value, 'title'));
+  TodoUpdate title(String value) => assign(
+    name: 'title',
+    value: pgCheckNotBlank(value: value, field: 'title'),
+  );
 
   /// Sets the column `done`.
-  TodoUpdate done(bool value) => assign('done', value);
+  TodoUpdate done(bool value) => assign(name: 'done', value: value);
 
   /// Sets the column `created_at`.
-  TodoUpdate createdAt(DateTime value) => assign('created_at', pgEncodeTimestamptz(value));
+  TodoUpdate createdAt(DateTime value) => assign(name: 'created_at', value: pgEncodeTimestamptz(value));
 }
 
 /// The table `todos`, whose rows are [Todo], keyed by [TodoId]
 /// and written from [TodoDraft].
 final todoTable = TableClient<Todo, TodoId, TodoWhere, TodoUpdate, TodoDraft>(
-  const TableSchema('todos', [
-    ColumnSchema(
-      name: 'id',
-      sqlType: 'uuid',
-      catalogType: 'uuid',
-      notNull: true,
-      primary: true,
-      defaultSql: 'scribe_uuidv7()',
-    ),
-    ColumnSchema(name: 'title', sqlType: 'text', catalogType: 'text', notNull: true, check: "btrim(title) <> ''"),
-    ColumnSchema(name: 'done', sqlType: 'boolean', catalogType: 'boolean', notNull: true, defaultSql: 'false'),
-    ColumnSchema(
-      name: 'created_at',
-      sqlType: 'timestamptz',
-      catalogType: 'timestamp with time zone',
-      notNull: true,
-      defaultSql: 'now()',
-    ),
-  ]),
+  schema: const TableSchema(
+    name: 'todos',
+    columns: [
+      ColumnSchema(
+        name: 'id',
+        sqlType: 'uuid',
+        catalogType: 'uuid',
+        isRequired: true,
+        isPrimary: true,
+        defaultSql: 'scribe_uuidv7()',
+      ),
+      ColumnSchema(name: 'title', sqlType: 'text', catalogType: 'text', isRequired: true, check: "btrim(title) <> ''"),
+      ColumnSchema(name: 'done', sqlType: 'boolean', catalogType: 'boolean', isRequired: true, defaultSql: 'false'),
+      ColumnSchema(
+        name: 'created_at',
+        sqlType: 'timestamptz',
+        catalogType: 'timestamp with time zone',
+        isRequired: true,
+        defaultSql: 'now()',
+      ),
+    ],
+  ),
   read: _$TodoFromJson,
   write: _$TodoDraftToRow,
   columns: TodoWhere.new,
@@ -187,13 +193,13 @@ extension TodoUnscoped on TableClient<Todo, TodoId, TodoWhere, TodoUpdate, TodoD
 /// The changes of [todoTable] sent to the clients that follow them, on
 /// `todos` and `todos:<id>`.
 final TableRealtime<Todo, TodoWhere> todoRealtime = TableRealtime(
-  'todos',
+  name: 'todos',
   table: 'todos',
   key: 'id',
   primaryKey: const ['id'],
   read: (filter) => todoTable.where(filter).one(),
   columns: TodoWhere.new,
-  wholeTable: true,
+  isWholeTable: true,
 );
 
 /// The realtime topics of [todoTable].
@@ -209,7 +215,8 @@ extension TodoRealtime on TableClient<Todo, TodoId, TodoWhere, TodoUpdate, TodoD
 
   /// The events of the [topic] of [id] as a socket of [caller]
   /// receives them, for a test.
-  Future<Stream<RealtimeEvent>> eventsSeenBy(Caller caller, [TodoId? id]) => todoRealtime.eventsSeenBy(caller, id);
+  Future<Stream<RealtimeEvent>> eventsSeenBy(Caller caller, [TodoId? id]) =>
+      todoRealtime.eventsSeenBy(caller: caller, value: id);
 }
 
 /// The tables of this project, one static member per table or view it declares, and the members of `DatabaseCapability`
@@ -227,26 +234,27 @@ abstract final class Database {
   static Future<T> serializable<T>(Future<T> Function() body) => DatabaseCapability.serializable(body);
 
   /// Whether the current zone runs inside a transaction.
-  static bool get inTransaction => DatabaseCapability.inTransaction;
+  static bool get inTransaction => DatabaseCapability.isInTransaction;
 
   /// Runs [sql] with [parameters] past the owner filter that [system] proves; see `DatabaseCapability.unscopedSql`.
   static Future<List<Row>> unscopedSql(System system, String sql, [List<Object?> parameters = const []]) =>
-      DatabaseCapability.unscopedSql(system, sql, parameters);
+      DatabaseCapability.unscopedSql(system: system, sql: sql, parameters: parameters);
 
   /// The last [limit] changes of the row [key] of the audited [table]; see `DatabaseCapability.history`.
   static Future<List<AuditEntry>> history(System system, String table, Object key, {int limit = 1000}) =>
-      DatabaseCapability.history(system, table, key, limit: limit);
+      DatabaseCapability.history(system: system, table: table, key: key, limit: limit);
 
   /// Removes the rows past their lifetime, and answers how many of each table; see `DatabaseCapability.purgeExpired`.
   static Future<Map<String, int>> purgeExpired(System system, {int batchSize = 1000}) =>
-      DatabaseCapability.purgeExpired(system, batchSize: batchSize);
+      DatabaseCapability.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted them; see `DatabaseCapability.estimatedRows`.
   static Future<int> estimatedRows(System system, TableSchema schema) =>
-      DatabaseCapability.estimatedRows(system, schema);
+      DatabaseCapability.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view]; see `DatabaseCapability.refresh`.
-  static Future<void> refresh(System system, TableSchema view) => DatabaseCapability.refresh(system, view);
+  static Future<void> refresh(System system, TableSchema view) =>
+      DatabaseCapability.refresh(system: system, view: view);
 
   /// How many changes of the tables wait for their reactions; see `DatabaseCapability.changeBacklog`.
   static Future<ChangeBacklog> changeBacklog() => DatabaseCapability.changeBacklog();
@@ -256,5 +264,5 @@ abstract final class Database {
 
   /// Every row the account [ownerId] owns, table by table; see `DatabaseCapability.exportOwner`.
   static Stream<ExportedRow> exportOwner(System system, String ownerId) =>
-      DatabaseCapability.exportOwner(system, ownerId);
+      DatabaseCapability.exportOwner(system: system, ownerId: ownerId);
 }

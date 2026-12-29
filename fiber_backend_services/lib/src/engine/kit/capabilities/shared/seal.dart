@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -85,17 +85,20 @@ abstract final class _Op {
 ///
 /// ```dart
 /// final cipher = ColumnCipher.parse('k1:${base64.encode(key)}');
-/// final stored = cipher.encrypt('1 85 05', 'patients.id')!;
+/// final stored = cipher.encrypt(value: '1 85 05', context: 'patients.id')!;
 /// cipher.decrypt(stored, 'patients.id'); // DecryptedColumn('1 85 05')
 /// ```
 final class ColumnCipher {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The keys of [spec], `id:base64,id:base64`, none when it is empty.
   ///
   /// Throws a [KitFailure] of kind setting whose message says what was
   /// expected: `id:base64 entries`, `the key k1 in base64`, `the key k1 of
   /// 32 bytes` or `the key k1 given once`.
   factory ColumnCipher.parse(String spec) => ColumnCipher._(
-    kitCall(_Op.columnKeys, (arguments) => arguments.text(spec)).u64(),
+    kitCall(op: _Op.columnKeys, write: (arguments) => arguments.text(spec)).u64(),
   );
 
   /// A cipher on the keys of [_handle].
@@ -103,14 +106,11 @@ final class ColumnCipher {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the keys in the kit.
-  final int _handle;
-
   /// [value] encrypted for the column [context], or null when this cipher
   /// has no key.
-  String? encrypt(String value, String context) => kitCall(
-    _Op.columnEncrypt,
-    (arguments) => arguments
+  String? encrypt({required String value, required String context}) => kitCall(
+    op: _Op.columnEncrypt,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(value)
       ..text(context),
@@ -119,8 +119,8 @@ final class ColumnCipher {
   /// What the stored text [stored] of the column [context] holds.
   ColumnValue decrypt(String stored, String context) {
     final reader = kitCall(
-      _Op.columnDecrypt,
-      (arguments) => arguments
+      op: _Op.columnDecrypt,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(stored)
         ..text(context),
@@ -142,11 +142,11 @@ sealed class ColumnValue {
 
 /// The value, decrypted.
 final class DecryptedColumn extends ColumnValue {
-  /// The finding of [value].
-  const DecryptedColumn(this.value);
-
   /// The decrypted value.
   final String value;
+
+  /// The finding of [value].
+  const DecryptedColumn(this.value);
 }
 
 /// A text that is not a value of the format, written without the keys.
@@ -157,11 +157,11 @@ final class NotEncryptedColumn extends ColumnValue {
 
 /// A value encrypted with a key the cipher does not hold.
 final class UnknownColumnKey extends ColumnValue {
-  /// The finding of the key [id].
-  const UnknownColumnKey(this.id);
-
   /// The identifier of the key the value names.
   final String id;
+
+  /// The finding of the key [id].
+  const UnknownColumnKey(this.id);
 }
 
 /// A value that does not open: altered, or written for another column.
@@ -179,16 +179,16 @@ final class AlteredColumn extends ColumnValue {
 ///
 /// ```dart
 /// final key = SearchIndexKey.parse(base64.encode(key))!;
-/// key.index('ada@example.com', 'customers.email'); // the same text each time
+/// key.index(value: 'ada@example.com', context: 'customers.email'); // the same text each time
 /// ```
 final class SearchIndexKey {
+  /// The handle of the key in the kit.
+  final int _handle;
+
   /// A key on [_handle].
   SearchIndexKey._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the key in the kit.
-  final int _handle;
 
   /// The key in [spec], 32 bytes in base64, or null when it is empty.
   ///
@@ -196,17 +196,17 @@ final class SearchIndexKey {
   /// key of 32 bytes`.
   static SearchIndexKey? parse(String spec) {
     final handle = kitCall(
-      _Op.searchKey,
-      (arguments) => arguments.text(spec),
+      op: _Op.searchKey,
+      write: (arguments) => arguments.text(spec),
     ).u64();
     return handle == 0 ? null : SearchIndexKey._(handle);
   }
 
   /// The blind index of [value] in the column [context], base64url without
   /// padding.
-  String index(String value, String context) => kitCall(
-    _Op.blindIndex,
-    (arguments) => arguments
+  String index({required String value, required String context}) => kitCall(
+    op: _Op.blindIndex,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(value)
       ..text(context),
@@ -223,42 +223,42 @@ final class SearchIndexKey {
 /// ```dart
 /// final seal = JobCipher.parse('k1:${base64.encode(key)}');
 /// final sealed = seal.seal('{"to":"+33612345678"}', 'sms');
-/// seal.open(sealed, 'sms'); // OpenedJob('{"to":"+33612345678"}')
+/// seal.unseal(sealed, 'sms'); // OpenedJob('{"to":"+33612345678"}')
 /// ```
 final class JobCipher {
+  /// The handle of the keys in the kit.
+  final int _handle;
+
   /// The seal of the keys of [spec].
   ///
   /// Throws a [KitFailure] of kind setting for the refusals of
   /// [ColumnCipher.parse], and `id:base64 entries` for an empty spec.
   factory JobCipher.parse(String spec) => JobCipher._(
-    kitCall(_Op.jobSeal, (arguments) => arguments.text(spec)).u64(),
+    kitCall(op: _Op.jobSeal, write: (arguments) => arguments.text(spec)).u64(),
   );
 
   /// A seal on a random key only this process holds.
-  factory JobCipher.ephemeral() => JobCipher._(kitCall(_Op.jobSealEphemeral, (_) {}).u64());
+  factory JobCipher.ephemeral() => JobCipher._(kitCall(op: _Op.jobSealEphemeral, write: (_) {}).u64());
 
   /// A seal on [_handle].
   JobCipher._(this._handle) {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the keys in the kit.
-  final int _handle;
-
   /// [plain] sealed for [purpose], the name of the queue it waits in.
-  String seal(String plain, String purpose) => kitCall(
-    _Op.jobSealClose,
-    (arguments) => arguments
+  String seal({required String plain, required String purpose}) => kitCall(
+    op: _Op.jobSealClose,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..text(plain)
       ..text(purpose),
   ).text();
 
   /// What [sealed] holds for [purpose].
-  JobOpening open(String sealed, String purpose) {
+  JobOpening unseal(String sealed, String purpose) {
     final reader = kitCall(
-      _Op.jobSealOpen,
-      (arguments) => arguments
+      op: _Op.jobSealOpen,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(sealed)
         ..text(purpose),
@@ -271,7 +271,7 @@ final class JobCipher {
   }
 }
 
-/// What [JobCipher.open] found in a sealed job.
+/// What [JobCipher.unseal] found in a sealed job.
 sealed class JobOpening {
   /// A finding.
   const JobOpening();
@@ -279,11 +279,11 @@ sealed class JobOpening {
 
 /// The text the job holds.
 final class OpenedJob extends JobOpening {
-  /// The finding of [text].
-  const OpenedJob(this.text);
-
   /// The text sealed.
   final String text;
+
+  /// The finding of [text].
+  const OpenedJob(this.text);
 }
 
 /// A job sealed under a key this seal does not hold yet.
@@ -307,39 +307,39 @@ final class UnreadableJob extends JobOpening {
 /// context such as the row as associated data.
 ///
 /// ```dart
-/// final box = SecretBox(tokenSecret, 'totp v1');
+/// final box = SecretBox(secret: tokenSecret, purpose: 'totp v1');
 /// final sealed = box.seal(secret, 'account:$id');
-/// box.open(sealed, 'account:$id'); // secret
+/// box.unseal(sealed, 'account:$id'); // secret
 /// ```
 final class SecretBox {
+  /// The handle of the key in the kit.
+  final int _handle;
+
   /// A box keyed by [secret] for [purpose].
-  SecretBox(String secret, String purpose)
+  SecretBox({required String secret, required String purpose})
     : _handle = kitCall(
-        _Op.sealedBox,
-        (arguments) => arguments
+        op: _Op.sealedBox,
+        write: (arguments) => arguments
           ..text(secret)
           ..text(purpose),
       ).u64() {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the key in the kit.
-  final int _handle;
-
   /// [plain] sealed for [context].
-  String seal(List<int> plain, String context) => kitCall(
-    _Op.sealedBoxClose,
-    (arguments) => arguments
+  String seal({required List<int> plain, required String context}) => kitCall(
+    op: _Op.sealedBoxClose,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..bytes(plain)
       ..text(context),
   ).text();
 
   /// The bytes [sealed] holds for [context], or null when it does not open.
-  Uint8List? open(String sealed, String context) {
+  Uint8List? unseal({required String sealed, required String context}) {
     final reader = kitCall(
-      _Op.sealedBoxOpen,
-      (arguments) => arguments
+      op: _Op.sealedBoxOpen,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(sealed)
         ..text(context),
@@ -355,8 +355,8 @@ final class SecretBox {
 /// deriveKey(sessionSecret, 'access-token v1').length; // 32
 /// ```
 Uint8List deriveKey(String secret, String purpose) => kitCall(
-  _Op.deriveKey,
-  (arguments) => arguments
+  op: _Op.deriveKey,
+  write: (arguments) => arguments
     ..text(secret)
     ..text(purpose),
 ).bytes();

@@ -35,11 +35,11 @@ part of '../runtime.dart';
 /// method-not-allowed handler, and a route that reads the method of one
 /// fails the request with a 500.
 final class _UnsupportedHttpMethod implements Exception {
-  /// The error for a request sent with [method].
-  const _UnsupportedHttpMethod(this.method);
-
   /// The method the client sent, as it arrived.
   final String method;
+
+  /// The error for a request sent with [method].
+  const _UnsupportedHttpMethod(this.method);
 
   @override
   String toString() =>
@@ -61,111 +61,12 @@ ${HttpMethod.values.map((method) => method.value).join(', ')}.''';
 ///
 /// ```dart
 /// final request = Request.post(
-///   Uri.parse('http://localhost/items'),
+///   uri: Uri.parse('http://localhost/items'),
 ///   body: '{"name": "pen"}',
 /// );
 /// await request.json(); // {name: pen}
 /// ```
 class Request with _MessageBody {
-  /// A request sent with [method] to [uri].
-  ///
-  /// [body] is a [String], a list of bytes or a byte stream, encoded with
-  /// [encoding] when it is a string, UTF-8 by default. [method] may be any
-  /// string, but [Request.method] throws for one outside [HttpMethod].
-  Request(
-    String method, {
-    required Uri uri,
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this._(
-         _MemorySource(
-           method,
-           requestedUri: uri,
-           headers: headers,
-           body: body,
-           encoding: encoding,
-         ),
-       );
-
-  /// A DELETE request to [uri].
-  Request.delete(
-    Uri uri, {
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this(
-         HttpMethod.delete.value,
-         uri: uri,
-         headers: headers,
-         body: body,
-         encoding: encoding,
-       );
-
-  /// A GET request to [uri].
-  Request.get(
-    Uri uri, {
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this(
-         HttpMethod.get.value,
-         uri: uri,
-         headers: headers,
-         body: body,
-         encoding: encoding,
-       );
-
-  /// A PATCH request to [uri].
-  Request.patch(
-    Uri uri, {
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this(
-         HttpMethod.patch.value,
-         uri: uri,
-         headers: headers,
-         body: body,
-         encoding: encoding,
-       );
-
-  /// A POST request to [uri].
-  Request.post(
-    Uri uri, {
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this(
-         HttpMethod.post.value,
-         uri: uri,
-         headers: headers,
-         body: body,
-         encoding: encoding,
-       );
-
-  /// A PUT request to [uri].
-  Request.put(
-    Uri uri, {
-    Map<String, Object>? headers,
-    Object? body,
-    Encoding? encoding,
-  }) : this(
-         HttpMethod.put.value,
-         uri: uri,
-         headers: headers,
-         body: body,
-         encoding: encoding,
-       );
-
-  /// A request read from [_source], whose route captured [_params], and
-  /// which the folder of its [ScribeRoute] moved to [_handlerPath].
-  Request._(
-    this._source, {
-    this._params = const {},
-    this._handlerPath,
-  });
-
   /// The parameters the innermost route captured, by name.
   final Map<String, String> _params;
 
@@ -190,9 +91,6 @@ class Request with _MessageBody {
   /// The requests a router derives from this one carry it, so a body a
   /// middleware read stays readable for the route below.
   Completer<String>? _keptText;
-
-  @override
-  Completer<String>? get _kept => _keptText;
 
   /// The largest body a read of a request may take before an endpoint
   /// sets its own bound, 16 MiB unless a project changes it.
@@ -245,6 +143,108 @@ class Request with _MessageBody {
   /// request reached, which [Endpoints] sets with [_maxBodyBytes].
   Duration? _bodyTimeout;
 
+  /// A request sent with [method] to [uri].
+  ///
+  /// [body] is a [String], a list of bytes or a byte stream, encoded with
+  /// [encoding] when it is a string, UTF-8 by default. [method] may be any
+  /// string, but [Request.method] throws for one outside [HttpMethod].
+  Request({
+    required String method,
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this._(
+         source: _MemorySource(
+           method: method,
+           requestedUri: uri,
+           headers: headers,
+           body: body,
+           encoding: encoding,
+         ),
+       );
+
+  /// A DELETE request to [uri].
+  Request.delete({
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this(
+         method: HttpMethod.delete.value,
+         uri: uri,
+         headers: headers,
+         body: body,
+         encoding: encoding,
+       );
+
+  /// A GET request to [uri].
+  Request.get({
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this(
+         method: HttpMethod.get.value,
+         uri: uri,
+         headers: headers,
+         body: body,
+         encoding: encoding,
+       );
+
+  /// A PATCH request to [uri].
+  Request.patch({
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this(
+         method: HttpMethod.patch.value,
+         uri: uri,
+         headers: headers,
+         body: body,
+         encoding: encoding,
+       );
+
+  /// A POST request to [uri].
+  Request.post({
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this(
+         method: HttpMethod.post.value,
+         uri: uri,
+         headers: headers,
+         body: body,
+         encoding: encoding,
+       );
+
+  /// A PUT request to [uri].
+  Request.put({
+    required Uri uri,
+    Map<String, Object>? headers,
+    Object? body,
+    Encoding? encoding,
+  }) : this(
+         method: HttpMethod.put.value,
+         uri: uri,
+         headers: headers,
+         body: body,
+         encoding: encoding,
+       );
+
+  /// A request read from [_source], whose route captured [_params], and
+  /// which the folder of its [ScribeRoute] moved to [_handlerPath].
+  Request._({
+    required this._source,
+    this._params = const {},
+    this._handlerPath,
+  });
+
+  @override
+  Completer<String>? get _kept => _keptText;
+
   /// The body within [_maxBodyBytes] and [_bodyTimeout], as its bytes
   /// arrive: refused at once when the declared `Content-Length` is over the
   /// bound, and counted as it arrives otherwise, since a middleware may have
@@ -268,7 +268,7 @@ class Request with _MessageBody {
   Future<String> _readBodyText() async {
     final maxBytes = _maxBodyBytes ?? defaultMaxBodyBytes;
     if (_declaredOver(maxBytes)) throw _tooLarge(maxBytes);
-    return _bodyText(await _boundedBytes(maxBytes), headers: headers);
+    return _bodyText(bytes: await _boundedBytes(maxBytes), headers: headers);
   }
 
   /// The whole body within [maxBytes] and the deadline of its read, bounded
@@ -364,19 +364,19 @@ class Request with _MessageBody {
   /// This request with the [params] of a route, still under the mounts
   /// above it, with the text [body] kept.
   Request _routedWith(Map<String, String> params) =>
-      Request._(_source, params: params, handlerPath: _handlerPath).._keptText = _keptText;
+      Request._(source: _source, params: params, handlerPath: _handlerPath).._keptText = _keptText;
 
   /// This request inside a mount that took the requested path up to
   /// [length], with [params] as the parameters of its pattern.
   ///
   /// The part taken ends with a slash unless it is the whole requested
   /// path. The text [body] kept goes along.
-  Request _mountedAt(int length, {required Map<String, String> params}) {
+  Request _mountedAt({required int length, required Map<String, String> params}) {
     final path = _source.requestedUri.path;
     return Request._(
-      _source,
+      source: _source,
       params: params,
-      handlerPath: _handlerPathOf(path, taken: path.substring(0, length)),
+      handlerPath: _handlerPathOf(path: path, taken: path.substring(0, length)),
     ).._keptText = _keptText;
   }
 
@@ -384,7 +384,7 @@ class Request with _MessageBody {
   /// a handler path: with a slash at its end unless it is the whole path.
   ///
   /// Throws an [ArgumentError] when [taken] is not a prefix of [path].
-  static String _handlerPathOf(String path, {required String taken}) {
+  static String _handlerPathOf({required String path, required String taken}) {
     final handlerPath = taken.length == path.length || taken.endsWith('/') ? taken : '$taken/';
     if (!path.startsWith(handlerPath)) {
       throw ArgumentError(
@@ -412,9 +412,7 @@ class Request with _MessageBody {
   /// Throws when the client sent a method outside [HttpMethod], such as
   /// `TRACE`; a [RouteTable] answers those with 405 before any route
   /// reads this.
-  HttpMethod get method {
-    return _supportedMethod ?? (throw _UnsupportedHttpMethod(_source.method));
-  }
+  HttpMethod get method => _supportedMethod ?? (throw _UnsupportedHttpMethod(_source.method));
 
   /// The method of this request as the client wrote it, whether or not it
   /// is one of [HttpMethod].
@@ -429,9 +427,7 @@ class Request with _MessageBody {
   ///
   /// The values are as they appear in the path, still percent-encoded. The
   /// map cannot be modified.
-  Map<String, String> get params {
-    return _params.isEmpty ? _emptyParams : UnmodifiableMapView(_params);
-  }
+  Map<String, String> get params => _params.isEmpty ? _emptyParams : UnmodifiableMapView(_params);
 
   /// A copy of this request with [headers] added or replaced, the mount
   /// prefix moved to [path], or another [body].
@@ -455,9 +451,11 @@ class Request with _MessageBody {
   }) {
     final handlerPath = _handlerPath ?? '/';
     final copy = Request._(
-      headers == null && body == null ? _source : _source.changed(headers: headers, body: body),
+      source: headers == null && body == null ? _source : _source.changed(headers: headers, body: body),
       params: _params,
-      handlerPath: path == null ? _handlerPath : _handlerPathOf(_source.requestedUri.path, taken: '$handlerPath$path'),
+      handlerPath: path == null
+          ? _handlerPath
+          : _handlerPathOf(path: _source.requestedUri.path, taken: '$handlerPath$path'),
     );
     if (body != null) return copy;
     return copy

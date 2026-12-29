@@ -45,9 +45,13 @@ void main() {
       -1: '094451',
       1 << 40: '445672',
     }.entries) {
-      expect(totpCode(rfcSecret, step), code, reason: 'step $step');
+      expect(
+        totpCode(secret: rfcSecret, step: step),
+        code,
+        reason: 'step $step',
+      );
     }
-    expect(totpCode(const [], 5), '435986');
+    expect(totpCode(secret: const [], step: 5), '435986');
   });
 
   test('finds the step of a code within one step of now', () {
@@ -58,14 +62,22 @@ void main() {
     const step = 58666666;
     for (final offset in [-1, 0, 1]) {
       expect(
-        totpMatchingStep(rfcSecret, totpCode(rfcSecret, step + offset), now),
+        totpMatchingStep(
+          secret: rfcSecret,
+          code: totpCode(secret: rfcSecret, step: step + offset),
+          now: now,
+        ),
         step + offset,
       );
     }
     expect(
-      totpMatchingStep(rfcSecret, totpCode(rfcSecret, step + 2), now),
+      totpMatchingStep(
+        secret: rfcSecret,
+        code: totpCode(secret: rfcSecret, step: step + 2),
+        now: now,
+      ),
       isNull,
     );
-    expect(totpMatchingStep(rfcSecret, '12345', now), isNull);
+    expect(totpMatchingStep(secret: rfcSecret, code: '12345', now: now), isNull);
   });
 }

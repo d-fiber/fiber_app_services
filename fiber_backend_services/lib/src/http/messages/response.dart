@@ -50,6 +50,23 @@ part of '../runtime.dart';
 /// }
 /// ```
 class Response with _MessageBody implements Result<Never> {
+  /// The encoder of JSON straight to UTF-8 bytes, shared by every reply.
+  static final _jsonUtf8 = JsonUtf8Encoder();
+
+  /// The body of this response, read once.
+  final _Body _body;
+
+  /// The headers of this response, its length among them when its body
+  /// knows it.
+  final _Headers _headers;
+
+  /// The text [body] read and keeps, null before the first read; a copy
+  /// with the same body keeps it too.
+  Completer<String>? _keptText;
+
+  /// The status code of this response.
+  final int statusCode;
+
   /// A response with a text [body], encoded with [encoding], UTF-8 by
   /// default.
   ///
@@ -62,8 +79,8 @@ class Response with _MessageBody implements Result<Never> {
     Map<String, Object>? headers,
     Encoding? encoding,
   }) : this._(
-         statusCode,
-         body: _Body(body, encoding: encoding),
+         statusCode: statusCode,
+         body: _Body(body: body, encoding: encoding),
          headers: _expandedHeaders(headers),
        );
 
@@ -77,14 +94,22 @@ class Response with _MessageBody implements Result<Never> {
     int statusCode = 200,
     Stream<List<int>>? body,
     Map<String, Object>? headers,
-  }) : this._(statusCode, body: _Body(body), headers: _expandedHeaders(headers));
+  }) : this._(
+         statusCode: statusCode,
+         body: _Body(body: body),
+         headers: _expandedHeaders(headers),
+       );
 
   /// A response with the bytes of [body].
   Response.bytes({
     int statusCode = 200,
     List<int>? body,
     Map<String, Object>? headers,
-  }) : this._(statusCode, body: _Body(body), headers: _expandedHeaders(headers));
+  }) : this._(
+         statusCode: statusCode,
+         body: _Body(body: body),
+         headers: _expandedHeaders(headers),
+       );
 
   /// A response with [body] encoded as JSON, an empty object by default.
   ///
@@ -100,8 +125,8 @@ class Response with _MessageBody implements Result<Never> {
     Object? body = const <String, Object?>{},
     Map<String, Object> headers = const <String, Object>{},
   }) : this._(
-         statusCode,
-         body: _jsonBody(body, headers: headers),
+         statusCode: statusCode,
+         body: _jsonBody(body: body, headers: headers),
          headers: _jsonHeaders(headers),
        );
 
@@ -123,8 +148,8 @@ class Response with _MessageBody implements Result<Never> {
   /// what the body tells of itself ([_framed]).
   ///
   /// Throws an [ArgumentError] for a status under 100.
-  Response._(
-    this.statusCode, {
+  Response._({
+    required this.statusCode,
     required _Body body,
     required Map<String, List<String>>? headers,
   }) : _body = body,
@@ -142,10 +167,10 @@ class Response with _MessageBody implements Result<Never> {
   /// bytes in about 40 % less time for a page of a hundred items. The
   /// string path stays only when [headers] set their own content type, so
   /// that its charset is still added there.
-  static _Body _jsonBody(Object? body, {required Map<String, Object> headers}) {
-    if (body == null) return _Body(null);
-    if (_namesContentType(headers)) return _Body(jsonEncode(body));
-    return _Body(_jsonUtf8.convert(body));
+  static _Body _jsonBody({required Object? body, required Map<String, Object> headers}) {
+    if (body == null) return _Body(body: null);
+    if (_namesContentType(headers)) return _Body(body: jsonEncode(body));
+    return _Body(body: _jsonUtf8.convert(body));
   }
 
   /// The headers of [Response.json]: [headers], with the content type of
@@ -158,24 +183,10 @@ class Response with _MessageBody implements Result<Never> {
     });
   }
 
-  /// The encoder of JSON straight to UTF-8 bytes, shared by every reply.
-  static final _jsonUtf8 = JsonUtf8Encoder();
-
   /// This response itself: a route that builds its own response returns
   /// it as its result.
   @override
   Response toResponse() => this;
-
-  /// The body of this response, read once.
-  final _Body _body;
-
-  /// The headers of this response, its length among them when its body
-  /// knows it.
-  final _Headers _headers;
-
-  /// The text [body] read and keeps, null before the first read; a copy
-  /// with the same body keeps it too.
-  Completer<String>? _keptText;
 
   @override
   Stream<List<int>> _readBody() => _body.read();
@@ -188,9 +199,6 @@ class Response with _MessageBody implements Result<Never> {
 
   @override
   void _keepBody(Completer<String> body) => _keptText = body;
-
-  /// The status code of this response.
-  final int statusCode;
 
   /// The headers of this response, with case-insensitive names, and values
   /// of a repeated header joined by commas.
@@ -210,8 +218,8 @@ class Response with _MessageBody implements Result<Never> {
   /// be read once between the two, and keeps the text it kept.
   Response copyWith({Map<String, Object?>? headers, Object? body}) {
     final copy = Response._(
-      statusCode,
-      body: body == null ? _body : _Body(body),
+      statusCode: statusCode,
+      body: body == null ? _body : _Body(body: body),
       headers: _changedHeaders(_headers, changes: headers),
     );
     if (body == null) copy._keptText = _keptText;
@@ -221,17 +229,15 @@ class Response with _MessageBody implements Result<Never> {
   /// A copy of this response without its body, and with every header it
   /// has, `Content-Length` included when it set one.
   Response _withoutBody() => Response._(
-    statusCode,
+    statusCode: statusCode,
     body: _Body.unannounced(),
     headers: _headers,
   );
 
   /// Whether [headers] set a content type, whatever the case of its name.
-  static bool _namesContentType(Map<String, Object> headers) {
-    return headers.keys.any(
-      (name) => name.toLowerCase() == HttpHeaders.contentTypeHeader,
-    );
-  }
+  static bool _namesContentType(Map<String, Object> headers) => headers.keys.any(
+    (name) => name.toLowerCase() == HttpHeaders.contentTypeHeader,
+  );
 }
 
 /// A response that one instance answers many requests with, such as
@@ -241,22 +247,25 @@ class Response with _MessageBody implements Result<Never> {
 /// each reader a fresh body built from [_textBytes] instead of the one the
 /// first reader drained; its status and headers are the ones built once.
 final class _FixedResponse extends Response {
+  /// The text this response always carries.
+  final String _text;
+
+  /// [_text] encoded once, in UTF-8.
+  final List<int> _textBytes;
+
   /// A response with [statusCode] and the text [message] as its body, of
   /// [contentType] when given.
-  _FixedResponse(
-    super.statusCode, {
-    required String message,
-    String? contentType,
-  }) : _text = message,
-       _textBytes = utf8.encode(message),
-       super._(
-         body: _Body(message),
-         headers: contentType == null
-             ? null
-             : {
-                 HttpHeaders.contentTypeHeader: [contentType],
-               },
-       );
+  _FixedResponse({required super.statusCode, required String message, String? contentType})
+    : _text = message,
+      _textBytes = utf8.encode(message),
+      super._(
+        body: _Body(body: message),
+        headers: contentType == null
+            ? null
+            : {
+                HttpHeaders.contentTypeHeader: [contentType],
+              },
+      );
 
   /// The refusal of [statusCode] in the JSON the engine answers its own
   /// refusals with, `{"error":{"kind":"<kind>","message":"<message>"}}`.
@@ -265,27 +274,21 @@ final class _FixedResponse extends Response {
   /// routes it, and this one when a handler of scribe answers it, so the
   /// client, and the SDK that reads `kind`, see one answer whoever wrote
   /// it.
-  _FixedResponse.refusal(
-    int statusCode, {
+  _FixedResponse.refusal({
+    required int statusCode,
     required String kind,
     required String message,
   }) : this(
-         statusCode,
+         statusCode: statusCode,
          message: jsonEncode({
            'error': {'kind': kind, 'message': message},
          }),
          contentType: ContentType.json.value,
        );
 
-  /// The text this response always carries.
-  final String _text;
-
-  /// [_text] encoded once, in UTF-8.
-  final List<int> _textBytes;
-
   /// A body no one has read yet, for each reader.
   @override
-  _Body get _body => _Body(_textBytes);
+  _Body get _body => _Body(body: _textBytes);
 
   @override
   Stream<List<int>> bytes() => Stream.value(_textBytes);
@@ -296,9 +299,8 @@ final class _FixedResponse extends Response {
   /// A copy of this response, which keeps [_text] as its body unless
   /// [body] gives another.
   @override
-  Response copyWith({Map<String, Object?>? headers, Object? body}) {
-    return super.copyWith(headers: headers, body: body ?? _text);
-  }
+  Response copyWith({Map<String, Object?>? headers, Object? body}) =>
+      super.copyWith(headers: headers, body: body ?? _text);
 }
 
 /// The 404 of a path nothing serves, in the JSON of the engine's own 404,
@@ -314,7 +316,7 @@ final class _FixedResponse extends Response {
 /// ```
 @internal
 final Response missingAnswer = _FixedResponse.refusal(
-  HttpStatus.notFound,
+  statusCode: HttpStatus.notFound,
   kind: 'missing',
   message: 'Route not found.',
 );
@@ -323,7 +325,7 @@ final Response missingAnswer = _FixedResponse.refusal(
 /// engine's own 405, one instance for every such request.
 @internal
 final Response methodNotAllowedAnswer = _FixedResponse.refusal(
-  HttpStatus.methodNotAllowed,
+  statusCode: HttpStatus.methodNotAllowed,
   kind: 'methodNotAllowed',
   message: 'This route does not answer this method.',
 );

@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:meta/meta.dart';
-
-import '../../../call/codec.dart';
-import 'layout.dart';
 
 /// How the rows of a table are shared among the members of a group: the
 /// rows whose [column] names a group are reached by every account that
@@ -65,19 +64,6 @@ import 'layout.dart';
 /// ```
 @immutable
 final class MembershipSchema {
-  /// The sharing of the group in [column], whose memberships are rows of
-  /// [table]; without [role], every member reads and writes.
-  const MembershipSchema({
-    required this.column,
-    required this.table,
-    required this.group,
-    required this.member,
-    required this.memberType,
-    this.deletedAt,
-    this.role,
-    this.writers = const [],
-  });
-
   /// The column of the shared table that names the group.
   final String column;
 
@@ -107,20 +93,33 @@ final class MembershipSchema {
   /// the role enum; empty with a [role] means no member writes.
   final List<String> writers;
 
+  /// The sharing of the group in [column], whose memberships are rows of
+  /// [table]; without [role], every member reads and writes.
+  const MembershipSchema({
+    required this.column,
+    required this.table,
+    required this.group,
+    required this.member,
+    required this.memberType,
+    this.deletedAt,
+    this.role,
+    this.writers = const [],
+  });
+
   /// The SQL condition of the rows of the groups `fiber.owner` is a member
-  /// of, of a role that writes when [write] and [role] is set.
+  /// of, of a role that writes when [isWriting] and [role] is set.
   ///
   /// It is a `column IN (SELECT group FROM table WHERE ...)`, which reads
   /// the memberships of the caller through the index of [member] and leaves
-  /// out those marked deleted. With [asText], [member] is compared as text,
+  /// out those marked deleted. With [isText], [member] is compared as text,
   /// as the policies of a database migrated before the comparison in the
   /// type of [member] do, which `Postgres.verify` recognizes.
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
-  String reachSql({required bool write, bool asText = false}) {
+  String reachSql({required bool isWriting, bool isText = false}) {
     final answer = _sql();
     final reaches = [for (var count = 0; count < 4; count++) answer.text()];
-    return reaches[(asText ? 2 : 0) + (write ? 1 : 0)];
+    return reaches[(isText ? 2 : 0) + (isWriting ? 1 : 0)];
   }
 
   /// The SQL condition of a membership whose role writes, or null when
@@ -139,7 +138,7 @@ final class MembershipSchema {
   /// [reachSql], to read then to write, in the type of [member] then as
   /// text, then [writersSql].
   KitReader _sql() => schemaCall(
-    SchemaOp.membership,
-    (arguments) => writeMembership(arguments, this),
+    op: SchemaOp.membership,
+    write: (arguments) => writeMembership(arguments, this),
   );
 }

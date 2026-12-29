@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -63,34 +63,34 @@ abstract final class _Op {
 /// instance registers signs in on any other.
 ///
 /// ```dart
-/// final party = RelyingParty('example.com', origins: ['https://example.com']);
-/// party.challengeOf(clientData, 'webauthn.get'); // the challenge, or null
+/// final party = RelyingParty(rpId: 'example.com', origins: ['https://example.com']);
+/// party.challengeOf(clientData: clientData, type: 'webauthn.get'); // the challenge, or null
 /// party.authenticatorData(bytes)?.signCount;
 /// ```
 final class RelyingParty {
+  /// The handle of the checks in the kit.
+  final int _handle;
+
   /// The checks for the domain [rpId], such as `example.com`, whose pages
   /// are served from [origins], such as `https://example.com` or
   /// `android:apk-key-hash:...` for an app.
-  RelyingParty(String rpId, {required Iterable<String> origins})
+  RelyingParty({required String rpId, required Iterable<String> origins})
     : _handle = kitCall(
-        _Op.relyingParty,
-        (arguments) => arguments
+        op: _Op.relyingParty,
+        write: (arguments) => arguments
           ..text(rpId)
           ..texts(origins),
       ).u64() {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the checks in the kit.
-  final int _handle;
-
   /// The challenge of [clientData], as the browser wrote it, when its
   /// `type` is [type], its origin one of this party's, and it is not sent
   /// from another origin; null otherwise, as for client data over 4096
   /// bytes or not a JSON object.
-  String? challengeOf(List<int> clientData, String type) => kitCall(
-    _Op.challenge,
-    (arguments) => arguments
+  String? challengeOf({required List<int> clientData, required String type}) => kitCall(
+    op: _Op.challenge,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..bytes(clientData)
       ..text(type),
@@ -105,17 +105,15 @@ final class RelyingParty {
   /// the data is refused.
   WebAuthnData? authenticatorData(List<int> bytes) {
     final reader = kitCall(
-      _Op.authenticatorData,
-      (arguments) => arguments
+      op: _Op.authenticatorData,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..bytes(bytes),
     );
     if (!reader.boolean()) return null;
     final signCount = reader.u32();
     final flags = reader.u8();
-    if (!reader.boolean()) {
-      return WebAuthnData(signCount: signCount, flags: flags);
-    }
+    if (!reader.boolean()) return WebAuthnData(signCount: signCount, flags: flags);
     return WebAuthnData(
       signCount: signCount,
       flags: flags,
@@ -129,16 +127,6 @@ final class RelyingParty {
 /// What an authenticator says in the data it signs, as
 /// [RelyingParty.authenticatorData] reads it.
 final class WebAuthnData {
-  /// The data of [signCount] and [flags], with the credential, its key
-  /// and its algorithm at registration.
-  const WebAuthnData({
-    required this.signCount,
-    required this.flags,
-    this.credentialId,
-    this.key,
-    this.algorithm,
-  });
-
   /// How many times the passkey signed, or zero for a passkey that does
   /// not count, as most synced passkeys do not.
   final int signCount;
@@ -156,6 +144,16 @@ final class WebAuthnData {
   /// The COSE algorithm of [key], `-7` or `-257`, or null outside a
   /// registration.
   final int? algorithm;
+
+  /// The data of [signCount] and [flags], with the credential, its key
+  /// and its algorithm at registration.
+  const WebAuthnData({
+    required this.signCount,
+    required this.flags,
+    this.credentialId,
+    this.key,
+    this.algorithm,
+  });
 }
 
 /// The authenticator data inside the attestation [attestationObject], a
@@ -171,8 +169,8 @@ final class WebAuthnData {
 /// ```
 Uint8List? webAuthnAttestedData(List<int> attestationObject) {
   final reader = kitCall(
-    _Op.attestedData,
-    (arguments) => arguments.bytes(attestationObject),
+    op: _Op.attestedData,
+    write: (arguments) => arguments.bytes(attestationObject),
   );
   return reader.boolean() ? reader.bytes() : null;
 }
@@ -186,8 +184,8 @@ Uint8List? webAuthnAttestedData(List<int> attestationObject) {
 /// ```
 int? coseKeyAlgorithm(List<int> cose) {
   final reader = kitCall(
-    _Op.coseKeyAlgorithm,
-    (arguments) => arguments.bytes(cose),
+    op: _Op.coseKeyAlgorithm,
+    write: (arguments) => arguments.bytes(cose),
   );
   return reader.boolean() ? reader.i64() : null;
 }
@@ -197,15 +195,15 @@ int? coseKeyAlgorithm(List<int> cose) {
 /// RS256. A key that does not read verifies nothing.
 ///
 /// ```dart
-/// verifyCoseSignature(storedKey, [...authenticatorData, ...clientDataHash], signature);
+/// verifyCoseSignature(cose: storedKey, message: [...authenticatorData, ...clientDataHash], signature: signature);
 /// ```
-bool verifyCoseSignature(
-  List<int> cose,
-  List<int> message,
-  List<int> signature,
-) => kitCall(
-  _Op.coseVerify,
-  (arguments) => arguments
+bool verifyCoseSignature({
+  required List<int> cose,
+  required List<int> message,
+  required List<int> signature,
+}) => kitCall(
+  op: _Op.coseVerify,
+  write: (arguments) => arguments
     ..bytes(cose)
     ..bytes(message)
     ..bytes(signature),

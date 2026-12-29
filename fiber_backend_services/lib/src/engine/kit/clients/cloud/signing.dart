@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -51,13 +51,9 @@ abstract final class _Op {
 /// The keys an AWS request is signed with, which the host reads and renews.
 ///
 /// ```dart
-/// const keys = AwsKeys('AKIDEXAMPLE', 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
+/// const keys = AwsKeys(accessKeyId: 'AKIDEXAMPLE', secretAccessKey: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY');
 /// ```
 final class AwsKeys {
-  /// The keys [accessKeyId] and [secretAccessKey], with the [sessionToken]
-  /// of temporary credentials.
-  const AwsKeys(this.accessKeyId, this.secretAccessKey, [this.sessionToken]);
-
   /// The identifier of the key, which the credential scope names.
   final String accessKeyId;
 
@@ -67,6 +63,10 @@ final class AwsKeys {
   /// The session token of temporary credentials, signed and sent with the
   /// request, or null for long-lived keys.
   final String? sessionToken;
+
+  /// The keys [accessKeyId] and [secretAccessKey], with the [sessionToken]
+  /// of temporary credentials.
+  const AwsKeys({required this.accessKeyId, required this.secretAccessKey, this.sessionToken});
 }
 
 /// The Signature Version 4 of one AWS service in one region, computed by
@@ -90,16 +90,6 @@ final class AwsKeys {
 /// );
 /// ```
 final class AwsRequestSigner {
-  /// A signer for [service] in [region].
-  ///
-  /// [encodePathTwice] follows the rule of every service but S3, which
-  /// encodes each path segment once.
-  const AwsRequestSigner({
-    required this.region,
-    required this.service,
-    this.encodePathTwice = true,
-  });
-
   /// The region the request is sent to, such as `eu-west-3`.
   final String region;
 
@@ -107,7 +97,17 @@ final class AwsRequestSigner {
   final String service;
 
   /// Whether each path segment is encoded twice in the canonical request.
-  final bool encodePathTwice;
+  final bool isPathEncodedTwice;
+
+  /// A signer for [service] in [region].
+  ///
+  /// [isPathEncodedTwice] follows the rule of every service but S3, which
+  /// encodes each path segment once.
+  const AwsRequestSigner({
+    required this.region,
+    required this.service,
+    this.isPathEncodedTwice = true,
+  });
 
   /// The headers that sign a request of [method] to [uri] made at [at],
   /// sorted by name.
@@ -125,15 +125,18 @@ final class AwsRequestSigner {
     required AwsKeys keys,
     required DateTime at,
   }) {
-    final reader = kitCall(_Op.awsSign, (arguments) {
-      _target(arguments, method, uri);
-      arguments
-        ..texts(headers.keys)
-        ..texts(headers.values)
-        ..text(payloadHash);
-      _keys(arguments, keys);
-      arguments.i64(_seconds(at));
-    });
+    final reader = kitCall(
+      op: _Op.awsSign,
+      write: (arguments) {
+        _target(arguments: arguments, method: method, uri: uri);
+        arguments
+          ..texts(headers.keys)
+          ..texts(headers.values)
+          ..text(payloadHash);
+        _keys(arguments: arguments, keys: keys);
+        arguments.i64(_seconds(at));
+      },
+    );
     final names = _texts(reader);
     final values = _texts(reader);
     return {for (var i = 0; i < names.length; i++) names[i]: values[i]};
@@ -155,13 +158,16 @@ final class AwsRequestSigner {
     required DateTime at,
     required Duration expires,
   }) {
-    final reader = kitCall(_Op.awsPresign, (arguments) {
-      _target(arguments, method, uri);
-      _keys(arguments, keys);
-      arguments
-        ..i64(_seconds(at))
-        ..i64(expires.inMicroseconds);
-    });
+    final reader = kitCall(
+      op: _Op.awsPresign,
+      write: (arguments) {
+        _target(arguments: arguments, method: method, uri: uri);
+        _keys(arguments: arguments, keys: keys);
+        arguments
+          ..i64(_seconds(at))
+          ..i64(expires.inMicroseconds);
+      },
+    );
     if (!reader.boolean()) throw _lifetimeRefused(expires);
     final base = Uri(
       scheme: uri.scheme,
@@ -173,7 +179,7 @@ final class AwsRequestSigner {
   }
 
   /// Writes this signer and the request of [method] to [uri].
-  void _target(KitWriter arguments, String method, Uri uri) {
+  void _target({required KitWriter arguments, required String method, required Uri uri}) {
     final names = <String>[];
     final values = <String>[];
     for (final MapEntry(:key, :value) in uri.queryParametersAll.entries) {
@@ -185,7 +191,7 @@ final class AwsRequestSigner {
     arguments
       ..text(region)
       ..text(service)
-      ..u8(encodePathTwice ? 1 : 0)
+      ..u8(isPathEncodedTwice ? 1 : 0)
       ..text(method)
       ..text(uri.scheme)
       ..text(uri.host)
@@ -196,7 +202,7 @@ final class AwsRequestSigner {
   }
 
   /// Writes [keys].
-  static void _keys(KitWriter arguments, AwsKeys keys) => arguments
+  static void _keys({required KitWriter arguments, required AwsKeys keys}) => arguments
     ..text(keys.accessKeyId)
     ..text(keys.secretAccessKey)
     ..optionalText(keys.sessionToken);
@@ -212,14 +218,11 @@ final class AwsRequestSigner {
 /// sha256Hex(utf8.encode('abc'));
 /// // 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
 /// ```
-String sha256Hex(List<int> bytes) => kitCall(_Op.sha256Hex, (arguments) => arguments.bytes(bytes)).text();
+String sha256Hex(List<int> bytes) => kitCall(op: _Op.sha256Hex, write: (arguments) => arguments.bytes(bytes)).text();
 
 /// The canonical request of a V4 signed address of Cloud Storage: its path,
 /// its query before the signature, and the text whose hash is signed.
 final class GoogleUrlRequest {
-  /// A request of [path] and [query], whose canonical form is [text].
-  const GoogleUrlRequest(this.path, this.query, this.text);
-
   /// The encoded path, `/<bucket>/<object>`.
   final String path;
 
@@ -228,6 +231,9 @@ final class GoogleUrlRequest {
 
   /// The canonical request, as hashed into the string to sign.
   final String text;
+
+  /// A request of [path] and [query], whose canonical form is [text].
+  const GoogleUrlRequest({required this.path, required this.query, required this.text});
 }
 
 /// The canonical request of a GET of [object] in [bucket] by the service
@@ -259,8 +265,8 @@ GoogleUrlRequest googleUrlRequest({
   required Duration expires,
 }) {
   final reader = kitCall(
-    _Op.googleCanonicalRequest,
-    (arguments) => arguments
+    op: _Op.googleCanonicalRequest,
+    write: (arguments) => arguments
       ..text(bucket)
       ..text(object)
       ..text(email)
@@ -268,15 +274,15 @@ GoogleUrlRequest googleUrlRequest({
       ..i64(expires.inMicroseconds),
   );
   if (!reader.boolean()) throw _lifetimeRefused(expires);
-  return GoogleUrlRequest(reader.text(), reader.text(), reader.text());
+  return GoogleUrlRequest(path: reader.text(), query: reader.text(), text: reader.text());
 }
 
 /// The string a service account signs for the canonical request [text],
 /// made at [at]: the algorithm, the time, the scope and the SHA-256 of
 /// [text], one a line.
 String googleStringToSign(String text, DateTime at) => kitCall(
-  _Op.googleStringToSign,
-  (arguments) => arguments
+  op: _Op.googleStringToSign,
+  write: (arguments) => arguments
     ..text(text)
     ..i64(_seconds(at)),
 ).text();

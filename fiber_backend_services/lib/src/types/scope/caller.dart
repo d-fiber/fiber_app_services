@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:meta/meta.dart';
-
-import '../errors/refusal.dart';
-import 'system.dart';
 
 /// Who is making the current request, once something has proven it.
 ///
@@ -57,9 +56,6 @@ import 'system.dart';
 /// ```
 @immutable
 sealed class Caller {
-  /// A caller, built as one of the four cases.
-  const Caller();
-
   /// A caller that nothing has proven.
   static const Caller anonymous = AnonymousCaller._();
 
@@ -68,6 +64,9 @@ sealed class Caller {
 
   /// A caller that a route recognised by its webhook signature.
   static const Caller webhook = WebhookCaller._();
+
+  /// A caller, built as one of the four cases.
+  const Caller();
 
   /// The account behind this caller, or null when it is not one.
   AuthenticatedCaller? get account => null;
@@ -99,15 +98,6 @@ final class AnonymousCaller extends Caller {
 
 /// A caller behind a valid session.
 final class AuthenticatedCaller extends Caller {
-  /// A caller for the account [id], with the [role] its deployment gives it.
-  const AuthenticatedCaller({
-    required this.id,
-    required this.role,
-    this.permissions = const {},
-    this.sessionId,
-    this.expiresAt,
-  });
-
   /// The identifier of the account, a UUID version 7.
   final String id;
 
@@ -126,6 +116,15 @@ final class AuthenticatedCaller extends Caller {
   /// A request ends long before; a connection that stays open, such as a
   /// WebSocket, is closed at this instant unless a fresh proof replaces it.
   final DateTime? expiresAt;
+
+  /// A caller for the account [id], with the [role] its deployment gives it.
+  const AuthenticatedCaller({
+    required this.id,
+    required this.role,
+    this.permissions = const {},
+    this.sessionId,
+    this.expiresAt,
+  });
 
   /// Whether this caller holds every permission in [required].
   bool grants(Iterable<String> required) => required.every(permissions.contains);

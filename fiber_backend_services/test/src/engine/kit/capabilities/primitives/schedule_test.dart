@@ -31,7 +31,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
 void main() {
-  List<DateTime> series(CronSchedule schedule, DateTime after, int count) {
+  List<DateTime> series({required CronSchedule schedule, required DateTime after, required int count}) {
     final instants = <DateTime>[];
     var at = after;
     for (var index = 0; index < count; index++) {
@@ -47,14 +47,14 @@ void main() {
       days: ScheduleDays.everyDay,
       times: const [CalendarTime(hour: 2, minute: 30)],
     );
-    expect(series(paris, DateTime.utc(2026, 3, 27), 5), [
+    expect(series(schedule: paris, after: DateTime.utc(2026, 3, 27), count: 5), [
       DateTime.utc(2026, 3, 27, 1, 30),
       DateTime.utc(2026, 3, 28, 1, 30),
       DateTime.utc(2026, 3, 30, 0, 30),
       DateTime.utc(2026, 3, 31, 0, 30),
       DateTime.utc(2026, 4, 1, 0, 30),
     ]);
-    expect(series(paris, DateTime.utc(2026, 10, 23), 5), [
+    expect(series(schedule: paris, after: DateTime.utc(2026, 10, 23), count: 5), [
       DateTime.utc(2026, 10, 23, 0, 30),
       DateTime.utc(2026, 10, 24, 0, 30),
       DateTime.utc(2026, 10, 25, 1, 30),
@@ -66,7 +66,7 @@ void main() {
       days: ScheduleDays.everyDay,
       times: const [CalendarTime(hour: 1, minute: 30)],
     );
-    expect(series(newYork, DateTime.utc(2026, 10, 30), 5), [
+    expect(series(schedule: newYork, after: DateTime.utc(2026, 10, 30), count: 5), [
       DateTime.utc(2026, 10, 30, 5, 30),
       DateTime.utc(2026, 10, 31, 5, 30),
       DateTime.utc(2026, 11, 1, 5, 30),
@@ -81,7 +81,7 @@ void main() {
       days: const ScheduleDays.lastWeekday(0),
       times: const [CalendarTime(hour: 2, minute: 30)],
     );
-    expect(series(lastSunday, DateTime.utc(2026, 2), 3), [
+    expect(series(schedule: lastSunday, after: DateTime.utc(2026, 2), count: 3), [
       DateTime.utc(2026, 2, 22, 1, 30),
       DateTime.utc(2026, 4, 26, 0, 30),
       DateTime.utc(2026, 5, 31, 0, 30),
@@ -91,7 +91,7 @@ void main() {
       days: const ScheduleDays.nearestBusinessDay(1),
       times: const [CalendarTime(hour: 8, minute: 0)],
     );
-    expect(series(nearest, DateTime.utc(2026, 7, 2), 2), [
+    expect(series(schedule: nearest, after: DateTime.utc(2026, 7, 2), count: 2), [
       DateTime.utc(2026, 8, 3, 8),
       DateTime.utc(2026, 9, 1, 8),
     ]);
@@ -100,7 +100,7 @@ void main() {
       days: ScheduleDays.weekdays(const [1, 2, 3, 4, 5]),
       times: const [CalendarTime(hour: 9, minute: 0)],
     );
-    expect(series(workdays, DateTime.utc(2026, 10, 30), 2), [
+    expect(series(schedule: workdays, after: DateTime.utc(2026, 10, 30), count: 2), [
       DateTime.utc(2026, 10, 30, 13),
       DateTime.utc(2026, 11, 2, 14),
     ]);
@@ -139,7 +139,7 @@ void main() {
     final occurrence = DateTime.utc(2026, 10, 1, 10);
     final following = DateTime.utc(2026, 10, 1, 11);
     DateTime start(String name) => jitteredStart(
-      name,
+      name: name,
       max: const Duration(minutes: 10),
       occurrence: occurrence,
       following: following,
@@ -148,7 +148,7 @@ void main() {
     expect(start('nuit 🌙').microsecondsSinceEpoch, 1790849262775000);
     expect(
       () => jitteredStart(
-        'report',
+        name: 'report',
         max: const Duration(minutes: 10),
         occurrence: occurrence,
         following: occurrence,

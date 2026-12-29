@@ -29,12 +29,11 @@
 
 import 'dart:async';
 
+import 'package:fiber_backend_services/server.dart';
+import 'package:fiber_backend_services/src/testing/context_double.dart';
+import 'package:fiber_backend_services/src/testing/matchers/status.dart';
 import 'package:meta/meta.dart';
 import 'package:test/test.dart';
-
-import '../../../server.dart';
-import '../context_double.dart';
-import 'status.dart';
 
 /// Expects [handler] to answer 405 to every method but [allowedMethods].
 ///
@@ -43,14 +42,14 @@ import 'status.dart';
 ///
 /// ```dart
 /// await expectNotAllowedMethods(
-///   Endpoints([TodoGet(), TodoPost()]).call,
+///   handler: Endpoints([TodoGet(), TodoPost()]).call,
 ///   contextBuilder: (method) => TestRequestContext(path: '/', method: method),
 ///   allowedMethods: [HttpMethod.get, HttpMethod.head, HttpMethod.post],
 /// );
 /// ```
 @experimental
-Future<void> expectNotAllowedMethods(
-  FutureOr<Response> Function(RequestContext context) handler, {
+Future<void> expectNotAllowedMethods({
+  required FutureOr<Response> Function(RequestContext context) handler,
   required TestRequestContext Function(HttpMethod method) contextBuilder,
   required List<HttpMethod> allowedMethods,
 }) async {

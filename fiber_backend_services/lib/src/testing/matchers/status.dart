@@ -29,9 +29,8 @@
 
 import 'dart:io';
 
+import 'package:fiber_backend_services/server.dart';
 import 'package:test/test.dart';
-
-import '../../../server.dart';
 
 /// Matches a [Response] whose status is 405, the method is not allowed.
 Matcher get isMethodNotAllowed => hasStatus(HttpStatus.methodNotAllowed);
@@ -144,21 +143,18 @@ Matcher hasStatus(int statusCode) => _HasStatus(statusCode);
 /// failing match always describes itself the same way: `status code is N`
 /// for a result of another status, `is not a Result` for anything else.
 final class _HasStatus extends Matcher {
-  /// The matcher of a response of status [_statusCode].
-  const _HasStatus(this._statusCode);
-
   /// The status expected.
   final int _statusCode;
 
-  @override
-  bool matches(Object? item, Map<Object?, Object?> matchState) {
-    return item is Result && item.toResponse().statusCode == _statusCode;
-  }
+  /// The matcher of a response of status [_statusCode].
+  const _HasStatus(this._statusCode);
 
   @override
-  Description describe(Description description) {
-    return description.add('status code is $_statusCode');
-  }
+  bool matches(Object? item, Map<Object?, Object?> matchState) =>
+      item is Result && item.toResponse().statusCode == _statusCode;
+
+  @override
+  Description describe(Description description) => description.add('status code is $_statusCode');
 
   @override
   Description describeMismatch(
@@ -166,12 +162,10 @@ final class _HasStatus extends Matcher {
     Description mismatchDescription,
     Map<Object?, Object?> matchState,
     bool verbose,
-  ) {
-    return switch (item) {
-      final Result result => mismatchDescription.add(
-        'status code is ${result.toResponse().statusCode}',
-      ),
-      _ => mismatchDescription.add('is not a Result'),
-    };
-  }
+  ) => switch (item) {
+    final Result result => mismatchDescription.add(
+      'status code is ${result.toResponse().statusCode}',
+    ),
+    _ => mismatchDescription.add('is not a Result'),
+  };
 }

@@ -29,7 +29,7 @@
 
 import 'dart:convert';
 
-import '../../process/logging/logger.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 
 /// Collects the lines a [Logger] writes, for a test to read back.
 ///
@@ -52,9 +52,7 @@ final class LogRecorder {
   /// The lines written so far, decoded from JSON.
   ///
   /// Only meaningful when the logger writes [LogFormat.json].
-  List<Map<String, Object?>> get entries => [
-    for (final line in _lines) jsonDecode(line) as Map<String, Object?>,
-  ];
+  List<Map<String, Object?>> get entries => _lines.map((line) => jsonDecode(line) as Map<String, Object?>).toList();
 
   /// Records [line]; pass this method as the logger's sink.
   void call(String line) => _lines.add(line);

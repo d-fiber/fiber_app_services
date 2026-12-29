@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../engine/kit.dart' show readBasicCredentials, readBearerToken, readCookies;
+import 'package:fiber_backend_services/src/engine/kit.dart' show readBasicCredentials, readBearerToken, readCookies;
 
-import '../runtime.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
 
 /// What a request sends to say who it comes from.
 ///
@@ -50,8 +50,14 @@ sealed class Credentials {
 
 /// A username and a password, sent as `Authorization: Basic <base64>`.
 final class BasicCredentials extends Credentials {
+  /// The username, everything before the first colon.
+  final String username;
+
+  /// The password, everything after the first colon.
+  final String password;
+
   /// The credentials of [username] with [password].
-  const BasicCredentials(this.username, {required this.password});
+  const BasicCredentials({required this.username, required this.password});
 
   /// The Basic credentials of [request], or null when it sends none or
   /// they do not decode.
@@ -67,22 +73,13 @@ final class BasicCredentials extends Credentials {
   static BasicCredentials? of(Request request) {
     final read = readBasicCredentials(request.headers['Authorization']);
     if (read == null) return null;
-    return BasicCredentials(read.username, password: read.password);
+    return BasicCredentials(username: read.username, password: read.password);
   }
-
-  /// The username, everything before the first colon.
-  final String username;
-
-  /// The password, everything after the first colon.
-  final String password;
 }
 
 /// A token, sent as `Authorization: Bearer <token>`, or, to open a
 /// WebSocket, as the subprotocol `bearer.<token>`.
 final class BearerToken extends Credentials {
-  /// The bearer [token].
-  const BearerToken(this.token);
-
   /// The start of the subprotocol that carries a token on a WebSocket
   /// upgrade, `bearer.`.
   ///
@@ -93,6 +90,12 @@ final class BearerToken extends Credentials {
   /// of every proxy; the server answers the subprotocol `scribe` alone, never
   /// the token.
   static const protocolPrefix = 'bearer.';
+
+  /// The token, as sent.
+  final String token;
+
+  /// The bearer [token].
+  const BearerToken(this.token);
 
   /// The bearer token of [request], or null when it sends none.
   ///
@@ -115,13 +118,13 @@ final class BearerToken extends Credentials {
     );
     return token == null ? null : BearerToken(token);
   }
-
-  /// The token, as sent.
-  final String token;
 }
 
 /// The cookies of a request, sent in its `Cookie` header.
 final class RequestCookies extends Credentials {
+  /// The cookies, by name.
+  final Map<String, String> cookies;
+
   /// The [cookies], by name.
   const RequestCookies(this.cookies);
 
@@ -154,7 +157,4 @@ final class RequestCookies extends Credentials {
     final cookies = readCookies(header);
     return cookies.isEmpty ? null : RequestCookies(cookies);
   }
-
-  /// The cookies, by name.
-  final Map<String, String> cookies;
 }

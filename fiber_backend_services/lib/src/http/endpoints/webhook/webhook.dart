@@ -72,11 +72,15 @@ part of '../../runtime.dart';
 ///   @override
 ///   Future<Result> call(RequestContext<EmailEvent> context) async {
 ///     await recordDelivery(context.body);
-///     return const Ok(null);
+///     return const Ok(value: null);
 ///   }
 /// }
 /// ```
 abstract class Webhook<T> extends _BodyEndpoint<T> {
+  /// How long a delivery stays taken while [call] handles it, five
+  /// minutes: a server that stops in the middle gives it back that late.
+  static const handlingFor = Duration(minutes: 5);
+
   /// A webhook endpoint.
   const Webhook();
 
@@ -96,10 +100,6 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
   /// Standard Webhooks.
   Duration get rememberFor => const Duration(days: 7);
 
-  /// How long a delivery stays taken while [call] handles it, five
-  /// minutes: a server that stops in the middle gives it back that late.
-  static const handlingFor = Duration(minutes: 5);
-
   /// Answers the request of [context] once per delivery: a delivery
   /// already handled gets a `200` without [call], one being handled a
   /// `409`. A request whose signature names no delivery runs every time.
@@ -107,15 +107,15 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
   Future<Result> _run(RequestContext context) async {
     final delivery = signature.deliveryOf(context.request.headers);
     if (delivery == null) return super._run(context);
-    final signed = signature.signsDelivery ? delivery : '$delivery\n${await context.request.body()}';
-    final ledger = _DeliveryLedger(signature, signed: signed);
+    final signed = signature.isDeliverySigned ? delivery : '$delivery\n${await context.request.body()}';
+    final ledger = _DeliveryLedger(signature: signature, signed: signed);
     switch (await ledger.claim(handlingFor)) {
       case WebhookDeliveryClaim.handled:
-        return const Ok(null);
+        return const Ok(value: null);
       case WebhookDeliveryClaim.handling:
         throw const Refusal.conflict('This delivery is being handled.');
       case WebhookDeliveryClaim.taken:
-        return _runTaken(context, ledger: ledger);
+        return _runTaken(context: context, ledger: ledger);
     }
   }
 
@@ -130,8 +130,8 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
   /// address and password; the delivery then stays taken for
   /// [handlingFor], so a redelivery in that time gets a 409, and a later
   /// one runs again.
-  Future<Result> _runTaken(
-    RequestContext context, {
+  Future<Result> _runTaken({
+    required RequestContext context,
     required _DeliveryLedger ledger,
   }) async {
     final int status;
@@ -150,7 +150,7 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
       await ledger.settle(status, rememberFor: rememberFor);
     } on ValkeyException catch (error, stackTrace) {
       _webhookLog.error(
-        'a webhook delivery was handled but could not be marked',
+        message: 'a webhook delivery was handled but could not be marked',
         fields: {
           'delivery': ledger.key,
           'handling_minutes': handlingFor.inMinutes,

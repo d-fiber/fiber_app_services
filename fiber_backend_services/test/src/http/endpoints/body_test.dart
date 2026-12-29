@@ -43,7 +43,7 @@ final class _Echo extends Post<Map<String, Object?>> {
   @override
   Result<Map<String, Object?>> call(
     RequestContext<Map<String, Object?>> context,
-  ) => Ok(context.body);
+  ) => Ok(value: context.body);
 }
 
 final class _Roomy extends Post<String> {
@@ -51,7 +51,7 @@ final class _Roomy extends Post<String> {
   int get maxBodyBytes => 4096;
 
   @override
-  Result<int> call(RequestContext<String> context) => Ok(context.body.length);
+  Result<int> call(RequestContext<String> context) => Ok(value: context.body.length);
 }
 
 final class _Hook extends Webhook<Map<String, Object?>> {
@@ -65,7 +65,7 @@ final class _Hook extends Webhook<Map<String, Object?>> {
   );
 
   @override
-  Result<String> call(RequestContext<Map<String, Object?>> context) => const Ok('handled');
+  Result<String> call(RequestContext<Map<String, Object?>> context) => const Ok(value: 'handled');
 }
 
 final class _Standard extends Webhook<void> {
@@ -73,7 +73,7 @@ final class _Standard extends Webhook<void> {
   WebhookSignature get signature => const WebhookSignature.standard('BODY_STANDARD_SECRET');
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('handled');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'handled');
 }
 
 final class _OwnHook extends Post<void> {
@@ -90,7 +90,7 @@ final class _OwnHook extends Post<void> {
   }
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('handled');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'handled');
 }
 
 final class _ReadsText extends Post<void> {
@@ -99,7 +99,7 @@ final class _ReadsText extends Post<void> {
 
   @override
   Future<Result<int>> call(RequestContext<void> context) async =>
-      Ok((await context.provide<int>(() => 1).request.body()).length);
+      Ok(value: (await context.provide<int>(() => 1).request.body()).length);
 }
 
 final class _ReadsBytes extends Post<void> {
@@ -112,7 +112,7 @@ final class _ReadsBytes extends Post<void> {
     await for (final chunk in context.request.bytes()) {
       length += chunk.length;
     }
-    return Ok(length);
+    return Ok(value: length);
   }
 }
 
@@ -127,7 +127,7 @@ final class _ReadsForm extends Post<void> {
     for (final file in form.files.values) {
       length += (await file.readAsBytes()).length;
     }
-    return Ok(length);
+    return Ok(value: length);
   }
 }
 
@@ -136,37 +136,31 @@ final class _Slow extends Post<String> {
   Duration get bodyTimeout => const Duration(milliseconds: 300);
 
   @override
-  Result<int> call(RequestContext<String> context) => Ok(context.body.length);
+  Result<int> call(RequestContext<String> context) => Ok(value: context.body.length);
 }
 
 final class _Ignores extends Post<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ignored');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ignored');
 }
 
 late HttpServer _server;
 
 final class _Exchange {
-  const _Exchange(this.text, {required this.isClosed, required this.elapsed});
-
   final String text;
-
   final bool isClosed;
-
   final Duration elapsed;
+
+  const _Exchange({required this.text, required this.isClosed, required this.elapsed});
 }
 
-String _head(
-  String path, {
-  required int length,
-  String header = '',
-}) =>
+String _head({required String path, required int length, String header = ''}) =>
     'POST $path HTTP/1.1\r\nhost: localhost\r\n'
     '${header.isEmpty ? '' : '$header\r\n'}'
     'content-length: $length\r\n\r\n';
 
-Future<_Exchange> _rawExchange(
-  HttpServer server, {
+Future<_Exchange> _rawExchange({
+  required HttpServer server,
   required List<String> parts,
   Duration wait = const Duration(seconds: 5),
 }) async {
@@ -183,7 +177,7 @@ Future<_Exchange> _rawExchange(
         .then((_) => isClosed = true, onError: (Object _) => isClosed = true)
         .timeout(wait, onTimeout: () => false);
     return _Exchange(
-      utf8.decode(received, allowMalformed: true),
+      text: utf8.decode(received, allowMalformed: true),
       isClosed: isClosed,
       elapsed: stopwatch.elapsed,
     );
@@ -192,18 +186,18 @@ Future<_Exchange> _rawExchange(
   }
 }
 
-Future<int> _post(
-  String path, {
+Future<int> _post({
+  required String path,
   required List<int> body,
   Map<String, String> headers = const {},
-  bool chunked = false,
+  bool isChunked = false,
 }) async {
   final client = HttpClient();
   try {
     final request = await client.post('127.0.0.1', _server.port, path);
     final requestHeaders = request.headers;
     headers.forEach(requestHeaders.set);
-    if (chunked) {
+    if (isChunked) {
       requestHeaders.chunkedTransferEncoding = true;
       for (var at = 0; at < body.length; at += 256) {
         request.add(body.sublist(at, (at + 256).clamp(0, body.length)));
@@ -234,14 +228,14 @@ void main() {
       'BODY_STANDARD_SECRET': 'whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw',
     });
     final router = RouteTable([
-      ScribeRoute('/echo', endpoints: Endpoints([_Echo()])),
-      ScribeRoute('/roomy', endpoints: Endpoints([_Roomy()])),
-      ScribeRoute('/hook', endpoints: Endpoints([_Hook()])),
-      ScribeRoute('/standard', endpoints: Endpoints([_Standard()])),
-      ScribeRoute('/own-hook', endpoints: Endpoints([_OwnHook()])),
-      ScribeRoute('/reads-text', endpoints: Endpoints([_ReadsText()])),
-      ScribeRoute('/reads-bytes', endpoints: Endpoints([_ReadsBytes()])),
-      ScribeRoute('/reads-form', endpoints: Endpoints([_ReadsForm()])),
+      ScribeRoute(pattern: '/echo', endpoints: Endpoints([_Echo()])),
+      ScribeRoute(pattern: '/roomy', endpoints: Endpoints([_Roomy()])),
+      ScribeRoute(pattern: '/hook', endpoints: Endpoints([_Hook()])),
+      ScribeRoute(pattern: '/standard', endpoints: Endpoints([_Standard()])),
+      ScribeRoute(pattern: '/own-hook', endpoints: Endpoints([_OwnHook()])),
+      ScribeRoute(pattern: '/reads-text', endpoints: Endpoints([_ReadsText()])),
+      ScribeRoute(pattern: '/reads-bytes', endpoints: Endpoints([_ReadsBytes()])),
+      ScribeRoute(pattern: '/reads-form', endpoints: Endpoints([_ReadsForm()])),
     ]);
     _server = await serve(router.call, address: InternetAddress.loopbackIPv4, port: 0);
   });
@@ -250,47 +244,49 @@ void main() {
 
   group('the size of a body', () {
     test('refuses with 413 a declared length over maxBodyBytes', () async {
-      final status = await _post('/echo', body: utf8.encode('{"a":"${'x' * 2000}"}'));
+      final status = await _post(path: '/echo', body: utf8.encode('{"a":"${'x' * 2000}"}'));
 
       expect(status, 413);
     });
 
     test('stops a chunked body as soon as it is over the bound', () async {
       final status = await _post(
-        '/echo',
+        path: '/echo',
         body: utf8.encode('{"a":"${'x' * 4000}"}'),
-        chunked: true,
+        isChunked: true,
       );
 
       expect(status, anyOf(413, -1));
     });
 
     test('takes a body within the bound of its route', () async {
-      expect(await _post('/echo', body: utf8.encode('{"a":1}')), 200);
-      expect(await _post('/roomy', body: utf8.encode('y' * 3000)), 200);
-      expect(await _post('/roomy', body: utf8.encode('y' * 5000)), 413);
+      expect(await _post(path: '/echo', body: utf8.encode('{"a":1}')), 200);
+      expect(await _post(path: '/roomy', body: utf8.encode('y' * 3000)), 200);
+      expect(await _post(path: '/roomy', body: utf8.encode('y' * 5000)), 413);
     });
   });
 
   group('the size of a body a route reads itself', () {
     for (final path in ['/reads-text', '/reads-bytes']) {
-      test('$path refuses with 413 a declared length over the bound', () async {
-        expect(await _post(path, body: utf8.encode('x' * 2000)), 413);
-      });
+      test(
+        '$path refuses with 413 a declared length over the bound',
+        () async => expect(await _post(path: path, body: utf8.encode('x' * 2000)), 413),
+      );
 
       test('$path stops a chunked body over the bound', () async {
         final status = await _post(
-          path,
+          path: path,
           body: utf8.encode('x' * 4000),
-          chunked: true,
+          isChunked: true,
         );
 
         expect(status, anyOf(413, -1));
       });
 
-      test('$path reads a body within the bound', () async {
-        expect(await _post(path, body: utf8.encode('x' * 1000)), 200);
-      });
+      test(
+        '$path reads a body within the bound',
+        () async => expect(await _post(path: path, body: utf8.encode('x' * 1000)), 200),
+      );
     }
 
     test('refuses a multipart form over the bound', () async {
@@ -306,9 +302,9 @@ void main() {
         'content-type': 'multipart/form-data; boundary=$boundary',
       };
 
-      expect(await _post('/reads-form', body: body, headers: headers), 413);
+      expect(await _post(path: '/reads-form', body: body, headers: headers), 413);
       expect(
-        await _post('/reads-form', body: body, headers: headers, chunked: true),
+        await _post(path: '/reads-form', body: body, headers: headers, isChunked: true),
         anyOf(413, -1),
       );
     });
@@ -317,7 +313,7 @@ void main() {
   group('the text of a body', () {
     test('refuses bytes that are not text in their charset with 400', () async {
       final status = await _post(
-        '/echo',
+        path: '/echo',
         body: [
           0x7b,
           0x22,
@@ -338,7 +334,7 @@ void main() {
     test('reads a body whose content type it cannot parse as UTF-8', () async {
       for (final type in ['application/json; charset', '???']) {
         final status = await _post(
-          '/echo',
+          path: '/echo',
           body: utf8.encode('{"a":1}'),
           headers: {'content-type': type},
         );
@@ -352,23 +348,21 @@ void main() {
       final body = [0x7b, 0xff, 0x7d];
 
       expect(
-        await _post('/hook', body: body, headers: {'x-signature': _hmacOf(body)}),
+        await _post(path: '/hook', body: body, headers: {'x-signature': _hmacOf(body)}),
         401,
       );
     });
 
     test(
       'answers 401 without reading the body of an unsigned request',
-      () async {
-        expect(await _post('/hook', body: utf8.encode('x' * 5000)), 401);
-      },
+      () async => expect(await _post(path: '/hook', body: utf8.encode('x' * 5000)), 401),
     );
 
     test('caps the body of a signed request', () async {
       final body = utf8.encode('{"a":"${'x' * 2000}"}');
 
       expect(
-        await _post('/hook', body: body, headers: {'x-signature': _hmacOf(body)}),
+        await _post(path: '/hook', body: body, headers: {'x-signature': _hmacOf(body)}),
         413,
       );
     });
@@ -377,18 +371,18 @@ void main() {
       final headers = {'x-signed': 'yes'};
 
       expect(
-        await _post('/own-hook', body: utf8.encode('{}'), headers: headers),
+        await _post(path: '/own-hook', body: utf8.encode('{}'), headers: headers),
         200,
       );
       expect(
-        await _post('/own-hook', body: utf8.encode('x' * 5000), headers: headers),
+        await _post(path: '/own-hook', body: utf8.encode('x' * 5000), headers: headers),
         413,
       );
     });
 
     test('answers 401 to a timestamp out of the range of a date', () async {
       final status = await _post(
-        '/standard',
+        path: '/standard',
         body: utf8.encode('{}'),
         headers: {
           'webhook-id': 'msg_1',
@@ -409,8 +403,8 @@ void main() {
       defaultTimeout = Request.defaultBodyTimeout;
       Request.defaultBodyTimeout = const Duration(milliseconds: 300);
       final router = RouteTable([
-        ScribeRoute('/slow', endpoints: Endpoints([_Slow()])),
-        ScribeRoute('/ignores', endpoints: Endpoints([_Ignores()])),
+        ScribeRoute(pattern: '/slow', endpoints: Endpoints([_Slow()])),
+        ScribeRoute(pattern: '/ignores', endpoints: Endpoints([_Ignores()])),
       ]);
       server = await serve(
         const Pipeline()
@@ -436,10 +430,10 @@ void main() {
 
     test('answers a body nothing reads, and keeps the connection', () async {
       final exchange = await _rawExchange(
-        server,
+        server: server,
         parts: [
-          '${_head('/ignores', length: 5)}hello',
-          '${_head('/ignores', length: 5, header: 'connection: close')}hello',
+          '${_head(path: '/ignores', length: 5)}hello',
+          '${_head(path: '/ignores', length: 5, header: 'connection: close')}hello',
         ],
       );
 
@@ -449,9 +443,9 @@ void main() {
     test('bounds the body a middleware reads above the endpoints, and '
         'answers 413 without waiting for it', () async {
       final exchange = await _rawExchange(
-        server,
+        server: server,
         parts: [
-          _head('/ignores', length: Request.defaultMaxBodyBytes + 1, header: 'x-read-first: yes'),
+          _head(path: '/ignores', length: Request.defaultMaxBodyBytes + 1, header: 'x-read-first: yes'),
         ],
       );
 

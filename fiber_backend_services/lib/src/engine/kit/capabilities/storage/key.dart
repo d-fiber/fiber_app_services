@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:meta/meta.dart';
-
-import '../../call/call.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -50,14 +49,14 @@ abstract final class _Op {
 /// ```
 @immutable
 final class KeyTemplateParts {
-  /// The [segments] and [parameters] of a template.
-  const KeyTemplateParts(this.segments, this.parameters);
-
   /// The segments, literal or `{parameter}`.
   final List<String> segments;
 
   /// The names of the parameters.
   final List<String> parameters;
+
+  /// The [segments] and [parameters] of a template.
+  const KeyTemplateParts({required this.segments, required this.parameters});
 }
 
 /// The template of keys [source], under the segments [parent] of the
@@ -78,8 +77,8 @@ KeyTemplateParts parseKeyTemplate(
   List<String> parent = const [],
 }) {
   final answer = kitCall(
-    _Op.parse,
-    (arguments) => arguments
+    op: _Op.parse,
+    write: (arguments) => arguments
       ..text(source)
       ..texts(parent),
   );
@@ -87,8 +86,8 @@ KeyTemplateParts parseKeyTemplate(
     throw ArgumentError.value(source, 'template', answer.text());
   }
   return KeyTemplateParts(
-    List.unmodifiable(answer.texts()),
-    List.unmodifiable(answer.texts()),
+    segments: List.unmodifiable(answer.texts()),
+    parameters: List.unmodifiable(answer.texts()),
   );
 }
 
@@ -102,17 +101,17 @@ KeyTemplateParts parseKeyTemplate(
 /// an argument is not one a segment takes.
 ///
 /// ```dart
-/// fillKeyTemplate(['avatars', '{account}'], ['ada']); // avatars/ada
-/// fillKeyTemplate(['a', '{x}', '{y}'], ['1'], isPrefix: true); // a/1/
+/// fillKeyTemplate(segments: ['avatars', '{account}'], arguments: ['ada']); // avatars/ada
+/// fillKeyTemplate(segments: ['a', '{x}', '{y}'], arguments: ['1'], isPrefix: true); // a/1/
 /// ```
-String fillKeyTemplate(
-  List<String> segments,
-  List<String> arguments, {
+String fillKeyTemplate({
+  required List<String> segments,
+  required List<String> arguments,
   bool isPrefix = false,
 }) {
   final answer = kitCall(
-    _Op.fill,
-    (writer) => writer
+    op: _Op.fill,
+    write: (writer) => writer
       ..texts(segments)
       ..texts(arguments)
       ..u8(isPrefix ? 1 : 0),

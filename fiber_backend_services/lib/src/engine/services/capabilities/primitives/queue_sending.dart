@@ -29,10 +29,10 @@
 
 import 'dart:async';
 
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../call/mailbox.dart';
-import '../../clients/postgres/postgres.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart';
 
 /// The operations of the delayed jobs and the outbox, `0x2060` to `0x206F`.
 abstract final class _Op {
@@ -87,12 +87,6 @@ abstract final class _Op {
 /// const gate = QueueJobGate.unique('account-42', span: Duration(hours: 1));
 /// ```
 final class QueueJobGate {
-  /// The gate that lets one job of [key] through within [span].
-  const QueueJobGate.unique(this.key, {required this.span}) : isDebounce = false;
-
-  /// The gate that runs the last job of [key] once [span] of quiet passed.
-  const QueueJobGate.debounce(this.key, {required this.span}) : isDebounce = true;
-
   /// The key the jobs of the gate share.
   final String key;
 
@@ -101,26 +95,32 @@ final class QueueJobGate {
 
   /// Whether this is a debounce rather than a unique gate.
   final bool isDebounce;
+
+  /// The gate that lets one job of [key] through within [span].
+  const QueueJobGate.unique({required this.key, required this.span}) : isDebounce = false;
+
+  /// The gate that runs the last job of [key] once [span] of quiet passed.
+  const QueueJobGate.debounce({required this.key, required this.span}) : isDebounce = true;
 }
 
 /// A job of a push, its envelope [body] and its [gate], if any.
 ///
 /// ```dart
-/// final job = DepartingJob(body, gate: const QueueJobGate.unique('k', span: Duration(minutes: 5)));
+/// final job = DepartingJob(body: body, gate: const QueueJobGate.unique('k', span: Duration(minutes: 5)));
 /// ```
 final class DepartingJob {
-  /// The job [body], passing [gate] when it leaves.
-  const DepartingJob(this.body, {this.gate});
-
   /// The envelope of the job.
   final String body;
 
   /// Its gate, or `null` when it leaves freely.
   final QueueJobGate? gate;
+
+  /// The job [body], passing [gate] when it leaves.
+  const DepartingJob({required this.body, this.gate});
 }
 
 /// Writes [jobs]: their count, then each body, gate kind, key and span.
-void _writeJobs(KitWriter arguments, List<DepartingJob> jobs) {
+void _writeJobs({required KitWriter arguments, required List<DepartingJob> jobs}) {
   arguments.u32(jobs.length);
   for (final job in jobs) {
     final gate = job.gate;
@@ -141,25 +141,32 @@ void _writeJobs(KitWriter arguments, List<DepartingJob> jobs) {
 /// they were thrown.
 abstract interface class QueueDepartureHost {
   /// Publishes [body] to [queue].
-  Future<void> publish(String queue, String body);
+  Future<void> publish({required String queue, required String body});
 
   /// Takes the lock [key] for [token] for [hold] when it is free or held by
   /// [token] already, and answers whether [token] holds it.
-  Future<bool> lock(String key, String token, Duration hold);
+  Future<bool> lock({required String key, required String token, required Duration hold});
 
   /// Frees the lock [key] while [token] holds it.
-  Future<void> unlock(String key, String token);
+  Future<void> unlock({required String key, required String token});
 
   /// Parks [body] of the job [id] for [queue] in Valkey for [delay].
-  Future<void> park(String queue, String body, String id, Duration delay);
+  Future<void> park({required String queue, required String body, required String id, required Duration delay});
 
   /// Parks [body] of the job [id] for [queue] in Valkey for [quiet], in
   /// place of the job of [key], the pointer living [lease] longer.
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease);
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  });
 
   /// Runs [sql] with [parameters] on the database, outside any transaction
   /// of the caller unless it holds one.
-  Future<void> execute(String sql, List<Object> parameters);
+  Future<void> execute({required String sql, required List<Object> parameters});
 
   /// Writes [line].
   void log(QueueSendingLine line);
@@ -168,6 +175,38 @@ abstract interface class QueueDepartureHost {
 /// What the host does for one job of a push: the lock to take first, for
 /// a unique job, then how the job leaves.
 final class _Step {
+  /// The key of the lock to take first, `null` for a job of no unique gate.
+  final String? lock;
+
+  /// The token the lock is taken under, the id of the job.
+  final String token;
+
+  /// How long the lock holds, in microseconds.
+  final int holdUs;
+
+  /// How the job leaves: 0 published, 1 parked in Valkey, 2 debounced in
+  /// Valkey, 3 written by [sql].
+  final int kind;
+
+  /// The id of the job parked or debounced.
+  final String id;
+
+  /// The debounce key.
+  final String key;
+
+  /// The delay of a park or the quiet of a debounce, in microseconds.
+  final int microseconds;
+
+  /// The lease of a due job, for the pointer of a debounce, in
+  /// microseconds.
+  final int leaseUs;
+
+  /// The statement of a job written to the delayed jobs of Postgres.
+  final String sql;
+
+  /// Its parameters.
+  final List<Object> parameters;
+
   const _Step({
     required this.lock,
     required this.token,
@@ -210,38 +249,6 @@ final class _Step {
       ),
     };
   }
-
-  /// The key of the lock to take first, `null` for a job of no unique gate.
-  final String? lock;
-
-  /// The token the lock is taken under, the id of the job.
-  final String token;
-
-  /// How long the lock holds, in microseconds.
-  final int holdUs;
-
-  /// How the job leaves: 0 published, 1 parked in Valkey, 2 debounced in
-  /// Valkey, 3 written by [sql].
-  final int kind;
-
-  /// The id of the job parked or debounced.
-  final String id;
-
-  /// The debounce key.
-  final String key;
-
-  /// The delay of a park or the quiet of a debounce, in microseconds.
-  final int microseconds;
-
-  /// The lease of a due job, for the pointer of a debounce, in
-  /// microseconds.
-  final int leaseUs;
-
-  /// The statement of a job written to the delayed jobs of Postgres.
-  final String sql;
-
-  /// Its parameters.
-  final List<Object> parameters;
 }
 
 /// Reads parameters: their count, then each `u8` 0 and a text, or `u8` 1
@@ -262,14 +269,10 @@ List<Object> _readParameters(KitReader answer) => [
 /// throws the failure that came first once the group is over.
 ///
 /// ```dart
-/// final departure = QueueDeparture(host, isDurable: true, prefix: '');
-/// await departure.send('mail', [DepartingJob(body)], delay: Duration.zero);
+/// final departure = QueueDeparture(host: host, isDurable: true, prefix: '');
+/// await departure.send('mail', [DepartingJob(body: body)], delay: Duration.zero);
 /// ```
 final class QueueDeparture {
-  /// The departures through [host], parking in Postgres when [isDurable]
-  /// and in Valkey otherwise, the locks under [prefix].
-  const QueueDeparture(this.host, {required this.isDurable, required this.prefix});
-
   /// What does the I/O.
   final QueueDepartureHost host;
 
@@ -279,21 +282,28 @@ final class QueueDeparture {
   /// The prefix of the keys of Valkey.
   final String prefix;
 
+  /// The departures through [host], parking in Postgres when [isDurable]
+  /// and in Valkey otherwise, the locks under [prefix].
+  const QueueDeparture({required this.host, required this.isDurable, required this.prefix});
+
   /// Sends [jobs] to [queue] after [delay], each through its gate.
   ///
   /// Throws a [FormatException] before anything leaves when a job that
   /// passes a gate or waits carries no envelope, and otherwise what the
   /// host threw for the first job that failed in the first group in which
   /// one did.
-  Future<void> send(String queue, List<DepartingJob> jobs, {required Duration delay}) async {
-    final answer = kitCall(_Op.departPlan, (arguments) {
-      arguments
-        ..u8(isDurable ? 1 : 0)
-        ..text(prefix)
-        ..text(queue)
-        ..i64(delay.inMicroseconds);
-      _writeJobs(arguments, jobs);
-    });
+  Future<void> send({required String queue, required List<DepartingJob> jobs, required Duration delay}) async {
+    final answer = kitCall(
+      op: _Op.departPlan,
+      write: (arguments) {
+        arguments
+          ..u8(isDurable ? 1 : 0)
+          ..text(prefix)
+          ..text(queue)
+          ..i64(delay.inMicroseconds);
+        _writeJobs(arguments: arguments, jobs: jobs);
+      },
+    );
     if (answer.u8() != 0) {
       final message = answer.text();
       answer.end();
@@ -305,14 +315,20 @@ final class QueueDeparture {
     final steps = [for (var left = answer.u32(); left > 0; left--) _Step.read(answer)];
     answer.end();
     if (steps.length == 1) {
-      return _one(steps.single, queue, jobs.single.body, duplicate, unfreed);
+      return _one(step: steps.single, queue: queue, body: jobs.single.body, duplicate: duplicate, unfreed: unfreed);
     }
     for (var start = 0; start < steps.length; start += group) {
       Object? first;
       StackTrace firstTrace = StackTrace.empty;
       await Future.wait([
         for (var index = start; index < steps.length && index < start + group; index++)
-          _one(steps[index], queue, jobs[index].body, duplicate, unfreed).catchError((Object error, StackTrace trace) {
+          _one(
+            step: steps[index],
+            queue: queue,
+            body: jobs[index].body,
+            duplicate: duplicate,
+            unfreed: unfreed,
+          ).catchError((Object error, StackTrace trace) {
             if (first == null) {
               first = error;
               firstTrace = trace;
@@ -325,20 +341,30 @@ final class QueueDeparture {
 
   /// Runs [step] for [body] of [queue], logging [duplicate] for a job
   /// dropped and [unfreed] for a lock left held.
-  Future<void> _one(_Step step, String queue, String body, String duplicate, String unfreed) async {
+  Future<void> _one({
+    required _Step step,
+    required String queue,
+    required String body,
+    required String duplicate,
+    required String unfreed,
+  }) async {
     final lock = step.lock;
-    if (lock == null) return _leave(step, queue, body);
-    if (!await host.lock(lock, step.token, Duration(microseconds: step.holdUs))) {
+    if (lock == null) return _leave(step: step, queue: queue, body: body);
+    if (!await host.lock(
+      key: lock,
+      token: step.token,
+      hold: Duration(microseconds: step.holdUs),
+    )) {
       host.log(
         QueueSendingLine(scope: 'queue', level: QueueSendingLevel.info, message: duplicate, fields: {'queue': queue}),
       );
       return;
     }
     try {
-      await _leave(step, queue, body);
+      await _leave(step: step, queue: queue, body: body);
     } on Object {
       try {
-        await host.unlock(lock, step.token);
+        await host.unlock(key: lock, token: step.token);
       } on Object catch (reason) {
         host.log(
           QueueSendingLine(
@@ -354,18 +380,23 @@ final class QueueDeparture {
   }
 
   /// Sends [body] of [queue] on as [step] says.
-  Future<void> _leave(_Step step, String queue, String body) => switch (step.kind) {
-    0 => host.publish(queue, body),
-    1 => host.park(queue, body, step.id, Duration(microseconds: step.microseconds)),
-    2 => host.debounce(
-      queue,
-      step.key,
-      body,
-      step.id,
-      Duration(microseconds: step.microseconds),
-      Duration(microseconds: step.leaseUs),
+  Future<void> _leave({required _Step step, required String queue, required String body}) => switch (step.kind) {
+    0 => host.publish(queue: queue, body: body),
+    1 => host.park(
+      queue: queue,
+      body: body,
+      id: step.id,
+      delay: Duration(microseconds: step.microseconds),
     ),
-    _ => host.execute(step.sql, step.parameters),
+    2 => host.debounce(
+      queue: queue,
+      key: step.key,
+      body: body,
+      id: step.id,
+      quiet: Duration(microseconds: step.microseconds),
+      lease: Duration(microseconds: step.leaseUs),
+    ),
+    _ => host.execute(sql: step.sql, parameters: step.parameters),
   };
 }
 
@@ -377,22 +408,29 @@ final class QueueDeparture {
 /// writes the tables of the queues the same way.
 ///
 /// ```dart
-/// final park = QueueStatement.park('mail', body, delay: const Duration(seconds: 30));
+/// final park = QueueStatement.park(queue: 'mail', body: body, delay: const Duration(seconds: 30));
 /// await connection.execute(park.sql, park.parameters);
 /// ```
 final class QueueStatement {
-  const QueueStatement._(this.sql, this.parameters);
+  /// The text of the statement.
+  final String sql;
+
+  /// Its parameters, in order.
+  final List<Object> parameters;
+
+  const QueueStatement._({required this.sql, required this.parameters});
 
   /// The statement that parks [body] for [queue], due after [delay].
   ///
   /// Throws a [FormatException] when [body] is no envelope of a job.
-  factory QueueStatement.park(String queue, String body, {required Duration delay}) => QueueStatement._of(
-    (arguments) => arguments
-      ..u8(0)
-      ..text(queue)
-      ..text(body)
-      ..i64(delay.inMicroseconds),
-  );
+  factory QueueStatement.park({required String queue, required String body, required Duration delay}) =>
+      QueueStatement._of(
+        (arguments) => arguments
+          ..u8(0)
+          ..text(queue)
+          ..text(body)
+          ..i64(delay.inMicroseconds),
+      );
 
   /// The statement that cancels the delayed job [id], answering a row when
   /// it did.
@@ -404,20 +442,23 @@ final class QueueStatement {
 
   /// The statement that writes [jobs] for [queue] in the outbox, due after
   /// [delay], in their order.
-  factory QueueStatement.writeOutbox(String queue, List<DepartingJob> jobs, {required Duration delay}) =>
-      QueueStatement._of(
-        (arguments) {
-          arguments
-            ..u8(2)
-            ..text(queue)
-            ..i64(delay.inMicroseconds);
-          _writeJobs(arguments, jobs);
-        },
-      );
+  factory QueueStatement.writeOutbox({
+    required String queue,
+    required List<DepartingJob> jobs,
+    required Duration delay,
+  }) => QueueStatement._of(
+    (arguments) {
+      arguments
+        ..u8(2)
+        ..text(queue)
+        ..i64(delay.inMicroseconds);
+      _writeJobs(arguments: arguments, jobs: jobs);
+    },
+  );
 
   /// The statement that cancels the job [id] of [queue] in the outbox,
   /// answering a row when it did.
-  factory QueueStatement.cancelOutbox(String queue, String id) => QueueStatement._of(
+  factory QueueStatement.cancelOutbox({required String queue, required String id}) => QueueStatement._of(
     (arguments) => arguments
       ..u8(3)
       ..text(queue)
@@ -425,7 +466,7 @@ final class QueueStatement {
   );
 
   factory QueueStatement._of(void Function(KitWriter arguments) write) {
-    final answer = kitCall(_Op.statement, write);
+    final answer = kitCall(op: _Op.statement, write: write);
     if (answer.u8() != 0) {
       final message = answer.text();
       answer.end();
@@ -434,14 +475,8 @@ final class QueueStatement {
     final sql = answer.text();
     final parameters = _readParameters(answer);
     answer.end();
-    return QueueStatement._(sql, parameters);
+    return QueueStatement._(sql: sql, parameters: parameters);
   }
-
-  /// The text of the statement.
-  final String sql;
-
-  /// Its parameters, in order.
-  final List<Object> parameters;
 }
 
 /// Why [key] is no key of a gate, or `null` when it is one: 1 to 200
@@ -452,7 +487,7 @@ final class QueueStatement {
 /// queueGateKeyRefusal(''); // 'must be 1 to 200 characters'
 /// ```
 String? queueGateKeyRefusal(String key) {
-  final answer = kitCall(_Op.gateKey, (arguments) => arguments.text(key));
+  final answer = kitCall(op: _Op.gateKey, write: (arguments) => arguments.text(key));
   final refusal = answer.optionalText();
   answer.end();
   return refusal;
@@ -461,13 +496,13 @@ String? queueGateKeyRefusal(String key) {
 /// Where a drain stands after a round: whether it [isOver], and what it
 /// [handled] then.
 final class QueueDrainStep {
-  const QueueDrainStep._({required this.isOver, required this.handled});
-
   /// Whether the drain stops after this round.
   final bool isOver;
 
   /// How many messages it handled.
   final int handled;
+
+  const QueueDrainStep._({required this.isOver, required this.handled});
 }
 
 /// Where a drain stands after [round], from 0, in which [received]
@@ -475,12 +510,12 @@ final class QueueDrainStep {
 /// receives nothing, or after a thousand rounds.
 ///
 /// ```dart
-/// final step = queueDrainNext(0, handled: 0, received: 3); // not over, 3 handled
+/// final step = queueDrainNext(round: 0, handled: 0, received: 3); // not over, 3 handled
 /// ```
-QueueDrainStep queueDrainNext(int round, {required int handled, required int received}) {
+QueueDrainStep queueDrainNext({required int round, required int handled, required int received}) {
   final answer = kitCall(
-    _Op.drainNext,
-    (arguments) => arguments
+    op: _Op.drainNext,
+    write: (arguments) => arguments
       ..u32(round)
       ..u64(handled)
       ..u64(received),
@@ -493,13 +528,13 @@ QueueDrainStep queueDrainNext(int round, {required int handled, required int rec
 /// How many dead jobs a call takes: the [count], or the [refusal] of the
 /// count asked for.
 final class QueueDeadTake {
-  const QueueDeadTake._({this.count, this.refusal});
-
   /// The count, `null` when it is refused.
   final int? count;
 
   /// Why the count asked for is refused, `null` when it is not.
   final String? refusal;
+
+  const QueueDeadTake._({this.count, this.refusal});
 }
 
 /// How many dead jobs a call asking for [max] takes, all it may when
@@ -510,10 +545,13 @@ final class QueueDeadTake {
 /// queueDeadTake(11).refusal; // 'must be from 1 to 10'
 /// ```
 QueueDeadTake queueDeadTake(int? max) {
-  final answer = kitCall(_Op.deadTake, (arguments) {
-    arguments.u8(max == null ? 0 : 1);
-    if (max != null) arguments.i64(max);
-  });
+  final answer = kitCall(
+    op: _Op.deadTake,
+    write: (arguments) {
+      arguments.u8(max == null ? 0 : 1);
+      if (max != null) arguments.i64(max);
+    },
+  );
   final take = answer.u8() == 0 ? QueueDeadTake._(count: answer.i64()) : QueueDeadTake._(refusal: answer.text());
   answer.end();
   return take;
@@ -522,13 +560,13 @@ QueueDeadTake queueDeadTake(int? max) {
 /// What a sweep does with a batch: whether the host [acts] on each job,
 /// and whether it takes another batch, [isMore].
 final class DeadSweepVerdict {
-  const DeadSweepVerdict._(this.acts, {required this.isMore});
-
   /// For each job of the batch, whether the host acts on it.
   final List<bool> acts;
 
   /// Whether the host takes another batch.
   final bool isMore;
+
+  const DeadSweepVerdict._({required this.acts, required this.isMore});
 }
 
 /// The dead jobs one call took so far: each new job is handed on once,
@@ -541,34 +579,34 @@ final class DeadSweepVerdict {
 /// sweep.close();
 /// ```
 final class DeadSweep {
+  final int _handle;
+
   /// A sweep that took nothing yet.
   DeadSweep() : _handle = _open();
 
   static int _open() {
-    final answer = kitCall(_Op.sweepOpen, (arguments) {});
+    final answer = kitCall(op: _Op.sweepOpen, write: (_) {});
     final handle = answer.u64();
     answer.end();
     return handle;
   }
 
-  final int _handle;
-
   /// What to do with the batch of jobs known by [keys].
   DeadSweepVerdict next(List<String> keys) {
     final answer = kitCall(
-      _Op.sweepNext,
-      (arguments) => arguments
+      op: _Op.sweepNext,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..texts(keys),
     );
     final acts = [for (var left = answer.u32(); left > 0; left--) answer.boolean()];
-    final verdict = DeadSweepVerdict._(acts, isMore: answer.boolean());
+    final verdict = DeadSweepVerdict._(acts: acts, isMore: answer.boolean());
     answer.end();
     return verdict;
   }
 
   /// Lets go of the sweep.
-  void close() => kitCall(_Op.sweepClose, (arguments) => arguments.u64(_handle)).end();
+  void close() => kitCall(op: _Op.sweepClose, write: (arguments) => arguments.u64(_handle)).end();
 }
 
 /// How a line of the delayed jobs or of the outbox is written.
@@ -590,17 +628,6 @@ enum QueueSendingLevel {
 
 /// A line the engine asks the host to log.
 final class QueueSendingLine {
-  /// The line [message] of [scope], written as [level], carrying [fields],
-  /// and for a failure its [error] and [stackTrace].
-  const QueueSendingLine({
-    required this.scope,
-    required this.level,
-    required this.message,
-    required this.fields,
-    this.error,
-    this.stackTrace,
-  });
-
   /// The scope of the logger, such as `queue` or `database`.
   final String scope;
 
@@ -618,6 +645,17 @@ final class QueueSendingLine {
 
   /// The trace of [error].
   final StackTrace? stackTrace;
+
+  /// The line [message] of [scope], written as [level], carrying [fields],
+  /// and for a failure its [error] and [stackTrace].
+  const QueueSendingLine({
+    required this.scope,
+    required this.level,
+    required this.message,
+    required this.fields,
+    this.error,
+    this.stackTrace,
+  });
 }
 
 /// What the host does for the delayed jobs and the outbox: its broker, the
@@ -633,28 +671,35 @@ abstract interface class QueueSendingHost {
   PostgresReactionSession session();
 
   /// Publishes [body] to [queue].
-  Future<void> publish(String queue, String body);
+  Future<void> publish({required String queue, required String body});
 
   /// Takes the lock [key] for [token] for [hold], or keeps it when [token]
   /// holds it already, and answers whether it holds it.
-  Future<bool> lock(String key, String token, Duration hold);
+  Future<bool> lock({required String key, required String token, required Duration hold});
 
   /// Frees the lock [key] while [token] holds it.
-  Future<void> unlock(String key, String token);
+  Future<void> unlock({required String key, required String token});
 
   /// Leases up to [turn] due members of the sorted set for [lease].
-  Future<List<String>> claim(int turn, Duration lease);
+  Future<List<String>> claim({required int turn, required Duration lease});
 
   /// Removes each of [members] with the entry of the identifier of the same
   /// place in [ids].
-  Future<void> remove(List<String> members, List<String> ids);
+  Future<void> remove({required List<String> members, required List<String> ids});
 
   /// Parks [body], the job [id], for [queue] in the sorted set for [delay].
-  Future<void> park(String queue, String body, String id, Duration delay);
+  Future<void> park({required String queue, required String body, required String id, required Duration delay});
 
   /// Parks [body], the job [id], for [queue] for [quiet] in place of the job
   /// of [key] still waiting, its pointer kept [quiet] and [lease] more.
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease);
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  });
 
   /// Logs [line].
   void log(QueueSendingLine line);
@@ -669,33 +714,6 @@ abstract interface class QueueSendingHost {
 /// sending.start(isOutbox: true); // relays the outbox every half second
 /// ```
 final class QueueSendingHandle {
-  QueueSendingHandle._(this._handle, int lane, this._host) {
-    _lane = ServiceMailbox.serve(lane, _serve);
-  }
-
-  /// The delayed jobs and the outbox served by [host], ready: in
-  /// `__queue_delayed__` when [isDurable], in the sorted set of the host
-  /// otherwise, with the keys of [prefix], a turn of the outbox sending for
-  /// at most [turnTimeout].
-  static Future<QueueSendingHandle> initialize(
-    QueueSendingHost host, {
-    required bool isDurable,
-    required String prefix,
-    required Duration turnTimeout,
-  }) async {
-    final initialized = kitCall(
-      _Op.initialize,
-      (arguments) => arguments
-        ..u8(isDurable ? 1 : 0)
-        ..text(prefix)
-        ..i64(turnTimeout.inMilliseconds),
-    );
-    final handle = initialized.u64();
-    final lane = initialized.u32();
-    initialized.end();
-    return QueueSendingHandle._(handle, lane, host);
-  }
-
   /// The handle in the engine.
   final int _handle;
 
@@ -715,6 +733,33 @@ final class QueueSendingHandle {
   /// Whether [dispose] ran.
   bool _isDisposed = false;
 
+  QueueSendingHandle._({required this._handle, required int lane, required this._host}) {
+    _lane = ServiceMailbox.serve(lane, _serve);
+  }
+
+  /// The delayed jobs and the outbox served by [host], ready: in
+  /// `__queue_delayed__` when [isDurable], in the sorted set of the host
+  /// otherwise, with the keys of [prefix], a turn of the outbox sending for
+  /// at most [turnTimeout].
+  static Future<QueueSendingHandle> initialize({
+    required QueueSendingHost host,
+    required bool isDurable,
+    required String prefix,
+    required Duration turnTimeout,
+  }) async {
+    final initialized = kitCall(
+      op: _Op.initialize,
+      write: (arguments) => arguments
+        ..u8(isDurable ? 1 : 0)
+        ..text(prefix)
+        ..i64(turnTimeout.inMilliseconds),
+    );
+    final handle = initialized.u64();
+    final lane = initialized.u32();
+    initialized.end();
+    return QueueSendingHandle._(handle: handle, lane: lane, host: host);
+  }
+
   /// Whether [dispose] ran.
   bool get isDisposed => _isDisposed;
 
@@ -728,11 +773,11 @@ final class QueueSendingHandle {
   Future<int> relay() => _turn(_Op.relay);
 
   /// Starts the loop of the outbox, or of the delayed jobs, unless it runs.
-  void start({required bool isOutbox}) => unawaited(_call(_Op.start, isOutbox: isOutbox));
+  void start(bool isOutbox) => unawaited(_call(op: _Op.start, isOutbox: isOutbox));
 
   /// Stops the loop of the outbox, or of the delayed jobs, once its turn is
   /// over.
-  Future<void> stop({required bool isOutbox}) => _call(_Op.stop, isOutbox: isOutbox);
+  Future<void> stop(bool isOutbox) => _call(op: _Op.stop, isOutbox: isOutbox);
 
   /// Lets go of the handle and of the lane; the loops must be stopped.
   /// Does nothing the second time.
@@ -740,16 +785,17 @@ final class QueueSendingHandle {
     if (_isDisposed) return;
     _isDisposed = true;
     _lane.leave();
-    kitCall(_Op.dispose, (arguments) => arguments.u64(_handle)).end();
+    kitCall(op: _Op.dispose, write: (arguments) => arguments.u64(_handle)).end();
     _errors.clear();
   }
 
-  Future<void> _call(int op, {required bool isOutbox}) async {
-    final answer = await ServiceMailbox.call(op, (arguments) {
-      arguments
+  Future<void> _call({required int op, required bool isOutbox}) async {
+    final answer = await ServiceMailbox.call(
+      op,
+      (arguments) => arguments
         ..u64(_handle)
-        ..u8(isOutbox ? 1 : 0);
-    });
+        ..u8(isOutbox ? 1 : 0),
+    );
     answer
       ..u8()
       ..end();
@@ -762,27 +808,27 @@ final class QueueSendingHandle {
       answer.end();
       return count;
     }
-    final thrown = _cause(answer, isTaken: true);
+    final thrown = _cause(reader: answer, isTaken: true);
     Error.throwWithStackTrace(thrown.error, thrown.stackTrace);
   }
 
   /// The error and trace of the cause [reader] holds, taken out of the
   /// errors kept when [isTaken].
-  _Thrown _cause(KitReader reader, {required bool isTaken}) {
+  _Thrown _cause({required KitReader reader, required bool isTaken}) {
     switch (reader.u8()) {
       case 0:
         final token = reader.u32();
         final text = reader.text();
         final kept = isTaken ? _errors.remove(token) : _errors[token];
-        return kept ?? _Thrown(StateError(text), StackTrace.current);
+        return kept ?? _Thrown(error: StateError(text), stackTrace: StackTrace.current);
       case 1:
-        return _Thrown(postgresFailureOf(reader.bytes()), StackTrace.current);
+        return _Thrown(error: postgresFailureOf(reader.bytes()), stackTrace: StackTrace.current);
       case 2:
-        return _Thrown(FormatException(reader.text()), StackTrace.current);
+        return _Thrown(error: FormatException(reader.text()), stackTrace: StackTrace.current);
       default:
         return _Thrown(
-          TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
-          StackTrace.current,
+          error: TimeoutException('Future not completed', Duration(microseconds: reader.i64())),
+          stackTrace: StackTrace.current,
         );
     }
   }
@@ -808,18 +854,25 @@ final class QueueSendingHandle {
           answer.u8(0);
           session.writeTo(answer);
         case 1:
-          await _host.publish(reader.text(), reader.text());
+          await _host.publish(queue: reader.text(), body: reader.text());
           answer.u8(0);
         case 2:
-          final isHeld = await _host.lock(reader.text(), reader.text(), Duration(milliseconds: reader.i64()));
+          final isHeld = await _host.lock(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(milliseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0);
         case 3:
-          await _host.unlock(reader.text(), reader.text());
+          await _host.unlock(key: reader.text(), token: reader.text());
           answer.u8(0);
         case 4:
-          final members = await _host.claim(reader.u32(), Duration(milliseconds: reader.i64()));
+          final members = await _host.claim(
+            turn: reader.u32(),
+            lease: Duration(milliseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u32(members.length);
@@ -833,26 +886,31 @@ final class QueueSendingHandle {
             members.add(reader.text());
             ids.add(reader.text());
           }
-          await _host.remove(members, ids);
+          await _host.remove(members: members, ids: ids);
           answer.u8(0);
         case 6:
-          await _host.park(reader.text(), reader.text(), reader.text(), Duration(milliseconds: reader.i64()));
+          await _host.park(
+            queue: reader.text(),
+            body: reader.text(),
+            id: reader.text(),
+            delay: Duration(milliseconds: reader.i64()),
+          );
           answer.u8(0);
         default:
           await _host.debounce(
-            reader.text(),
-            reader.text(),
-            reader.text(),
-            reader.text(),
-            Duration(milliseconds: reader.i64()),
-            Duration(milliseconds: reader.i64()),
+            queue: reader.text(),
+            key: reader.text(),
+            body: reader.text(),
+            id: reader.text(),
+            quiet: Duration(milliseconds: reader.i64()),
+            lease: Duration(milliseconds: reader.i64()),
           );
           answer.u8(0);
       }
       return answer.finish();
     } on Object catch (error, stackTrace) {
       final token = ++_next;
-      _errors[token] = _Thrown(error, stackTrace);
+      _errors[token] = _Thrown(error: error, stackTrace: stackTrace);
       return (KitWriter()
             ..u8(1)
             ..u32(token)
@@ -865,7 +923,7 @@ final class QueueSendingHandle {
   QueueSendingLine _line(KitReader reader) {
     final scope = reader.text();
     final level = reader.u8();
-    final thrown = level == 4 ? _cause(reader, isTaken: false) : null;
+    final thrown = level == 4 ? _cause(reader: reader, isTaken: false) : null;
     final message = reader.text();
     final fields = <String, Object?>{
       for (var left = reader.u32(); left > 0; left--)
@@ -889,12 +947,12 @@ final class QueueSendingHandle {
 
 /// An error a step threw, with its trace.
 final class _Thrown {
-  /// The error [error], thrown at [stackTrace].
-  const _Thrown(this.error, this.stackTrace);
-
   /// The error.
   final Object error;
 
   /// Where it was thrown.
   final StackTrace stackTrace;
+
+  /// The error [error], thrown at [stackTrace].
+  const _Thrown({required this.error, required this.stackTrace});
 }

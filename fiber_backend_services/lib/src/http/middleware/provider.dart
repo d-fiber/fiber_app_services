@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../routing/pipeline.dart';
-import '../runtime.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
 
 /// A middleware that makes the value [create] returns readable with
 /// [RequestContext.read] by every handler below it.
@@ -46,8 +46,6 @@ import '../runtime.dart';
 /// ```
 Middleware provider<T extends Object?>(
   T Function(RequestContext context) create,
-) {
-  return (handler) {
-    return (context) => handler(context.provide(() => create(context)));
-  };
-}
+) =>
+    (handler) =>
+        (context) => handler(context.provide(() => create(context)));

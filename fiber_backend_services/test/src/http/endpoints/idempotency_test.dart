@@ -43,7 +43,6 @@ import '../../support/serving.dart';
 
 final class _Orders extends Post<String> {
   int runs = 0;
-
   Completer<void>? hold;
 
   @override
@@ -51,7 +50,7 @@ final class _Orders extends Post<String> {
     runs++;
     await hold?.future;
     if (context.body == 'break') throw StateError('down');
-    return Ok('order $runs of ${context.body}', status: 201);
+    return Ok(value: 'order $runs of ${context.body}', status: 201);
   }
 }
 
@@ -65,14 +64,14 @@ final class _Uploads extends Post<void> {
       0,
       (count, chunk) => count + chunk.length,
     );
-    return Ok('upload $runs of $bytes bytes', status: 201);
+    return Ok(value: 'upload $runs of $bytes bytes', status: 201);
   }
 }
 
 final class _SignIn extends Post<void> {
   @override
   Result<String> call(RequestContext<void> context) => const Ok(
-    'signed in',
+    value: 'signed in',
     headers: {
       'set-cookie': ['session=a; HttpOnly', 'theme=dark'],
       'link': ['</a>; rel=next', '</b>; rel=prev'],
@@ -87,18 +86,17 @@ final class _Refresh extends Post<void> {
   Result<String> call(RequestContext<void> context) {
     runs++;
     return Ok(
-      'tokens $runs',
+      value: 'tokens $runs',
       headers: const {'cache-control': 'private, No-Store'},
     );
   }
 }
 
 final class _Feed extends Post<void> {
-  _Feed(this.rest);
-
   final Completer<void> rest;
-
   int runs = 0;
+
+  _Feed(this.rest);
 
   @override
   Result<String> call(RequestContext<void> context) {
@@ -133,11 +131,7 @@ String _keyOf(String presented) => IdempotencyKeys(Valkey.client).keyOf(
 
 Handler _serving(_Orders route) => const Pipeline().addMiddleware(requestScope()).addHandler(Endpoints([route]).call);
 
-Future<Reply> _post(
-  _Orders route, {
-  required String body,
-  String? key,
-}) => send(
+Future<Reply> _post({required _Orders route, required String body, String? key}) => send(
   _serving(route),
   method: 'POST',
   path: '/',
@@ -149,11 +143,11 @@ Future<Reply> _post(
 );
 
 void main() {
-  setUpAll(() async {
-    await Valkey.initialize(
+  setUpAll(
+    () => Valkey.initialize(
       Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set')),
-    );
-  });
+    ),
+  );
 
   tearDownAll(Valkey.dispose);
 
@@ -161,8 +155,8 @@ void main() {
     final route = _Orders();
     final key = _newKey();
 
-    final first = await _post(route, body: 'milk', key: key);
-    final again = await _post(route, body: 'milk', key: key);
+    final first = await _post(route: route, body: 'milk', key: key);
+    final again = await _post(route: route, body: 'milk', key: key);
 
     expect(route.runs, 1);
     expect(first.status, 201);
@@ -176,9 +170,9 @@ void main() {
   test('refuses a key sent again with another body', () async {
     final route = _Orders();
     final key = _newKey();
-    await _post(route, body: 'milk', key: key);
+    await _post(route: route, body: 'milk', key: key);
 
-    final other = await _post(route, body: 'bread', key: key);
+    final other = await _post(route: route, body: 'bread', key: key);
 
     expect(other.status, 409);
     expect(other.body, contains('another body'));
@@ -219,13 +213,13 @@ void main() {
     addTearDown(_initializeUnprefixed);
 
     await Valkey.initialize(_withPrefix('staging-'));
-    final staging = await _post(route, body: 'milk', key: key);
+    final staging = await _post(route: route, body: 'milk', key: key);
     final stored = await Valkey.client.command([
       'KEYS',
       'staging-scribe:idempotency:*',
     ]);
     await Valkey.initialize(_withPrefix('production-'));
-    final production = await _post(route, body: 'bread', key: key);
+    final production = await _post(route: route, body: 'bread', key: key);
 
     expect(staging.status, 201);
     expect(staging.body, 'order 1 of milk');
@@ -238,9 +232,9 @@ void main() {
     final route = _Orders()..hold = Completer();
     final key = _newKey();
 
-    final first = _post(route, body: 'milk', key: key);
+    final first = _post(route: route, body: 'milk', key: key);
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    final second = await _post(route, body: 'milk', key: key);
+    final second = await _post(route: route, body: 'milk', key: key);
     route.hold!.complete();
 
     expect(second.status, 409);
@@ -252,8 +246,8 @@ void main() {
     final route = _Orders();
     final key = _newKey();
 
-    expect((await _post(route, body: 'break', key: key)).status, 500);
-    expect((await _post(route, body: 'break', key: key)).status, 500);
+    expect((await _post(route: route, body: 'break', key: key)).status, 500);
+    expect((await _post(route: route, body: 'break', key: key)).status, 500);
 
     expect(route.runs, 2);
   });
@@ -261,9 +255,9 @@ void main() {
   test('runs every send without a key, and refuses a key too long', () async {
     final route = _Orders();
 
-    await _post(route, body: 'milk');
-    await _post(route, body: 'milk');
-    final long = await _post(route, body: 'milk', key: 'k' * 256);
+    await _post(route: route, body: 'milk');
+    await _post(route: route, body: 'milk');
+    final long = await _post(route: route, body: 'milk', key: 'k' * 256);
 
     expect(route.runs, 2);
     expect(long.status, 400);
@@ -306,7 +300,7 @@ void main() {
     request.headers.set('idempotency-key', key);
     final response = await request.close().timeout(const Duration(seconds: 5));
     final chunks = StreamIterator(response);
-    final first = await chunks.moveNext().timeout(const Duration(seconds: 5));
+    final isFirst = await chunks.moveNext().timeout(const Duration(seconds: 5));
     final chunk = String.fromCharCodes(chunks.current);
     rest.complete();
     await chunks.cancel();
@@ -317,7 +311,7 @@ void main() {
       headers: {'idempotency-key': key},
     );
 
-    expect(first, isTrue);
+    expect(isFirst, isTrue);
     expect(chunk, 'first');
     expect(again.headers['idempotent-replayed'], isNull);
     expect(route.runs, 2);
@@ -354,12 +348,12 @@ void main() {
     final keys = IdempotencyKeys(Valkey.client);
     final key = _keyOf(presented);
     final fingerprint = '${sha256.convert(const [])}';
-    await keys.take(key, fingerprint);
+    await keys.take(key: key, fingerprint: fingerprint);
     await keys.settle(
-      key,
-      fingerprint,
+      key: key,
+      fingerprint: fingerprint,
       status: 200,
-      headers: const [HeaderField('Cache-Control', 'no-store')],
+      headers: const [HeaderField(name: 'Cache-Control', value: 'no-store')],
       answer: utf8.encode('tokens of a rotated refresh token'),
     );
 

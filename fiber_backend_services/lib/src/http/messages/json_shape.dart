@@ -108,12 +108,13 @@ final _structural = List<bool>.generate(
 
 /// The refusal of a JSON body that nests deeper than [_maxJsonDepth].
 const _tooDeep = Refusal.invalid(
-  'The JSON body nests deeper than $_maxJsonDepth levels.',
+  message: 'The JSON body nests deeper than $_maxJsonDepth levels.',
 );
 
 /// The refusal of a JSON body with an object of more than
 /// [_maxJsonObjectMembers] members.
 const _crowded = Refusal.invalid(
-  'An object of the JSON body holds more than $_maxJsonObjectMembers '
-  'members.',
+  message:
+      'An object of the JSON body holds more than $_maxJsonObjectMembers '
+      'members.',
 );

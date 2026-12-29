@@ -32,7 +32,7 @@ import 'package:test/test.dart';
 
 void main() {
   test('writes and reads the field of a presence', () {
-    final field = presenceField('ana', '{"name":"Ana"}', 1761000000000);
+    final field = presenceField(key: 'ana', state: '{"name":"Ana"}', until: 1761000000000);
     expect(
       field,
       '{"key":"ana","state":{"name":"Ana"},"until":1761000000000}',
@@ -45,8 +45,8 @@ void main() {
   });
 
   test('writes and reads the changes of a presence', () {
-    final joined = readPresenceChange(presenceJoin('r1', 'ana', '[1]'))!;
-    final left = readPresenceChange(presenceLeave('r1', 'ana'))!;
+    final joined = readPresenceChange(presenceJoin(ref: 'r1', key: 'ana', state: '[1]'))!;
+    final left = readPresenceChange(presenceLeave(ref: 'r1', key: 'ana'))!;
 
     expect(joined.ref, 'r1');
     expect(joined.key, 'ana');

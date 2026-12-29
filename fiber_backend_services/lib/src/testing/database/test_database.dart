@@ -30,11 +30,10 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:fiber_backend_services/src/database/database.dart';
+import 'package:fiber_backend_services/src/database/sql/sql_identifier.dart';
+import 'package:fiber_backend_services/src/types/scope/system.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-
-import '../../clients/postgres/database/database.dart';
-import '../../clients/postgres/sql/sql_identifier.dart';
-import '../../types/scope/system.dart';
 
 /// A real Postgres for tests, in a schema of its own, dropped afterwards.
 ///
@@ -64,6 +63,10 @@ abstract final class TestDatabase {
   /// Whether [initialize] completed and [dispose] has not run since.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
+  /// The schema that holds the extensions the models ask for, shared by
+  /// every test file.
+  static const String extensionSchema = 'fiber_test_extensions';
+
   /// Whether the schema of the test database exists, now and as it
   /// changes: `false` before [initialize] completes and after [dispose].
   static Observable<bool> get isInitialized => _isInitialized.observable();
@@ -74,14 +77,14 @@ abstract final class TestDatabase {
   static String get schema => _schema ?? (throw NotInitializedError(name: 'TestDatabase'));
 
   /// Creates a fresh schema, initializes [Postgres] on it, with a replica on the
-  /// same database when [withReplica], for the reads that ask for one.
+  /// same database when [isWithReplica], for the reads that ask for one.
   ///
   /// `DATABASE_TEST_DIRECT_URL` is the address of Postgres itself, for a
   /// `DATABASE_TEST_URL` that names a pooler with `pooler=transaction`.
   ///
   /// Throws a [StateError] that says what to set when `DATABASE_TEST_URL`
   /// is not set.
-  static Future<void> initialize({bool withReplica = false}) async {
+  static Future<void> initialize({bool isWithReplica = false}) async {
     final url = Platform.environment['DATABASE_TEST_URL'];
     if (url == null || url.isEmpty) {
       throw StateError(
@@ -103,16 +106,12 @@ abstract final class TestDatabase {
     final scoped = inSchema(url);
     await Postgres.initialize(
       scoped,
-      readUrl: withReplica ? scoped : null,
+      readUrl: isWithReplica ? scoped : null,
       directUrl: direct == null ? null : inSchema(direct),
     );
     _schema = schema;
     _isInitialized.set(true);
   }
-
-  /// The schema that holds the extensions the models ask for, shared by
-  /// every test file.
-  static const String extensionSchema = 'fiber_test_extensions';
 
   /// Installs `btree_gist`, which an exclusion rule asks for, in
   /// [extensionSchema] when the database does not have it yet.

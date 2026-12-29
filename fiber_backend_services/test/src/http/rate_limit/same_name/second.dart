@@ -31,16 +31,16 @@ import 'package:fiber_backend_services/server.dart';
 
 /// A type named like the one of the other library, as two packages may.
 final class Token {
-  /// A token saying [origin].
-  const Token(this.origin);
-
   /// The library this token comes from.
   final String origin;
+
+  /// A token saying [origin].
+  const Token(this.origin);
 }
 
 /// A route named like the one of the other library, as two files of
 /// `routes/` may.
 final class Live extends Get<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('second');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'second');
 }

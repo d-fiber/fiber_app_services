@@ -46,12 +46,12 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/lines'),
+        EngineRoute(methods: ['GET'], pattern: '/lines'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(
           200,
-          headers: const [HeaderField('content-type', 'text/plain')],
+          headers: const [HeaderField(name: 'content-type', value: 'text/plain')],
         )!;
         for (var line = 0; line < 100; line++) {
           await sink.add(utf8.encode('line $line\n'));
@@ -59,7 +59,7 @@ void main() {
         await sink.close();
       },
     );
-    final reply = await send(server, 'GET', '/lines');
+    final reply = await send(server: server, method: 'GET', path: '/lines');
     final status = reply.status;
     final body = reply.body;
     expect(status, 200);
@@ -74,11 +74,11 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/report'),
+        EngineRoute(methods: ['GET'], pattern: '/report'),
       ],
       onRequest: (request) => request.respondFile(200, file.path),
     );
-    final reply = await send(server, 'GET', '/report');
+    final reply = await send(server: server, method: 'GET', path: '/report');
     final status = reply.status;
     final headers = reply.headers;
     final body = reply.body;
@@ -92,7 +92,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/lines'),
+        EngineRoute(methods: ['GET'], pattern: '/lines'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -107,9 +107,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'GET',
-      '/lines',
+      server: server,
+      method: 'GET',
+      path: '/lines',
     ).timeout(const Duration(seconds: 10));
     final status = reply.status;
     final body = reply.body;
@@ -125,7 +125,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/lines'),
+          EngineRoute(methods: ['GET'], pattern: '/lines'),
         ],
         onRequest: (request) async {
           await request.respondStream(200)!.add(utf8.encode('first line\n'));
@@ -134,7 +134,7 @@ void main() {
         onError: (error, _) => errors.add(error),
       );
       await expectLater(
-        send(server, 'GET', '/lines').timeout(const Duration(seconds: 5)),
+        send(server: server, method: 'GET', path: '/lines').timeout(const Duration(seconds: 5)),
         throwsA(isA<HttpException>()),
       );
       expect(errors.map((error) => '$error'), [
@@ -147,7 +147,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/blocks'),
+        EngineRoute(methods: ['GET'], pattern: '/blocks'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -158,9 +158,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'GET',
-      '/blocks',
+      server: server,
+      method: 'GET',
+      path: '/blocks',
     ).timeout(const Duration(seconds: 10));
     final status = reply.status;
     final body = reply.body;
@@ -180,7 +180,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/flood'),
+        EngineRoute(methods: ['GET'], pattern: '/flood'),
       ],
       onRequest: (request) async {
         final sink = request.respondStream(200)!;
@@ -211,7 +211,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/<status>'),
+        EngineRoute(methods: ['GET'], pattern: '/<status>'),
       ],
       onRequest: (request) {
         final status = int.parse(request.head.params['status']!);
@@ -229,12 +229,12 @@ void main() {
 
     final statuses = <int>[];
     for (final status in [101, 199, 600, 65736, -4, 99, 1000, 299]) {
-      statuses.add((await send(server, 'GET', '/$status')).status);
+      statuses.add((await send(server: server, method: 'GET', path: '/$status')).status);
     }
 
     expect(statuses, [500, 500, 500, 500, 500, 500, 500, 299]);
     expect(
-      [for (final record in logged) record.fields['status']],
+      logged.map((record) => record.fields['status']).toList(),
       [101, 199, 600, 65535, 0, 99, 1000],
     );
   });
@@ -244,12 +244,12 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/sync'),
-        EngineRoute(['GET'], '/async'),
-        EngineRoute(['GET'], '/stream'),
+        EngineRoute(methods: ['GET'], pattern: '/sync'),
+        EngineRoute(methods: ['GET'], pattern: '/async'),
+        EngineRoute(methods: ['GET'], pattern: '/stream'),
       ],
       onRequest: (request) async {
-        const headers = [HeaderField('x-v', 'a\u007fb')];
+        const headers = [HeaderField(name: 'x-v', value: 'a\u007fb')];
         switch (request.head.path) {
           case '/sync':
             request.respond(200, headers: headers);
@@ -265,9 +265,9 @@ void main() {
 
     for (final path in ['/sync', '/async', '/stream']) {
       final reply = await send(
-        server,
-        'GET',
-        path,
+        server: server,
+        method: 'GET',
+        path: path,
       ).timeout(const Duration(seconds: 3));
       final status = reply.status;
       expect(status, 500, reason: path);

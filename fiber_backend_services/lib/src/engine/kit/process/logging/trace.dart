@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -54,6 +54,21 @@ abstract final class _Op {
 /// headers['traceparent'] = span.traceparent;
 /// ```
 final class TraceSpan {
+  /// The identifier of the trace, 32 lower-case hexadecimal digits, shared
+  /// by every server the request crosses.
+  final String traceId;
+
+  /// The identifier of this span, 16 lower-case hexadecimal digits, drawn
+  /// at random for each span.
+  final String spanId;
+
+  /// The `traceparent` header a call to another service sends, version
+  /// `00`, with this span as its parent and the sampled flag carried on.
+  final String traceparent;
+
+  /// The vendor state carried on, or null when none was kept.
+  final String? tracestate;
+
   /// The span [spanId] of the trace [traceId], sent on as [traceparent],
   /// as the engine hands it with a request it received
   /// (`RequestHead.trace`).
@@ -68,15 +83,15 @@ final class TraceSpan {
   const TraceSpan({required this.traceId, required this.spanId, required this.traceparent, this.tracestate});
 
   /// The span [spanId] of the trace [traceId], sent on as [traceparent].
-  TraceSpan._(this.traceId, this.spanId, this.traceparent, this.tracestate);
+  TraceSpan._({required this.traceId, required this.spanId, required this.traceparent, required this.tracestate});
 
   /// The span the kit wrote to [answer].
   TraceSpan._read(KitReader answer)
     : this._(
-        answer.text(),
-        answer.text(),
-        answer.text(),
-        answer.optionalText(),
+        traceId: answer.text(),
+        spanId: answer.text(),
+        traceparent: answer.text(),
+        tracestate: answer.optionalText(),
       );
 
   /// A new trace, with a new span, not sampled.
@@ -84,7 +99,7 @@ final class TraceSpan {
   /// ```dart
   /// TraceSpan.start().traceparent; // 00-<32 hex>-<16 hex>-00
   /// ```
-  factory TraceSpan.start() => TraceSpan._read(kitCall(_Op.start, (_) {}));
+  factory TraceSpan.start() => TraceSpan._read(kitCall(op: _Op.start, write: (_) {}));
 
   /// A new span in the trace [traceparent] names, carrying [tracestate]
   /// on, or null when [traceparent] is absent or not a header the W3C Trace
@@ -104,26 +119,11 @@ final class TraceSpan {
   /// ```
   static TraceSpan? continuing(String? traceparent, String? tracestate) {
     final answer = kitCall(
-      _Op.continuing,
-      (arguments) => arguments
+      op: _Op.continuing,
+      write: (arguments) => arguments
         ..optionalText(traceparent)
         ..optionalText(tracestate),
     );
     return answer.boolean() ? TraceSpan._read(answer) : null;
   }
-
-  /// The identifier of the trace, 32 lower-case hexadecimal digits, shared
-  /// by every server the request crosses.
-  final String traceId;
-
-  /// The identifier of this span, 16 lower-case hexadecimal digits, drawn
-  /// at random for each span.
-  final String spanId;
-
-  /// The `traceparent` header a call to another service sends, version
-  /// `00`, with this span as its parent and the sampled flag carried on.
-  final String traceparent;
-
-  /// The vendor state carried on, or null when none was kept.
-  final String? tracestate;
 }

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_kit::service::ops` this file calls.
 abstract final class _Op {
@@ -107,11 +107,11 @@ sealed class SetupStep {
 
 /// Initializes [capability].
 final class InitializeCapabilityStep extends SetupStep {
-  /// The setup of [capability].
-  const InitializeCapabilityStep(this.capability);
-
   /// The capability to initialize.
   final SetupCapability capability;
+
+  /// The setup of [capability].
+  const InitializeCapabilityStep(this.capability);
 }
 
 /// Registers the models of the project.
@@ -122,11 +122,11 @@ final class RegisterModelsStep extends SetupStep {
 
 /// Registers [tables].
 final class RegisterTablesStep extends SetupStep {
-  /// The registration of [tables].
-  const RegisterTablesStep(this.tables);
-
   /// The tables to register.
   final SetupTables tables;
+
+  /// The registration of [tables].
+  const RegisterTablesStep(this.tables);
 }
 
 /// Migrates the database.
@@ -152,17 +152,29 @@ List<SetupStep> capabilitiesPlan({
   bool isMailOn = false,
   bool isSmsOn = false,
   bool isBucketOn = false,
-  bool hasRoles = false,
-  bool hasQueues = false,
-  bool hasCrons = false,
-  bool hasModels = false,
-  bool hasMigrations = false,
+  bool isRoleDeclared = false,
+  bool isQueueDeclared = false,
+  bool isCronDeclared = false,
+  bool isModelDeclared = false,
+  bool isMigrationDeclared = false,
 }) {
-  final answer = kitCall(_Op.plan, (arguments) {
-    for (final isOn in [isMailOn, isSmsOn, isBucketOn, hasRoles, hasQueues, hasCrons, hasModels, hasMigrations]) {
-      arguments.u8(isOn ? 1 : 0);
-    }
-  });
+  final answer = kitCall(
+    op: _Op.plan,
+    write: (arguments) {
+      for (final isOn in [
+        isMailOn,
+        isSmsOn,
+        isBucketOn,
+        isRoleDeclared,
+        isQueueDeclared,
+        isCronDeclared,
+        isModelDeclared,
+        isMigrationDeclared,
+      ]) {
+        arguments.u8(isOn ? 1 : 0);
+      }
+    },
+  );
   return List.unmodifiable(answer.bytes().map(_step));
 }
 
@@ -181,14 +193,15 @@ List<SetupTables> capabilityTables({
   bool isQueue = false,
   bool isCron = false,
 }) {
-  final answer = kitCall(_Op.tables, (arguments) {
-    for (final isOn in [isMail, isBucket, isAuth, isApp, isQueue, isCron]) {
-      arguments.u8(isOn ? 1 : 0);
-    }
-  });
-  return List.unmodifiable([
-    for (final code in answer.bytes()) SetupTables.values[code - 0x20],
-  ]);
+  final answer = kitCall(
+    op: _Op.tables,
+    write: (arguments) {
+      for (final isOn in [isMail, isBucket, isAuth, isApp, isQueue, isCron]) {
+        arguments.u8(isOn ? 1 : 0);
+      }
+    },
+  );
+  return List.unmodifiable(answer.bytes().map((code) => SetupTables.values[code - 0x20]));
 }
 
 /// The step of the byte [code].
@@ -212,20 +225,20 @@ SetupStep _step(int code) => switch (code) {
 /// initialized.disposals(); // [SetupCapability.database, SetupCapability.valkey]
 /// ```
 final class InitializedCapabilities {
+  /// The handle of the record in the engine.
+  final int _handle;
+
   /// An empty record.
-  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(_Op.create, (arguments) {}).u64());
+  factory InitializedCapabilities() => InitializedCapabilities._(kitCall(op: _Op.create, write: (_) {}).u64());
 
   InitializedCapabilities._(this._handle) {
     kitHandles.attach(this, _handle);
   }
 
-  /// The handle of the record in the engine.
-  final int _handle;
-
   /// Records that [capability] is initialized.
   void record(SetupCapability capability) => kitCall(
-    _Op.initialized,
-    (arguments) => arguments
+    op: _Op.initialized,
+    write: (arguments) => arguments
       ..u64(_handle)
       ..u8(capability.index),
   );
@@ -240,7 +253,7 @@ final class InitializedCapabilities {
 
   /// The capabilities [op] answers.
   List<SetupCapability> _capabilities(int op) {
-    final answer = kitCall(op, (arguments) => arguments.u64(_handle));
-    return List.unmodifiable([for (final code in answer.bytes()) SetupCapability.values[code]]);
+    final answer = kitCall(op: op, write: (arguments) => arguments.u64(_handle));
+    return List.unmodifiable(answer.bytes().map((code) => SetupCapability.values[code]));
   }
 }

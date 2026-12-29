@@ -36,7 +36,7 @@ const _route = CountedRule(
   penalty: Duration(seconds: 90),
   maxPenalty: Duration(minutes: 15),
   strikeMemory: Duration(hours: 1),
-  failOpen: true,
+  isFailOpen: true,
 );
 
 void main() {
@@ -44,9 +44,9 @@ void main() {
     // Arrange
     final counter = RateCounter.memory();
     Future<AdmissionOutcome> call() => admit(
-      counter,
+      counter: counter,
       caller: AdmittedCaller.service,
-      identified: false,
+      isIdentified: false,
       address: '203.0.113.7',
       secret: 's3cret',
       presented: 's3cret',
@@ -62,7 +62,7 @@ void main() {
     expect(
       second,
       isA<AdmissionRefused>()
-          .having((refused) => refused.unavailable, 'unavailable', isFalse)
+          .having((refused) => refused.isLimiterDown, 'unavailable', isFalse)
           .having((refused) => refused.retryAfter, 'retryAfter', const Duration(seconds: 90))
           .having((refused) => refused.message, 'message', 'Too many calls; try again later.'),
     );
@@ -73,9 +73,9 @@ void main() {
     // Arrange
     final counter = RateCounter.memory();
     Future<AdmissionOutcome> call() => admit(
-      counter,
+      counter: counter,
       caller: AdmittedCaller.service,
-      identified: false,
+      isIdentified: false,
       address: '203.0.113.7',
       secret: 's3cret',
       presented: 'wrong',
@@ -108,17 +108,17 @@ void main() {
     final counter = RateCounter.memory();
 
     // Act
-    final first = await admit(counter, caller: AdmittedCaller.webhook, identified: false);
+    final first = await admit(counter: counter, caller: AdmittedCaller.webhook, isIdentified: false);
     final verified = await admit(
-      counter,
+      counter: counter,
       caller: AdmittedCaller.webhook,
-      identified: false,
+      isIdentified: false,
       stage: AdmissionStage.verified,
     );
     final refused = await admit(
-      counter,
+      counter: counter,
       caller: AdmittedCaller.webhook,
-      identified: false,
+      isIdentified: false,
       stage: AdmissionStage.refused,
     );
 
@@ -134,10 +134,10 @@ void main() {
     final counter = RateCounter.memory();
 
     // Act
-    final reserved = await unprovenQuota(counter, UnprovenQuotaStep.reserve, '::1');
+    final reserved = await unprovenQuota(counter: counter, step: UnprovenQuotaStep.reserve, address: '::1');
     final counted = Map.of(counter.counts);
-    await unprovenQuota(counter, UnprovenQuotaStep.release, '::1');
-    final blocked = await unprovenQuota(counter, UnprovenQuotaStep.block, '::1');
+    await unprovenQuota(counter: counter, step: UnprovenQuotaStep.release, address: '::1');
+    final blocked = await unprovenQuota(counter: counter, step: UnprovenQuotaStep.block, address: '::1');
 
     // Assert
     expect(reserved, isA<AdmissionPass>());

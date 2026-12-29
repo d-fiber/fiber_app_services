@@ -29,12 +29,14 @@
 
 import 'dart:io';
 
-import '../../backend.dart';
-import '../../registry.dart' show ProjectCapabilities, ServicesStartup;
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/registry.dart' show ProjectCapabilities, ServicesStartup;
 
-import '../http/routing/pipeline.dart';
-import '../http/runtime.dart';
-import 'server_mode.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/server_mode.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
 
 /// The server of a scribe project: what is initialized before it listens, the
 /// routes it serves, and how it starts, stops and reloads.
@@ -85,7 +87,7 @@ import 'server_mode.dart';
 ///   Map<String, String> get fileVariables => {'VALKEY_URL': '...'};
 ///
 ///   @override
-///   Handler routes() => RouteTable([ScribeRoute('/', endpoints: Endpoints([Welcome()]))]).call;
+///   Handler routes() => RouteTable([ScribeRoute(pattern: '/', endpoints: Endpoints([Welcome()]))]).call;
 /// }
 ///
 /// Future<void> main() => const App().run(const ProductionMode());
@@ -139,6 +141,10 @@ abstract base class ScribeServer {
   /// isolates.
   Future<void> initialize({required InternetAddress address, required int port}) async {}
 
+  /// Whether [initialize] completed in this isolate. A server lives as long
+  /// as its isolate, so it never turns `false` again.
+  Observable<bool> get isInitialized => _flagOf(this).observable();
+
   /// The flat routes of `backend/lib/`, one [ScribeRoute] per file, which the
   /// generated server returns from its `buildRoutes()`, or null, the
   /// default, for a server whose [routes] is written by hand.
@@ -166,8 +172,19 @@ abstract base class ScribeServer {
   /// `MAX_CONCURRENT_REQUESTS` out of bounds, or a `CORS_ORIGINS` that is
   /// not a list of origins, stops the server with a `ConfigurationError`
   /// that names the variable, before a service starts or a migration runs.
-  Future<void> run(ServerMode mode) => runServer(this, mode: mode);
+  Future<void> run(ServerMode mode) => runServer(server: this, mode: mode);
 
   /// Creates or releases nothing, for a server without services.
   static Future<void> _nothing() async {}
 }
+
+/// The [ScribeServer.isInitialized] of each server. A server is a
+/// constant, so the flag lives beside it rather than in a field.
+final Expando<ObservableBoolean> _initializedFlags = Expando('isInitialized');
+
+ObservableBoolean _flagOf(ScribeServer server) => _initializedFlags[server] ??= ObservableBoolean();
+
+/// Turns the [ScribeServer.isInitialized] of [server] `true`, once its
+/// [ScribeServer.initialize] completed.
+@internal
+void markServerInitialized(ScribeServer server) => _flagOf(server).set(true);

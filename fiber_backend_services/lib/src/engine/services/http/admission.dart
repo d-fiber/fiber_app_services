@@ -26,9 +26,9 @@
 // Unauthorized copying or reproduction of this script, in whole or in part,
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
-import '../../kit/call/codec.dart';
-import '../call/mailbox.dart';
-import 'rate_counter.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/services/call/mailbox.dart';
+import 'package:fiber_backend_services/src/engine/services/http/rate_counter.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -93,38 +93,38 @@ sealed class AdmissionOutcome {
 /// The call goes on; [proven] is the caller to record as proven, a
 /// service or a webhook, when the host had not proved one.
 final class AdmissionPass extends AdmissionOutcome {
-  /// A call let in, recording [proven].
-  const AdmissionPass(this.proven);
-
   /// The caller to record, or null.
   final AdmittedCaller? proven;
+
+  /// A call let in, recording [proven].
+  const AdmissionPass(this.proven);
 }
 
 /// The call is refused by a counter: `429` with [message], or `503` when
-/// [unavailable], to try again after [retryAfter].
+/// [isLimiterDown], to try again after [retryAfter].
 final class AdmissionRefused extends AdmissionOutcome {
-  /// A refusal.
-  const AdmissionRefused({required this.unavailable, required this.retryAfter, required this.message});
-
   /// Whether the counter could not count, rather than the caller being
   /// over a limit.
-  final bool unavailable;
+  final bool isLimiterDown;
 
   /// The wait before another try.
   final Duration retryAfter;
 
   /// The message of the refusal.
   final String message;
+
+  /// A refusal.
+  const AdmissionRefused({required this.isLimiterDown, required this.retryAfter, required this.message});
 }
 
 /// The caller does not prove the kind its route allows: `401` with
 /// [message].
 final class AdmissionUnauthenticated extends AdmissionOutcome {
-  /// A caller not proven.
-  const AdmissionUnauthenticated(this.message);
-
   /// The message of the refusal.
   final String message;
+
+  /// A caller not proven.
+  const AdmissionUnauthenticated(this.message);
 }
 
 /// The route refused the webhook itself; its refusal stands.
@@ -144,7 +144,7 @@ final class AdmissionVerify extends AdmissionOutcome {
 /// [address], the proof of the [caller] its route allows and the [rule]
 /// of the route, decided whole by the engine.
 ///
-/// [identified] says whether a middleware already proved the caller, and
+/// [isIdentified] says whether a middleware already proved the caller, and
 /// [account] the account it proved. A service proves itself when
 /// [presented] is the internal [secret]. A webhook is admitted twice:
 /// the first call answers [AdmissionVerify], and the second carries, in
@@ -154,17 +154,17 @@ final class AdmissionVerify extends AdmissionOutcome {
 /// final outcome = await admit(
 ///   counter,
 ///   caller: AdmittedCaller.service,
-///   identified: false,
+///   isIdentified: false,
 ///   address: '203.0.113.7',
 ///   secret: secret,
 ///   presented: request.headers['x-internal-secret'],
 ///   rule: rule,
 /// );
 /// ```
-Future<AdmissionOutcome> admit(
-  RateCounter counter, {
+Future<AdmissionOutcome> admit({
+  required RateCounter counter,
   required AdmittedCaller caller,
-  required bool identified,
+  required bool isIdentified,
   AdmissionStage stage = AdmissionStage.start,
   String? address,
   String? account,
@@ -177,7 +177,7 @@ Future<AdmissionOutcome> admit(
       ..u64(counter.handle)
       ..u8(caller.index)
       ..u8(stage.index)
-      ..u8(identified ? 1 : 0)
+      ..u8(isIdentified ? 1 : 0)
       ..optionalText(address)
       ..optionalText(account)
       ..optionalText(secret)
@@ -185,7 +185,7 @@ Future<AdmissionOutcome> admit(
       ..u8(rule == null ? 0 : 1);
     if (rule != null) writeCountedRule(rule)(arguments);
   });
-  return _outcome(answer, counter);
+  return _outcome(answer: answer, counter: counter);
 }
 
 /// Applies [step] to the quota of failed proofs of [address] on [counter]:
@@ -193,9 +193,13 @@ Future<AdmissionOutcome> admit(
 /// reserves, an [AdmissionPass] otherwise.
 ///
 /// ```dart
-/// if (await unprovenQuota(counter, UnprovenQuotaStep.block, ip) case AdmissionRefused refused) { ... }
+/// if (await unprovenQuota(counter: counter, step: UnprovenQuotaStep.block, address: ip) case AdmissionRefused refused) { ... }
 /// ```
-Future<AdmissionOutcome> unprovenQuota(RateCounter counter, UnprovenQuotaStep step, String? address) async {
+Future<AdmissionOutcome> unprovenQuota({
+  required RateCounter counter,
+  required UnprovenQuotaStep step,
+  required String? address,
+}) async {
   final answer = await ServiceMailbox.call(
     _Op.unproven,
     (arguments) => arguments
@@ -203,12 +207,12 @@ Future<AdmissionOutcome> unprovenQuota(RateCounter counter, UnprovenQuotaStep st
       ..u8(step.index)
       ..optionalText(address),
   );
-  return _outcome(answer, counter);
+  return _outcome(answer: answer, counter: counter);
 }
 
 /// Reads an outcome, in the layout of the shape `admission`.
-AdmissionOutcome _outcome(KitReader answer, RateCounter counter) {
-  reportRateEvents(answer, counter.onEvent);
+AdmissionOutcome _outcome({required KitReader answer, required RateCounter counter}) {
+  reportRateEvents(answer: answer, onEvent: counter.onEvent);
   final outcome = switch (answer.u8()) {
     0 => AdmissionPass(switch (answer.u8()) {
       1 => AdmittedCaller.service,
@@ -216,7 +220,7 @@ AdmissionOutcome _outcome(KitReader answer, RateCounter counter) {
       _ => null,
     }),
     1 => AdmissionRefused(
-      unavailable: answer.boolean(),
+      isLimiterDown: answer.boolean(),
       retryAfter: Duration(microseconds: answer.i64()),
       message: answer.text(),
     ),

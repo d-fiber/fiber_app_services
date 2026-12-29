@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/clients/cloud/google/google_service_account.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show GoogleSignedApi;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:meta/meta.dart';
-
-import '../../../engine/services.dart' show GoogleSignedApi;
-import '../../../types/values/clock.dart';
-import '../http/cloud_client.dart';
-import 'google_service_account.dart';
 
 /// The HTTP API of one Google service, every call carrying the access
 /// token of the service account, or no token against an emulator.
@@ -47,23 +46,6 @@ import 'google_service_account.dart';
 /// final response = await api.send('GET', api.at('topics'));
 /// ```
 final class GoogleApi {
-  /// The API at [root], with the token of [account], through [client].
-  GoogleApi._(this.root, this.account, this.client) : _api = GoogleSignedApi(client.engine, account?.engine);
-
-  /// The API at [host] under [path], or at [emulator] under the same path,
-  /// with the token of [account] unless it is an emulator.
-  static Future<GoogleApi> initialize({
-    required String host,
-    required String path,
-    String? emulator,
-    GoogleServiceAccount? account,
-    CloudClient? client,
-  }) async => GoogleApi._(
-    emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
-    emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
-    client ?? await CloudClient.initialize(),
-  );
-
   /// Where the calls go, such as `https://pubsub.googleapis.com/v1/projects/p`.
   final Uri root;
 
@@ -75,6 +57,24 @@ final class GoogleApi {
 
   /// The API in Rust, which adds the token and sends each call.
   final GoogleSignedApi _api;
+
+  /// The API at [root], with the token of [account], through [client].
+  GoogleApi._({required this.root, required this.account, required this.client})
+    : _api = GoogleSignedApi(client: client.engine, account: account?.engine);
+
+  /// The API at [host] under [path], or at [emulator] under the same path,
+  /// with the token of [account] unless it is an emulator.
+  static Future<GoogleApi> initialize({
+    required String host,
+    required String path,
+    String? emulator,
+    GoogleServiceAccount? account,
+    CloudClient? client,
+  }) async => GoogleApi._(
+    root: emulator == null ? Uri.https(host, path) : Uri.parse('http://$emulator$path'),
+    account: emulator == null ? account ?? await GoogleServiceAccount.initialize() : null,
+    client: client ?? await CloudClient.initialize(),
+  );
 
   /// The API in Rust, which the object store of Cloud Storage sends its
   /// calls through.
@@ -93,17 +93,17 @@ final class GoogleApi {
   /// Throws a `CloudUnavailable` when the service or the metadata server
   /// cannot be reached, and a `CloudRefusal` when the answer is larger than
   /// allowed.
-  Future<CloudResponse> send(
-    String method,
-    Uri uri, {
+  Future<CloudResponse> send({
+    required String method,
+    required Uri uri,
     String? contentType,
     List<int>? body,
     int? maxBytes,
   }) async {
     final answer = await cloudCall(
       () => _api.send(
-        method,
-        uri,
+        method: method,
+        uri: uri,
         now: Clock.now(),
         contentType: contentType,
         headers: traceHeaders(const {}),
@@ -111,7 +111,7 @@ final class GoogleApi {
         maxBytes: maxBytes,
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 
   /// Releases the connections of the client and of the account.

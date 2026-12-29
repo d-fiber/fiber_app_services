@@ -27,14 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/http/alchemy/alchemy.dart';
+import 'package:fiber_backend_services/src/http/messages/method.dart';
+import 'package:fiber_backend_services/src/http/runtime.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:fiber_backend_services/src/server/server_boot.dart';
 import 'package:meta/meta.dart';
-
-import '../engine/engine.dart' as engine;
-import '../http/alchemy/alchemy.dart';
-import '../http/messages/method.dart';
-import '../http/runtime.dart';
-import 'scribe_server.dart';
-import 'server_boot.dart';
 
 /// The table a [ScribeServer] serves on the engine: its routes, in the
 /// order the engine numbers them, and the dispatch that holds the handler
@@ -60,99 +59,16 @@ import 'server_boot.dart';
 /// so a route has the same number in all of them.
 ///
 /// ```dart
-/// final table = EngineTable.of(ServerBoot(server), development: false);
+/// final table = EngineTable.of(ServerBoot(server), isDevelopment: false);
 /// table.routes.first.pattern; // /_health/live
 /// ```
 @internal
 final class EngineTable {
-  /// The table of [routes] answered by [dispatch].
-  const EngineTable(this.routes, {required this.dispatch});
-
-  /// The table of the server of [boot], in development with alchemy served from
-  /// [alchemySite] and its API on [alchemyApi], or in production.
-  factory EngineTable.of(
-    ServerBoot boot, {
-    required bool development,
-    int? alchemyApi,
-    String? alchemySite,
-  }) {
-    Response notFound(RequestContext context) => RouteTable.routeNotFound;
-    final alchemy = development ? withAlchemy(notFound, api: alchemyApi, site: alchemySite) : notFound;
-    final reserved = [
-      EngineEntry(
-        _answered(const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
-        handler: notFound,
-      ),
-      EngineEntry(
-        _answered(const ['GET'], pattern: _readyPath, answer: engine.EngineAnswer.health),
-        handler: notFound,
-      ),
-      EngineEntry(
-        _answered(_everyMethod, pattern: _healthPath, answer: engine.EngineAnswer.health),
-        handler: notFound,
-      ),
-      EngineEntry(
-        _answered(_everyMethod, pattern: '$_healthPath/<rest|.*>', answer: engine.EngineAnswer.health),
-        handler: notFound,
-      ),
-      EngineEntry(
-        _answered(_everyMethod, pattern: _metricsPath, answer: engine.EngineAnswer.metrics),
-        handler: notFound,
-      ),
-      EngineEntry(_reserved(_everyMethod, pattern: alchemyPath), handler: alchemy),
-      EngineEntry(_reserved(_everyMethod, pattern: '$alchemyPath/<rest|.*>'), handler: alchemy),
-    ];
-    final protection = boot.protection();
-    final flat = boot.server.scribeRoutes();
-    if (flat == null) {
-      return EngineTable(
-        [for (final entry in reserved) entry.route],
-        dispatch: EngineDispatch(
-          [for (final entry in reserved) entry.handler],
-          fallback: protection.addHandler(boot.server.routes()),
-        ),
-      );
-    }
-    final table = engineTableOf(
-      flat,
-      wrap: protection.addHandler,
-      reserved: reserved,
-    );
-    return EngineTable(table.routes, dispatch: EngineDispatch(table.handlers));
-  }
-
   /// The routes of the engine, in the order it numbers them.
   final List<engine.EngineRoute> routes;
 
   /// The handler of each of [routes], in the same order.
   final EngineDispatch dispatch;
-
-  /// A reserved route on [pattern] for [methods], out of CORS and without
-  /// the security headers.
-  static engine.EngineRoute _reserved(List<String> methods, {required String pattern}) =>
-      engine.EngineRoute(methods, pattern, cors: false, securityHeaders: false);
-
-  /// A reserved route on [pattern] for [methods] that the engine answers
-  /// itself with [answer], out of CORS and without the security headers,
-  /// taking no body at all.
-  ///
-  /// A probe and a scrape read no body, yet the engine reads a small one
-  /// before it answers: with the default bound, a client that announces a
-  /// body and sends one byte of it held the connection for the whole body
-  /// deadline, thirty seconds, on a path anyone may reach without a token.
-  /// A bound of zero bytes answers such a request 413 at once.
-  static engine.EngineRoute _answered(
-    List<String> methods, {
-    required String pattern,
-    required engine.EngineAnswer answer,
-  }) => engine.EngineRoute(
-    methods,
-    pattern,
-    cors: false,
-    securityHeaders: false,
-    maxBodyBytes: 0,
-    answer: answer,
-  );
 
   /// The path under which the engine answers the health probes.
   static const _healthPath = '/_health';
@@ -167,7 +83,97 @@ final class EngineTable {
   static const _metricsPath = '/_metrics';
 
   /// Every method scribe routes, which alchemy and its API may receive.
-  static final _everyMethod = [
-    for (final method in HttpMethod.values) method.value,
-  ];
+  static final _everyMethod = HttpMethod.values.map((method) => method.value).toList();
+
+  /// The table of [routes] answered by [dispatch].
+  const EngineTable({required this.routes, required this.dispatch});
+
+  /// The table of the server of [boot], in development with alchemy served from
+  /// [alchemySite] and its API on [alchemyApi], or in production.
+  factory EngineTable.of({
+    required ServerBoot boot,
+    required bool isDevelopment,
+    int? alchemyApi,
+    String? alchemySite,
+  }) {
+    Response notFound(RequestContext context) => RouteTable.routeNotFound;
+    final alchemy = isDevelopment ? withAlchemy(project: notFound, api: alchemyApi, site: alchemySite) : notFound;
+    final reserved = [
+      EngineEntry(
+        route: _answered(methods: const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        route: _answered(methods: const ['GET'], pattern: _readyPath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        route: _answered(methods: _everyMethod, pattern: _healthPath, answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        route: _answered(methods: _everyMethod, pattern: '$_healthPath/<rest|.*>', answer: engine.EngineAnswer.health),
+        handler: notFound,
+      ),
+      EngineEntry(
+        route: _answered(methods: _everyMethod, pattern: _metricsPath, answer: engine.EngineAnswer.metrics),
+        handler: notFound,
+      ),
+      EngineEntry(
+        route: _reserved(methods: _everyMethod, pattern: alchemyPath),
+        handler: alchemy,
+      ),
+      EngineEntry(
+        route: _reserved(methods: _everyMethod, pattern: '$alchemyPath/<rest|.*>'),
+        handler: alchemy,
+      ),
+    ];
+    final protection = boot.protection();
+    final flat = boot.server.scribeRoutes();
+    if (flat == null) {
+      return EngineTable(
+        routes: reserved.map((entry) => entry.route).toList(),
+        dispatch: EngineDispatch(
+          handlers: reserved.map((entry) => entry.handler).toList(),
+          fallback: protection.addHandler(boot.server.routes()),
+        ),
+      );
+    }
+    final table = engineTableOf(
+      routes: flat,
+      wrap: protection.addHandler,
+      reserved: reserved,
+    );
+    return EngineTable(
+      routes: table.routes,
+      dispatch: EngineDispatch(handlers: table.handlers),
+    );
+  }
+
+  /// A reserved route on [pattern] for [methods], out of CORS and without
+  /// the security headers.
+  static engine.EngineRoute _reserved({required List<String> methods, required String pattern}) =>
+      engine.EngineRoute(methods: methods, pattern: pattern, isCors: false, isSecurityHeaders: false);
+
+  /// A reserved route on [pattern] for [methods] that the engine answers
+  /// itself with [answer], out of CORS and without the security headers,
+  /// taking no body at all.
+  ///
+  /// A probe and a scrape read no body, yet the engine reads a small one
+  /// before it answers: with the default bound, a client that announces a
+  /// body and sends one byte of it held the connection for the whole body
+  /// deadline, thirty seconds, on a path anyone may reach without a token.
+  /// A bound of zero bytes answers such a request 413 at once.
+  static engine.EngineRoute _answered({
+    required List<String> methods,
+    required String pattern,
+    required engine.EngineAnswer answer,
+  }) => engine.EngineRoute(
+    methods: methods,
+    pattern: pattern,
+    isCors: false,
+    isSecurityHeaders: false,
+    maxBodyBytes: 0,
+    answer: answer,
+  );
 }

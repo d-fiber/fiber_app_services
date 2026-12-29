@@ -38,15 +38,14 @@ part of '../runtime.dart';
 /// around a double of [RequestContext] in a test, which has no state to
 /// copy.
 base class _DecodedContext<T> implements RequestContext<T> {
-  /// [_context] with the decoded body [body].
-  _DecodedContext(RequestContext context, {required this.body}) : _context = context;
-
   /// The context of the request, which every member but [body] forwards
   /// to.
   final RequestContext _context;
-
   @override
   final T body;
+
+  /// [_context] with the decoded body [body].
+  _DecodedContext({required this._context, required this.body});
 
   @override
   Request get request => _context.request;
@@ -56,7 +55,7 @@ base class _DecodedContext<T> implements RequestContext<T> {
 
   @override
   RequestContext<T> provide<V extends Object?>(V Function() create) =>
-      _DecodedContext(_context.provide<V>(create), body: body);
+      _DecodedContext(context: _context.provide<V>(create), body: body);
 
   @override
   R read<R>() => _context.read<R>();
@@ -114,12 +113,12 @@ base class _DecodedContext<T> implements RequestContext<T> {
 /// }
 /// ```
 final class PaginationContext extends _DecodedContext<void> {
-  /// The context of a request, wrapped, whose query asks for [page].
-  PaginationContext(super.context, {required this.page}) : super(body: null);
-
   /// The page the client asks for: [CursorRequest.size] items after the
   /// cursor [CursorRequest.after], or the first ones when it is null.
   final CursorRequest page;
+
+  /// The context of a request, wrapped, whose query asks for [page].
+  PaginationContext({required super.context, required this.page}) : super(body: null);
 }
 
 /// What [Subscription.send] takes before the WebSocket opens: the
@@ -138,7 +137,7 @@ final class PaginationContext extends _DecodedContext<void> {
 /// ```
 final class SendContext extends _DecodedContext<void> {
   /// The context of a request, wrapped, for [Subscription.send].
-  SendContext(super.context) : super(body: null);
+  SendContext({required super.context}) : super(body: null);
 }
 
 /// What [Subscription.receive] takes for each message of the client: the
@@ -159,12 +158,12 @@ final class SendContext extends _DecodedContext<void> {
 /// }
 /// ```
 final class ReceiveContext<M> extends _DecodedContext<void> {
-  /// The context of the request that opened the WebSocket, wrapped, for
-  /// the client message [message].
-  ReceiveContext(super.context, {required this.message}) : super(body: null);
-
   /// The message the client wrote, decoded from JSON as an [M]: a
   /// `String`, a JSON type such as `Map<String, Object?>` or `int`, or a
   /// [JsonModel] of the project.
   final M message;
+
+  /// The context of the request that opened the WebSocket, wrapped, for
+  /// the client message [message].
+  ReceiveContext({required super.context, required this.message}) : super(body: null);
 }

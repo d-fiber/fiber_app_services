@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../call/call.dart';
-import 'layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 
 /// The fixed statements of upkeep, as the kit writes them, read once.
 final List<String> _fixed = () {
-  final answer = kitCall(SchemaOp.upkeep, (_) {});
+  final answer = kitCall(op: SchemaOp.upkeep, write: (_) {});
   return [answer.text(), answer.text(), answer.text()];
 }();
 
@@ -68,7 +68,7 @@ String get postgresEstimatedRowsSql => _fixed[2];
 /// quotePostgresName('billing.invoices'); // '"billing"."invoices"'
 /// ```
 String quotePostgresName(String name) {
-  final answer = kitCall(SchemaOp.quote, (arguments) => arguments.text(name));
+  final answer = kitCall(op: SchemaOp.quote, write: (arguments) => arguments.text(name));
   if (answer.u8() != 0) throw _refused(name);
   return answer.text();
 }
@@ -81,12 +81,12 @@ String quotePostgresName(String name) {
 /// not a lower-case identifier.
 ///
 /// ```dart
-/// await Postgres.execute(postgresExpiryPurgeSql('sessions', 'created_at'), [3600, 1000]);
+/// await Postgres.execute(postgresExpiryPurgeSql(table: 'sessions', column: 'created_at'), [3600, 1000]);
 /// ```
-String postgresExpiryPurgeSql(String table, String column) {
+String postgresExpiryPurgeSql({required String table, required String column}) {
   final answer = kitCall(
-    SchemaOp.expiryPurge,
-    (arguments) => arguments
+    op: SchemaOp.expiryPurge,
+    write: (arguments) => arguments
       ..text(table)
       ..text(column),
   );
@@ -105,12 +105,12 @@ String postgresExpiryPurgeSql(String table, String column) {
 /// lower-case identifier.
 ///
 /// ```dart
-/// postgresRefreshSql('daily_totals', isConcurrent: true); // 'REFRESH MATERIALIZED VIEW CONCURRENTLY "daily_totals"'
+/// postgresRefreshSql(view: 'daily_totals', isConcurrent: true); // 'REFRESH MATERIALIZED VIEW CONCURRENTLY "daily_totals"'
 /// ```
-String postgresRefreshSql(String view, {required bool isConcurrent}) {
+String postgresRefreshSql({required String view, required bool isConcurrent}) {
   final answer = kitCall(
-    SchemaOp.refresh,
-    (arguments) => arguments
+    op: SchemaOp.refresh,
+    write: (arguments) => arguments
       ..text(view)
       ..u8(isConcurrent ? 1 : 0),
   );

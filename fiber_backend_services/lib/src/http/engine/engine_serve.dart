@@ -49,27 +49,37 @@ const _fallbackRoute = 0xFFFFFFFF;
 /// [WebSocketAccepted], after which the request is answered already.
 ///
 /// ```dart
-/// final dispatch = EngineDispatch([(context) => Response(body: 'hi')]);
-/// EngineServer.start(routes: [EngineRoute(['GET'], '/')], onRequest: dispatch.guarded);
+/// final dispatch = EngineDispatch(handlers: [(context) => Response(body: 'hi')]);
+/// EngineServer.start(routes: [EngineRoute(methods: ['GET'], pattern: '/')], onRequest: dispatch.guarded);
 /// ```
 @internal
 final class EngineDispatch {
+  /// The handlers behind [handlers], which [adopt] replaces.
+  List<Handler> _handlers;
+
+  /// The handler behind [fallback], which [adopt] replaces.
+  Handler? _fallback;
+
+  /// The count behind [inFlight].
+  var _inFlight = 0;
+
+  /// The zone [guarded] runs every request in.
+  static final _zone = Zone.root.fork(
+    specification: ZoneSpecification(
+      handleUncaughtError: (_, _, _, error, stackTrace) => _escaped(error, stackTrace),
+    ),
+  );
+
   /// The dispatch of [handlers], one per route of the engine's table, and
   /// of [fallback], for the requests no route matched.
-  EngineDispatch(this._handlers, {this._fallback});
+  EngineDispatch({required this._handlers, this._fallback});
 
   /// The handler of each route, in the order of the engine's table.
   List<Handler> get handlers => _handlers;
 
-  /// The handlers behind [handlers], which [adopt] replaces.
-  List<Handler> _handlers;
-
   /// The handler of a request no route matched, or null when the engine
   /// answers those itself.
   Handler? get fallback => _fallback;
-
-  /// The handler behind [fallback], which [adopt] replaces.
-  Handler? _fallback;
 
   /// Answers the requests that arrive from now on with the handlers of
   /// [other], which must follow the same table.
@@ -80,7 +90,7 @@ final class EngineDispatch {
   /// started with, and [inFlight] keeps counting it.
   ///
   /// ```dart
-  /// running.adopt(EngineDispatch([(context) => Response(body: 'new')]));
+  /// running.adopt(EngineDispatch(handlers: [(context) => Response(body: 'new')]));
   /// ```
   void adopt(EngineDispatch other) {
     _handlers = other._handlers;
@@ -91,9 +101,6 @@ final class EngineDispatch {
   /// their answer.
   int get inFlight => _inFlight;
 
-  /// The count behind [inFlight].
-  var _inFlight = 0;
-
   /// Answers [exchange] with [call] inside a zone that logs, masked, any
   /// error nothing caught.
   ///
@@ -103,13 +110,6 @@ final class EngineDispatch {
   /// one `run`. The answer is handed back to the engine, which answers 500
   /// a request whose answer fails before it was written.
   Future<void> guarded(engine.EngineRequest exchange) => _zone.run(() => call(exchange));
-
-  /// The zone [guarded] runs every request in.
-  static final _zone = Zone.root.fork(
-    specification: ZoneSpecification(
-      handleUncaughtError: (self, parent, zone, error, stackTrace) => _escaped(error, stackTrace),
-    ),
-  );
 
   /// Answers [exchange] with the handler of its route.
   ///
@@ -129,11 +129,11 @@ final class EngineDispatch {
           : route < _handlers.length
           ? _handlers[route]
           : null;
-      final request = Request._(_EngineSource(exchange));
+      final request = Request._(source: _EngineSource(exchange));
       if (handler == null) {
-        await _answerOnEngine(exchange, response: RouteTable.routeNotFound);
-      } else if (await _answer(handler, request: request, exchange: exchange) case final response?) {
-        await _answerOnEngine(exchange, response: response);
+        await _answerOnEngine(exchange: exchange, response: RouteTable.routeNotFound);
+      } else if (await _answer(handler: handler, request: request, exchange: exchange) case final response?) {
+        await _answerOnEngine(exchange: exchange, response: response);
       }
     } finally {
       _inFlight--;
@@ -147,17 +147,17 @@ final class EngineDispatch {
   /// A [WebSocketAccepted] says the request answered itself, a socket
   /// accepted, and nothing more is to be sent. One thrown by a handler that
   /// answered nothing is answered 500 through [failedRequest].
-  static Future<Response?> _answer(
-    Handler handler, {
+  static Future<Response?> _answer({
+    required Handler handler,
     required Request request,
     required engine.EngineRequest exchange,
   }) async {
     try {
       return await handler(
-        RequestContext._sharing(request, state: const _ContextState()),
+        RequestContext._sharing(request: request, state: const _ContextState()),
       );
     } on WebSocketAccepted catch (error, stackTrace) {
-      if (exchange.answered) return null;
+      if (exchange.isAnswered) return null;
       return failedRequest(request, error: error, stackTrace: stackTrace);
     } on Object catch (error, stackTrace) {
       return failedRequest(request, error: error, stackTrace: stackTrace);
@@ -186,28 +186,6 @@ final class EngineDispatch {
 /// ```
 @internal
 final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
-  /// The server that started [_server] on [address], answering with
-  /// [_dispatch], from the settings and the routes [_table] describes.
-  EngineHttpServer.started(
-    engine.EngineServer server, {
-    required this.address,
-    required this._dispatch,
-    required this._table,
-  }) : _server = server,
-       _worker = null,
-       port = server.port;
-
-  /// The worker of this isolate, attached to a server another isolate
-  /// started on [address], answering with [_dispatch].
-  EngineHttpServer.attached(
-    engine.EngineWorker worker, {
-    required this.address,
-    required this._dispatch,
-    required this.port,
-  }) : _worker = worker,
-       _server = null,
-       _table = null;
-
   /// The time [close] leaves the requests in flight, eight seconds, the
   /// grace of `shutDown`.
   static const shutdownGrace = Duration(seconds: 8);
@@ -224,12 +202,31 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
   /// The settings and the routes [_server] started from, as
   /// [_tableOf] writes them, or null on a worker.
   final String? _table;
-
   @override
   final InternetAddress address;
-
   @override
   final int port;
+
+  /// The server that started [_server] on [address], answering with
+  /// [_dispatch], from the settings and the routes [_table] describes.
+  EngineHttpServer.started({
+    required engine.EngineServer server,
+    required this.address,
+    required this._dispatch,
+    required this._table,
+  }) : _server = server,
+       _worker = null,
+       port = server.port;
+
+  /// The worker of this isolate, attached to a server another isolate
+  /// started on [address], answering with [_dispatch].
+  EngineHttpServer.attached({
+    required engine.EngineWorker this._worker,
+    required this.address,
+    required this._dispatch,
+    required this.port,
+  }) : _server = null,
+       _table = null;
 
   /// The address of the native server, which another isolate attaches its
   /// worker to.
@@ -340,8 +337,8 @@ final class EngineHttpServer extends Stream<HttpRequest> implements HttpServer {
 /// ```dart
 /// final server = startEngine(
 ///   settings: const EngineSettings(port: 8080),
-///   routes: [EngineRoute(['GET'], '/')],
-///   dispatch: EngineDispatch([(context) => Response(body: 'hi')]),
+///   routes: [EngineRoute(methods: ['GET'], pattern: '/')],
+///   dispatch: EngineDispatch(handlers: [(context) => Response(body: 'hi')]),
 ///   address: InternetAddress.anyIPv4,
 /// );
 /// ```
@@ -362,7 +359,7 @@ EngineHttpServer startEngine({
     onError: _escaped,
   );
   return EngineHttpServer.started(
-    server,
+    server: server,
     address: address,
     dispatch: dispatch,
     table: _tableOf(settings, routes: routes),
@@ -376,7 +373,7 @@ String _tableOf(
   required List<engine.EngineRoute> routes,
 }) => jsonEncode({
   'server': settings.toJson(),
-  'routes': [for (final route in routes) route.toJson()],
+  'routes': routes.map((route) => route.toJson()).toList(),
 });
 
 /// Attaches this isolate to the engine another isolate started, whose
@@ -389,25 +386,25 @@ String _tableOf(
 ///
 /// ```dart
 /// final worker = attachEngine(
-///   address,
+///   engineAddress: address,
 ///   address: InternetAddress.anyIPv6,
 ///   port: 8080,
 ///   dispatch: dispatch,
 /// );
 /// ```
 @internal
-EngineHttpServer attachEngine(
-  int engineAddress, {
+EngineHttpServer attachEngine({
+  required int engineAddress,
   required InternetAddress address,
   required int port,
   required EngineDispatch dispatch,
 }) {
   final worker = engine.EngineWorker.attach(
-    engineAddress,
-    dispatch.guarded,
+    address: engineAddress,
+    onRequest: dispatch.guarded,
     onError: _escaped,
   );
-  return EngineHttpServer.attached(worker, address: address, dispatch: dispatch, port: port);
+  return EngineHttpServer.attached(worker: worker, address: address, dispatch: dispatch, port: port);
 }
 
 /// Writes [record], a line the engine asks the host to write, in the log
@@ -427,13 +424,13 @@ void logEngineRecord(engine.LogRecord record) {
       key: key == 'query' && value is String ? Redaction.redactText(value) : value,
   };
   Logger(record.logger.isEmpty ? 'http' : record.logger).log(
-    switch (record.level) {
+    level: switch (record.level) {
       engine.LogLevel.debug => LogLevel.debug,
       engine.LogLevel.info => LogLevel.info,
       engine.LogLevel.warning => LogLevel.warning,
       engine.LogLevel.error => LogLevel.error,
     },
-    record.message,
+    message: record.message,
     fields: fields,
   );
 }
@@ -456,31 +453,32 @@ void logEngineRecord(engine.LogRecord record) {
 /// the origin itself.
 ///
 /// ```dart
-/// engineRoutesOf(ScribeRoute('/todos/<id>', endpoints: Endpoints([TodoGet()])));
-/// // [EngineRoute(['GET'], '/todos/<id>', ...)]
+/// engineRoutesOf(ScribeRoute(pattern: '/todos/<id>', endpoints: Endpoints([TodoGet()])));
+/// // [EngineRoute(methods: ['GET'], pattern: '/todos/<id>', socket: ...)]
 /// ```
 @internal
-List<engine.EngineRoute> engineRoutesOf(ScribeRoute route) => [
-  for (final endpoint in route.endpoints._byMethod.values)
-    engine.EngineRoute(
-      [endpoint.method.value],
-      route.pattern,
-      socket: switch (endpoint) {
-        final Subscription subscription => engine.EngineSocketOptions(
-          allowedOrigins: subscription.allowedOrigins,
-          protocols: const [subscriptionProtocol],
-          pingInterval: subscription.heartbeat,
-          maxMessageBytes: subscription.maxMessageBytes,
-        ),
-        _ => null,
-      },
-      maxBodyBytes: endpoint.maxBodyBytes,
-      bodyTimeout: endpoint.bodyTimeout,
-      deadline:
-          endpoint.deadline ??
-          (endpoint.bodyTimeout > defaultRequestDeadline ? endpoint.bodyTimeout : defaultRequestDeadline),
-    ),
-];
+List<engine.EngineRoute> engineRoutesOf(ScribeRoute route) => route.endpoints._byMethod.values
+    .map(
+      (endpoint) => engine.EngineRoute(
+        methods: [endpoint.method.value],
+        pattern: route.pattern,
+        socket: switch (endpoint) {
+          final Subscription subscription => engine.EngineSocketOptions(
+            allowedOrigins: subscription.allowedOrigins,
+            protocols: const [subscriptionProtocol],
+            pingInterval: subscription.heartbeat,
+            maxMessageBytes: subscription.maxMessageBytes,
+          ),
+          _ => null,
+        },
+        maxBodyBytes: endpoint.maxBodyBytes,
+        bodyTimeout: endpoint.bodyTimeout,
+        deadline:
+            endpoint.deadline ??
+            (endpoint.bodyTimeout > defaultRequestDeadline ? endpoint.bodyTimeout : defaultRequestDeadline),
+      ),
+    )
+    .toList();
 
 /// The handler of [route] for a request the engine routed to it: the
 /// route's middleware and [Endpoints], with the parameters the engine
@@ -495,10 +493,8 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
   if (request._source case _EngineSource(:final exchange)) {
     final params = exchange.head.params;
     return route._answer(
-      context,
-      values: [
-        for (final name in route._names) params[name] ?? '',
-      ],
+      context: context,
+      values: route._names.map((name) => params[name] ?? '').toList(),
       routingPath: request._routingPath,
     );
   }
@@ -509,18 +505,18 @@ Handler engineRouteHandler(ScribeRoute route) => (context) {
 /// reserved route of a server, placed before the routes of the project.
 ///
 /// ```dart
-/// final live = EngineEntry(engine.EngineRoute(const ['GET'], '/_health/live'), handler: notFound);
+/// final live = EngineEntry(route: engine.EngineRoute(methods: const ['GET'], pattern: '/_health/live'), handler: notFound);
 /// ```
 @internal
 final class EngineEntry {
-  /// The [route] that [handler] answers.
-  const EngineEntry(this.route, {required this.handler});
-
   /// The route, as the engine matches it.
   final engine.EngineRoute route;
 
   /// The handler of the requests that match [route].
   final Handler handler;
+
+  /// The [route] that [handler] answers.
+  const EngineEntry({required this.route, required this.handler});
 }
 
 /// The table of a server on the engine: its [routes], in the order the
@@ -528,19 +524,19 @@ final class EngineEntry {
 /// same order.
 ///
 /// ```dart
-/// final table = engineTableOf(buildRoutes(), wrap: (handler) => handler);
+/// final table = engineTableOf(routes: buildRoutes(), wrap: (handler) => handler);
 /// table.routes.length == table.handlers.length; // true
 /// ```
 @internal
 final class EngineRoutes {
-  /// The [routes] and their [handlers], in the same order.
-  const EngineRoutes(this.routes, {required this.handlers});
-
   /// The routes of the engine, in the order it numbers them.
   final List<engine.EngineRoute> routes;
 
   /// The handler of each of [routes], in the same order.
   final List<Handler> handlers;
+
+  /// The [routes] and their [handlers], in the same order.
+  const EngineRoutes({required this.routes, required this.handlers});
 }
 
 /// The handlers of a server of [routes] on the engine and the routes of
@@ -549,13 +545,13 @@ final class EngineRoutes {
 ///
 /// ```dart
 /// final table = engineTableOf(
-///   buildRoutes(),
+///   routes: buildRoutes(),
 ///   wrap: (handler) => scope.addHandler(handler),
 /// );
 /// ```
 @internal
-EngineRoutes engineTableOf(
-  List<ScribeRoute> routes, {
+EngineRoutes engineTableOf({
+  required List<ScribeRoute> routes,
   required Handler Function(Handler handler) wrap,
   List<EngineEntry> reserved = const [],
 }) {
@@ -572,5 +568,5 @@ EngineRoutes engineTableOf(
       handlers.add(handler);
     }
   }
-  return EngineRoutes(table, handlers: handlers);
+  return EngineRoutes(routes: table, handlers: handlers);
 }

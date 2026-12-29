@@ -30,22 +30,23 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-ColumnSchema _column(String name, String type, {bool primary = false, bool notNull = false}) => ColumnSchema(
-  name: name,
-  sqlType: type,
-  catalogType: type,
-  notNull: primary || notNull,
-  primary: primary,
-);
+ColumnSchema _column({required String name, required String type, bool isPrimary = false, bool isRequired = false}) =>
+    ColumnSchema(
+      name: name,
+      sqlType: type,
+      catalogType: type,
+      isRequired: isPrimary || isRequired,
+      isPrimary: isPrimary,
+    );
 
 TableAccess _notes({String? deletedAt}) => TableAccess(
-  TableSchema(
-    'notes',
-    [
-      _column('id', 'uuid', primary: true),
-      _column('owner_id', 'uuid', notNull: true),
-      _column('rank', 'integer', notNull: true),
-      ?(deletedAt == null ? null : _column(deletedAt, 'timestamptz')),
+  schema: TableSchema(
+    name: 'notes',
+    columns: [
+      _column(name: 'id', type: 'uuid', isPrimary: true),
+      _column(name: 'owner_id', type: 'uuid', isRequired: true),
+      _column(name: 'rank', type: 'integer', isRequired: true),
+      ?(deletedAt == null ? null : _column(name: deletedAt, type: 'timestamptz')),
     ],
     owner: 'owner_id',
     deletedAt: deletedAt,
@@ -54,22 +55,22 @@ TableAccess _notes({String? deletedAt}) => TableAccess(
   keys: const ['id'],
 );
 
-const AccessCaller _member = AccessCaller.account('a1', 'member');
+const AccessCaller _member = AccessCaller.account(id: 'a1', role: 'member');
 
 void main() {
   group('QueryWriter', () {
     test('compiles a read with its condition, the owner filter and the deletion mark', () {
       // Arrange
       final writer = QueryWriter(
-        _notes(deletedAt: 'deleted_at'),
-        _member,
-        const QueryRows(limit: 21, offset: 40),
-        unscoped: false,
-        transaction: false,
+        access: _notes(deletedAt: 'deleted_at'),
+        caller: _member,
+        end: const QueryRows(limit: 21, offset: 40),
+        isUnscoped: false,
+        isTransaction: false,
         orderColumns: const ['rank'],
         orderDescending: const [true],
         nullsFirst: const {'rank': false},
-      )..compare('rank', 4, 3);
+      )..compare(column: 'rank', operator: 4, value: 3);
 
       // Act
       final answer = writer.compile() as QueryCompiled;
@@ -82,18 +83,18 @@ void main() {
       );
       expect(answer.parameters, [3, 'a1', 21, 40]);
       expect(answer.run.isRead, isTrue);
-      expect([for (final setting in answer.run.settings!) setting.value], ['a1', '', 'member']);
+      expect(answer.run.settings!.map((setting) => setting.value).toList(), ['a1', '', 'member']);
       expect(answer.run.isBypass, isFalse);
     });
 
     test('reads the values of a cursor back as parameters', () {
       // Arrange
       final writer = QueryWriter(
-        _notes(),
-        _member,
-        QueryRows(limit: 3, isKeyset: true, after: keysetCursor([7, 'k1'])),
-        unscoped: false,
-        transaction: false,
+        access: _notes(),
+        caller: _member,
+        end: QueryRows(limit: 3, isKeyset: true, after: keysetCursor([7, 'k1'])),
+        isUnscoped: false,
+        isTransaction: false,
         orderColumns: const ['rank'],
         orderDescending: const [false],
       );
@@ -112,13 +113,18 @@ void main() {
 
     test('refuses a cursor it did not give, a lock outside a transaction and a bad name', () {
       // Arrange
-      QueryAnswer compile(QueryEnd end, {String column = 'rank'}) =>
-          (QueryWriter(_notes(), _member, end, unscoped: false, transaction: false)..compare(column, 0, 1)).compile();
+      QueryAnswer compile({required QueryEnd end, String column = 'rank'}) => (QueryWriter(
+        access: _notes(),
+        caller: _member,
+        end: end,
+        isUnscoped: false,
+        isTransaction: false,
+      )..compare(column: column, operator: 0, value: 1)).compile();
 
       // Act
-      final forged = compile(const QueryRows(limit: 2, isKeyset: true, after: 'nope'));
-      final locked = compile(const QueryRows(limit: 2, lock: QueryLock.forUpdate));
-      final named = compile(const QueryExists(), column: 'Rank');
+      final forged = compile(end: const QueryRows(limit: 2, isKeyset: true, after: 'nope'));
+      final locked = compile(end: const QueryRows(limit: 2, lock: QueryLock.forUpdate));
+      final named = compile(end: const QueryExists(), column: 'Rank');
 
       // Assert
       expect(forged, isA<QueryForgedCursor>());
@@ -129,13 +135,13 @@ void main() {
     test('names the values of a write before those of its condition', () {
       // Arrange
       final writer = QueryWriter(
-        _notes(),
-        _member,
-        const QueryWrites(AccessWrite.update, increments: ['rank'], isReturning: true),
-        unscoped: false,
-        transaction: false,
+        access: _notes(),
+        caller: _member,
+        end: const QueryWrites(write: AccessWrite.update, increments: ['rank'], isReturning: true),
+        isUnscoped: false,
+        isTransaction: false,
         values: const ['{}', 2],
-      )..compare('id', 0, 'k1');
+      )..compare(column: 'id', operator: 0, value: 'k1');
 
       // Act
       final answer = writer.compile() as QueryCompiled;
@@ -149,10 +155,17 @@ void main() {
 
     test('filters a related table under its own owner filter', () {
       // Arrange
-      final writer = QueryWriter(null, _member, const QueryConditionAlone(), unscoped: false, transaction: false)
-        ..all(2)
-        ..text('title', 2, '50%')
-        ..related(_notes(), 'id', 'owner_id', exists: true, count: 0);
+      final writer =
+          QueryWriter(
+              access: null,
+              caller: _member,
+              end: const QueryConditionAlone(),
+              isUnscoped: false,
+              isTransaction: false,
+            )
+            ..all(2)
+            ..text(column: 'title', match: 2, text: '50%')
+            ..related(table: _notes(), column: 'id', target: 'owner_id', isExisting: true, count: 0);
 
       // Act
       final answer = writer.compile() as QueryCompiled;
@@ -169,18 +182,18 @@ void main() {
     test('refuses a table of owners outside a request, and a write the caller may not make', () {
       // Arrange
       final outside = QueryWriter(
-        _notes(),
-        const AccessCaller.outside(),
-        const QueryExists(),
-        unscoped: false,
-        transaction: false,
+        access: _notes(),
+        caller: const AccessCaller.outside(),
+        end: const QueryExists(),
+        isUnscoped: false,
+        isTransaction: false,
       );
       final anonymous = QueryWriter(
-        _notes(),
-        const AccessCaller.anonymous(),
-        const QueryWrites(AccessWrite.delete),
-        unscoped: false,
-        transaction: false,
+        access: _notes(),
+        caller: const AccessCaller.anonymous(),
+        end: const QueryWrites(write: AccessWrite.delete),
+        isUnscoped: false,
+        isTransaction: false,
       );
 
       // Act

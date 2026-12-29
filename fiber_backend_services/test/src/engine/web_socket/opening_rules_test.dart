@@ -39,22 +39,22 @@ void main() {
   };
 
   test('gives the engine verdict on an opening', () {
-    expect(webSocketOpening('GET', 'HTTP/1.1', valid), WebSocketOpening.valid);
+    expect(checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: valid), WebSocketOpening.valid);
     expect(
-      webSocketOpening('POST', 'HTTP/1.1', valid),
+      checkWebSocketHandshake(method: 'POST', version: 'HTTP/1.1', headers: valid),
       WebSocketOpening.invalid,
     );
     expect(
-      webSocketOpening('GET', 'HTTP/1.0', valid),
+      checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.0', headers: valid),
       WebSocketOpening.invalid,
     );
-    expect(webSocketOpening('GET', 'HTTP/1.1', {}), WebSocketOpening.plain);
+    expect(checkWebSocketHandshake(method: 'GET', version: 'HTTP/1.1', headers: {}), WebSocketOpening.plain);
   });
 
   test('admits an origin and chooses a subprotocol as the engine does', () {
     expect(
       webSocketOriginAdmitted(
-        'https://app.test',
+        origin: 'https://app.test',
         scheme: 'https',
         host: 'app.test',
       ),
@@ -62,7 +62,7 @@ void main() {
     );
     expect(
       webSocketOriginAdmitted(
-        'https://evil.test',
+        origin: 'https://evil.test',
         scheme: 'https',
         host: 'app.test',
       ),
@@ -70,14 +70,14 @@ void main() {
     );
     expect(
       webSocketOriginAdmitted(
-        'https://evil.test',
+        origin: 'https://evil.test',
         scheme: 'https',
         host: 'app.test',
         allowed: ['*'],
       ),
       isTrue,
     );
-    expect(webSocketProtocol('bearer.abc, scribe', ['scribe']), 'scribe');
-    expect(webSocketProtocol(null, ['scribe']), isNull);
+    expect(webSocketProtocol(requested: 'bearer.abc, scribe', preferred: ['scribe']), 'scribe');
+    expect(webSocketProtocol(requested: null, preferred: ['scribe']), isNull);
   });
 }

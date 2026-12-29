@@ -55,7 +55,7 @@ Future<T> _decodeBody<T>(Request request) async {
   final text = await request.body();
   if (text.isEmpty) {
     if (null is T) return null as T;
-    throw const Refusal.invalid('Expected a body.');
+    throw const Refusal.invalid(message: 'Expected a body.');
   }
   if (T == String || T == _typeOf<String?>()) return text as T;
   _checkJsonShape(text);
@@ -63,7 +63,7 @@ Future<T> _decodeBody<T>(Request request) async {
   try {
     json = jsonDecode(text);
   } on FormatException {
-    throw const Refusal.invalid('Expected a JSON body.');
+    throw const Refusal.invalid(message: 'Expected a JSON body.');
   }
   return _fromJson<T>(json);
 }
@@ -81,24 +81,23 @@ T _fromJson<T>(Object? json) {
     try {
       return Models.read<T>(json);
     } on FormatException catch (error) {
-      throw Refusal.invalid(error.message);
+      throw Refusal.invalid(message: error.message);
     }
   }
   if (_isPlainJson<T>()) {
-    throw Refusal.invalid('Expected a value of type $T.');
+    throw Refusal.invalid(message: 'Expected a value of type $T.');
   }
   throw UnregisteredModelError(T);
 }
 
 /// Whether [T] is a type JSON decodes to by itself, which a body of
 /// another shape does not match.
-bool _isPlainJson<T>() {
-  return <T>[] is List<num?> ||
-      <T>[] is List<bool?> ||
-      <T>[] is List<String?> ||
-      <T>[] is List<Map<String, Object?>?> ||
-      <T>[] is List<List<Object?>?>;
-}
+bool _isPlainJson<T>() =>
+    <T>[] is List<num?> ||
+    <T>[] is List<bool?> ||
+    <T>[] is List<String?> ||
+    <T>[] is List<Map<String, Object?>?> ||
+    <T>[] is List<List<Object?>?>;
 
 /// The type [X], to compare a type parameter with `void`, which has no
 /// literal.

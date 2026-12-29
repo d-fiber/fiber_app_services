@@ -31,8 +31,9 @@ import 'package:fiber_backend_services/server.dart';
 import 'package:test/test.dart';
 
 void main() {
-  test('each method carries its name on the wire', () {
-    expect(
+  test(
+    'each method carries its name on the wire',
+    () => expect(
       {for (final method in HttpMethod.values) method.name: method.value},
       {
         'delete': 'DELETE',
@@ -43,8 +44,8 @@ void main() {
         'post': 'POST',
         'put': 'PUT',
       },
-    );
-  });
+    ),
+  );
 
   test('reads a method from its name on the wire, case included', () {
     expect(HttpMethod.tryParse('PATCH'), HttpMethod.patch);

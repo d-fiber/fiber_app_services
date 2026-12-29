@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
 /// The operations of `engine_services` this file calls.
 abstract final class _Op {
@@ -53,8 +53,8 @@ abstract final class _Op {
 /// routePatternNames('/users/<id>/posts/<post|[0-9]+>'); // [id, post]
 /// ```
 List<String> routePatternNames(String pattern) => _refusing(
-  pattern,
-  () => kitCall(_Op.names, (arguments) => arguments.text(pattern)).texts(),
+  value: pattern,
+  call: () => kitCall(op: _Op.names, write: (arguments) => arguments.text(pattern)).texts(),
 );
 
 /// The patterns of a host's routes, matched by their path alone as the
@@ -74,23 +74,23 @@ List<String> routePatternNames(String pattern) => _refusing(
 /// paths.find('/teams'); // null
 /// ```
 final class RoutePaths {
+  /// The number of the table in Rust.
+  final int _handle;
+
   /// The table of [patterns].
   ///
   /// Throws an [ArgumentError] naming the fault of the first pattern the
   /// engine refuses, or of one given twice.
   RoutePaths(List<String> patterns)
     : _handle = _refusing(
-        patterns,
-        () => kitCall(
-          _Op.table,
-          (arguments) => arguments.texts(patterns),
+        value: patterns,
+        call: () => kitCall(
+          op: _Op.table,
+          write: (arguments) => arguments.texts(patterns),
         ).u64(),
       ) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The number of the table in Rust.
-  final int _handle;
 
   /// The rank of the pattern [path] matches and the values of its
   /// parameters, in the order of the pattern and still percent-encoded, or
@@ -103,13 +103,13 @@ final class RoutePaths {
   /// ```
   RouteMatch? find(String path) {
     final answer = kitCall(
-      _Op.find,
-      (arguments) => arguments
+      op: _Op.find,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..text(path),
     );
     if (!answer.boolean()) return null;
-    return RouteMatch(answer.u32(), values: answer.texts());
+    return RouteMatch(rank: answer.u32(), values: answer.texts());
   }
 }
 
@@ -120,20 +120,20 @@ final class RoutePaths {
 /// if (paths.find(path) case final match?) routes[match.rank];
 /// ```
 final class RouteMatch {
-  /// The match of the pattern at [rank] with its parameter [values].
-  const RouteMatch(this.rank, {required this.values});
-
   /// The rank of the pattern, its position in the patterns of [RoutePaths].
   final int rank;
 
   /// The values of the parameters, in the order of the pattern and still
   /// percent-encoded.
   final List<String> values;
+
+  /// The match of the pattern at [rank] with its parameter [values].
+  const RouteMatch({required this.rank, required this.values});
 }
 
 /// What [call] gives, its refusal by the engine thrown as an
 /// [ArgumentError] about [value].
-T _refusing<T>(Object value, T Function() call) {
+T _refusing<T>({required Object value, required T Function() call}) {
   try {
     return call();
   } on KitFailure catch (failure) {

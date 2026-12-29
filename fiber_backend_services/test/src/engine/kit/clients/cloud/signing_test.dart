@@ -32,11 +32,11 @@ import 'dart:convert';
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-const temporary = AwsKeys('AKID', 'sekret/+=', 'tok en');
+const temporary = AwsKeys(accessKeyId: 'AKID', secretAccessKey: 'sekret/+=', sessionToken: 'tok en');
 
 const example = AwsKeys(
-  'AKIDEXAMPLE',
-  'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
+  accessKeyId: 'AKIDEXAMPLE',
+  secretAccessKey: 'wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY',
 );
 
 final referenceTime = DateTime.utc(2026, 10, 3, 14, 25, 7, 999);
@@ -118,7 +118,7 @@ void main() {
         const AwsRequestSigner(
           region: 'eu-west-3',
           service: 's3',
-          encodePathTwice: false,
+          isPathEncodedTwice: false,
         ).presign(
           method: 'GET',
           uri: Uri.parse(
@@ -190,10 +190,11 @@ void main() {
     );
   });
 
-  test('hashes a payload as scribe hashed it in pure Dart', () {
-    expect(
+  test(
+    'hashes a payload as scribe hashed it in pure Dart',
+    () => expect(
       sha256Hex(utf8.encode('abc')),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
+    ),
+  );
 }

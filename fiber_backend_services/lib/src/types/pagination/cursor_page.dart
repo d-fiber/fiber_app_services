@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
 import 'package:meta/meta.dart';
-
-import '../errors/refusal.dart';
-import 'query_number.dart';
 
 /// Which page of a list a caller asks for: the [size] rows that come after
 /// the row [after] names, or the first ones.
@@ -41,6 +40,12 @@ import 'query_number.dart';
 /// thousandth page as at the first.
 @immutable
 final class CursorRequest {
+  /// The cursor of the last row of the previous page, or null for the first.
+  final String? after;
+
+  /// How many rows are asked for.
+  final int size;
+
   /// A request for [size] rows after the cursor [after], or the first ones.
   ///
   /// Throws a [Refusal] when [size] is outside 1 to [maxSize], or [after] is
@@ -50,14 +55,14 @@ final class CursorRequest {
     String? after,
     int maxSize = 100,
   }) {
-    checkPageSize(size, maxSize);
+    checkPageSize(size: size, maxSize: maxSize);
     if (after != null && after.length > 4096) {
       throw const Refusal.invalid(
-        'the cursor is not one of ours',
+        message: 'the cursor is not one of ours',
         field: 'after',
       );
     }
-    return CursorRequest._(after == null || after.isEmpty ? null : after, size);
+    return CursorRequest._(after: after == null || after.isEmpty ? null : after, size: size);
   }
 
   /// A request read from the `after` and `size` query parameters.
@@ -66,45 +71,40 @@ final class CursorRequest {
   /// out of the bounds of [CursorRequest.new], is refused.
   ///
   /// ```dart
-  /// CursorRequest.fromQuery({'after': next, 'size': '50'});
+  /// CursorRequest.fromQuery(query: {'after': next, 'size': '50'});
   /// ```
-  factory CursorRequest.fromQuery(
-    Map<String, String> query, {
+  factory CursorRequest.fromQuery({
+    required Map<String, String> query,
     int defaultSize = 20,
     int maxSize = 100,
   }) {
     return CursorRequest(
       after: query['after'],
-      size: readQueryNumber(query, 'size', defaultSize),
+      size: readQueryNumber(query: query, name: 'size', fallback: defaultSize),
       maxSize: maxSize,
     );
   }
 
   /// A request already checked, with an empty cursor turned into null.
-  const CursorRequest._(this.after, this.size);
-
-  /// The cursor of the last row of the previous page, or null for the first.
-  final String? after;
-
-  /// How many rows are asked for.
-  final int size;
+  const CursorRequest._({required this.after, required this.size});
 }
 
 /// A page of a list read by cursor, and the cursor of the next one.
 @immutable
 final class CursorPage<T> {
-  /// The page of [items], followed by the page after [next], or the last
-  /// one when [next] is null.
-  const CursorPage(this.items, this.next);
-
   /// The rows of this page.
   final List<T> items;
 
   /// The cursor to ask for the next page with, or null after the last.
   final String? next;
 
+  /// The page of [items], followed by the page after [next], or the last
+  /// one when [next] is null.
+  const CursorPage({required this.items, required this.next});
+
   /// This page with each item turned by [convert], the same cursor kept.
-  CursorPage<U> map<U>(U Function(T item) convert) => CursorPage(List<U>.unmodifiable(items.map(convert)), next);
+  CursorPage<U> map<U>(U Function(T item) convert) =>
+      CursorPage(items: List<U>.unmodifiable(items.map(convert)), next: next);
 
   /// The page as it goes on the wire, each item turned by [item].
   Map<String, Object?> toJson(Object? Function(T value) item) => {

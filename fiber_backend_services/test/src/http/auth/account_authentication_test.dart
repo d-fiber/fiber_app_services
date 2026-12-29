@@ -45,7 +45,7 @@ final class _Me extends Get<void> {
   RateLimit? get rateLimit => null;
 
   @override
-  Future<Result> call(RequestContext<void> context) async => Ok('${context.caller.account?.id}');
+  Future<Result> call(RequestContext<void> context) async => Ok(value: '${context.caller.account?.id}');
 }
 
 Response _describe(RequestContext context) => Response(
@@ -91,14 +91,14 @@ void main() {
   Future<SessionTokens> signedUp() async {
     final id = Identifier.next().substring(24);
     final result = await RequestScope.run(
-      RequestScope(
+      scope: RequestScope(
         requestId: Identifier.next(),
         ip: '10.${random.nextInt(256)}.${random.nextInt(256)}.${random.nextInt(256)}',
       ),
-      () => user.signUp.password(
+      body: () => user.signUp.password(
         email: 'person-$id@example.com',
         password: 'a good password',
-        device: DeviceProof('device-$id'),
+        device: DeviceProof(id: 'device-$id'),
       ),
     );
     return (result as SignedIn).session;

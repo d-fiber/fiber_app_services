@@ -35,10 +35,10 @@ import 'package:test/test.dart';
 import '../../support/serving.dart';
 
 final class _Todo {
-  const _Todo(this.id, {required this.title});
-
   final int id;
   final String title;
+
+  const _Todo({required this.id, required this.title});
 
   Map<String, Object> toJson() => {'id': id, 'title': title};
 }
@@ -48,27 +48,24 @@ final class _TodoGet extends Get<void> {
   Future<Result> call(RequestContext<void> context) async {
     final id = context.param('id');
     if (id != '1') return Failure(Refusal.missing('No todo numbered $id.'));
-    return const Ok(_Todo(1, title: 'Buy milk'));
+    return const Ok(value: _Todo(id: 1, title: 'Buy milk'));
   }
 }
 
 final class _TodoPost extends Post<String> {
   @override
-  Future<Result> call(RequestContext<String> context) async {
-    return Ok(context.body, status: 201);
-  }
+  Future<Result> call(RequestContext<String> context) async => Ok(value: context.body, status: 201);
 }
 
 final class _TodoDelete extends Delete<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null, status: 204);
+  Result call(RequestContext<void> context) => const Ok(value: null, status: 204);
 }
 
 final class _Thrower extends Put<void> {
   @override
-  Result call(RequestContext<void> context) {
-    throw const Refusal.invalid('Expected a title.', field: 'title');
-  }
+  Result call(RequestContext<void> context) =>
+      throw const Refusal.invalid(message: 'Expected a title.', field: 'title');
 }
 
 final class _Raw extends Patch<void> {
@@ -83,20 +80,20 @@ final class _Crash extends Options<void> {
 
 final class _Rest extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok(context.param('user'));
+  Result call(RequestContext<void> context) => Ok(value: context.param('user'));
 }
 
 final class _OwnHead extends Head<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok(null, headers: {'x-head': 'own'});
+  Result call(RequestContext<void> context) => const Ok(value: null, headers: {'x-head': 'own'});
 }
 
 final class _User extends JsonModel {
+  final String name;
+
   const _User(this.name);
 
   factory _User.fromJson(Map<String, Object?> json) => _User(json['name']! as String);
-
-  final String name;
 
   @override
   Map<String, Object?> toJson() => {'name': name};
@@ -111,26 +108,26 @@ final class _Stranger extends JsonModel {
 
 final class _Body<T> extends Post<T> {
   @override
-  Result call(RequestContext<T> context) => Ok({'got': context.body});
+  Result call(RequestContext<T> context) => Ok(value: {'got': context.body});
 }
 
 final class _ReadsJson extends Post<void> {
   @override
-  Future<Result> call(RequestContext<void> context) async => Ok({'got': await context.request.json()});
+  Future<Result> call(RequestContext<void> context) async => Ok(value: {'got': await context.request.json()});
 }
 
 String _members(int count) => '{${[for (var index = 0; index < count; index++) '"k$index":0'].join(',')}}';
 
 final class _Sort extends Get<void> {
   @override
-  Result call(RequestContext<void> context) => Ok(context.query('sort'));
+  Result call(RequestContext<void> context) => Ok(value: context.query('sort'));
 }
 
 final class _ProvidedBody extends Post<String> {
   @override
   Result call(RequestContext<String> context) {
     final copy = context.provide<int>(() => 7);
-    return Ok('${copy.body} ${copy.read<int>()}');
+    return Ok(value: '${copy.body} ${copy.read<int>()}');
   }
 }
 
@@ -144,21 +141,21 @@ final class _Letters extends Pagination<String> {
     final start = int.parse(context.page.after ?? '0');
     final end = start + context.page.size;
     return end < letters.length
-        ? CursorPage(letters.sublist(start, end), '$end')
-        : CursorPage(letters.sublist(start), null);
+        ? CursorPage(items: letters.sublist(start, end), next: '$end')
+        : CursorPage(items: letters.sublist(start), next: null);
   }
 }
 
 Handler _letters() {
   final router = RouteTable([
-    ScribeRoute('/letters', endpoints: Endpoints([_Letters()])),
+    ScribeRoute(pattern: '/letters', endpoints: Endpoints([_Letters()])),
   ]);
   return router.call;
 }
 
 Future<Reply> _post<T>(String body) {
   final router = RouteTable([
-    ScribeRoute('/body', endpoints: Endpoints([_Body<T>()])),
+    ScribeRoute(pattern: '/body', endpoints: Endpoints([_Body<T>()])),
   ]);
   return send(router.call, method: 'POST', path: '/body', body: body);
 }
@@ -166,7 +163,7 @@ Future<Reply> _post<T>(String body) {
 Object? _got(Reply reply) => (jsonDecode(reply.body) as Map)['got'];
 
 Handler _todos(List<Endpoint<Object?>> endpoints) {
-  final router = RouteTable([ScribeRoute('/todos/<id>', endpoints: Endpoints(endpoints))]);
+  final router = RouteTable([ScribeRoute(pattern: '/todos/<id>', endpoints: Endpoints(endpoints))]);
   return router.call;
 }
 
@@ -265,7 +262,7 @@ void main() {
 
     test('gives a mounted file the parameters of its folder', () {
       final router = RouteTable([
-        ScribeRoute('/users/<user>', endpoints: Endpoints([_Rest()]), folder: '/users/<user>'),
+        ScribeRoute(pattern: '/users/<user>', endpoints: Endpoints([_Rest()]), folder: '/users/<user>'),
       ]);
 
       expect(
@@ -274,17 +271,16 @@ void main() {
       );
     });
 
-    test('refuses two endpoints of one method', () {
-      expect(() => Endpoints([_TodoGet(), _Rest()]), throwsArgumentError);
-    });
+    test(
+      'refuses two endpoints of one method',
+      () => expect(() => Endpoints([_TodoGet(), _Rest()]), throwsArgumentError),
+    );
   });
 
   group('the body', () {
     setUpAll(() => Models.register<_User>(_User.fromJson));
 
-    test('is the text as it is for String', () async {
-      expect(_got(await _post<String>('hello')), 'hello');
-    });
+    test('is the text as it is for String', () async => expect(_got(await _post<String>('hello')), 'hello'));
 
     test('is decoded JSON when it already has the type', () async {
       expect(_got(await _post<Map<String, Object?>>('{"a":1}')), {'a': 1});
@@ -293,18 +289,17 @@ void main() {
       expect(_got(await _post<List<Object?>>('[1,"x"]')), [1, 'x']);
     });
 
-    test('is read as a registered JsonModel', () async {
-      expect(_got(await _post<_User>('{"name":"Ana"}')), {'name': 'Ana'});
-    });
+    test(
+      'is read as a registered JsonModel',
+      () async => expect(_got(await _post<_User>('{"name":"Ana"}')), {'name': 'Ana'}),
+    );
 
     test('is null when empty for a nullable type', () async {
       expect(_got(await _post<_User?>('')), isNull);
       expect(_got(await _post<_User?>('{"name":"Ana"}')), {'name': 'Ana'});
     });
 
-    test('is ignored for void', () async {
-      expect(_got(await _post<void>('{"anything":true}')), isNull);
-    });
+    test('is ignored for void', () async => expect(_got(await _post<void>('{"anything":true}')), isNull));
 
     test('is refused with a 400 before call when it does not fit', () async {
       final cases = {
@@ -380,7 +375,7 @@ void main() {
 
     test('read by request.json() is held to the same bounds', () async {
       final router = RouteTable([
-        ScribeRoute('/json', endpoints: Endpoints([_ReadsJson()])),
+        ScribeRoute(pattern: '/json', endpoints: Endpoints([_ReadsJson()])),
       ]);
 
       final deep = await send(
@@ -398,9 +393,10 @@ void main() {
       ]);
     });
 
-    test('fails with a 500 for a model no one registered', () async {
-      expect((await _post<_Stranger>('{}')).status, 500);
-    });
+    test(
+      'fails with a 500 for a model no one registered',
+      () async => expect((await _post<_Stranger>('{}')).status, 500),
+    );
   });
 
   group('Pagination', () {
@@ -458,7 +454,7 @@ void main() {
   group('RequestContext.body', () {
     test('stays on a copy that provides a value', () async {
       final router = RouteTable([
-        ScribeRoute('/body', endpoints: Endpoints([_ProvidedBody()])),
+        ScribeRoute(pattern: '/body', endpoints: Endpoints([_ProvidedBody()])),
       ]);
 
       final reply = await send(router.call, method: 'POST', path: '/body', body: 'hi');
@@ -473,11 +469,12 @@ void main() {
     });
   });
 
-  group('RequestContext.param', () {
-    test('fails the request for a parameter the route lacks', () async {
+  group(
+    'RequestContext.param',
+    () => test('fails the request for a parameter the route lacks', () async {
       final reply = await send(_todos([_Rest()]), method: 'GET', path: '/todos/1');
 
       expect(reply.status, 500);
-    });
-  });
+    }),
+  );
 }

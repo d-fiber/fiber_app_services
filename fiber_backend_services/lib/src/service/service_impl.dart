@@ -29,6 +29,9 @@
 
 import 'dart:async';
 
+import 'package:fiber_observable/fiber_observable.dart';
+import 'package:meta/meta.dart';
+
 /// The base of every class marked `@Service()`.
 ///
 /// It gives a service two moments to override: [initialize], to get ready before
@@ -73,6 +76,14 @@ abstract class ServiceImpl {
   /// sets that order when it matters. A lazy service cannot override it.
   Future<void> initialize() async {}
 
+  /// Whether this service is ready: `true` once its [initialize] completed
+  /// and the services hold it, `false` again once they let it go.
+  ///
+  /// ```dart
+  /// if (rates.isInitialized.value) log('rates ready');
+  /// ```
+  Observable<bool> get isInitialized => _flagOf(this).observable();
+
   /// Releases what this service holds, once, when the server or the test
   /// stops the services.
   ///
@@ -80,3 +91,15 @@ abstract class ServiceImpl {
   /// them here. A lazy service that was never read is never released.
   FutureOr<void> dispose() {}
 }
+
+/// The [ServiceImpl.isInitialized] of each service. A service may be a
+/// constant, so the flag lives beside it rather than in a field.
+final Expando<ObservableBoolean> _initializedFlags = Expando('isInitialized');
+
+ObservableBoolean _flagOf(ServiceImpl service) => _initializedFlags[service] ??= ObservableBoolean();
+
+/// Sets the [ServiceImpl.isInitialized] of [service] to [isInitialized],
+/// as the slot that holds it fills or empties.
+@internal
+void markServiceInitialized({required ServiceImpl service, required bool isInitialized}) =>
+    _flagOf(service).set(isInitialized);

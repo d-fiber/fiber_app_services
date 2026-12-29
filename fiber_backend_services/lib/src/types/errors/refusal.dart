@@ -32,9 +32,8 @@ library;
 
 import 'dart:convert';
 
+import 'package:fiber_backend_services/src/engine/kit.dart' show refusalAnswer;
 import 'package:meta/meta.dart';
-
-import '../../engine/kit.dart' show refusalAnswer;
 
 /// What kind of refusal a [Refusal] is, and the status it answers with.
 ///
@@ -68,11 +67,11 @@ enum RefusalKind {
   /// What the route depends on is down for now, 503.
   unavailable(503);
 
-  /// The kind answering [statusCode].
-  const RefusalKind(this.statusCode);
-
   /// The HTTP status this kind answers with.
   final int statusCode;
+
+  /// The kind answering [statusCode].
+  const RefusalKind(this.statusCode);
 }
 
 /// Why a route refuses a request, with the sentence the client reads.
@@ -86,49 +85,10 @@ enum RefusalKind {
 /// return const Failure(Refusal.missing('No todo numbered 7.'));
 /// // 404 {"error":{"kind":"missing","message":"No todo numbered 7."}}
 ///
-/// throw const Refusal.invalid('Expected a title.', field: 'title');
+/// throw const Refusal.invalid(message: 'Expected a title.', field: 'title');
 /// // 400 {"error":{"kind":"invalid","message":"...","field":"title"}}
 /// ```
 final class Refusal implements Exception {
-  /// The refusal of [kind] saying [message], about [field] when given.
-  const Refusal._(this.kind, this.message, {this.field, this.retryAfter});
-
-  /// The refusal of the kind named [kind], as `engine_kit` names it, with
-  /// [message]; for a refusal the kit decides, such as the one a SQLSTATE
-  /// stands for.
-  @internal
-  Refusal.ofKind(String kind, String message) : this._(RefusalKind.values.byName(kind), message);
-
-  /// A refusal because the caller proved none of the callers the route
-  /// allows, 401.
-  const Refusal.unauthenticated(String message) : this._(RefusalKind.unauthenticated, message);
-
-  /// A refusal because what the request names does not exist, 404.
-  const Refusal.missing(String message) : this._(RefusalKind.missing, message);
-
-  /// A refusal because the caller may not do this, 403.
-  const Refusal.denied(String message) : this._(RefusalKind.denied, message);
-
-  /// A refusal because the request clashes with the current state, 409.
-  const Refusal.conflict(String message) : this._(RefusalKind.conflict, message);
-
-  /// A refusal because the request is wrong, 400, naming the [field] at
-  /// fault when there is one.
-  const Refusal.invalid(String message, {String? field}) : this._(RefusalKind.invalid, message, field: field);
-
-  /// A refusal because the request carries too much, 413.
-  const Refusal.tooLarge(String message) : this._(RefusalKind.tooLarge, message);
-
-  /// A refusal because the caller made more calls than the route allows,
-  /// 429, telling it to come back after [retryAfter] when given.
-  const Refusal.tooManyRequests(String message, {Duration? retryAfter})
-    : this._(RefusalKind.tooManyRequests, message, retryAfter: retryAfter);
-
-  /// A refusal because what the route depends on is down for now, 503,
-  /// telling the caller to come back after [retryAfter] when given.
-  const Refusal.unavailable(String message, {Duration? retryAfter})
-    : this._(RefusalKind.unavailable, message, retryAfter: retryAfter);
-
   /// What kind of refusal this is, which gives its status.
   final RefusalKind kind;
 
@@ -146,13 +106,54 @@ final class Refusal implements Exception {
   /// generated SDK, waits that long rather than guessing.
   ///
   /// ```dart
-  /// throw Refusal.tooManyRequests('Too many attempts.', retryAfter: wait);
+  /// throw Refusal.tooManyRequests(message: 'Too many attempts.', retryAfter: wait);
   /// ```
   final Duration? retryAfter;
 
+  /// The refusal of [kind] saying [message], about [field] when given.
+  const Refusal._({required this.kind, required this.message, this.field, this.retryAfter});
+
+  /// The refusal of the kind named [kind], as `engine_kit` names it, with
+  /// [message]; for a refusal the kit decides, such as the one a SQLSTATE
+  /// stands for.
+  @internal
+  Refusal.ofKind({required String kind, required String message})
+    : this._(kind: RefusalKind.values.byName(kind), message: message);
+
+  /// A refusal because the caller proved none of the callers the route
+  /// allows, 401.
+  const Refusal.unauthenticated(String message) : this._(kind: RefusalKind.unauthenticated, message: message);
+
+  /// A refusal because what the request names does not exist, 404.
+  const Refusal.missing(String message) : this._(kind: RefusalKind.missing, message: message);
+
+  /// A refusal because the caller may not do this, 403.
+  const Refusal.denied(String message) : this._(kind: RefusalKind.denied, message: message);
+
+  /// A refusal because the request clashes with the current state, 409.
+  const Refusal.conflict(String message) : this._(kind: RefusalKind.conflict, message: message);
+
+  /// A refusal because the request is wrong, 400, naming the [field] at
+  /// fault when there is one.
+  const Refusal.invalid({required String message, String? field})
+    : this._(kind: RefusalKind.invalid, message: message, field: field);
+
+  /// A refusal because the request carries too much, 413.
+  const Refusal.tooLarge(String message) : this._(kind: RefusalKind.tooLarge, message: message);
+
+  /// A refusal because the caller made more calls than the route allows,
+  /// 429, telling it to come back after [retryAfter] when given.
+  const Refusal.tooManyRequests({required String message, Duration? retryAfter})
+    : this._(kind: RefusalKind.tooManyRequests, message: message, retryAfter: retryAfter);
+
+  /// A refusal because what the route depends on is down for now, 503,
+  /// telling the caller to come back after [retryAfter] when given.
+  const Refusal.unavailable({required String message, Duration? retryAfter})
+    : this._(kind: RefusalKind.unavailable, message: message, retryAfter: retryAfter);
+
   /// This refusal as the body of its response, as `engine_kit` writes it.
   Map<String, Object?> toJson() =>
-      jsonDecode(refusalAnswer(kind.name, message, field: field).body) as Map<String, Object?>;
+      jsonDecode(refusalAnswer(kind: kind.name, message: message, field: field).body) as Map<String, Object?>;
 
   @override
   String toString() => 'Refusal.${kind.name}: $message';

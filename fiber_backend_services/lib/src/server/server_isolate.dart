@@ -31,13 +31,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:isolate';
 
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/server/scribe_server.dart';
+import 'package:fiber_backend_services/src/server/server_boot.dart';
+import 'package:fiber_backend_services/src/server/server_mode.dart';
+import 'package:fiber_backend_services/src/server/shutdown.dart';
 import 'package:meta/meta.dart';
-
-import '../../backend.dart';
-import 'scribe_server.dart';
-import 'server_boot.dart';
-import 'server_mode.dart';
-import 'shutdown.dart';
 
 /// The log of the isolates of a server, whose lines carry the scope
 /// `server`.
@@ -63,6 +62,22 @@ const _log = Logger('server');
 /// ```
 @internal
 final class ServerIsolate {
+  /// The port the isolate reports on.
+  final _events = ReceivePort();
+
+  /// Completes with the port the isolate takes its stop on, once it
+  /// serves, or with the error it stopped on before.
+  final _serving = Completer<SendPort>();
+
+  /// Completes when the isolate has ended.
+  final _ended = Completer<void>();
+
+  /// The port the isolate takes its stop on.
+  late final SendPort _commands;
+
+  /// Whether [stop] was called, so that the end of the isolate is expected.
+  var _isStopping = false;
+
   /// An isolate not started yet.
   ServerIsolate._();
 
@@ -83,7 +98,7 @@ final class ServerIsolate {
     final events = other._events.sendPort;
     await Isolate.spawn(
       _serveIsolate,
-      _IsolateStart(server, port: port, isolates: isolates, events: events, engineAddress: engineAddress),
+      _IsolateStart(server: server, port: port, isolates: isolates, events: events, engineAddress: engineAddress),
       onError: events,
       onExit: events,
       debugName: 'server',
@@ -92,25 +107,9 @@ final class ServerIsolate {
     return other;
   }
 
-  /// The port the isolate reports on.
-  final _events = ReceivePort();
-
-  /// Completes with the port the isolate takes its stop on, once it
-  /// serves, or with the error it stopped on before.
-  final _serving = Completer<SendPort>();
-
-  /// Completes when the isolate has ended.
-  final _ended = Completer<void>();
-
-  /// The port the isolate takes its stop on.
-  late final SendPort _commands;
-
-  /// Whether [stop] was called, so that the end of the isolate is expected.
-  var _stopping = false;
-
   /// Tells the isolate to shut down, and completes once it has ended.
   Future<void> stop() {
-    _stopping = true;
+    _isStopping = true;
     _commands.send(null);
     return _ended.future;
   }
@@ -127,7 +126,7 @@ final class ServerIsolate {
           _serving.completeError(failure, failure.stackTrace);
         } else {
           _log.error(
-            'an isolate of the server failed',
+            message: 'an isolate of the server failed',
             error: failure,
             stackTrace: failure.stackTrace,
           );
@@ -139,8 +138,8 @@ final class ServerIsolate {
           _serving.completeError(
             StateError('an isolate of the server ended before it served'),
           );
-        } else if (!_stopping) {
-          _log.error('an isolate of the server ended, so the process ends');
+        } else if (!_isStopping) {
+          _log.error(message: 'an isolate of the server ended, so the process ends');
           exit(1);
         }
     }
@@ -167,7 +166,7 @@ Future<void> _serveIsolate(_IsolateStart start) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  final serving = boot.attach(engineAddress, address: mode.address, port: port);
+  final serving = boot.attach(engineAddress: engineAddress, address: mode.address, port: port);
   Metrics.appended = serving.metrics;
   final commands = ReceivePort();
   events.send(commands.sendPort);
@@ -179,14 +178,6 @@ Future<void> _serveIsolate(_IsolateStart start) async {
 /// What [ServerIsolate.spawn] hands the isolate it starts, sent across the
 /// isolate boundary as one message.
 final class _IsolateStart {
-  const _IsolateStart(
-    this.server, {
-    required this.port,
-    required this.isolates,
-    required this.events,
-    required this.engineAddress,
-  });
-
   /// The server the isolate serves.
   final ScribeServer server;
 
@@ -201,4 +192,12 @@ final class _IsolateStart {
 
   /// The address of the engine of the first isolate, which this one attaches to.
   final int engineAddress;
+
+  const _IsolateStart({
+    required this.server,
+    required this.port,
+    required this.isolates,
+    required this.events,
+    required this.engineAddress,
+  });
 }

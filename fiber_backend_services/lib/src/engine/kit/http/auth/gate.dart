@@ -44,15 +44,11 @@
 /// ```
 library;
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 import 'package:meta/meta.dart';
 
-import '../../call/call.dart';
-
-/// The numbers of the operations of the checks of an authentication.
-abstract final class _Op {
-  /// `AUTH_GATE_NEXT`.
-  static const int next = 0x1905;
-}
+/// The operation `AUTH_GATE_NEXT` of `engine_kit::op` this file calls.
+const int _nextOp = 0x1905;
 
 /// How a middleware counts the failed proofs of an address.
 enum AuthCounting {
@@ -82,14 +78,14 @@ enum AuthGateRefusal {
 /// What the host answers to the last step of an [AuthGate].
 @immutable
 final class AuthGateAnswer {
+  /// The answer, null for none.
+  final bool? _isYes;
+
   /// Nothing to say: the first call, and after [AuthGateSettle].
   const AuthGateAnswer.nothing() : _isYes = null;
 
   /// The yes or no a step asks for.
-  const AuthGateAnswer.of({required bool this._isYes});
-
-  /// The answer, null for none.
-  final bool? _isYes;
+  const AuthGateAnswer.of(bool this._isYes);
 }
 
 /// What the host does next for an [AuthGate].
@@ -119,11 +115,11 @@ final class AuthGateRead extends AuthGateStep {
 /// Asks the quota of failed proofs of the address, reserving a place when
 /// [isReserved]; answer whether it refuses.
 final class AuthGateAdmit extends AuthGateStep {
-  /// Asks the quota.
-  const AuthGateAdmit({required this.isReserved});
-
   /// Whether the check takes a place in the quota.
   final bool isReserved;
+
+  /// Asks the quota.
+  const AuthGateAdmit(this.isReserved);
 }
 
 /// Finds who the credentials prove; answer whether they prove someone.
@@ -135,11 +131,11 @@ final class AuthGateFind extends AuthGateStep {
 /// Counts a failed proof when [isCharge], gives back the place a proof that
 /// held reserved otherwise; answer nothing.
 final class AuthGateSettle extends AuthGateStep {
-  /// Settles the quota.
-  const AuthGateSettle({required this.isCharge});
-
   /// Whether a failure is counted rather than a place given back.
   final bool isCharge;
+
+  /// Settles the quota.
+  const AuthGateSettle(this.isCharge);
 }
 
 /// Hands the request to the route without authentication.
@@ -156,11 +152,11 @@ final class AuthGatePass extends AuthGateStep {
 
 /// Refuses the request for [refusal].
 final class AuthGateRefuse extends AuthGateStep {
-  /// Refuses the request.
-  const AuthGateRefuse(this.refusal);
-
   /// Why.
   final AuthGateRefusal refusal;
+
+  /// Refuses the request.
+  const AuthGateRefuse(this.refusal);
 }
 
 /// The checks of one request, step by step, decided by the kit.
@@ -170,41 +166,44 @@ final class AuthGateRefuse extends AuthGateStep {
 /// nothing between two calls: this object holds the one byte of state the
 /// kit hands back, so a request costs no handle.
 final class AuthGate {
-  /// The checks of a request whose failed proofs count by [counting].
-  AuthGate(this.counting);
-
   /// How the failed proofs of the address count.
   final AuthCounting counting;
 
   /// The state the kit gave at the last step, 0 before the first.
   int _state = 0;
 
+  /// The checks of a request whose failed proofs count by [counting].
+  AuthGate(this.counting);
+
   /// Takes [answer] to the last step and gives the next one.
   ///
   /// Throws a `KitFailure` when the answer is not one the last step asks
   /// for, or when the checks are over.
   AuthGateStep next(AuthGateAnswer answer) {
-    final step = kitCall(_Op.next, (arguments) {
-      arguments
-        ..u8(counting.index)
-        ..u8(_state);
-      switch (answer._isYes) {
-        case null:
-          arguments.u8(0);
-        case final isYes:
-          arguments
-            ..u8(1)
-            ..u8(isYes ? 1 : 0);
-      }
-    });
+    final step = kitCall(
+      op: _nextOp,
+      write: (arguments) {
+        arguments
+          ..u8(counting.index)
+          ..u8(_state);
+        switch (answer._isYes) {
+          case null:
+            arguments.u8(0);
+          case final isYes:
+            arguments
+              ..u8(1)
+              ..u8(isYes ? 1 : 0);
+        }
+      },
+    );
     _state = step.u8();
     return switch (step.u8()) {
       0 => const AuthGateApplies(),
       1 => const AuthGateScreen(),
       2 => const AuthGateRead(),
-      3 => step.boolean() ? const AuthGateAdmit(isReserved: true) : const AuthGateAdmit(isReserved: false),
+      3 => step.boolean() ? const AuthGateAdmit(true) : const AuthGateAdmit(false),
       4 => const AuthGateFind(),
-      5 => step.boolean() ? const AuthGateSettle(isCharge: true) : const AuthGateSettle(isCharge: false),
+      5 => step.boolean() ? const AuthGateSettle(true) : const AuthGateSettle(false),
       6 => const AuthGateSkip(),
       7 => const AuthGatePass(),
       8 => AuthGateRefuse(AuthGateRefusal.values[step.u8()]),

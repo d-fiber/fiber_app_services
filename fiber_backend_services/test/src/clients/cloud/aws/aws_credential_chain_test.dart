@@ -63,10 +63,10 @@ void main() {
 
     setUp(() async {
       issued = 0;
-      endpoint = await FakeEndpoint.start((request) async {
+      endpoint = await FakeEndpoint.start((_) async {
         issued++;
         return FakeAnswer(
-          200,
+          status: 200,
           body: {
             'AccessKeyId': 'ASIA$issued',
             'SecretAccessKey': 'secret',
@@ -116,7 +116,7 @@ void main() {
 
   test('refuses a relative address that names a host of its own', () async {
     final endpoint = await FakeEndpoint.start(
-      (request) async => const FakeAnswer(200, body: <String, Object?>{}),
+      (_) async => const FakeAnswer(status: 200, body: <String, Object?>{}),
     );
     addTearDown(endpoint.dispose);
     final authority = endpoint.uri('/').authority;

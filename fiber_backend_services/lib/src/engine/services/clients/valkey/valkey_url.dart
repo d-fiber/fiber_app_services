@@ -27,28 +27,27 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/process/config/address_refusal.dart';
 import 'package:meta/meta.dart';
-
-import '../../../kit/call/call.dart';
-import '../../../kit/call/codec.dart';
-import '../../../kit/process/config/address_refusal.dart';
 
 /// The host and the port of one Valkey server, a Sentinel or a node of a
 /// cluster.
 ///
 /// ```dart
-/// url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)); // true
+/// url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)); // true
 /// ```
 @immutable
 final class ValkeyNode {
-  /// The server at [host] on [port].
-  const ValkeyNode(this.host, {required this.port});
-
   /// The host name or address of the server.
   final String host;
 
   /// The port of the server.
   final int port;
+
+  /// The server at [host] on [port].
+  const ValkeyNode({required this.host, required this.port});
 
   @override
   bool operator ==(Object other) => other is ValkeyNode && other.host == host && other.port == port;
@@ -102,77 +101,6 @@ enum ValkeyTopology {
 /// final client = ValkeyClient(url);
 /// ```
 final class ValkeyUrl {
-  /// The address described by [answer], whose handle it holds.
-  ValkeyUrl._(KitReader answer)
-    : handle = answer.u64(),
-      topology = ValkeyTopology.values[answer.u8()],
-      nodes = List.unmodifiable([
-        for (var count = answer.u32(); count > 0; count--) ValkeyNode(answer.text(), port: answer.u32()),
-      ]),
-      secure = answer.boolean(),
-      database = answer.u32(),
-      username = answer.optionalText(),
-      password = answer.optionalText(),
-      master = answer.optionalText(),
-      sentinelUsername = answer.optionalText(),
-      sentinelPassword = answer.optionalText(),
-      pool = answer.u32(),
-      timeout = Duration(milliseconds: answer.u32()),
-      connectTimeout = Duration(milliseconds: answer.u32()),
-      prefix = answer.text(),
-      exposesPassword = answer.boolean() {
-    answer.end();
-    kitHandles.attach(this, handle);
-  }
-
-  /// The address in [raw], read for the variable [variable], trusting only
-  /// [certificateAuthority], a PEM certificate, when given.
-  ///
-  /// [sharedBy] is the number of isolates that each open a client on this
-  /// address: the `pool` is divided among them, rounded up and at least
-  /// one each, so the process holds about `pool` connections whatever its
-  /// number of isolates.
-  ///
-  /// Throws an [AddressRefusal] when the address is not usable, sends a
-  /// password in clear text to a host outside the network, or comes with an
-  /// authority that is not a PEM certificate or without TLS.
-  ///
-  /// ```dart
-  /// ValkeyUrl.parse('valkey://valkey:6379?pool=8', sharedBy: 4).pool; // 2
-  /// ```
-  factory ValkeyUrl.parse(
-    String raw, {
-    String variable = 'VALKEY_URL',
-    String? certificateAuthority,
-    int sharedBy = 1,
-  }) {
-    final answer = kitCall(
-      _Op.parse,
-      (arguments) => arguments
-        ..text(raw)
-        ..text(variable)
-        ..optionalText(certificateAuthority)
-        ..u32(sharedBy < 0 ? 0 : sharedBy),
-    );
-    final outcome = answer.u8();
-    if (outcome == 0) return ValkeyUrl._(answer);
-    final refused = answer.text();
-    final expected = answer.text();
-    answer.end();
-    throw AddressRefusal(refused, expected, unsupportedScheme: outcome == 2);
-  }
-
-  /// Whether [scheme] is one of an address of Valkey, `valkey`, `redis`,
-  /// their TLS forms and each of them followed by `+sentinel` or
-  /// `+cluster`, so that an address read for several brokers, such as
-  /// `QUEUE_URL`, hands every one of them to [ValkeyUrl.parse].
-  ///
-  /// ```dart
-  /// ValkeyUrl.speaks('valkeys+cluster'); // true
-  /// ValkeyUrl.speaks('sqs'); // false
-  /// ```
-  static bool speaks(String scheme) => kitCall(_Op.speaks, (arguments) => arguments.text(scheme)).boolean();
-
   /// The number of the address in Rust, which a client is made from.
   final int handle;
 
@@ -183,15 +111,8 @@ final class ValkeyUrl {
   /// or the nodes of the cluster the client starts from. Never empty.
   final List<ValkeyNode> nodes;
 
-  /// The host of the first of [nodes], the server itself for a
-  /// [ValkeyTopology.server] address.
-  String get host => nodes.first.host;
-
-  /// The port of the first of [nodes].
-  int get port => nodes.first.port;
-
   /// Whether every connection is encrypted with TLS.
-  final bool secure;
+  final bool isSecure;
 
   /// The database number, 0 to 15, selected on each connection.
   final int database;
@@ -231,7 +152,85 @@ final class ValkeyUrl {
   /// Whether a connection to [host] would send the password in clear text
   /// to a host outside the network of the server, which the client then
   /// refuses to open.
-  final bool exposesPassword;
+  final bool isPasswordExposed;
+
+  /// The address described by [answer], whose handle it holds.
+  ValkeyUrl._(KitReader answer)
+    : handle = answer.u64(),
+      topology = ValkeyTopology.values[answer.u8()],
+      nodes = List.unmodifiable([
+        for (var count = answer.u32(); count > 0; count--) ValkeyNode(host: answer.text(), port: answer.u32()),
+      ]),
+      isSecure = answer.boolean(),
+      database = answer.u32(),
+      username = answer.optionalText(),
+      password = answer.optionalText(),
+      master = answer.optionalText(),
+      sentinelUsername = answer.optionalText(),
+      sentinelPassword = answer.optionalText(),
+      pool = answer.u32(),
+      timeout = Duration(milliseconds: answer.u32()),
+      connectTimeout = Duration(milliseconds: answer.u32()),
+      prefix = answer.text(),
+      isPasswordExposed = answer.boolean() {
+    answer.end();
+    kitHandles.attach(this, handle);
+  }
+
+  /// The address in [raw], read for the variable [variable], trusting only
+  /// [certificateAuthority], a PEM certificate, when given.
+  ///
+  /// [sharedBy] is the number of isolates that each open a client on this
+  /// address: the `pool` is divided among them, rounded up and at least
+  /// one each, so the process holds about `pool` connections whatever its
+  /// number of isolates.
+  ///
+  /// Throws an [AddressRefusal] when the address is not usable, sends a
+  /// password in clear text to a host outside the network, or comes with an
+  /// authority that is not a PEM certificate or without TLS.
+  ///
+  /// ```dart
+  /// ValkeyUrl.parse('valkey://valkey:6379?pool=8', sharedBy: 4).pool; // 2
+  /// ```
+  factory ValkeyUrl.parse({
+    required String raw,
+    String variable = 'VALKEY_URL',
+    String? certificateAuthority,
+    int sharedBy = 1,
+  }) {
+    final answer = kitCall(
+      op: _Op.parse,
+      write: (arguments) => arguments
+        ..text(raw)
+        ..text(variable)
+        ..optionalText(certificateAuthority)
+        ..u32(sharedBy < 0 ? 0 : sharedBy),
+    );
+    final outcome = answer.u8();
+    if (outcome == 0) return ValkeyUrl._(answer);
+    final refused = answer.text();
+    final expected = answer.text();
+    answer.end();
+    throw AddressRefusal(variable: refused, expected: expected, isForeignScheme: outcome == 2);
+  }
+
+  /// Whether [scheme] is one of an address of Valkey, `valkey`, `redis`,
+  /// their TLS forms and each of them followed by `+sentinel` or
+  /// `+cluster`, so that an address read for several brokers, such as
+  /// `QUEUE_URL`, hands every one of them to [ValkeyUrl.parse].
+  ///
+  /// ```dart
+  /// ValkeyUrl.speaks('valkeys+cluster'); // true
+  /// ValkeyUrl.speaks('sqs'); // false
+  /// ```
+  static bool speaks(String scheme) => kitCall(op: _Op.speaks, write: (arguments) => arguments.text(scheme)).boolean();
+
+  /// The host of the first of [nodes], the server itself for a
+  /// [ValkeyTopology.server] address.
+  String get host => nodes.first.host;
+
+  /// The port of the first of [nodes].
+  int get port => nodes.first.port;
 
   /// Whether [node], a server a Sentinel or a node of a cluster names at
   /// run time, may receive the credentials of this address: a host the
@@ -241,12 +240,12 @@ final class ValkeyUrl {
   ///
   /// ```dart
   /// final url = ValkeyUrl.parse('valkeys+cluster://node-1.cache.example.com');
-  /// url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)); // true
-  /// url.trusts(const ValkeyNode('attacker.test', port: 6379)); // false
+  /// url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)); // true
+  /// url.trusts(const ValkeyNode(host: 'attacker.test', port: 6379)); // false
   /// ```
   bool trusts(ValkeyNode node) => kitCall(
-    _Op.trusts,
-    (arguments) => arguments
+    op: _Op.trusts,
+    write: (arguments) => arguments
       ..u64(handle)
       ..text(node.host)
       ..u32(node.port),
@@ -265,7 +264,7 @@ final class ValkeyUrl {
   /// database and the settings of this address.
   ///
   /// ```dart
-  /// url.at(const ValkeyNode('10.0.0.7', port: 6379)).topology; // ValkeyTopology.server
+  /// url.at(const ValkeyNode(host: '10.0.0.7', port: 6379)).topology; // ValkeyTopology.server
   /// ```
   ValkeyUrl at(ValkeyNode node) => _derive(
     (arguments) => arguments
@@ -285,10 +284,13 @@ final class ValkeyUrl {
 
   /// The address Rust derives from this one, its form written by [form].
   ValkeyUrl _derive(void Function(KitWriter arguments) form) => ValkeyUrl._(
-    kitCall(_Op.derive, (arguments) {
-      arguments.u64(handle);
-      form(arguments);
-    }),
+    kitCall(
+      op: _Op.derive,
+      write: (arguments) {
+        arguments.u64(handle);
+        form(arguments);
+      },
+    ),
   );
 }
 

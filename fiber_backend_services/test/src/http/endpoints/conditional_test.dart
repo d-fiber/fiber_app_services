@@ -36,23 +36,23 @@ final class _Count extends Get<void> {
   int value = 1;
 
   @override
-  Result<Map<String, Object?>> call(RequestContext<void> context) => Ok({'count': value});
+  Result<Map<String, Object?>> call(RequestContext<void> context) => Ok(value: {'count': value});
 }
 
 final class _Text extends Get<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('hello');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'hello');
 }
 
 final class _Add extends Post<void> {
   @override
-  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok({'added': true});
+  Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok(value: {'added': true});
 }
 
 final class _Signed extends Get<void> {
   @override
   Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok(
-    {'signed': true},
+    value: {'signed': true},
     headers: {
       'set-cookie': ['session=a; HttpOnly', 'theme=dark'],
     },
@@ -62,7 +62,7 @@ final class _Signed extends Get<void> {
 final class _Cached extends Get<void> {
   @override
   Result<Map<String, Object?>> call(RequestContext<void> context) => const Ok(
-    {'cached': true},
+    value: {'cached': true},
     headers: {
       'cache-control': 'private, max-age=60',
       'vary': ['accept-language', 'authorization'],
@@ -78,7 +78,7 @@ final class _Versioned extends Get<void> {
 
   @override
   Result<Map<String, Object?>> call(RequestContext<void> context) =>
-      Ok({'v': 7}, headers: {'etag': version, 'cache-control': 'no-cache'});
+      Ok(value: {'v': 7}, headers: {'etag': version, 'cache-control': 'no-cache'});
 }
 
 void main() {

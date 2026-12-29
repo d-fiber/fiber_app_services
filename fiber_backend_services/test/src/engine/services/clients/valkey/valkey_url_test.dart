@@ -31,94 +31,93 @@ import 'package:fiber_backend_services/src/engine/kit.dart' show AddressRefusal;
 import 'package:fiber_backend_services/src/engine/services.dart';
 import 'package:test/test.dart';
 
-void main() {
-  group('ValkeyUrl', () {
-    test('reads an address as scribe read it in Dart', () {
-      final url = ValkeyUrl.parse(
-        'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
-        '?master=main&sentinel_user=watcher&sentinel_password=watch',
-      );
+void main() => group('ValkeyUrl', () {
+  test('reads an address as scribe read it in Dart', () {
+    final url = ValkeyUrl.parse(
+      raw:
+          'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
+          '?master=main&sentinel_user=watcher&sentinel_password=watch',
+    );
 
-      expect(url.topology, ValkeyTopology.sentinel);
-      expect(url.nodes, [
-        const ValkeyNode('s1', port: 26379),
-        const ValkeyNode('s2', port: 26380),
-        const ValkeyNode('10.0.0.3', port: 26379),
-      ]);
-      expect(url.master, 'main');
-      expect(url.database, 2);
-      expect(url.password, 'secret');
-      expect(url.sentinelUsername, 'watcher');
-      expect(url.sentinelPassword, 'watch');
-      expect(url.pool, 4);
-      expect(url.timeout, const Duration(seconds: 2));
-      expect(url.connectTimeout, const Duration(seconds: 5));
-    });
-
-    test('refuses an address with what the variable must be', () {
-      expect(
-        () => ValkeyUrl.parse('valkey://valkey?pool=0', variable: 'QUEUE_URL'),
-        throwsA(
-          isA<AddressRefusal>()
-              .having((r) => r.variable, 'variable', 'QUEUE_URL')
-              .having((r) => r.expected, 'expected', 'a pool from 1 to 64')
-              .having((r) => r.unsupportedScheme, 'unsupportedScheme', isFalse),
-        ),
-      );
-      expect(
-        () => ValkeyUrl.parse('http://valkey'),
-        throwsA(
-          isA<AddressRefusal>().having(
-            (r) => r.unsupportedScheme,
-            'unsupportedScheme',
-            isTrue,
-          ),
-        ),
-      );
-      expect(
-        () => ValkeyUrl.parse('valkey://:secret@cache.example.com'),
-        throwsA(
-          isA<AddressRefusal>().having(
-            (r) => r.expected,
-            'expected',
-            startsWith('a valkeys:// address'),
-          ),
-        ),
-      );
-    });
-
-    test('divides the pool, derives addresses and keeps the prefix', () {
-      final url = ValkeyUrl.parse(
-        'valkey+sentinel://:secret@s1/3?master=main&prefix=staging-&pool=8',
-        sharedBy: 3,
-      );
-
-      expect(url.pool, 3);
-      expect(url.prefix, 'staging-');
-      final master = url.at(const ValkeyNode('10.0.0.9', port: 6380));
-      expect(master.topology, ValkeyTopology.server);
-      expect(master.host, '10.0.0.9');
-      expect(master.port, 6380);
-      expect(master.database, 3);
-      expect(master.prefix, 'staging-');
-      expect(url.dedicated(const Duration(seconds: 7)).timeout.inSeconds, 7);
-      expect(url.sentinelAt(url.nodes.first).database, 0);
-      expect(url.at(const ValkeyNode('203.0.113.7', port: 6379)).exposesPassword, isTrue);
-    });
-
-    test('trusts only the servers it may follow', () {
-      final url = ValkeyUrl.parse(
-        'valkeys+cluster://:secret@node-1.cache.example.com:6379',
-      );
-
-      expect(
-        url.trusts(const ValkeyNode('node-2.cache.example.com', port: 6379)),
-        isTrue,
-      );
-      expect(url.trusts(const ValkeyNode('10.0.0.7', port: 6379)), isTrue);
-      expect(url.trusts(const ValkeyNode('attacker.test', port: 6379)), isFalse);
-      expect(ValkeyUrl.speaks('valkeys+cluster'), isTrue);
-      expect(ValkeyUrl.speaks('sqs'), isFalse);
-    });
+    expect(url.topology, ValkeyTopology.sentinel);
+    expect(url.nodes, [
+      const ValkeyNode(host: 's1', port: 26379),
+      const ValkeyNode(host: 's2', port: 26380),
+      const ValkeyNode(host: '10.0.0.3', port: 26379),
+    ]);
+    expect(url.master, 'main');
+    expect(url.database, 2);
+    expect(url.password, 'secret');
+    expect(url.sentinelUsername, 'watcher');
+    expect(url.sentinelPassword, 'watch');
+    expect(url.pool, 4);
+    expect(url.timeout, const Duration(seconds: 2));
+    expect(url.connectTimeout, const Duration(seconds: 5));
   });
-}
+
+  test('refuses an address with what the variable must be', () {
+    expect(
+      () => ValkeyUrl.parse(raw: 'valkey://valkey?pool=0', variable: 'QUEUE_URL'),
+      throwsA(
+        isA<AddressRefusal>()
+            .having((r) => r.variable, 'variable', 'QUEUE_URL')
+            .having((r) => r.expected, 'expected', 'a pool from 1 to 64')
+            .having((r) => r.isForeignScheme, 'unsupportedScheme', isFalse),
+      ),
+    );
+    expect(
+      () => ValkeyUrl.parse(raw: 'http://valkey'),
+      throwsA(
+        isA<AddressRefusal>().having(
+          (r) => r.isForeignScheme,
+          'unsupportedScheme',
+          isTrue,
+        ),
+      ),
+    );
+    expect(
+      () => ValkeyUrl.parse(raw: 'valkey://:secret@cache.example.com'),
+      throwsA(
+        isA<AddressRefusal>().having(
+          (r) => r.expected,
+          'expected',
+          startsWith('a valkeys:// address'),
+        ),
+      ),
+    );
+  });
+
+  test('divides the pool, derives addresses and keeps the prefix', () {
+    final url = ValkeyUrl.parse(
+      raw: 'valkey+sentinel://:secret@s1/3?master=main&prefix=staging-&pool=8',
+      sharedBy: 3,
+    );
+
+    expect(url.pool, 3);
+    expect(url.prefix, 'staging-');
+    final master = url.at(const ValkeyNode(host: '10.0.0.9', port: 6380));
+    expect(master.topology, ValkeyTopology.server);
+    expect(master.host, '10.0.0.9');
+    expect(master.port, 6380);
+    expect(master.database, 3);
+    expect(master.prefix, 'staging-');
+    expect(url.dedicated(const Duration(seconds: 7)).timeout.inSeconds, 7);
+    expect(url.sentinelAt(url.nodes.first).database, 0);
+    expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).isPasswordExposed, isTrue);
+  });
+
+  test('trusts only the servers it may follow', () {
+    final url = ValkeyUrl.parse(
+      raw: 'valkeys+cluster://:secret@node-1.cache.example.com:6379',
+    );
+
+    expect(
+      url.trusts(const ValkeyNode(host: 'node-2.cache.example.com', port: 6379)),
+      isTrue,
+    );
+    expect(url.trusts(const ValkeyNode(host: '10.0.0.7', port: 6379)), isTrue);
+    expect(url.trusts(const ValkeyNode(host: 'attacker.test', port: 6379)), isFalse);
+    expect(ValkeyUrl.speaks('valkeys+cluster'), isTrue);
+    expect(ValkeyUrl.speaks('sqs'), isFalse);
+  });
+});

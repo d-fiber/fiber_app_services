@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
 import 'package:meta/meta.dart';
-
-import '../../../call/codec.dart';
-import 'layout.dart';
 
 /// The soft delete of a row of [parent] carried to the rows of [child]
 /// that reference it: a trigger on [parent] marks them deleted at the same
@@ -65,21 +64,6 @@ import 'layout.dart';
 /// ```
 @immutable
 final class SoftCascade {
-  /// The cascade from [parent], keyed by [parentKey] and marked by
-  /// [parentDeletedAt], to [child], which references it by [reference] and
-  /// is marked by [childDeletedAt], its time of change [childChangedAt] and
-  /// its version [childVersion] kept as an update keeps them.
-  const SoftCascade({
-    required this.child,
-    required this.reference,
-    required this.childDeletedAt,
-    required this.parent,
-    required this.parentKey,
-    required this.parentDeletedAt,
-    this.childChangedAt,
-    this.childVersion,
-  });
-
   /// The table that references [parent], by its name in Postgres.
   final String child;
 
@@ -103,6 +87,21 @@ final class SoftCascade {
 
   /// The column that marks a row of [parent] deleted.
   final String parentDeletedAt;
+
+  /// The cascade from [parent], keyed by [parentKey] and marked by
+  /// [parentDeletedAt], to [child], which references it by [reference] and
+  /// is marked by [childDeletedAt], its time of change [childChangedAt] and
+  /// its version [childVersion] kept as an update keeps them.
+  const SoftCascade({
+    required this.child,
+    required this.reference,
+    required this.childDeletedAt,
+    required this.parent,
+    required this.parentKey,
+    required this.parentDeletedAt,
+    this.childChangedAt,
+    this.childVersion,
+  });
 
   /// The name of the trigger and of its function,
   /// `<child>_<reference>_soft_delete` cut to the 63 bytes of a Postgres
@@ -147,7 +146,7 @@ final class SoftCascade {
   ///
   /// Throws an [ArgumentError] when a name is not a lower-case identifier.
   KitReader _sql() => schemaCall(
-    SchemaOp.softCascade,
-    (arguments) => writeSoftCascade(arguments, this),
+    op: SchemaOp.softCascade,
+    write: (arguments) => writeSoftCascade(arguments, this),
   );
 }

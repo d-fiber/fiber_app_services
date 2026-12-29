@@ -35,14 +35,6 @@ part of '../server.dart';
 /// another site opening one with the cookies of its visitor, a client gone
 /// without closing, a message of a gigabyte.
 final class EngineSocketOptions {
-  /// The bounds of a socket, each null for the engine's default.
-  const EngineSocketOptions({
-    this.allowedOrigins,
-    this.protocols = const [],
-    this.pingInterval,
-    this.maxMessageBytes,
-  });
-
   /// The origins whose pages may open a socket; null lets in the pages of
   /// the origin the request was sent to and no other, and `*` any page.
   final List<String>? allowedOrigins;
@@ -55,6 +47,14 @@ final class EngineSocketOptions {
 
   /// The largest message accepted, 64 KiB by default.
   final int? maxMessageBytes;
+
+  /// The bounds of a socket, each null for the engine's default.
+  const EngineSocketOptions({
+    this.allowedOrigins,
+    this.protocols = const [],
+    this.pingInterval,
+    this.maxMessageBytes,
+  });
 }
 
 /// What answers a route the engine serves itself.
@@ -77,25 +77,10 @@ enum EngineAnswer {
 /// wins.
 ///
 /// ```dart
-/// const todo = EngineRoute(['GET', 'DELETE'], '/todos/<id>');
-/// const feed = EngineRoute([], '/feed', socket: EngineSocketOptions());
+/// const todo = EngineRoute(methods: ['GET', 'DELETE'], pattern: '/todos/<id>');
+/// const feed = EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions());
 /// ```
 final class EngineRoute {
-  /// A route answering [methods] on [pattern], opening WebSockets when
-  /// [socket] is given; every bound left null keeps the engine's default.
-  const EngineRoute(
-    this.methods,
-    this.pattern, {
-    this.socket,
-    this.maxBodyBytes,
-    this.bodyTimeout,
-    this.inlineBodyBytes,
-    this.deadline,
-    this.securityHeaders = true,
-    this.cors = true,
-    this.answer,
-  });
-
   /// The methods, in capitals; empty answers every one.
   final List<String> methods;
 
@@ -120,10 +105,10 @@ final class EngineRoute {
 
   /// Whether the answers carry the headers that keep a browser from
   /// reading them as a page.
-  final bool securityHeaders;
+  final bool isSecurityHeaders;
 
   /// Whether the trusted origins of CORS apply.
-  final bool cors;
+  final bool isCors;
 
   /// What answers the route in the process, without a worker, null for a
   /// route of Dart: the health probes or the metrics scrape.
@@ -132,6 +117,21 @@ final class EngineRoute {
   /// waits behind the requests of the routes. The handler the dispatch
   /// holds for it is never called.
   final EngineAnswer? answer;
+
+  /// A route answering [methods] on [pattern], opening WebSockets when
+  /// [socket] is given; every bound left null keeps the engine's default.
+  const EngineRoute({
+    required this.methods,
+    required this.pattern,
+    this.socket,
+    this.maxBodyBytes,
+    this.bodyTimeout,
+    this.inlineBodyBytes,
+    this.deadline,
+    this.isSecurityHeaders = true,
+    this.isCors = true,
+    this.answer,
+  });
 
   /// This route in the JSON the engine reads.
   Map<String, Object?> toJson() => {
@@ -148,8 +148,8 @@ final class EngineRoute {
     'bodyTimeoutMs': ?bodyTimeout?.inMilliseconds,
     'inlineBodyBytes': ?inlineBodyBytes,
     'deadlineMs': ?deadline?.inMilliseconds,
-    'securityHeaders': securityHeaders,
-    'cors': cors,
+    'securityHeaders': isSecurityHeaders,
+    'cors': isCors,
     'answer': ?answer?.name,
   };
 }

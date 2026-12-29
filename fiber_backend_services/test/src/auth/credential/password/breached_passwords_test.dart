@@ -1,0 +1,133 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
+import 'package:fiber_backend_services/fiber_backend_services.dart';
+import 'package:test/test.dart';
+
+import '../../../sms/support/fake_provider.dart';
+import '../../support/auth_harness.dart';
+
+const _leaked = 'correct horse battery';
+
+/// The start of the SHA-1 of [password] a range query sends.
+String _prefix(String password) => _digest(password).substring(0, 5);
+
+/// The rest of the SHA-1 of [password], which never leaves the server.
+String _suffix(String password) => _digest(password).substring(5);
+
+String _digest(String password) => sha1.convert(utf8.encode(password)).toString().toUpperCase();
+
+void main() {
+  late FakeProvider range;
+  final careful = AuthClientBuilder('careful')..rejectBreachedPasswords();
+  final user = testRole(name: 'user');
+
+  setUp(() async {
+    range = await FakeProvider.start();
+    final prefix = _prefix(_leaked);
+    final suffix = _suffix(_leaked);
+    final padded = _suffix('a padded suffix');
+    range.answers['/range/$prefix'] = ProviderAnswer(
+      status: 200,
+      body:
+          'AAAAABBBBBCCCCCDDDDDEEEEEFFFFF00000:3\r\n'
+          '$suffix:52\r\n'
+          '$padded:0',
+    );
+    AuthCapability.breachRange = range.uri;
+    await startAuth([careful, user]);
+  });
+  tearDown(() async {
+    await closeAuth();
+    await range.dispose();
+  });
+
+  Future<SignInResult> signUp({required AuthClient role, required String password}) => asRequest(
+    () => role.signUp.password(
+      email: freshEmail(),
+      password: password,
+      device: freshDevice(),
+    ),
+  );
+
+  test(
+    'refuses a leaked password, sending only the start of its hash',
+    () async {
+      final refused = await signUp(role: careful, password: _leaked);
+      expect((refused as SignInRefused).reason, SignInRefusal.breachedPassword);
+      final request = range.received.single;
+      expect(request.uri.path, '/range/${_prefix(_leaked)}');
+      expect(request.headers['add-padding'], 'true');
+      expect(
+        await signUp(role: careful, password: 'a password nobody leaked'),
+        isA<SignedIn>(),
+      );
+    },
+  );
+
+  test(
+    'reads a padded suffix, counted zero, as not leaked',
+    () async => expect(await signUp(role: careful, password: 'a padded suffix'), isA<SignedIn>()),
+  );
+
+  test('asks nothing for a role that does not check', () async {
+    expect(await signUp(role: user, password: _leaked), isA<SignedIn>());
+    expect(range.received, isEmpty);
+  });
+
+  test('lets a password through when the service does not answer', () async {
+    await range.dispose();
+    expect(await signUp(role: careful, password: _leaked), isA<SignedIn>());
+  });
+
+  test(
+    'refuses a leaked password at reset without spending the link',
+    () async {
+      final email = freshEmail();
+      await asRequest(
+        () => careful.signUp.password(
+          email: email,
+          password: 'a password nobody leaked',
+          device: freshDevice(),
+        ),
+      );
+      await asRequest(() => careful.passwords.requestReset(email));
+      final link = await lastResetLink();
+      final refused = await careful.passwords.reset(link: link, password: _leaked);
+      expect((refused as ChangeRefused).reason, ChangeRefusal.breachedPassword);
+      expect(
+        await careful.passwords.reset(link: link, password: 'another unleaked one'),
+        isA<Changed>(),
+      );
+    },
+  );
+}

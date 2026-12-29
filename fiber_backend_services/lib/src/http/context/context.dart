@@ -56,20 +56,20 @@ part of '../runtime.dart';
 ///   @override
 ///   Future<Result> call(RequestContext<User> context) async {
 ///     final greeting = context.read<String>(); // Welcome
-///     return Ok(context.body, status: 201);
+///     return Ok(value: context.body, status: 201);
 ///   }
 /// }
 /// ```
 class RequestContext<T extends Object?> {
-  /// A context for [request] itself with [_state], whose parameters are
-  /// the ones [request] already carries.
-  RequestContext._sharing(this.request, {required this._state});
-
   /// The request this context answers.
   final Request request;
 
   /// The parameters and provided values this context carries.
   final _ContextState _state;
+
+  /// A context for [request] itself with [_state], whose parameters are
+  /// the ones [request] already carries.
+  RequestContext._sharing({required this.request, required this._state});
 
   /// The body of the request, decoded as the [T] of the route: null for a
   /// route of `void`, and for an empty body when [T] is nullable.
@@ -98,9 +98,8 @@ class RequestContext<T extends Object?> {
   /// final inner = context.provide<int>(() => 42);
   /// inner.read<int>(); // 42
   /// ```
-  RequestContext<T> provide<V extends Object?>(V Function() create) {
-    return RequestContext<T>._sharing(request, state: _state.provide<V>(create));
-  }
+  RequestContext<T> provide<V extends Object?>(V Function() create) =>
+      RequestContext<T>._sharing(request: request, state: _state.provide<V>(create));
 
   /// The value of type [R] a middleware above this handler provided.
   ///
@@ -267,6 +266,6 @@ Map<String, String> _queryOf(Request request) {
   try {
     return request.uri.queryParameters;
   } on FormatException {
-    throw const Refusal.invalid('The query is not UTF-8 once decoded.');
+    throw const Refusal.invalid(message: 'The query is not UTF-8 once decoded.');
   }
 }

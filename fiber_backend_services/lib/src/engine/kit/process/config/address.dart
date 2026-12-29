@@ -29,11 +29,11 @@
 
 import 'dart:convert';
 
-import '../../../services/clients/postgres/postgres.dart' show PostgresEncryption;
-import '../../../services/clients/valkey/valkey_url.dart';
-import '../../call/call.dart';
-import '../../call/codec.dart';
-import 'address_refusal.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/process/config/address_refusal.dart';
+import 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart' show PostgresEncryption;
+import 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -60,19 +60,16 @@ abstract final class _Op {
 /// arguments [write] writes.
 ///
 /// Throws an [AddressRefusal] when the kit refuses the address.
-Map<String, Object?> _read(int op, void Function(KitWriter) write) {
-  final answer = kitCall(op, write);
+Map<String, Object?> _read({required int op, required void Function(KitWriter) write}) {
+  final answer = kitCall(op: op, write: write);
   return switch (answer.u8()) {
     0 => jsonDecode(answer.text()) as Map<String, Object?>,
-    final kind => throw AddressRefusal.read(answer, kind),
+    final kind => throw AddressRefusal.read(answer: answer, kind: kind),
   };
 }
 
 /// A host of a database address.
 final class DatabaseHost {
-  /// A host of [name] on [port], a Unix socket when [socket].
-  const DatabaseHost(this.name, this.port, {required this.socket});
-
   /// The host name or address, an IPv6 address without brackets, or the
   /// path of a Unix socket, `<dir>/.s.PGSQL.<port>`.
   final String name;
@@ -81,43 +78,15 @@ final class DatabaseHost {
   final int port;
 
   /// Whether [name] is the path of a Unix socket.
-  final bool socket;
+  final bool isSocket;
+
+  /// A host of [name] on [port], a Unix socket when [isSocket].
+  const DatabaseHost({required this.name, required this.port, required this.isSocket});
 }
 
 /// The settings of a database address, `DATABASE_URL` or one of its
 /// siblings, as the kit reads them.
 final class DatabaseAddress {
-  /// The settings [json] holds.
-  DatabaseAddress._(Map<String, Object?> json)
-    : hosts = List.unmodifiable([
-        for (final host in (json['hosts']! as List).cast<Map<String, Object?>>())
-          DatabaseHost(
-            host['host']! as String,
-            host['port']! as int,
-            socket: host['socket']! as bool,
-          ),
-      ]),
-      database = json['database']! as String,
-      user = json['user'] as String?,
-      password = json['password'] as String?,
-      sslMode = json['sslmode']! as String,
-      encryption = PostgresEncryption.values[json['encryption']! as int],
-      targetSession = json['target']! as String,
-      pool = json['pool']! as int,
-      queryTimeout = _milliseconds(json['query_timeout_ms']),
-      lockTimeout = _milliseconds(json['lock_timeout_ms']),
-      idleTransactionTimeout = _milliseconds(
-        json['idle_transaction_timeout_ms'],
-      ),
-      connectTimeout = _milliseconds(json['connect_timeout_ms']),
-      slowQuery = _milliseconds(json['slow_query_ms']),
-      schema = json['schema'] as String?,
-      transactionPooler = json['transaction_pooler']! as bool,
-      onOpen = json['on_open'] as String?,
-      localSettings = _settings(json['local_settings']),
-      hostsLabel = json['hosts_label']! as String,
-      application = json['application'] as String?;
-
   /// The hosts in the order connections try them, never empty.
   final List<DatabaseHost> hosts;
 
@@ -165,7 +134,7 @@ final class DatabaseAddress {
   final String? schema;
 
   /// Whether the address is a pooler in transaction mode.
-  final bool transactionPooler;
+  final bool isTransactionPooler;
 
   /// The statement that sets up a session when its connection opens: the
   /// timeouts, the time zone UTC and the schema; null behind a
@@ -183,10 +152,44 @@ final class DatabaseAddress {
   /// [readDatabaseAddresses] and null from [readDatabaseAddress].
   final String? application;
 
+  /// The settings [json] holds.
+  DatabaseAddress._(Map<String, Object?> json)
+    : hosts = List.unmodifiable(
+        (json['hosts']! as List).cast<Map<String, Object?>>().map(
+          (host) => DatabaseHost(
+            name: host['host']! as String,
+            port: host['port']! as int,
+            isSocket: host['socket']! as bool,
+          ),
+        ),
+      ),
+      database = json['database']! as String,
+      user = json['user'] as String?,
+      password = json['password'] as String?,
+      sslMode = json['sslmode']! as String,
+      encryption = PostgresEncryption.values[json['encryption']! as int],
+      targetSession = json['target']! as String,
+      pool = json['pool']! as int,
+      queryTimeout = _milliseconds(json['query_timeout_ms']),
+      lockTimeout = _milliseconds(json['lock_timeout_ms']),
+      idleTransactionTimeout = _milliseconds(
+        json['idle_transaction_timeout_ms'],
+      ),
+      connectTimeout = _milliseconds(json['connect_timeout_ms']),
+      slowQuery = _milliseconds(json['slow_query_ms']),
+      schema = json['schema'] as String?,
+      isTransactionPooler = json['transaction_pooler']! as bool,
+      onOpen = json['on_open'] as String?,
+      localSettings = _settings(json['local_settings']),
+      hostsLabel = json['hosts_label']! as String,
+      application = json['application'] as String?;
+
   /// The settings [value] lists, each a name and a value.
-  static List<DatabaseSetting> _settings(Object? value) => List.unmodifiable([
-    for (final pair in (value! as List).cast<List<Object?>>()) DatabaseSetting(pair[0]! as String, pair[1]! as String),
-  ]);
+  static List<DatabaseSetting> _settings(Object? value) => List.unmodifiable(
+    (value! as List).cast<List<Object?>>().map(
+      (pair) => DatabaseSetting(name: pair[0]! as String, value: pair[1]! as String),
+    ),
+  );
 
   /// The duration of [value] milliseconds.
   static Duration _milliseconds(Object? value) => Duration(milliseconds: value! as int);
@@ -196,22 +199,22 @@ final class DatabaseAddress {
 /// `SET LOCAL` writes it.
 ///
 /// ```dart
-/// const DatabaseSetting('TimeZone', 'UTC');
+/// const DatabaseSetting(name: 'TimeZone', value: 'UTC');
 /// ```
 final class DatabaseSetting {
-  /// The setting [name] set to [value].
-  const DatabaseSetting(this.name, this.value);
-
   /// The name of the setting, such as `statement_timeout`.
   final String name;
 
   /// Its value, such as `30000`.
   final String value;
+
+  /// The setting [name] set to [value].
+  const DatabaseSetting({required this.name, required this.value});
 }
 
 /// The settings of the database address [raw], read from [variable].
 ///
-/// [certificateAuthority] says whether `DATABASE_CA_CERT` is set, which
+/// [isCertificateAuthority] says whether `DATABASE_CA_CERT` is set, which
 /// only `sslmode=verify-full` honours, and [sharedBy] how many isolates of
 /// the process each open a pool on the address, among which `pool` is
 /// divided, rounded up and two at least each.
@@ -228,15 +231,15 @@ final class DatabaseSetting {
 DatabaseAddress readDatabaseAddress(
   String raw, {
   String variable = 'DATABASE_URL',
-  bool certificateAuthority = false,
+  bool isCertificateAuthority = false,
   int sharedBy = 1,
 }) => DatabaseAddress._(
   _read(
-    _Op.database,
-    (arguments) => arguments
+    op: _Op.database,
+    write: (arguments) => arguments
       ..text(raw)
       ..text(variable)
-      ..u8(certificateAuthority ? 1 : 0)
+      ..u8(isCertificateAuthority ? 1 : 0)
       ..u32(sharedBy),
   ),
 );
@@ -244,9 +247,6 @@ DatabaseAddress readDatabaseAddress(
 /// The database addresses of a project, as [readDatabaseAddresses] reads
 /// them together.
 final class DatabaseAddresses {
-  /// The addresses [main], [direct] and [replica].
-  const DatabaseAddresses._(this.main, {required this.direct, required this.replica});
-
   /// The settings of `DATABASE_URL`.
   final DatabaseAddress main;
 
@@ -256,6 +256,9 @@ final class DatabaseAddresses {
 
   /// The settings of `DATABASE_READ_URL`, or null without a replica.
   final DatabaseAddress? replica;
+
+  /// The addresses [main], [direct] and [replica].
+  const DatabaseAddresses._({required this.main, required this.direct, required this.replica});
 }
 
 /// The settings of `DATABASE_URL` in [main], `DATABASE_DIRECT_URL` in
@@ -264,7 +267,7 @@ final class DatabaseAddresses {
 /// address that names Postgres itself. A [direct] or [read] that is null
 /// or empty is not set.
 ///
-/// [certificateAuthority] and [sharedBy] apply to each address as
+/// [isCertificateAuthority] and [sharedBy] apply to each address as
 /// [readDatabaseAddress] reads them.
 ///
 /// Throws the [AddressRefusal] of the first address refused, the main one,
@@ -281,23 +284,24 @@ DatabaseAddresses readDatabaseAddresses(
   String main, {
   String? direct,
   String? read,
-  bool certificateAuthority = false,
+  bool isCertificateAuthority = false,
   int sharedBy = 1,
 }) {
-  final answer = kitCall(_Op.databases, (arguments) {
-    arguments
+  final answer = kitCall(
+    op: _Op.databases,
+    write: (arguments) => arguments
       ..text(main)
       ..optionalText(direct)
       ..optionalText(read)
-      ..u8(certificateAuthority ? 1 : 0)
-      ..u32(sharedBy);
-  });
+      ..u8(isCertificateAuthority ? 1 : 0)
+      ..u32(sharedBy),
+  );
   final kind = answer.u8();
-  if (kind != 0) throw AddressRefusal.read(answer, kind);
+  if (kind != 0) throw AddressRefusal.read(answer: answer, kind: kind);
   DatabaseAddress? optional(String? json) =>
       json == null ? null : DatabaseAddress._(jsonDecode(json) as Map<String, Object?>);
   return DatabaseAddresses._(
-    DatabaseAddress._(jsonDecode(answer.text()) as Map<String, Object?>),
+    main: DatabaseAddress._(jsonDecode(answer.text()) as Map<String, Object?>),
     direct: optional(answer.optionalText()),
     replica: optional(answer.optionalText()),
   );
@@ -312,55 +316,43 @@ DatabaseAddresses readDatabaseAddresses(
 ///
 /// ```dart
 /// SmtpSecurity.implicitTls.defaultPort; // 465
-/// SmtpSecurity.startTls.upgradesWithStartTls; // true
+/// SmtpSecurity.startTls.isStartTlsUpgraded; // true
 /// ```
 enum SmtpSecurity {
   /// TLS from the first byte, on port 465 by default.
-  implicitTls(defaultPort: 465, tlsFromStart: true),
+  implicitTls(defaultPort: 465, isTlsFromStart: true),
 
   /// Plain at first, then TLS through `STARTTLS`, which must be offered; on
   /// port 587 by default.
-  startTls(defaultPort: 587, upgradesWithStartTls: true),
+  startTls(defaultPort: 587, isStartTlsUpgraded: true),
 
   /// Plain all the way, refused for any host but this machine or a name
   /// without a dot, such as a service of a compose file; on port 587 by
   /// default.
   none(defaultPort: 587);
 
-  /// A security on [defaultPort], in TLS from the first byte when
-  /// [tlsFromStart], turned to TLS after the greeting when
-  /// [upgradesWithStartTls].
-  const SmtpSecurity({
-    required this.defaultPort,
-    this.tlsFromStart = false,
-    this.upgradesWithStartTls = false,
-  });
-
   /// The port of the server when the address names none.
   final int defaultPort;
 
   /// Whether the connection speaks TLS from its first byte.
-  final bool tlsFromStart;
+  final bool isTlsFromStart;
 
   /// Whether the connection turns to TLS through `STARTTLS` after the
   /// greeting, and gives up when the server does not offer it.
-  final bool upgradesWithStartTls;
+  final bool isStartTlsUpgraded;
+
+  /// A security on [defaultPort], in TLS from the first byte when
+  /// [isTlsFromStart], turned to TLS after the greeting when
+  /// [isStartTlsUpgraded].
+  const SmtpSecurity({
+    required this.defaultPort,
+    this.isTlsFromStart = false,
+    this.isStartTlsUpgraded = false,
+  });
 }
 
 /// The settings of the SMTP address of `MAIL_URL`.
 final class MailAddress {
-  /// The settings [json] holds.
-  MailAddress._(Map<String, Object?> json)
-    : host = json['host']! as String,
-      port = json['port']! as int,
-      security = switch (json['security']) {
-        'implicit-tls' => SmtpSecurity.implicitTls,
-        'none' => SmtpSecurity.none,
-        _ => SmtpSecurity.startTls,
-      },
-      user = json['user'] as String?,
-      password = json['password'] as String?;
-
   /// The host name or address of the server, an IPv6 address without
   /// brackets.
   final String host;
@@ -377,6 +369,18 @@ final class MailAddress {
 
   /// The password of [user], always null without a user.
   final String? password;
+
+  /// The settings [json] holds.
+  MailAddress._(Map<String, Object?> json)
+    : host = json['host']! as String,
+      port = json['port']! as int,
+      security = switch (json['security']) {
+        'implicit-tls' => SmtpSecurity.implicitTls,
+        'none' => SmtpSecurity.none,
+        _ => SmtpSecurity.startTls,
+      },
+      user = json['user'] as String?,
+      password = json['password'] as String?;
 }
 
 /// The settings of the SMTP address [raw], `smtp://` or `smtps://`.
@@ -386,15 +390,16 @@ final class MailAddress {
 /// ```dart
 /// readMailAddress('smtp://user:p%40ss@smtp.example.com').port; // 587
 /// ```
-MailAddress readMailAddress(String raw) => MailAddress._(_read(_Op.mail, (arguments) => arguments.text(raw)));
+MailAddress readMailAddress(String raw) =>
+    MailAddress._(_read(op: _Op.mail, write: (arguments) => arguments.text(raw)));
 
 /// The provider of SMS an address of `SMS_URL` names, with its settings.
 sealed class SmsAddress {
-  /// The settings of a provider called at [endpoint].
-  const SmsAddress(this.endpoint);
-
   /// The address the driver calls, or null for the provider's own.
   final Uri? endpoint;
+
+  /// The settings of a provider called at [endpoint].
+  const SmsAddress(this.endpoint);
 
   /// The settings [json] holds, by its `kind`.
   static SmsAddress _fromJson(Map<String, Object?> json) {
@@ -446,16 +451,6 @@ sealed class SmsAddress {
 
 /// Twilio, reached with an API key.
 final class TwilioAddress extends SmsAddress {
-  /// The settings of Twilio.
-  const TwilioAddress._({
-    required this.account,
-    required this.user,
-    required this.secret,
-    required this.from,
-    required this.messagingService,
-    required Uri? endpoint,
-  }) : super(endpoint);
-
   /// The account the messages are sent from, `AC...`.
   final String account;
 
@@ -471,20 +466,20 @@ final class TwilioAddress extends SmsAddress {
 
   /// The messaging service, `MG...`, or null when [from] is given.
   final String? messagingService;
+
+  /// The settings of Twilio.
+  const TwilioAddress._({
+    required this.account,
+    required this.user,
+    required this.secret,
+    required this.from,
+    required this.messagingService,
+    required Uri? endpoint,
+  }) : super(endpoint);
 }
 
 /// Amazon SNS.
 final class SnsAddress extends SmsAddress {
-  /// The settings of SNS.
-  const SnsAddress._({
-    required this.region,
-    required this.accessKey,
-    required this.secretKey,
-    required this.senderId,
-    required this.origination,
-    required Uri? endpoint,
-  }) : super(endpoint);
-
   /// The region, such as `eu-west-3`.
   final String region;
 
@@ -499,18 +494,20 @@ final class SnsAddress extends SmsAddress {
 
   /// The number messages come from, in the form E.164, or null.
   final String? origination;
+
+  /// The settings of SNS.
+  const SnsAddress._({
+    required this.region,
+    required this.accessKey,
+    required this.secretKey,
+    required this.senderId,
+    required this.origination,
+    required Uri? endpoint,
+  }) : super(endpoint);
 }
 
 /// Vonage.
 final class VonageAddress extends SmsAddress {
-  /// The settings of Vonage.
-  const VonageAddress._({
-    required this.key,
-    required this.secret,
-    required this.from,
-    required Uri? endpoint,
-  }) : super(endpoint);
-
   /// The API key.
   final String key;
 
@@ -519,37 +516,35 @@ final class VonageAddress extends SmsAddress {
 
   /// The number in the form E.164 or the name messages come from.
   final String from;
+
+  /// The settings of Vonage.
+  const VonageAddress._({
+    required this.key,
+    required this.secret,
+    required this.from,
+    required Uri? endpoint,
+  }) : super(endpoint);
 }
 
 /// Brevo.
 final class BrevoAddress extends SmsAddress {
+  /// The API key.
+  final String key;
+
+  /// The name messages come from.
+  final String sender;
+
   /// The settings of Brevo.
   const BrevoAddress._({
     required this.key,
     required this.sender,
     required Uri? endpoint,
   }) : super(endpoint);
-
-  /// The API key.
-  final String key;
-
-  /// The name messages come from.
-  final String sender;
 }
 
 /// OVHcloud, whose endpoint is always given, `https://eu.api.ovh.com`
 /// unless the address names another.
 final class OvhAddress extends SmsAddress {
-  /// The settings of OVHcloud.
-  const OvhAddress._({
-    required this.applicationKey,
-    required this.applicationSecret,
-    required this.consumer,
-    required this.service,
-    required this.sender,
-    required Uri endpoint,
-  }) : super(endpoint);
-
   /// The application key.
   final String applicationKey;
 
@@ -564,6 +559,16 @@ final class OvhAddress extends SmsAddress {
 
   /// The name messages come from.
   final String sender;
+
+  /// The settings of OVHcloud.
+  const OvhAddress._({
+    required this.applicationKey,
+    required this.applicationSecret,
+    required this.consumer,
+    required this.service,
+    required this.sender,
+    required Uri endpoint,
+  }) : super(endpoint);
 }
 
 /// The settings of the SMS address [raw], whose scheme names the
@@ -575,66 +580,67 @@ final class OvhAddress extends SmsAddress {
 /// final address = readSmsAddress('sns://eu-west-3?sender_id=Scribe');
 /// (address as SnsAddress).senderId; // Scribe
 /// ```
-SmsAddress readSmsAddress(String raw) => SmsAddress._fromJson(_read(_Op.sms, (arguments) => arguments.text(raw)));
+SmsAddress readSmsAddress(String raw) =>
+    SmsAddress._fromJson(_read(op: _Op.sms, write: (arguments) => arguments.text(raw)));
 
 /// The broker of `QUEUE_URL`: Valkey, Pub/Sub or SQS.
 sealed class QueueAddress {
-  /// The settings of a broker whose queue names start with [prefix].
-  const QueueAddress({required this.prefix});
-
   /// What every queue name starts with, at most 16 lowercase letters,
   /// digits or dashes, empty when the address has none.
   final String prefix;
+
+  /// The settings of a broker whose queue names start with [prefix].
+  const QueueAddress(this.prefix);
 }
 
 /// Valkey, read as `VALKEY_URL` is, under the variable `QUEUE_URL`.
 final class ValkeyQueueAddress extends QueueAddress {
-  /// The queues on the Valkey of [valkey], their names starting with
-  /// [prefix].
-  const ValkeyQueueAddress(this.valkey, {super.prefix = ''});
-
   /// The address of the Valkey that holds the queues.
   final ValkeyUrl valkey;
+
+  /// The queues on the Valkey of [valkey], their names starting with
+  /// [prefix].
+  const ValkeyQueueAddress({required this.valkey, String prefix = ''}) : super(prefix);
 }
 
 /// Google Cloud Pub/Sub.
 final class PubSubAddress extends QueueAddress {
-  /// The settings of Pub/Sub.
-  const PubSubAddress._({
-    required this.project,
-    required this.emulator,
-    required this.create,
-    required super.prefix,
-  });
-
   /// Whether a missing topic is created.
-  final bool create;
+  final bool isCreating;
 
   /// The Google Cloud project that holds the topics.
   final String project;
 
   /// The `host:port` of an emulator, or null for Pub/Sub itself.
   final String? emulator;
+
+  /// The settings of Pub/Sub.
+  const PubSubAddress._({
+    required this.project,
+    required this.emulator,
+    required this.isCreating,
+    required String prefix,
+  }) : super(prefix);
 }
 
 /// Amazon SQS.
 final class SqsAddress extends QueueAddress {
-  /// The settings of SQS.
-  const SqsAddress._({
-    required this.region,
-    required this.endpoint,
-    required this.create,
-    required super.prefix,
-  });
-
   /// Whether a missing queue is created.
-  final bool create;
+  final bool isCreating;
 
   /// The region of the queues, such as `eu-west-3`.
   final String region;
 
   /// Where the calls are sent: SQS in [region], or a local stand-in.
   final Uri endpoint;
+
+  /// The settings of SQS.
+  const SqsAddress._({
+    required this.region,
+    required this.endpoint,
+    required this.isCreating,
+    required String prefix,
+  }) : super(prefix);
 }
 
 /// The settings of the broker address [raw], an address of Valkey,
@@ -649,23 +655,23 @@ final class SqsAddress extends QueueAddress {
 QueueAddress readQueueAddress(String raw) {
   final separator = raw.indexOf('://');
   if (separator > 0 && ValkeyUrl.speaks(raw.substring(0, separator))) {
-    final valkey = ValkeyUrl.parse(raw, variable: 'QUEUE_URL');
-    return ValkeyQueueAddress(valkey, prefix: valkey.prefix);
+    final valkey = ValkeyUrl.parse(raw: raw, variable: 'QUEUE_URL');
+    return ValkeyQueueAddress(valkey: valkey, prefix: valkey.prefix);
   }
-  final json = _read(_Op.queue, (arguments) => arguments.text(raw));
-  final create = json['create']! as bool;
+  final json = _read(op: _Op.queue, write: (arguments) => arguments.text(raw));
+  final isCreating = json['create']! as bool;
   final prefix = json['prefix']! as String;
   return switch (json['kind']) {
     'pubsub' => PubSubAddress._(
       project: json['project']! as String,
       emulator: json['emulator'] as String?,
-      create: create,
+      isCreating: isCreating,
       prefix: prefix,
     ),
     _ => SqsAddress._(
       region: json['region']! as String,
       endpoint: Uri.parse(json['endpoint']! as String),
-      create: create,
+      isCreating: isCreating,
       prefix: prefix,
     ),
   };
@@ -674,13 +680,6 @@ QueueAddress readQueueAddress(String raw) {
 /// A store of `BUCKET_URL`, whose two buckets are `<name>-public` and
 /// `<name>-private`.
 sealed class BucketAddress {
-  /// The settings of the buckets named [name].
-  const BucketAddress(
-    this.name, {
-    required this.publicBucket,
-    required this.privateBucket,
-  });
-
   /// The name both buckets start with, 3 to 55 lowercase letters, digits
   /// or dashes.
   final String name;
@@ -690,21 +689,17 @@ sealed class BucketAddress {
 
   /// The bucket of the private files, `<name>-private`.
   final String privateBucket;
+
+  /// The settings of the buckets named [name].
+  const BucketAddress({
+    required this.name,
+    required this.publicBucket,
+    required this.privateBucket,
+  });
 }
 
 /// Buckets that speak the S3 API.
 final class S3Address extends BucketAddress {
-  /// The settings of S3.
-  const S3Address._(
-    super.name, {
-    required super.publicBucket,
-    required super.privateBucket,
-    required this.region,
-    required this.endpoint,
-    required this.accessKey,
-    required this.secretKey,
-  });
-
   /// The region the requests are signed for, `us-east-1` unless given.
   final String region;
 
@@ -716,20 +711,31 @@ final class S3Address extends BucketAddress {
 
   /// The secret of [accessKey], null exactly when it is.
   final String? secretKey;
+
+  /// The settings of S3.
+  const S3Address._({
+    required super.name,
+    required super.publicBucket,
+    required super.privateBucket,
+    required this.region,
+    required this.endpoint,
+    required this.accessKey,
+    required this.secretKey,
+  });
 }
 
 /// Buckets on Google Cloud Storage.
 final class GcsAddress extends BucketAddress {
+  /// The `host:port` of an emulator, or null for Cloud Storage itself.
+  final String? emulator;
+
   /// The settings of Cloud Storage.
-  const GcsAddress._(
-    super.name, {
+  const GcsAddress._({
+    required super.name,
     required super.publicBucket,
     required super.privateBucket,
     required this.emulator,
   });
-
-  /// The `host:port` of an emulator, or null for Cloud Storage itself.
-  final String? emulator;
 }
 
 /// The settings of the bucket address [raw], `s3://<name>` or
@@ -741,13 +747,13 @@ final class GcsAddress extends BucketAddress {
 /// readBucketAddress('gs://files').name; // files
 /// ```
 BucketAddress readBucketAddress(String raw) {
-  final json = _read(_Op.bucket, (arguments) => arguments.text(raw));
+  final json = _read(op: _Op.bucket, write: (arguments) => arguments.text(raw));
   final name = json['name']! as String;
   final publicBucket = json['public_bucket']! as String;
   final privateBucket = json['private_bucket']! as String;
   return switch (json['kind']) {
     's3' => S3Address._(
-      name,
+      name: name,
       publicBucket: publicBucket,
       privateBucket: privateBucket,
       region: json['region']! as String,
@@ -759,7 +765,7 @@ BucketAddress readBucketAddress(String raw) {
       secretKey: json['secret_key'] as String?,
     ),
     _ => GcsAddress._(
-      name,
+      name: name,
       publicBucket: publicBucket,
       privateBucket: privateBucket,
       emulator: json['emulator'] as String?,

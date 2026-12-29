@@ -47,8 +47,8 @@ void main() {
       settings: local,
       routes: const [
         EngineRoute(
-          [],
-          '/feed',
+          methods: [],
+          pattern: '/feed',
           socket: EngineSocketOptions(protocols: ['scribe']),
         ),
       ],
@@ -71,13 +71,13 @@ void main() {
     expect(await echoes.moveNext(), isTrue);
     expect(echoes.current, [1, 2, 3]);
     await client.close(4000, 'bye');
-    expect(await closed.future, const Close(4000, 'bye'));
+    expect(await closed.future, const Close(code: 4000, reason: 'bye'));
   });
 
   test('a socket opened from another origin is refused before Dart', () async {
     server = EngineServer.start(
       settings: local,
-      routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+      routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (_) => fail('a refused opening must not reach Dart'),
     );
     await expectLater(
@@ -92,11 +92,11 @@ void main() {
   test('a second acceptance leaves the socket it follows alive', () async {
     server = EngineServer.start(
       settings: local,
-      routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+      routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (request) {
-        expect(request.answered, isFalse);
+        expect(request.isAnswered, isFalse);
         final socket = request.acceptWebSocket()!;
-        expect(request.answered, isTrue);
+        expect(request.isAnswered, isTrue);
         expect(request.acceptWebSocket(), isNull);
         expect(request.respond(500), EngineStatus.unknown);
         socket.messages.listen(socket.send);
@@ -119,7 +119,7 @@ void main() {
     final closed = Completer<Close>();
     server = EngineServer.start(
       settings: local,
-      routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+      routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (request) => request.acceptWebSocket()!.done.then(closed.complete),
     );
     final client = await WebSocket.connect(
@@ -139,14 +139,14 @@ void main() {
       final refused = <int>[];
       server = EngineServer.start(
         settings: local,
-        routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+        routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
         onRequest: (request) {
           final socket = request.acceptWebSocket()!;
           for (final code in [999, 1004, 1005, 1006, 1015, 5000, 66536]) {
-            expect(() => socket.close(code), throwsArgumentError);
+            expect(() => socket.close(code: code), throwsArgumentError);
             refused.add(code);
           }
-          socket.close(4001, 'done');
+          socket.close(code: 4001, reason: 'done');
         },
       );
       final client = await WebSocket.connect(
@@ -165,11 +165,11 @@ void main() {
         settings: const EngineSettings(
           address: '127.0.0.1',
           port: 0,
-          accessLog: false,
-          fallback: true,
+          isAccessLogged: false,
+          isFallback: true,
         ),
         onRequest: (request) {
-          if (!request.head.opensWebSocket) {
+          if (!request.head.isWebSocketOpened) {
             request.respond(200);
             return;
           }
@@ -196,15 +196,15 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/feed'),
+        EngineRoute(methods: ['GET'], pattern: '/feed'),
       ],
       onRequest: (request) {
-        opens.add(request.head.opensWebSocket);
+        opens.add(request.head.isWebSocketOpened);
         expect(request.acceptWebSocket(), isNull);
         request.respond(204);
       },
     );
-    final reply = await send(server, 'GET', '/feed');
+    final reply = await send(server: server, method: 'GET', path: '/feed');
     final status = reply.status;
     expect(status, 204);
     expect(opens, [false]);
@@ -215,7 +215,7 @@ void main() {
     final statuses = <EngineStatus>[];
     server = EngineServer.start(
       settings: local,
-      routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+      routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (request) {
         final socket = request.acceptWebSocket(maxQueuedBytes: 16)!;
         statuses
@@ -238,7 +238,7 @@ void main() {
   test('a bound of zero is refused before the engine', () async {
     server = EngineServer.start(
       settings: local,
-      routes: const [EngineRoute([], '/feed', socket: EngineSocketOptions())],
+      routes: const [EngineRoute(methods: [], pattern: '/feed', socket: EngineSocketOptions())],
       onRequest: (request) {
         expect(
           () => request.acceptWebSocket(pingInterval: Duration.zero),
@@ -248,7 +248,7 @@ void main() {
           () => request.acceptWebSocket(maxQueuedBytes: 0),
           throwsArgumentError,
         );
-        request.acceptWebSocket()!.close(4000, 'done');
+        request.acceptWebSocket()!.close(code: 4000, reason: 'done');
       },
     );
     final client = await WebSocket.connect(

@@ -39,7 +39,7 @@ void main() {
   group('ColumnCipher', () {
     test('decrypts what it encrypts, only for the same column', () {
       final cipher = ColumnCipher.parse(sevens);
-      final stored = cipher.encrypt('1 85 05', 'patients.id')!;
+      final stored = cipher.encrypt(value: '1 85 05', context: 'patients.id')!;
       expect(stored, startsWith('fiber1.k1.'));
       expect(
         cipher.decrypt(stored, 'patients.id'),
@@ -61,7 +61,7 @@ void main() {
 
     test('tells a plain text from a value under an unknown key', () {
       final cipher = ColumnCipher.parse(sevens);
-      final stored = cipher.encrypt('v', 't.c')!;
+      final stored = cipher.encrypt(value: 'v', context: 't.c')!;
       expect(cipher.decrypt('plain', 't.c'), isA<NotEncryptedColumn>());
       expect(
         cipher.decrypt(stored.replaceFirst('k1', 'k9'), 't.c'),
@@ -69,34 +69,34 @@ void main() {
       );
     });
 
-    test('encrypts nothing without a key', () {
-      expect(ColumnCipher.parse('').encrypt('v', 't.c'), isNull);
-    });
+    test(
+      'encrypts nothing without a key',
+      () => expect(ColumnCipher.parse('').encrypt(value: 'v', context: 't.c'), isNull),
+    );
 
-    test('refuses a key of the wrong length as a setting', () {
-      expect(
+    test(
+      'refuses a key of the wrong length as a setting',
+      () => expect(
         () => ColumnCipher.parse('k1:AAAA'),
         throwsA(
           isA<KitFailure>()
               .having((f) => f.kind, 'kind', KitFailureKind.setting)
               .having((f) => f.message, 'message', 'the key k1 of 32 bytes'),
         ),
-      );
-    });
+      ),
+    );
   });
 
   group('SearchIndexKey', () {
     test('gives the index scribe already stores', () {
       final key = SearchIndexKey.parse(base64.encode(List.filled(32, 9)))!;
       expect(
-        key.index('ada@example.com', 'customers.email'),
+        key.index(value: 'ada@example.com', context: 'customers.email'),
         'aWCrCbzi5f8IMNGXf2-SYFFcZfTGBfzO9v-9TIS_RaQ',
       );
     });
 
-    test('is absent for an empty spec', () {
-      expect(SearchIndexKey.parse(' '), isNull);
-    });
+    test('is absent for an empty spec', () => expect(SearchIndexKey.parse(' '), isNull));
   });
 
   group('JobCipher', () {
@@ -104,43 +104,49 @@ void main() {
       final seal = JobCipher.parse(zeros);
       const sealed = 'k1.hr4seCSUzI9u8ZMBhLDujIXlnQCXTdvRM4Zu2iOnHFRCEEEKMt0=';
       expect(
-        seal.open(sealed, 'sms'),
+        seal.unseal(sealed, 'sms'),
         isA<OpenedJob>().having((o) => o.text, 'text', '{"to":"x"}'),
       );
-      expect(seal.open(sealed, 'mail'), isA<UnreadableJob>());
+      expect(seal.unseal(sealed, 'mail'), isA<UnreadableJob>());
       expect(
-        seal.open(sealed.replaceFirst('k1', 'k2'), 'sms'),
+        seal.unseal(sealed.replaceFirst('k1', 'k2'), 'sms'),
         isA<UnknownJobKey>(),
       );
     });
 
     test('keeps an ephemeral seal to this cipher', () {
-      final sealed = JobCipher.ephemeral().seal('x', 'sms');
-      expect(JobCipher.ephemeral().open(sealed, 'sms'), isA<UnreadableJob>());
+      final sealed = JobCipher.ephemeral().seal(plain: 'x', purpose: 'sms');
+      expect(JobCipher.ephemeral().unseal(sealed, 'sms'), isA<UnreadableJob>());
     });
 
-    test('refuses an empty spec', () {
-      expect(() => JobCipher.parse(''), throwsA(isA<KitFailure>()));
-    });
+    test('refuses an empty spec', () => expect(() => JobCipher.parse(''), throwsA(isA<KitFailure>())));
   });
 
-  group('SecretBox', () {
-    test('opens a box sealed before the kit, only in its context', () {
-      final box = SecretBox('secret', 'totp v1');
+  group(
+    'SecretBox',
+    () => test('opens a box sealed before the kit, only in its context', () {
+      final box = SecretBox(secret: 'secret', purpose: 'totp v1');
       const sealed = 'EAash78WZStsPZ2P2nyGiGcr1N39i0V8R3b1orm64A==';
-      expect(box.open(sealed, 'account:1'), utf8.encode('abc'));
-      expect(box.open(sealed, 'account:2'), isNull);
-      expect(box.open(box.seal([1, 2], 'a'), 'a'), [1, 2]);
-    });
-  });
+      expect(box.unseal(sealed: sealed, context: 'account:1'), utf8.encode('abc'));
+      expect(box.unseal(sealed: sealed, context: 'account:2'), isNull);
+      expect(
+        box.unseal(
+          sealed: box.seal(plain: [1, 2], context: 'a'),
+          context: 'a',
+        ),
+        [1, 2],
+      );
+    }),
+  );
 
-  test('deriveKey gives the key scribe already derives', () {
-    expect(
+  test(
+    'deriveKey gives the key scribe already derives',
+    () => expect(
       deriveKey(
         'secret',
         'access-token v1',
       ).map((byte) => byte.toRadixString(16).padLeft(2, '0')).join(),
       '3b751a35e7dd274f96e44d7cde6409a38218d595b842ea1ad542c3912db22bfe',
-    );
-  });
+    ),
+  );
 }

@@ -31,9 +31,6 @@ part of '../wire.dart';
 
 /// A reader of bytes from the engine, which refuses to read past them.
 final class _Reader {
-  /// A reader at the start of [_bytes].
-  _Reader(this._bytes) : _data = ByteData.sublistView(_bytes);
-
   /// The bytes.
   final Uint8List _bytes;
 
@@ -43,6 +40,9 @@ final class _Reader {
   /// Where the next read starts.
   var _at = 0;
 
+  /// A reader at the start of [_bytes].
+  _Reader(this._bytes) : _data = ByteData.sublistView(_bytes);
+
   /// The request the bytes hold, every byte read.
   DecodedRequest request() {
     final route = _u32();
@@ -51,7 +51,7 @@ final class _Reader {
       throw FormatException('an unknown method $methodNumber');
     }
     final method = methods[methodNumber];
-    final https = _u8() == 1;
+    final isHttps = _u8() == 1;
     final version = _versions[_u8().clamp(0, 3)];
     final flags = _u8();
     final path = _text();
@@ -71,7 +71,7 @@ final class _Reader {
     }
     final headers = <HeaderField>[];
     for (var count = _u16(); count > 0; count--) {
-      headers.add(HeaderField(_text(), _latin1()));
+      headers.add(HeaderField(name: _text(), value: _latin1()));
     }
     final protocols = <String>[
       for (var count = _u16(); count > 0; count--) _text(),
@@ -81,13 +81,13 @@ final class _Reader {
       throw const FormatException('bytes left after a request');
     }
     return DecodedRequest(
-      RequestHead(
+      head: RequestHead(
         route: route,
         method: method,
-        https: https,
+        isHttps: isHttps,
         version: version,
-        opensWebSocket: flags & 1 != 0,
-        bodyStreams: flags & 4 != 0,
+        isWebSocketOpened: flags & 1 != 0,
+        isBodyStreamed: flags & 4 != 0,
         path: path,
         query: query,
         host: host,
@@ -197,7 +197,7 @@ final class _Reader {
         final kind => throw FormatException('a field of an unknown kind $kind'),
       };
     }
-    return LogRecord(level, logger, message, fields);
+    return LogRecord(level: level, logger: logger, message: message, fields: fields);
   }
 
   /// The next bytes, copied out of the buffer the engine will free.

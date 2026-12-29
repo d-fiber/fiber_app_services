@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../../engine/services.dart' as engine;
-
-import '../../../process/logging/logger.dart';
-import '../../../process/policy/policy.dart';
-import '../valkey_exception.dart';
+import 'package:fiber_backend_services/src/clients/valkey/valkey_exception.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' as engine;
+import 'package:fiber_backend_services/src/environment/policy.dart';
 
 /// The journal of the subscriber: broken subscriptions and failed
 /// message handlers.
@@ -57,31 +56,6 @@ const Logger _log = Logger('valkey');
 /// await subscriber.close();
 /// ```
 final class ValkeySubscriber {
-  /// A subscriber to the channels of [url] matching [pattern], which hands
-  /// each message to [onMessage] with the channel it was published on.
-  ///
-  /// It connects right away. A failure of the first attempt fails [ready],
-  /// which nobody has to await: it is never reported as an unhandled
-  /// error. [onResubscribed] runs after each subscription that follows a
-  /// break.
-  ValkeySubscriber(
-    this.url,
-    this.pattern,
-    this.onMessage, {
-    this.onResubscribed,
-  }) : _subscription = engine.ValkeySubscriber(
-         url,
-         pattern,
-         (channel, payload) => _deliver(onMessage, channel, payload),
-         onResubscribed: onResubscribed,
-         onBroken: (error) => _log.log(
-           LogLevel.warning,
-           'subscription broke, reconnecting',
-           fields: {'pattern': pattern},
-           error: error,
-         ),
-       );
-
   /// Where the subscription connects.
   final engine.ValkeyUrl url;
 
@@ -101,12 +75,33 @@ final class ValkeySubscriber {
   /// open sockets of the realtime bus, learns here that it has a gap.
   final void Function()? onResubscribed;
 
+  /// The subscription in Rust.
+  final engine.ValkeySubscriber _subscription;
+
+  /// A subscriber to the channels of [url] matching [pattern], which hands
+  /// each message to [onMessage] with the channel it was published on.
+  ///
+  /// It connects right away. A failure of the first attempt fails [ready],
+  /// which nobody has to await: it is never reported as an unhandled
+  /// error. [onResubscribed] runs after each subscription that follows a
+  /// break.
+  ValkeySubscriber({required this.url, required this.pattern, required this.onMessage, this.onResubscribed})
+    : _subscription = engine.ValkeySubscriber(
+        url: url,
+        pattern: pattern,
+        onMessage: (channel, payload) => _deliver(onMessage: onMessage, channel: channel, payload: payload),
+        onResubscribed: onResubscribed,
+        onBroken: (error) => _log.log(
+          level: LogLevel.warning,
+          message: 'subscription broke, reconnecting',
+          fields: {'pattern': pattern},
+          error: error,
+        ),
+      );
+
   /// How often an idle subscription asks Valkey for a sign of life, so that a
   /// connection a network device dropped without a word is noticed.
   static Duration get heartbeat => Policy.duration('valkey.heartbeat_ms');
-
-  /// The subscription in Rust.
-  final engine.ValkeySubscriber _subscription;
 
   /// Completes once the subscription is in place, so that a message
   /// published after it is received.
@@ -137,16 +132,16 @@ final class ValkeySubscriber {
 
   /// Hands a message to [onMessage], logging what it throws, so that a
   /// listener that fails on one message does not stop the subscription.
-  static void _deliver(
-    void Function(String channel, String payload) onMessage,
-    String channel,
-    String payload,
-  ) {
+  static void _deliver({
+    required void Function(String channel, String payload) onMessage,
+    required String channel,
+    required String payload,
+  }) {
     try {
       onMessage(channel, payload);
     } on Object catch (error, stack) {
       _log.error(
-        'subscriber failed on a message',
+        message: 'subscriber failed on a message',
         fields: {'channel': channel},
         error: error,
         stackTrace: stack,

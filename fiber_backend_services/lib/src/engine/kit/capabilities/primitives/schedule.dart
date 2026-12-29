@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -58,45 +58,16 @@ abstract final class _Op {
 ///
 /// ```dart
 /// ScheduleDays.weekdays(const [1, 2, 3, 4, 5]); // Monday to Friday
-/// const ScheduleDays.nthWeekday(2, 5);          // the second Friday
+/// const ScheduleDays.nthWeekday(rank: 2, weekday: 5);          // the second Friday
 /// ScheduleDays.lastBusinessDay;
 /// ```
 final class ScheduleDays {
-  /// The days of [_kind], numbered as `SCHEDULE_CALENDAR` reads them, with
-  /// its numbers [_first] and [_second].
-  const ScheduleDays._(this._kind, [this._first = 0, this._second = 0]);
-
-  /// The days that fall on one of [weekdays], 0 for Sunday to 6 for
-  /// Saturday; a weekday given twice counts once.
-  factory ScheduleDays.weekdays(Iterable<int> weekdays) => ScheduleDays._(
-    1,
-    weekdays.fold(0, (set, weekday) => set | 1 << weekday),
-  );
-
-  /// The [day] of each month, 1 to 31.
-  const ScheduleDays.dayOfMonth(int day) : this._(2, day);
-
-  /// The day [days] days before the last of each month, 0 to 30; 0 is the
-  /// last day.
-  const ScheduleDays.beforeLastDay(int days) : this._(3, days);
-
-  /// The [rank]th [weekday] of each month, [rank] 1 to 5.
-  const ScheduleDays.nthWeekday(int rank, int weekday) : this._(4, rank, weekday);
-
-  /// The last [weekday] of each month.
-  const ScheduleDays.lastWeekday(int weekday) : this._(5, weekday);
-
-  /// The weekday nearest the [day] of each month, 1 to 31, without leaving
-  /// the month: a Saturday moves back to Friday and a Sunday on to Monday,
-  /// unless that leaves the month.
-  const ScheduleDays.nearestBusinessDay(int day) : this._(6, day);
-
   /// Every day.
-  static const ScheduleDays everyDay = ScheduleDays._(0);
+  static const ScheduleDays everyDay = ScheduleDays._(kind: 0);
 
   /// The last weekday of each month: the last day, or the Friday before it
   /// when it falls on a weekend.
-  static const ScheduleDays lastBusinessDay = ScheduleDays._(7);
+  static const ScheduleDays lastBusinessDay = ScheduleDays._(kind: 7);
 
   /// The kind of days, 0 to 7, as `SCHEDULE_CALENDAR` numbers them.
   final int _kind;
@@ -107,6 +78,36 @@ final class ScheduleDays {
 
   /// The weekday of the nth weekday, 0 for the other kinds.
   final int _second;
+
+  /// The days of [_kind], numbered as `SCHEDULE_CALENDAR` reads them, with
+  /// its numbers [_first] and [_second].
+  const ScheduleDays._({required this._kind, this._first = 0, this._second = 0});
+
+  /// The days that fall on one of [weekdays], 0 for Sunday to 6 for
+  /// Saturday; a weekday given twice counts once.
+  factory ScheduleDays.weekdays(Iterable<int> weekdays) => ScheduleDays._(
+    kind: 1,
+    first: weekdays.fold(0, (set, weekday) => set | 1 << weekday),
+  );
+
+  /// The [day] of each month, 1 to 31.
+  const ScheduleDays.dayOfMonth(int day) : this._(kind: 2, first: day);
+
+  /// The day [days] days before the last of each month, 0 to 30; 0 is the
+  /// last day.
+  const ScheduleDays.beforeLastDay(int days) : this._(kind: 3, first: days);
+
+  /// The [rank]th [weekday] of each month, [rank] 1 to 5.
+  const ScheduleDays.nthWeekday({required int rank, required int weekday})
+    : this._(kind: 4, first: rank, second: weekday);
+
+  /// The last [weekday] of each month.
+  const ScheduleDays.lastWeekday(int weekday) : this._(kind: 5, first: weekday);
+
+  /// The weekday nearest the [day] of each month, 1 to 31, without leaving
+  /// the month: a Saturday moves back to Friday and a Sunday on to Monday,
+  /// unless that leaves the month.
+  const ScheduleDays.nearestBusinessDay(int day) : this._(kind: 6, first: day);
 
   /// Writes these days as `SCHEDULE_CALENDAR` reads them.
   void _write(KitWriter arguments) {
@@ -145,6 +146,9 @@ final class ScheduleDays {
 /// digest.next(DateTime.utc(2026, 7)); // 2026-07-01 06:00 UTC
 /// ```
 final class CronSchedule {
+  /// The handle of the schedule in the kit.
+  final int _handle;
+
   /// Every [period], on the grid that starts at the Unix epoch.
   ///
   /// Throws a [KitFailure] of kind invalid unless [period] is a whole
@@ -155,8 +159,8 @@ final class CronSchedule {
   /// ```
   factory CronSchedule.every(Duration period) => CronSchedule._(
     kitCall(
-      _Op.every,
-      (arguments) => arguments.i64(period.inMilliseconds),
+      op: _Op.every,
+      write: (arguments) => arguments.i64(period.inMilliseconds),
     ).u64(),
   );
 
@@ -181,25 +185,25 @@ final class CronSchedule {
     required ScheduleDays days,
     required List<CalendarTime> times,
   }) => CronSchedule._(
-    kitCall(_Op.calendar, (arguments) {
-      arguments.text(zone);
-      days._write(arguments);
-      arguments.u32(times.length);
-      for (final time in times) {
-        arguments
-          ..u8(time.hour)
-          ..u8(time.minute);
-      }
-    }).u64(),
+    kitCall(
+      op: _Op.calendar,
+      write: (arguments) {
+        arguments.text(zone);
+        days._write(arguments);
+        arguments.u32(times.length);
+        for (final time in times) {
+          arguments
+            ..u8(time.hour)
+            ..u8(time.minute);
+        }
+      },
+    ).u64(),
   );
 
   /// The schedule of [_handle].
   CronSchedule._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the schedule in the kit.
-  final int _handle;
 
   /// The handle of the schedule in the engine, which `CronDeclared.schedule`
   /// gives the scheduler of the crons.
@@ -216,8 +220,8 @@ final class CronSchedule {
   /// ```
   DateTime? next(DateTime after) {
     final reader = kitCall(
-      _Op.next,
-      (arguments) => arguments
+      op: _Op.next,
+      write: (arguments) => arguments
         ..u64(_handle)
         ..i64(after.microsecondsSinceEpoch),
     );
@@ -239,21 +243,21 @@ final class CronSchedule {
 ///
 /// ```dart
 /// jitteredStart(
-///   'report',
+///   name: 'report',
 ///   max: const Duration(minutes: 10),
 ///   occurrence: DateTime.utc(2026, 10, 1, 10),
 ///   following: DateTime.utc(2026, 10, 1, 11),
 /// ); // 2026-10-01 10:09:16.952 UTC
 /// ```
-DateTime jitteredStart(
-  String name, {
+DateTime jitteredStart({
+  required String name,
   required Duration max,
   required DateTime occurrence,
   required DateTime following,
 }) => DateTime.fromMicrosecondsSinceEpoch(
   kitCall(
-    _Op.jitter,
-    (arguments) => arguments
+    op: _Op.jitter,
+    write: (arguments) => arguments
       ..text(name)
       ..i64(max.inMicroseconds)
       ..i64(occurrence.microsecondsSinceEpoch)
@@ -270,8 +274,8 @@ DateTime jitteredStart(
 /// timeZones().names.contains('Europe/Paris'); // true
 /// ```
 TimeZones timeZones() {
-  final reader = kitCall(_Op.zones, (_) {});
-  return TimeZones(reader.text(), names: reader.texts());
+  final reader = kitCall(op: _Op.zones, write: (_) {});
+  return TimeZones(release: reader.text(), names: reader.texts());
 }
 
 /// The time zones the kit knows, as [timeZones] lists them.
@@ -281,14 +285,14 @@ TimeZones timeZones() {
 /// zones.release; // 2026f
 /// ```
 final class TimeZones {
-  /// The zones of the IANA database [release], by their [names].
-  const TimeZones(this.release, {required this.names});
-
   /// The release of the IANA database, such as `2026f`.
   final String release;
 
   /// Every name of the database, links included.
   final List<String> names;
+
+  /// The zones of the IANA database [release], by their [names].
+  const TimeZones({required this.release, required this.names});
 }
 
 /// A time of the day on the clock of a zone, from 00:00 to 23:59, at
@@ -298,12 +302,12 @@ final class TimeZones {
 /// const nine = CalendarTime(hour: 9, minute: 0);
 /// ```
 final class CalendarTime {
-  /// The time at [hour] and [minute].
-  const CalendarTime({required this.hour, required this.minute});
-
   /// The hour, 0 to 23.
   final int hour;
 
   /// The minute, 0 to 59.
   final int minute;
+
+  /// The time at [hour] and [minute].
+  const CalendarTime({required this.hour, required this.minute});
 }

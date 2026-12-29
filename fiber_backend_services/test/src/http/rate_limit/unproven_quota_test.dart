@@ -38,7 +38,7 @@ import '../../support/serving.dart';
 
 final class _Job extends Internal<void> {
   @override
-  Result call(RequestContext<void> context) => const Ok('done');
+  Result call(RequestContext<void> context) => const Ok(value: 'done');
 }
 
 final class _Public extends Get<void> {
@@ -46,7 +46,7 @@ final class _Public extends Get<void> {
   AllowedCaller get caller => AllowedCaller.anonymous;
 
   @override
-  Result call(RequestContext<void> context) => const Ok('open');
+  Result call(RequestContext<void> context) => const Ok(value: 'open');
 }
 
 final class _Me extends Get<void> {
@@ -54,41 +54,41 @@ final class _Me extends Get<void> {
   AllowedCaller get caller => AllowedCaller.authenticated;
 
   @override
-  Result call(RequestContext<void> context) => const Ok('me');
+  Result call(RequestContext<void> context) => const Ok(value: 'me');
 }
 
 Handler _serving() {
   final router = RouteTable([
-    ScribeRoute('/job', endpoints: Endpoints([_Job()])),
-    ScribeRoute('/open', endpoints: Endpoints([_Public()])),
+    ScribeRoute(pattern: '/job', endpoints: Endpoints([_Job()])),
+    ScribeRoute(pattern: '/open', endpoints: Endpoints([_Public()])),
   ]);
   return const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 }
 
 Handler _guarded() {
   final router = RouteTable([
-    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+    ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
       .addMiddleware(
         bearerAuthentication<AuthenticatedCaller>(
-          authenticator: (context, token) async =>
+          authenticator: (_, token) async =>
               token == 'good' ? const AuthenticatedCaller(id: 'ana', role: 'member') : null,
         ),
       )
       .addHandler(router.call);
 }
 
-Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
+Handler _basicGuarded({required Future<void> held, required void Function() checked}) {
   final router = RouteTable([
-    ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+    ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
       .addMiddleware(
         basicAuthentication<AuthenticatedCaller>(
-          authenticator: (context, username, password) async {
+          authenticator: (_, _, password) async {
             checked();
             await held;
             return password == 'right' ? const AuthenticatedCaller(id: 'ana', role: 'member') : null;
@@ -100,8 +100,8 @@ Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
 
 String _basicOf(String password) => 'Basic ${base64Encode(utf8.encode('ana:$password'))}';
 
-Future<List<int>> _statuses(
-  Handler handler, {
+Future<List<int>> _statuses({
+  required Handler handler,
   required String method,
   required String path,
   required int calls,
@@ -126,7 +126,7 @@ void main() {
     'blocks an address after twenty wrong secrets, the right one too',
     () async {
       final wrong = await _statuses(
-        _serving(),
+        handler: _serving(),
         method: 'POST',
         path: '/job',
         calls: 20,
@@ -149,7 +149,7 @@ void main() {
   test('checks at most twenty passwords of one address sent at once', () async {
     final held = Completer<void>();
     var checked = 0;
-    final handler = _basicGuarded(held.future, checked: () => checked++);
+    final handler = _basicGuarded(held: held.future, checked: () => checked++);
 
     final calls = [
       for (var i = 0; i < 30; i++)
@@ -164,10 +164,10 @@ void main() {
   });
 
   test('gives back the count of a password that holds', () async {
-    final handler = _basicGuarded(Future<void>.value(), checked: () {});
+    final handler = _basicGuarded(held: Future<void>.value(), checked: () {});
 
     final statuses = await _statuses(
-      handler,
+      handler: handler,
       method: 'GET',
       path: '/me',
       calls: 25,
@@ -182,7 +182,7 @@ void main() {
     'blocks an address after twenty wrong tokens, before reading one',
     () async {
       final wrong = await _statuses(
-        _guarded(),
+        handler: _guarded(),
         method: 'GET',
         path: '/me',
         calls: 20,
@@ -202,10 +202,10 @@ void main() {
   );
 
   test('never charges a request that presents no credentials', () async {
-    final bare = await _statuses(_guarded(), method: 'GET', path: '/me', calls: 25);
-    final noSecret = await _statuses(_serving(), method: 'POST', path: '/job', calls: 25);
+    final bare = await _statuses(handler: _guarded(), method: 'GET', path: '/me', calls: 25);
+    final noSecret = await _statuses(handler: _serving(), method: 'POST', path: '/job', calls: 25);
     final unreadable = await _statuses(
-      _guarded(),
+      handler: _guarded(),
       method: 'GET',
       path: '/me',
       calls: 25,
@@ -231,11 +231,11 @@ void main() {
   test('never charges an authenticated route reached without an account '
       'or any credentials', () async {
     final router = RouteTable([
-      ScribeRoute('/me', endpoints: Endpoints([_Me()])),
+      ScribeRoute(pattern: '/me', endpoints: Endpoints([_Me()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
-    final statuses = await _statuses(handler, method: 'GET', path: '/me', calls: 25);
+    final statuses = await _statuses(handler: handler, method: 'GET', path: '/me', calls: 25);
 
     expect(statuses, everyElement(401));
     expect(
@@ -248,7 +248,7 @@ void main() {
     'refuses a blocked address even when it presents no credentials',
     () async {
       await _statuses(
-        _guarded(),
+        handler: _guarded(),
         method: 'GET',
         path: '/me',
         calls: 20,
@@ -267,7 +267,9 @@ void main() {
     'refuses every proof with 503 while Valkey cannot be reached, and '
     'serves a route open to anyone',
     () async {
-      final unreachable = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'));
+      final unreachable = await ValkeyClient.initialize(
+        ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'),
+      );
       addTearDown(unreachable.dispose);
       RateLimiter.useLimiter(ValkeyRateLimiter(unreachable));
 
@@ -295,15 +297,15 @@ void main() {
 
   test('never charges a proven caller, nor a route open to anyone', () async {
     await _statuses(
-      _serving(),
+      handler: _serving(),
       method: 'POST',
       path: '/job',
       calls: 3,
       headers: {'x-internal-secret': 's3cret'},
     );
-    await _statuses(_serving(), method: 'GET', path: '/open', calls: 3);
+    await _statuses(handler: _serving(), method: 'GET', path: '/open', calls: 3);
     await _statuses(
-      _guarded(),
+      handler: _guarded(),
       method: 'GET',
       path: '/me',
       calls: 3,

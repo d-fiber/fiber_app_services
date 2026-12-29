@@ -42,7 +42,8 @@ void main() {
     expect(ownTablesOf('storage'), contains('__storage_uploads__'));
   });
 
-  test('throws an ArgumentError for an owner scribe does not have', () {
-    expect(() => ownTablesOf('billing'), throwsArgumentError);
-  });
+  test(
+    'throws an ArgumentError for an owner scribe does not have',
+    () => expect(() => ownTablesOf('billing'), throwsArgumentError),
+  );
 }

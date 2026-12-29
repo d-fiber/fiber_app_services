@@ -47,13 +47,14 @@
 /// ```
 library;
 
-export 'kit/call/call.dart' show KitFailure, KitFailureKind;
-export 'kit/call/codec.dart' show KitReader, KitWriter;
-export 'services/call/mailbox.dart' show ServiceLane, ServiceMailbox, ServiceStream, ServiceTask;
-export 'services/capabilities/messages/sms.dart' show SmsDriverHandle;
-export 'services/capabilities/messages/smtp.dart'
+export 'package:fiber_backend_services/src/engine/kit/call/call.dart' show KitFailure, KitFailureKind;
+export 'package:fiber_backend_services/src/engine/kit/call/codec.dart' show KitReader, KitWriter;
+export 'package:fiber_backend_services/src/engine/services/call/mailbox.dart'
+    show ServiceLane, ServiceMailbox, ServiceStream, ServiceTask;
+export 'package:fiber_backend_services/src/engine/services/capabilities/messages/sms.dart' show SmsDriverHandle;
+export 'package:fiber_backend_services/src/engine/services/capabilities/messages/smtp.dart'
     show SmtpMailerHandle, SmtpProtection, SmtpSendRefused, SmtpSendUnavailable;
-export 'services/capabilities/primitives/cron.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/primitives/cron.dart'
     show
         CronDeclared,
         CronEnd,
@@ -67,10 +68,11 @@ export 'services/capabilities/primitives/cron.dart'
         CronRefused,
         CronStored,
         CronView;
-export 'services/capabilities/primitives/queue.dart' show DelayedDone, ValkeyDelayedSet, ValkeyQueueKeys;
-export 'services/capabilities/primitives/queue_brokers.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/primitives/queue.dart'
+    show DelayedDone, ValkeyDelayedSet, ValkeyQueueKeys;
+export 'package:fiber_backend_services/src/engine/services/capabilities/primitives/queue_brokers.dart'
     show BrokerMessage, QueueBrokerHandle, ValkeyBrokerHandle, ValkeyReceipt;
-export 'services/capabilities/primitives/queue_sending.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/primitives/queue_sending.dart'
     show
         DeadSweep,
         DeadSweepVerdict,
@@ -88,7 +90,7 @@ export 'services/capabilities/primitives/queue_sending.dart'
         queueDeadTake,
         queueDrainNext,
         queueGateKeyRefusal;
-export 'services/capabilities/primitives/queue_worker.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/primitives/queue_worker.dart'
     show
         QueueAdmission,
         QueueBuried,
@@ -98,9 +100,9 @@ export 'services/capabilities/primitives/queue_worker.dart'
         QueueWorkerHandle,
         QueueWorkerHost,
         QueueWorkerLine;
-export 'services/capabilities/shared/realtime.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/shared/realtime.dart'
     show ValkeyKeptEvent, ValkeyRealtime, ValkeyRealtimeHeard, ValkeyReplay;
-export 'services/capabilities/shared/realtime_board.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/shared/realtime_board.dart'
     show
         PresenceBoardHandle,
         PresenceHeard,
@@ -114,11 +116,13 @@ export 'services/capabilities/shared/realtime_board.dart'
         readPresenceHeard,
         realtimeReplayLimit,
         realtimeRoute;
-export 'services/capabilities/storage/bucket.dart' show ObjectEntry, ObjectPage, ObjectStoreHandle, PartUploadHandle;
-export 'services/capabilities/storage/cache.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/storage/bucket.dart'
+    show ObjectEntry, ObjectPage, ObjectStoreHandle, PartUploadHandle;
+export 'package:fiber_backend_services/src/engine/services/capabilities/storage/cache.dart'
     show CacheCall, CacheClearing, CacheHandle, CacheLevel, CacheLine, CacheLook;
-export 'services/capabilities/storage/cache_locks.dart' show ValkeyStoreLocks, isValkeyStorePrefix;
-export 'services/capabilities/storage/table_realtime.dart'
+export 'package:fiber_backend_services/src/engine/services/capabilities/storage/cache_locks.dart'
+    show ValkeyStoreLocks, isValkeyStorePrefix;
+export 'package:fiber_backend_services/src/engine/services/capabilities/storage/table_realtime.dart'
     show
         TableChangeKind,
         TableRealtimeDropped,
@@ -132,7 +136,7 @@ export 'services/capabilities/storage/table_realtime.dart'
         TableRealtimeSame,
         TableRealtimeSettings,
         TableRealtimeView;
-export 'services/clients/cloud/signed_calls.dart'
+export 'package:fiber_backend_services/src/engine/services/clients/cloud/signed_calls.dart'
     show
         AwsCredentialChainHandle,
         AwsCredentialSet,
@@ -141,9 +145,9 @@ export 'services/clients/cloud/signed_calls.dart'
         CloudConfigurationMissing,
         GoogleMetadataAccount,
         GoogleSignedApi;
-export 'services/clients/http/cloud_http_client.dart'
+export 'package:fiber_backend_services/src/engine/services/clients/http/cloud_http_client.dart'
     show CloudHttpAnswer, CloudHttpClient, CloudHttpFailure, CloudHttpRefused, CloudHttpTimedOut, CloudHttpUnavailable;
-export 'services/clients/postgres/postgres.dart'
+export 'package:fiber_backend_services/src/engine/services/clients/postgres/postgres.dart'
     show
         PostgresAnswer,
         PostgresBacklog,
@@ -177,12 +181,15 @@ export 'services/clients/postgres/postgres.dart'
         PostgresUnavailable,
         PostgresUndecoded,
         isPostgresAuthority;
-export 'services/clients/valkey/pubsub/valkey_subscriber.dart' show ValkeySubscriber;
-export 'services/clients/valkey/valkey_client.dart'
+export 'package:fiber_backend_services/src/engine/services/clients/valkey/pubsub/valkey_subscriber.dart'
+    show ValkeySubscriber;
+export 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_client.dart'
     show ValkeyClient, valkeyCommandSlot, valkeyKeySlot, valkeySlotCount;
-export 'services/clients/valkey/valkey_exception.dart' show ValkeyCommandFailure, ValkeyException, ValkeyUnavailable;
-export 'services/clients/valkey/valkey_url.dart' show ValkeyNode, ValkeyTopology, ValkeyUrl;
-export 'services/http/admission.dart'
+export 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_exception.dart'
+    show ValkeyCommandFailure, ValkeyException, ValkeyUnavailable;
+export 'package:fiber_backend_services/src/engine/services/clients/valkey/valkey_url.dart'
+    show ValkeyNode, ValkeyTopology, ValkeyUrl;
+export 'package:fiber_backend_services/src/engine/services/http/admission.dart'
     show
         AdmissionOutcome,
         AdmissionPass,
@@ -195,8 +202,9 @@ export 'services/http/admission.dart'
         UnprovenQuotaStep,
         admit,
         unprovenQuota;
-export 'services/http/health.dart' show followDatabaseHealth, followValkeyHealth;
-export 'services/http/idempotency.dart'
+export 'package:fiber_backend_services/src/engine/services/http/health.dart'
+    show followDatabaseHealth, followValkeyHealth;
+export 'package:fiber_backend_services/src/engine/services/http/idempotency.dart'
     show
         IdempotencyClaim,
         IdempotencyConflict,
@@ -212,7 +220,7 @@ export 'services/http/idempotency.dart'
         IdempotencyRun,
         IdempotencyTaken,
         IdempotencyUnkeyed;
-export 'services/http/rate_counter.dart'
+export 'package:fiber_backend_services/src/engine/services/http/rate_counter.dart'
     show
         CountedRule,
         RateCount,
@@ -223,6 +231,8 @@ export 'services/http/rate_counter.dart'
         RateEvent,
         RateOutage,
         RateRecovered;
-export 'services/http/rate_limit.dart' show ValkeyRateLimits, ValkeyRateVerdict;
-export 'services/http/webhook_deliveries.dart' show WebhookDeliveries, WebhookDeliveryClaim;
-export 'wire.dart' show HeaderField;
+export 'package:fiber_backend_services/src/engine/services/http/rate_limit.dart'
+    show ValkeyRateLimits, ValkeyRateVerdict;
+export 'package:fiber_backend_services/src/engine/services/http/webhook_deliveries.dart'
+    show WebhookDeliveries, WebhookDeliveryClaim;
+export 'package:fiber_backend_services/src/engine/wire.dart' show HeaderField;

@@ -32,10 +32,10 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:fiber_backend_services/fiber_backend_services.dart';
-import 'package:fiber_backend_services/src/capabilities/primitives/rate_limit/drivers/valkey_rate_limiter.dart';
-import 'package:fiber_backend_services/src/capabilities/shared/realtime/realtime_bus.dart';
 import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
 import 'package:fiber_backend_services/src/clients/valkey/pubsub/valkey_subscriber.dart';
+import 'package:fiber_backend_services/src/rate_limit/drivers/valkey_rate_limiter.dart';
+import 'package:fiber_backend_services/src/realtime/realtime_bus.dart';
 import 'package:meta/meta.dart';
 import 'package:test/test.dart';
 
@@ -50,11 +50,11 @@ String _withPrefix(String prefix) {
 
 @immutable
 final class _Note extends JsonModel {
+  final String text;
+
   const _Note(this.text);
 
   factory _Note.fromJson(Map<String, Object?> json) => _Note(json['text']! as String);
-
-  final String text;
 
   @override
   Map<String, Object?> toJson() => {'text': text};
@@ -71,101 +71,101 @@ Future<Set<String>> _keys(ValkeyClient client) async {
   return keys;
 }
 
-void main() {
-  test(
-    'writes every key and channel of the cache, the realtime and the rate '
-    'limits under the prefix of VALKEY_URL',
-    () async {
-      final marker = 'sweep${Random.secure().nextInt(1 << 30)}';
-      final prefix = 'p${Random.secure().nextInt(1 << 30)}-';
-      final raw = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
-      addTearDown(raw.dispose);
-      final heard = <String>[];
-      final listening = ValkeySubscriber(raw.url, '*', (channel, _) {
+void main() => test(
+  'writes every key and channel of the cache, the realtime and the rate '
+  'limits under the prefix of VALKEY_URL',
+  () async {
+    final marker = 'sweep${Random.secure().nextInt(1 << 30)}';
+    final prefix = 'p${Random.secure().nextInt(1 << 30)}-';
+    final raw = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
+    addTearDown(raw.dispose);
+    final heard = <String>[];
+    final listening = ValkeySubscriber(
+      url: raw.url,
+      pattern: '*',
+      onMessage: (channel, _) {
         if (channel.contains(marker)) heard.add(channel);
-      });
-      addTearDown(listening.close);
-      await Valkey.initialize(_withPrefix(prefix));
-      addTearDown(Valkey.dispose);
-      await listening.ready;
-      final before = await _keys(raw);
+      },
+    );
+    addTearDown(listening.close);
+    await Valkey.initialize(_withPrefix(prefix));
+    addTearDown(Valkey.dispose);
+    await listening.ready;
+    final before = await _keys(raw);
 
-      Models.register<_Note>(_Note.fromJson);
-      CacheCapability.initialize(prefix: Valkey.client.url.prefix);
-      addTearDown(() => CacheStore.use(null));
-      final cache = CacheClientBuilder<_Note>(marker)..lifetime(const Duration(minutes: 1));
-      await cache.key('a').save(const _Note('a'));
-      await cache.key('b').getOrSave(() async => const _Note('b'));
-      await cache.keys(['a', 'b', 'c']).get();
-      await cache.key('a').delete();
-      await cache.all.delete();
-      final lock = DistributedLock(
-        'cron:$marker',
-        hold: const Duration(minutes: 1),
-      );
-      await lock.claim();
-      await lock.extend();
+    Models.register<_Note>(_Note.fromJson);
+    CacheCapability.initialize(prefix: Valkey.client.url.prefix);
+    addTearDown(() => CacheStore.use(null));
+    final cache = CacheClientBuilder<_Note>(marker)..lifetime(const Duration(minutes: 1));
+    await cache.key('a').save(const _Note('a'));
+    await cache.key('b').getOrSave(() async => const _Note('b'));
+    await cache.keys(['a', 'b', 'c']).get();
+    await cache.key('a').delete();
+    await cache.all.delete();
+    final lock = DistributedLock(
+      key: 'cron:$marker',
+      hold: const Duration(minutes: 1),
+    );
+    await lock.claim();
+    await lock.extend();
 
-      final limiter = ValkeyRateLimiter(Valkey.client);
-      final limit = RateLimit(
-        key: marker,
-        limit: 2,
-        window: const Duration(minutes: 1),
-      );
-      await limiter.hit(limit, 'ip:127.0.0.1');
-      await limiter.peek(limit, 'ip:127.0.0.1');
-      await limiter.refund(limit, 'ip:127.0.0.1');
+    final limiter = ValkeyRateLimiter(Valkey.client);
+    final limit = RateLimit(
+      key: marker,
+      limit: 2,
+      window: const Duration(minutes: 1),
+    );
+    await limiter.hit(limit, 'ip:127.0.0.1');
+    await limiter.peek(limit: limit, bucket: 'ip:127.0.0.1');
+    await limiter.refund(limit: limit, bucket: 'ip:127.0.0.1');
 
-      final kept = '$marker-kept';
-      RealtimeBus.keepFor(kept, const Duration(minutes: 1));
-      final bus = await RealtimeBus.initializeOver(Valkey.client);
-      addTearDown(bus.dispose);
-      await bus.ready;
-      final received = Completer<RealtimeEvent>();
-      bus.events([Topic(kept, marker)]).listen(received.complete);
-      await bus.publish(Topic(marker), {'live': true});
-      await bus.publish(Topic(kept, marker), {'kept': true});
-      final event = await received.future.timeout(const Duration(seconds: 5));
-      await bus.replay(kept, event.id!);
-      await bus.markGap(kept);
-      final room = Topic('room', marker);
-      await bus.presence.join(
-        Presence(room, key: 'ana', state: const {'name': 'Ana'}),
-        'ref-$marker',
-      );
-      await bus.presence.leave('ref-$marker');
-      await Future<void>.delayed(const Duration(milliseconds: 300));
+    final kept = '$marker-kept';
+    RealtimeBus.keepFor(name: kept, keep: const Duration(minutes: 1));
+    final bus = await RealtimeBus.initializeOver(Valkey.client);
+    addTearDown(bus.dispose);
+    await bus.ready;
+    final received = Completer<RealtimeEvent>();
+    bus.events([Topic(name: kept, key: marker)]).listen(received.complete);
+    await bus.publish(Topic(name: marker), {'live': true});
+    await bus.publish(Topic(name: kept, key: marker), {'kept': true});
+    final event = await received.future.timeout(const Duration(seconds: 5));
+    await bus.replay(family: kept, after: event.id!);
+    await bus.markGap(kept);
+    final room = Topic(name: 'room', key: marker);
+    await bus.presence.join(
+      presence: Presence(topic: room, key: 'ana', state: const {'name': 'Ana'}),
+      ref: 'ref-$marker',
+    );
+    await bus.presence.leave('ref-$marker');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
 
-      final written = (await _keys(raw)).difference(before);
-      expect(
-        written,
-        isNotEmpty,
-        reason: 'the sweep found none of the keys it wrote',
-      );
-      expect(
-        [
-          for (final key in written)
-            if (!key.startsWith(prefix)) key,
-        ],
-        isEmpty,
-        reason: 'keys written outside the prefix $prefix',
-      );
-      expect(
-        heard,
-        hasLength(greaterThanOrEqualTo(4)),
-        reason: 'the sweep heard none of the channels it published on',
-      );
-      expect(
-        [
-          for (final channel in heard)
-            if (!channel.startsWith(prefix)) channel,
-        ],
-        isEmpty,
-        reason: 'channels published outside the prefix $prefix',
-      );
-      await raw.pipeline([
-        for (final key in written) ['UNLINK', key],
-      ]);
-    },
-  );
-}
+    final written = (await _keys(raw)).difference(before);
+    expect(
+      written,
+      isNotEmpty,
+      reason: 'the sweep found none of the keys it wrote',
+    );
+    expect(
+      [
+        for (final key in written)
+          if (!key.startsWith(prefix)) key,
+      ],
+      isEmpty,
+      reason: 'keys written outside the prefix $prefix',
+    );
+    expect(
+      heard,
+      hasLength(greaterThanOrEqualTo(4)),
+      reason: 'the sweep heard none of the channels it published on',
+    );
+    expect(
+      [
+        for (final channel in heard)
+          if (!channel.startsWith(prefix)) channel,
+      ],
+      isEmpty,
+      reason: 'channels published outside the prefix $prefix',
+    );
+    await raw.pipeline(written.map((key) => ['UNLINK', key]).toList());
+  },
+);

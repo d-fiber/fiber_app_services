@@ -34,45 +34,45 @@ const id = ColumnSchema(
   name: 'id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
-  primary: true,
+  isRequired: true,
+  isPrimary: true,
 );
 
 const owner = ColumnSchema(
   name: 'owner_id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
 );
 
 const secretNote = ColumnSchema(
   name: 'secret_note',
   sqlType: 'text',
   catalogType: 'text',
-  notNull: false,
-  secret: true,
+  isRequired: false,
+  isSecret: true,
   readers: PolicySchema(
-    write: false,
+    isWriting: false,
     grantee: PolicyGrantee.role,
     role: 'auditor',
   ),
 );
 
 const notes = TableSchema(
-  'notes',
-  [
+  name: 'notes',
+  columns: [
     id,
     owner,
     ColumnSchema(
       name: 'price',
       sqlType: 'numeric(10,2)',
       catalogType: 'numeric(10,2)',
-      notNull: false,
+      isRequired: false,
     ),
     secretNote,
   ],
   owner: 'owner_id',
-  audited: true,
+  isAudited: true,
 );
 
 const members = MembershipSchema(
@@ -86,17 +86,17 @@ const members = MembershipSchema(
 );
 
 const comments = TableSchema(
-  'comments',
-  [
+  name: 'comments',
+  columns: [
     id,
     ColumnSchema(
       name: 'note_id',
       sqlType: 'uuid',
       catalogType: 'uuid',
-      notNull: true,
+      isRequired: true,
       references: ForeignKey(
-        'notes',
-        'id',
+        table: 'notes',
+        column: 'id',
         onDelete: OnChange.cascade,
         parentDeletedAt: 'deleted_at',
       ),
@@ -105,7 +105,7 @@ const comments = TableSchema(
       name: 'deleted_at',
       sqlType: 'timestamptz',
       catalogType: 'timestamp with time zone',
-      notNull: false,
+      isRequired: false,
     ),
   ],
   deletedAt: 'deleted_at',
@@ -116,14 +116,14 @@ void main() {
   test('reads the facts of a table from the kit', () {
     expect(notes.primaryKey, ['id']);
     expect(notes.textColumns, ['price']);
-    expect(notes.guarded, isTrue);
+    expect(notes.isGuarded, isTrue);
     expect(notes.scopeColumn, 'owner_id');
     expect(notes.leadingColumns, ['owner_id']);
     expect(notes.auditTrigger, 'notes_audit');
     expect(notes.auditArguments, ['id', 'secret_note']);
     expect(notes.auditCall, "__audit_row__('id', 'secret_note')");
     expect(notes.exclusionSql, isEmpty);
-    expect(comments.guarded, isFalse);
+    expect(comments.isGuarded, isFalse);
     expect(comments.scopeColumn, isNull);
   });
 
@@ -152,14 +152,15 @@ void main() {
     expect(comments.rowSecuritySql(), isEmpty);
   });
 
-  test('writes the condition of a column with limited readers', () {
-    expect(
+  test(
+    'writes the condition of a column with limited readers',
+    () => expect(
       notes.readableSql(secretNote),
       "current_setting('fiber.scope', true) = 'system' OR \"owner_id\" = "
       "nullif(current_setting('fiber.owner', true), '')::uuid OR "
       "current_setting('fiber.role', true) = 'auditor'",
-    );
-  });
+    ),
+  );
 
   test(
     'derives the soft cascade of a reference to a table that deletes softly',
@@ -181,17 +182,20 @@ void main() {
       '"note_id" uuid NOT NULL REFERENCES "notes" ("id") ON DELETE CASCADE',
     );
     expect(comments.columns[1].localDefinition, '"note_id" uuid NOT NULL');
-    const index = IndexSchema([
-      IndexColumn('owner_id'),
-      IndexColumn('id', isDescending: true),
-    ], unique: true);
+    const index = IndexSchema(
+      columns: [
+        IndexColumn(name: 'owner_id'),
+        IndexColumn(name: 'id', isDescending: true),
+      ],
+      isUnique: true,
+    );
     expect(index.nameOn('notes'), 'notes_owner_id_id');
     expect(
       index.createSql('notes', name: 'x'),
       'CREATE UNIQUE INDEX "x" ON "notes" ("owner_id", "id" DESC);',
     );
     const grant = PolicySchema(
-      write: true,
+      isWriting: true,
       grantee: PolicyGrantee.signedIn,
       column: 'published',
       test: PolicyTest.isTrue,
@@ -207,19 +211,22 @@ void main() {
     );
     expect(members.writersSql, "\"role\"::text IN ('owner')");
     expect(
-      members.reachSql(write: true),
+      members.reachSql(isWriting: true),
       endsWith(" AND \"role\"::text IN ('owner'))"),
     );
     expect(
-      members.reachSql(write: false, asText: true),
+      members.reachSql(isWriting: false, isText: true),
       contains('"account_id"::text ='),
     );
     expect(
-      const EnumSchema('mood', ["it's"]).createSql,
+      const EnumSchema(name: 'mood', values: ["it's"]).createSql,
       "CREATE TYPE \"mood\" AS ENUM ('it''s');",
     );
     expect(
-      const CompositeSchema('pair', [CompositeField('x', type: 'int')]).createSql,
+      const CompositeSchema(
+        name: 'pair',
+        fields: [CompositeField(name: 'x', type: 'int')],
+      ).createSql,
       'CREATE TYPE "pair" AS ("x" int);',
     );
     const key = CompositeForeignKey(
@@ -241,7 +248,7 @@ void main() {
   });
 
   test('throws an ArgumentError that names a name the kit refuses', () {
-    const bad = TableSchema('Bad', [id]);
+    const bad = TableSchema(name: 'Bad', columns: [id]);
     expect(
       () => bad.createSql,
       throwsA(

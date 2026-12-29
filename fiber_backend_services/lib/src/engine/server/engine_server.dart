@@ -45,7 +45,7 @@ part of '../server.dart';
 ///     port: 8080,
 ///     corsOrigins: ['https://app.example.com'],
 ///   ),
-///   routes: const [EngineRoute(['GET'], '/hello/<name>')],
+///   routes: const [EngineRoute(methods: ['GET'], pattern: '/hello/<name>')],
 ///   onRequest: (request) => request.respond(
 ///     200,
 ///     body: utf8.encode('Hello, ${request.head.params['name']}'),
@@ -54,7 +54,26 @@ part of '../server.dart';
 /// await server.shutdown();
 /// ```
 final class EngineServer {
-  EngineServer._(this._server, this._logger, this.port, this._worker);
+  /// The server, as the engine holds it.
+  final Pointer<Void> _server;
+
+  /// The port the engine wakes for its lines to log.
+  final RawReceivePort? _logger;
+
+  /// The worker of the isolate that started the server.
+  final EngineWorker _worker;
+
+  /// The port the server listens on.
+  final int port;
+
+  /// The stop of the server, once [shutdown] started it.
+  Future<void>? _stopped;
+
+  /// Whether the reference of this isolate was given back, after which the
+  /// server may be freed.
+  var _isFreed = false;
+
+  EngineServer._({required this._server, required this._logger, required this.port, required this._worker});
 
   /// Starts a server with [settings], the configuration the engine reads,
   /// serving [routes] to [onRequest], and writing its lines through
@@ -93,7 +112,7 @@ final class EngineServer {
     final config = utf8.encode(
       jsonEncode({
         'server': settings.toJson(),
-        'routes': [for (final route in routes) route.toJson()],
+        'routes': routes.map((route) => route.toJson()).toList(),
         'threads': ?threads,
         'metricsToken': ?metricsToken,
       }),
@@ -101,12 +120,20 @@ final class EngineServer {
     var started = nullptr.cast<Void>();
     final logger = onLog == null
         ? null
-        : engineReceivePort((kind) {
-            if (kind != _Event.wake || started == nullptr) return;
-            _drain(started, 0, (kind, id, bytes) {
-              if (kind == _Event.log) onLog(readLog(bytes));
-            }, onError);
-          }, 'engine logger');
+        : engineReceivePort(
+            onPost: (kind) {
+              if (kind != _Event.wake || started == nullptr) return;
+              _drain(
+                server: started,
+                worker: 0,
+                handle: (kind, _, bytes) {
+                  if (kind == _Event.log) onLog(readLog(bytes));
+                },
+                onError: onError,
+              );
+            },
+            name: 'engine logger',
+          );
     final error = calloc<Pointer<Uint8>>();
     final errorLength = calloc<IntPtr>();
     final native = calloc<Uint8>(config.length);
@@ -127,10 +154,10 @@ final class EngineServer {
         throw EngineStartError(reason);
       }
       return EngineServer._(
-        server,
-        logger,
-        engineServerPort(server),
-        EngineWorker._attached(server.address, onRequest, onError),
+        server: server,
+        logger: logger,
+        port: engineServerPort(server),
+        worker: EngineWorker._attached(address: server.address, onRequest: onRequest, onError: onError),
       );
     } finally {
       calloc
@@ -140,32 +167,13 @@ final class EngineServer {
     }
   }
 
-  /// The server, as the engine holds it.
-  final Pointer<Void> _server;
-
-  /// The port the engine wakes for its lines to log.
-  final RawReceivePort? _logger;
-
-  /// The worker of the isolate that started the server.
-  final EngineWorker _worker;
-
-  /// The port the server listens on.
-  final int port;
-
-  /// The stop of the server, once [shutdown] started it.
-  Future<void>? _stopped;
-
-  /// Whether the reference of this isolate was given back, after which the
-  /// server may be freed.
-  var _freed = false;
-
   /// The address of the server, which another isolate hands to
   /// [EngineWorker.attach] to serve requests too.
   ///
   /// Throws a [StateError] once [shutdown] finished: a worker attached to
   /// a freed server would be the first to touch freed memory.
   int get address {
-    if (_freed) throw StateError('the server is shut down');
+    if (_isFreed) throw StateError('the server is shut down');
     return _server.address;
   }
 
@@ -175,7 +183,7 @@ final class EngineServer {
   /// Throws a [StateError] once [shutdown] finished, since the server may
   /// be freed by then.
   String metrics() {
-    if (_freed) throw StateError('the server is shut down');
+    if (_isFreed) throw StateError('the server is shut down');
     final length = calloc<IntPtr>();
     try {
       final data = engineServerMetrics(_server, length);
@@ -202,16 +210,19 @@ final class EngineServer {
   /// isolate, once.
   Future<void> _stop(Duration grace) async {
     final stopped = Completer<void>();
-    final done = engineReceivePort((kind) {
-      if (!stopped.isCompleted) stopped.complete();
-    }, 'engine shutdown');
+    final done = engineReceivePort(
+      onPost: (_) {
+        if (!stopped.isCompleted) stopped.complete();
+      },
+      name: 'engine shutdown',
+    );
     engineServerShutdown(_server, grace.inMilliseconds, enginePort(done));
     await stopped.future;
     done.close();
     _worker.close();
     engineWorkerDetach(_server, 0);
     _logger?.close();
-    _freed = true;
+    _isFreed = true;
     engineServerFree(_server);
   }
 }

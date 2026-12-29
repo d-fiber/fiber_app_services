@@ -27,10 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/types/errors/refusal.dart';
+import 'package:fiber_backend_services/src/types/pagination/query_number.dart';
 import 'package:meta/meta.dart';
-
-import '../errors/refusal.dart';
-import 'query_number.dart';
 
 /// Which slice of a list a caller asks for.
 ///
@@ -44,55 +43,11 @@ import 'query_number.dart';
 /// that is read by cursor, with `CursorRequest`.
 ///
 /// ```dart
-/// PageRequest.fromQuery({'offset': '40', 'size': '20'}); // the third page of twenty
+/// PageRequest.fromQuery(query: {'offset': '40', 'size': '20'}); // the third page of twenty
 /// PageRequest(offset: 100000000, size: 20); // throws a Refusal
 /// ```
 @immutable
 final class PageRequest {
-  /// A request for [size] rows starting after [offset] rows.
-  ///
-  /// Throws an `invalid` [Refusal] when [offset] is outside 0 to
-  /// [maxOffset] or [size] is outside 1 to [maxSize].
-  factory PageRequest({
-    required int offset,
-    required int size,
-    int maxSize = defaultMaxSize,
-    int maxOffset = defaultMaxOffset,
-  }) {
-    if (offset < 0) {
-      throw const Refusal.invalid('offset is negative', field: 'offset');
-    }
-    if (offset > maxOffset) {
-      throw Refusal.invalid(
-        'offset must be at most $maxOffset',
-        field: 'offset',
-      );
-    }
-    checkPageSize(size, maxSize);
-    return PageRequest._(offset, size);
-  }
-
-  /// A request read from the `offset` and `size` query parameters.
-  ///
-  /// A missing parameter takes its default; a parameter that is not a
-  /// number, or is out of the bounds of [PageRequest.new], is refused.
-  factory PageRequest.fromQuery(
-    Map<String, String> query, {
-    int defaultSize = 20,
-    int maxSize = defaultMaxSize,
-    int maxOffset = defaultMaxOffset,
-  }) {
-    return PageRequest(
-      offset: readQueryNumber(query, 'offset', 0),
-      size: readQueryNumber(query, 'size', defaultSize),
-      maxSize: maxSize,
-      maxOffset: maxOffset,
-    );
-  }
-
-  /// A request already checked against its bounds.
-  const PageRequest._(this.offset, this.size);
-
   /// The largest page a caller may ask for unless a route says otherwise.
   static const int defaultMaxSize = 100;
 
@@ -106,6 +61,50 @@ final class PageRequest {
 
   /// How many rows the page holds at most.
   final int size;
+
+  /// A request for [size] rows starting after [offset] rows.
+  ///
+  /// Throws an `invalid` [Refusal] when [offset] is outside 0 to
+  /// [maxOffset] or [size] is outside 1 to [maxSize].
+  factory PageRequest({
+    required int offset,
+    required int size,
+    int maxSize = defaultMaxSize,
+    int maxOffset = defaultMaxOffset,
+  }) {
+    if (offset < 0) {
+      throw const Refusal.invalid(message: 'offset is negative', field: 'offset');
+    }
+    if (offset > maxOffset) {
+      throw Refusal.invalid(
+        message: 'offset must be at most $maxOffset',
+        field: 'offset',
+      );
+    }
+    checkPageSize(size: size, maxSize: maxSize);
+    return PageRequest._(offset: offset, size: size);
+  }
+
+  /// A request read from the `offset` and `size` query parameters.
+  ///
+  /// A missing parameter takes its default; a parameter that is not a
+  /// number, or is out of the bounds of [PageRequest.new], is refused.
+  factory PageRequest.fromQuery({
+    required Map<String, String> query,
+    int defaultSize = 20,
+    int maxSize = defaultMaxSize,
+    int maxOffset = defaultMaxOffset,
+  }) {
+    return PageRequest(
+      offset: readQueryNumber(query: query, name: 'offset', fallback: 0),
+      size: readQueryNumber(query: query, name: 'size', fallback: defaultSize),
+      maxSize: maxSize,
+      maxOffset: maxOffset,
+    );
+  }
+
+  /// A request already checked against its bounds.
+  const PageRequest._({required this.offset, required this.size});
 
   /// How many rows to read: one more than [size].
   int get limit => size + 1;

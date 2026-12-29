@@ -38,7 +38,7 @@ void main() {
     test('carries the wait of its refusal in whole seconds, rounded up', () {
       final response = const Failure(
         Refusal.unavailable(
-          'Try again later.',
+          message: 'Try again later.',
           retryAfter: Duration(milliseconds: 1500),
         ),
       ).toResponse();
@@ -49,7 +49,7 @@ void main() {
 
     test('carries no Retry-After when its refusal gives no wait', () {
       final response = const Failure(
-        Refusal.tooManyRequests('Too many calls.'),
+        Refusal.tooManyRequests(message: 'Too many calls.'),
       ).toResponse();
 
       expect(response.statusCode, 429);

@@ -68,17 +68,17 @@ part of '../runtime.dart';
 /// ```dart
 /// final ledger = await _IdempotencyLedger.of(context, method: 'POST');
 /// if (ledger == null) return endpoint._run(context);
-/// return ledger.answer(() => _resultOf(endpoint, context: context));
+/// return ledger.answer(() => _resultOf(endpoint: endpoint, context: context));
 /// ```
 final class _IdempotencyLedger {
-  /// The entry [key] of a write whose body hashes to [fingerprint].
-  _IdempotencyLedger._(this.key, {required this.fingerprint});
-
   /// The Valkey key of this write.
   final String key;
 
   /// The SHA-256 of the body of the request, as the client sent it.
   final String fingerprint;
+
+  /// The entry [key] of a write whose body hashes to [fingerprint].
+  _IdempotencyLedger._({required this.key, required this.fingerprint});
 
   /// The answers kept in Valkey, through the services.
   static IdempotencyKeys get _keys => IdempotencyKeys(Valkey.client);
@@ -89,13 +89,13 @@ final class _IdempotencyLedger {
   ///
   /// Throws a [Refusal.invalid] for a key that is empty or over 255
   /// characters.
-  static Future<_IdempotencyLedger?> of(
-    RequestContext context, {
+  static Future<_IdempotencyLedger?> of({
+    required RequestContext context,
     required String method,
   }) async {
     final scope = RequestScope.current;
     final uri = context.request.uri;
-    final opening = IdempotencyKeys.open(
+    final opening = IdempotencyKeys.check(
       method: method,
       presented: context.request.headers['idempotency-key'],
       prefix: Valkey.isInitialized.value ? Valkey.client.url.prefix : null,
@@ -112,9 +112,9 @@ final class _IdempotencyLedger {
       case IdempotencyUnkeyed():
         return null;
       case IdempotencyInvalid(:final message, :final field):
-        throw Refusal.invalid(message, field: field);
+        throw Refusal.invalid(message: message, field: field);
       case IdempotencyKeyed(:final key):
-        return _IdempotencyLedger._(key, fingerprint: await _fingerprintOf(context.request));
+        return _IdempotencyLedger._(key: key, fingerprint: await _fingerprintOf(context.request));
     }
   }
 
@@ -134,12 +134,8 @@ final class _IdempotencyLedger {
   /// Throws a [Refusal.tooLarge] for a body over the bound of the route,
   /// and a [Refusal.invalid] for one that does not arrive in time.
   static Future<String> _fingerprintOf(Request request) async {
-    if (request._keptText case final kept?) {
-      return sha256Hex(utf8.encode(await kept.future));
-    }
-    if (!request._source.carriesBody || request._source.bodyTaken) {
-      return sha256Hex(const []);
-    }
+    if (request._keptText case final kept?) return sha256Hex(utf8.encode(await kept.future));
+    if (!request._source.isBodyCarried || request._source.isBodyTaken) return sha256Hex(const []);
     final maxBytes = request._maxBodyBytes ?? Request.defaultMaxBodyBytes;
     if (request._declaredOver(maxBytes)) throw _tooLarge(maxBytes);
     final bytes = await request._boundedBytes(maxBytes);
@@ -192,10 +188,10 @@ final class _IdempotencyLedger {
     await response.bytes().forEach(builder.add);
     final bytes = builder.takeBytes();
     await _keys.settle(
-      key,
-      fingerprint,
+      key: key,
+      fingerprint: fingerprint,
       status: response.statusCode,
-      headers: [for (final MapEntry(:key, :value) in kept) HeaderField(key, value)],
+      headers: [for (final MapEntry(:key, :value) in kept) HeaderField(name: key, value: value)],
       answer: bytes,
     );
     return Response.bytes(

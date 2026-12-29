@@ -48,11 +48,11 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/todos/<id>'),
+          EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
         ],
         onRequest: (request) => request.respond(
           200,
-          headers: const [HeaderField('content-type', 'application/json')],
+          headers: const [HeaderField(name: 'content-type', value: 'application/json')],
           body: utf8.encode(
             jsonEncode({
               'id': request.head.params['id'],
@@ -63,9 +63,9 @@ void main() {
         ),
       );
       final reply = await send(
-        server,
-        'GET',
-        '/todos/42?done=1',
+        server: server,
+        method: 'GET',
+        path: '/todos/42?done=1',
       );
       final status = reply.status;
       final headers = reply.headers;
@@ -89,8 +89,8 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/sync'),
-        EngineRoute(['GET'], '/async'),
+        EngineRoute(methods: ['GET'], pattern: '/sync'),
+        EngineRoute(methods: ['GET'], pattern: '/async'),
       ],
       onRequest: (request) {
         if (request.head.path == '/sync') throw StateError('sync failure');
@@ -101,8 +101,8 @@ void main() {
       },
       onError: (error, _) => errors.add(error),
     );
-    expect((await send(server, 'GET', '/sync')).status, 500);
-    expect((await send(server, 'GET', '/async')).status, 500);
+    expect((await send(server: server, method: 'GET', path: '/sync')).status, 500);
+    expect((await send(server: server, method: 'GET', path: '/async')).status, 500);
     expect(errors.map((error) => '$error'), [
       'Bad state: sync failure',
       'Bad state: async failure',
@@ -113,11 +113,11 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/'),
+        EngineRoute(methods: ['GET'], pattern: '/'),
       ],
       onRequest: (_) => fail('the request must not reach Dart'),
     );
-    final reply = await send(server, 'GET', '/nothing');
+    final reply = await send(server: server, method: 'GET', path: '/nothing');
     final status = reply.status;
     final body = reply.body;
     expect(status, 404);
@@ -131,12 +131,15 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/'),
+          EngineRoute(methods: ['GET'], pattern: '/'),
         ],
-        onRequest: (request) => request.respond(200, headers: const [HeaderField('x v\r\nSet-Cookie', 'x=1')]),
+        onRequest: (request) => request.respond(
+          200,
+          headers: const [HeaderField(name: 'x v\r\nSet-Cookie', value: 'x=1')],
+        ),
         onLog: logs.add,
       );
-      final reply = await send(server, 'GET', '/');
+      final reply = await send(server: server, method: 'GET', path: '/');
       final status = reply.status;
       final headers = reply.headers;
       expect(status, 500);
@@ -157,8 +160,8 @@ void main() {
         settings: local,
         routes: const [
           EngineRoute(
-            ['GET'],
-            '/slow',
+            methods: ['GET'],
+            pattern: '/slow',
             deadline: Duration(milliseconds: 200),
           ),
         ],
@@ -167,7 +170,7 @@ void main() {
           late.complete(request.respond(200));
         },
       );
-      final reply = await send(server, 'GET', '/slow');
+      final reply = await send(server: server, method: 'GET', path: '/slow');
       final status = reply.status;
       expect(status, 503);
       expect(await late.future, EngineStatus.late);
@@ -179,12 +182,12 @@ void main() {
     server = EngineServer.start(
       settings: const EngineSettings(address: '127.0.0.1', port: 0),
       routes: const [
-        EngineRoute(['GET'], '/'),
+        EngineRoute(methods: ['GET'], pattern: '/'),
       ],
       onRequest: (request) => request.respond(204),
       onLog: logs.add,
     );
-    await send(server, 'GET', '/?token=secret');
+    await send(server: server, method: 'GET', path: '/?token=secret');
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final access = logs.where((record) => record.logger == 'http:access');
     expect(access, hasLength(1));
@@ -197,15 +200,15 @@ void main() {
       settings: const EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         metricsPrefix: 'scribe',
       ),
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) => request.respond(200),
     );
-    await send(server, 'GET', '/todos/1');
+    await send(server: server, method: 'GET', path: '/todos/1');
     expect(
       server.metrics(),
       contains(
@@ -219,19 +222,19 @@ void main() {
       settings: const EngineSettings(
         address: '127.0.0.1',
         port: 0,
-        accessLog: false,
+        isAccessLogged: false,
         metricsPrefix: 'scribe',
       ),
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) => request.respond(200),
     );
     final worker = EngineWorker.attach(
-      server.address,
-      (request) => request.respond(200),
+      address: server.address,
+      onRequest: (request) => request.respond(200),
     );
-    await send(server, 'GET', '/todos/1');
+    await send(server: server, method: 'GET', path: '/todos/1');
 
     final metrics = worker.metrics();
     worker.close();
@@ -247,7 +250,7 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/<case>'),
+          EngineRoute(methods: ['GET'], pattern: '/<case>'),
         ],
         onRequest: (request) {
           final echoed = request.head.header('x-name')!;
@@ -257,7 +260,10 @@ void main() {
             'bell' => 'bell\u0007',
             _ => 'a tab\there',
           };
-          request.respond(204, headers: [HeaderField('x-v', value)]);
+          request.respond(
+            204,
+            headers: [HeaderField(name: 'x-v', value: value)],
+          );
         },
         onLog: logged.add,
       );
@@ -277,7 +283,7 @@ void main() {
       expect(answers.take(3), everyElement(startsWith('HTTP/1.1 500')));
       expect(answers.last, startsWith('HTTP/1.1 204'));
       expect(answers.last.toLowerCase(), contains('x-v: a tab\there'));
-      expect([for (final record in logged) record.fields['header']], ['x-v', 'x-v', 'x-v']);
+      expect(logged.map((record) => record.fields['header']).toList(), ['x-v', 'x-v', 'x-v']);
       expect(logged.join(), isNot(contains('caf')));
     },
   );
@@ -289,14 +295,14 @@ void main() {
       server = EngineServer.start(
         settings: local,
         routes: const [
-          EngineRoute(['GET'], '/todos/<id>'),
+          EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
         ],
         onRequest: (request) {
           methods.add(request.head.method);
           request.respond(200, body: utf8.encode('hello'));
         },
       );
-      final reply = await send(server, 'HEAD', '/todos/1');
+      final reply = await send(server: server, method: 'HEAD', path: '/todos/1');
       final status = reply.status;
       final headers = reply.headers;
       final body = reply.body;

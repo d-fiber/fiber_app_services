@@ -41,11 +41,11 @@
 /// Clock.now(); // 2026-10-01 00:05:00 UTC
 /// ```
 final class FixedClock {
-  /// A clock stopped at [start], converted to UTC.
-  FixedClock(DateTime start) : _now = start.toUtc();
-
   /// The instant this clock is stopped at, in UTC.
   DateTime _now;
+
+  /// A clock stopped at [start], converted to UTC.
+  FixedClock(DateTime start) : _now = start.toUtc();
 
   /// The instant this clock is stopped at.
   DateTime now() => _now;

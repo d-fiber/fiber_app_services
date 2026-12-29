@@ -48,13 +48,10 @@ import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
-import 'package:http_parser/http_parser.dart';
-import 'package:meta/meta.dart';
-
-import '../../backend.dart';
-import '../engine/engine.dart' as engine;
-import '../engine/engine.dart' show HeaderField, RoutePaths, routePatternNames;
-import '../engine/kit.dart'
+import 'package:fiber_backend_services/backend.dart';
+import 'package:fiber_backend_services/src/engine/engine.dart' as engine;
+import 'package:fiber_backend_services/src/engine/engine.dart' show HeaderField, RoutePaths, routePatternNames;
+import 'package:fiber_backend_services/src/engine/kit.dart'
     show
         AccessEntry,
         FramedPresence,
@@ -64,7 +61,6 @@ import '../engine/kit.dart'
         errorFrame,
         gapFrame,
         notModifiedHeaders,
-        openFrame,
         presenceJoinFrame,
         presenceLeaveFrame,
         presenceStateFrame,
@@ -73,9 +69,10 @@ import '../engine/kit.dart'
         refusalAnswer,
         replyFrame,
         sha256Hex,
+        startFrame,
         uploadChunkBytes,
         uploadMaxFileBytes;
-import '../engine/services.dart'
+import 'package:fiber_backend_services/src/engine/services.dart'
     show
         AdmissionOutcome,
         AdmissionPass,
@@ -97,13 +94,15 @@ import '../engine/services.dart'
         WebhookDeliveryClaim,
         admit,
         unprovenQuota;
-import 'endpoints/allowed_caller.dart';
-import 'endpoints/webhook/webhook_signature.dart';
-import 'messages/forms.dart';
-import 'messages/method.dart';
-import 'routing/pipeline.dart';
-import 'web_socket/route_socket.dart';
-import 'web_socket/upgrade.dart';
+import 'package:fiber_backend_services/src/http/endpoints/allowed_caller.dart';
+import 'package:fiber_backend_services/src/http/endpoints/webhook/webhook_signature.dart';
+import 'package:fiber_backend_services/src/http/messages/forms.dart';
+import 'package:fiber_backend_services/src/http/messages/method.dart';
+import 'package:fiber_backend_services/src/http/routing/pipeline.dart';
+import 'package:fiber_backend_services/src/http/web_socket/route_socket.dart';
+import 'package:fiber_backend_services/src/http/web_socket/upgrade.dart';
+import 'package:http_parser/http_parser.dart';
+import 'package:meta/meta.dart';
 
 part 'context/context.dart';
 part 'context/context_state.dart';

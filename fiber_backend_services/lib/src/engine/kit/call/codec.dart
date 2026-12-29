@@ -111,9 +111,6 @@ final class KitWriter {
 /// reader.end();
 /// ```
 final class KitReader {
-  /// A reader at the start of [_bytes].
-  KitReader(this._bytes) : _data = ByteData.sublistView(_bytes);
-
   /// The bytes.
   final Uint8List _bytes;
 
@@ -122,6 +119,9 @@ final class KitReader {
 
   /// Where the next read starts.
   var _at = 0;
+
+  /// A reader at the start of [_bytes].
+  KitReader(this._bytes) : _data = ByteData.sublistView(_bytes);
 
   /// Checks that [length] more bytes remain.
   ///

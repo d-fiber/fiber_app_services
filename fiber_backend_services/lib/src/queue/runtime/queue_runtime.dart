@@ -1,0 +1,263 @@
+// Copyright (C) 2026 Fiber
+//
+// All rights reserved. This script, including its code and logic, is the
+// exclusive property of Fiber. Redistribution, reproduction,
+// or modification of any part of this script is strictly prohibited
+// without prior written permission from Fiber.
+//
+// Conditions of use:
+// - The code may not be copied, duplicated, or used, in whole or in part,
+//   for any purpose without explicit authorization.
+// - Redistribution of this code, with or without modification, is not
+//   permitted unless expressly agreed upon by Fiber.
+// - The name "Fiber" and any associated branding, logos, or
+//   trademarks may not be used to endorse or promote derived products
+//   or services without prior written approval.
+//
+// Disclaimer:
+// THIS SCRIPT AND ITS CODE ARE PROVIDED "AS IS" WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE, OR NON-INFRINGEMENT. IN NO EVENT SHALL
+// Fiber BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL,
+// EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING BUT NOT LIMITED TO LOSS OF USE,
+// DATA, PROFITS, OR BUSINESS INTERRUPTION) ARISING OUT OF OR RELATED TO THE USE
+// OR INABILITY TO USE THIS SCRIPT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// Unauthorized copying or reproduction of this script, in whole or in part,
+// is a violation of applicable intellectual property laws and will result
+// in legal action.
+
+import 'dart:async';
+
+import 'package:fiber_backend_services/src/clients/valkey/valkey.dart';
+import 'package:fiber_backend_services/src/database/database.dart';
+import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show queueDrainNext;
+import 'package:fiber_backend_services/src/queue/addressing/queue_keys.dart';
+import 'package:fiber_backend_services/src/queue/brokers/broker.dart';
+import 'package:fiber_backend_services/src/queue/consumer/worker.dart';
+import 'package:fiber_backend_services/src/queue/queue_client.dart';
+import 'package:fiber_backend_services/src/queue/sending/delayed/delayed_jobs.dart';
+import 'package:fiber_backend_services/src/queue/sending/delayed/postgres_delayed_jobs.dart';
+import 'package:fiber_backend_services/src/queue/sending/delayed/valkey_delayed_jobs.dart';
+import 'package:fiber_backend_services/src/queue/sending/departure.dart';
+import 'package:fiber_backend_services/src/queue/sending/outbox/queue_outbox.dart';
+import 'package:fiber_backend_services/src/queue/sending/outgoing_job.dart';
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
+import 'package:fiber_backend_services/src/types/models/json_model.dart';
+import 'package:fiber_observable/fiber_observable.dart';
+
+/// The logger of the queue package, whose lines carry `queue` as their
+/// subject.
+const Logger _log = Logger('queue');
+
+/// The queues of the server once initialized: their broker, the way out of their
+/// jobs, and their consumers.
+///
+/// Initializing the queues builds six things that live and die together, the
+/// broker, the delayed jobs, the outbox, the departure they
+/// share, the queues by name and one worker per queue. Held as one value,
+/// they are replaced, started and stopped as one, and nothing can be read
+/// while half of them belong to a previous initialize.
+///
+/// [initialize] checks and declares the queues and answers the runtime; [send]
+/// and [cancel] serve a queue it initialized and refuse any other, [status] and
+/// [drain] look at and empty the queues, and [start] and [stop] run and end
+/// the consumers and the loops of the delayed jobs and the outbox.
+///
+/// `QueueCapability` holds the one of the server and forwards to it; nothing else
+/// builds one.
+///
+/// ```dart
+/// final runtime = await QueueRuntime.initialize(MemoryBroker(), queues: [welcomeEmails]);
+/// runtime.start();
+/// await runtime.stop();
+/// ```
+final class QueueRuntime {
+  /// The broker the queues run on.
+  final Broker broker;
+
+  /// The jobs waiting for their delay or their retry, in Postgres or Valkey.
+  final DelayedJobs _delayed;
+
+  /// The queues given to [initialize], by name: what [send] and [cancel] check a
+  /// queue against, so that a queue the server did not open cannot be
+  /// pushed to.
+  final Map<String, QueueClient<JsonModel>> _queues;
+
+  /// The way out shared by [send], the outbox and the gates.
+  final Departure _departure;
+
+  /// The jobs pushed inside a transaction, waiting for it to commit.
+  final QueueOutbox _outbox;
+
+  /// One consumer per queue given to [initialize].
+  final List<Worker<JsonModel>> _workers;
+
+  /// A runtime of `queues` on [broker], parking in `delayed`, whose jobs
+  /// leave by `departure` through `outbox`, consumed by `workers`.
+  QueueRuntime._({
+    required this.broker,
+    required this._delayed,
+    required this._queues,
+    required this._departure,
+    required this._outbox,
+    required this._workers,
+  });
+
+  /// Initializes [queues] on [broker], with the keys of Valkey under [prefix],
+  /// parking the jobs that wait for their time in Postgres when [isDurable]
+  /// and in Valkey otherwise.
+  ///
+  /// Each queue is checked and sealed, then it and its dead-letter queue
+  /// are declared at the broker, which checks that the broker answers
+  /// before the server accepts anything. The migrations of the outbox and
+  /// of the delayed jobs are registered once per process, since tests open
+  /// the queues again and again.
+  ///
+  /// Throws a [DuplicateDeclarationError] when two queues share a name, an
+  /// [UnregisteredModelError] when the model of a queue is not registered,
+  /// and a [StateError] when a queue has no handler or when the broker does
+  /// not answer, after closing it.
+  static Future<QueueRuntime> initialize(
+    Broker broker, {
+    required List<QueueClient<JsonModel>> queues,
+    required bool isDurable,
+    String prefix = '',
+  }) async {
+    final byName = <String, QueueClient<JsonModel>>{};
+    for (final queue in queues) {
+      if (byName.containsKey(queue.name)) {
+        throw DuplicateDeclarationError(kind: 'queue', name: queue.name);
+      }
+      queue
+        ..requireModel()
+        ..requireHandler()
+        ..seal();
+      byName[queue.name] = queue;
+    }
+    try {
+      for (final queue in queues) {
+        await broker.declare(queue.name);
+        await broker.declare(queue.deadLetterName);
+      }
+    } on Object catch (error) {
+      await broker.dispose();
+      throw StateError('The queue broker did not answer at start-up: $error');
+    }
+    final keys = QueueKeys(prefix);
+    final delayed = isDurable
+        ? await PostgresDelayedJobs.initialize(broker)
+        : await ValkeyDelayedJobs.initialize(valkey: Valkey.client, broker: broker, keys: keys);
+    _log.info(
+      message: 'initialized',
+      fields: {'queues': queues.length, 'durable': isDurable},
+    );
+    final departure = Departure(broker: broker, delayed: delayed, keys: keys);
+    return QueueRuntime._(
+      broker: broker,
+      delayed: delayed,
+      queues: byName,
+      departure: departure,
+      outbox: await QueueOutbox.initialize(departure: departure),
+      workers: [for (final queue in byName.values) await queue.worker(broker: broker, delayed: delayed)],
+    );
+  }
+
+  /// How many messages wait in each queue, `null` where the broker cannot
+  /// tell.
+  Future<Map<String, int?>> status() async => {
+    for (final name in _queues.keys) name: await broker.waiting(name),
+  };
+
+  /// Runs every queue until it is empty, delayed jobs that are due
+  /// included, and answers how many messages were handled.
+  ///
+  /// It relays the outbox only when this process wrote to it, so a test
+  /// that never opens a transaction needs no database. It stops after a
+  /// thousand rounds, so a handler that pushes for ever does not hang a
+  /// test.
+  Future<int> drain() async {
+    var handled = 0;
+    for (var round = 0; ; round++) {
+      if (_outbox.isWritten) await _outbox.relay();
+      await _delayed.promote();
+      var received = 0;
+      for (final worker in _workers) {
+        received += await worker.turn(wait: Duration.zero);
+        await worker.settled();
+      }
+      final step = queueDrainNext(round: round, handled: handled, received: received);
+      handled = step.handled;
+      if (step.isOver) return handled;
+    }
+  }
+
+  /// Sends [jobs] to [queue], at once or after [delay].
+  ///
+  /// Inside a transaction they go to the outbox, published once it
+  /// commits; outside, each passes its gate and is published or parked,
+  /// `queue.runtime_send_concurrency` at a time, by the engine.
+  ///
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
+  /// under its name.
+  Future<void> send(
+    QueueClient<JsonModel> queue,
+    List<OutgoingJob> jobs,
+    Duration delay,
+  ) async {
+    _requireInitialized(queue);
+    if (Postgres.isInTransaction) return _outbox.write(queue.name, jobs, delay);
+    await _departure.send(queue: queue.name, jobs: jobs, delay: delay);
+  }
+
+  /// Cancels the job [id] of [queue] while it waits in the outbox or
+  /// among the delayed jobs, and answers whether it did.
+  ///
+  /// Throws a [NotInitializedError] when [queue] is not the one given to [initialize]
+  /// under its name.
+  Future<bool> cancel(QueueClient<JsonModel> queue, String id) async {
+    _requireInitialized(queue);
+    final isFromOutbox = await _outbox.cancel(queue: queue.name, id: id);
+    final isFromDelayed = await _delayed.cancel(id);
+    return isFromOutbox || isFromDelayed;
+  }
+
+  /// Starts the consumers, the delayed jobs and the outbox relay.
+  void start() {
+    for (final worker in _workers) {
+      worker.start();
+    }
+    _delayed.start();
+    _outbox.start();
+  }
+
+  /// Stops the consumers, the delayed jobs and the outbox relay, waiting
+  /// for the jobs that run, then closes the broker.
+  Future<void> stop() async {
+    await Future.wait(_workers.map((worker) => worker.stop()).toList());
+    for (final worker in _workers) {
+      worker.dispose();
+    }
+    await _outbox.stop();
+    await _delayed.stop();
+    _outbox.dispose();
+    _delayed.dispose();
+    await broker.dispose();
+  }
+
+  /// Throws a [NotInitializedError] unless [queue] is the one given to [initialize]
+  /// under its name, not merely a queue of the same name.
+  void _requireInitialized(QueueClient<JsonModel> queue) {
+    if (!identical(_queues[queue.name], queue)) {
+      throw uninitialized(queue);
+    }
+  }
+
+  /// The error of a push or a cancel on [queue] while it was not given to
+  /// `QueueCapability.initialize`.
+  static NotInitializedError uninitialized(QueueClient<JsonModel> queue) => NotInitializedError(
+    name: 'The queue ${queue.name}',
+    remedy: 'give it to QueueCapability.initialize first',
+  );
+}

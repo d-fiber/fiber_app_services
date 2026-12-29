@@ -31,14 +31,14 @@ import 'package:test/test.dart';
 
 import '../../support/valkey.dart';
 
-CountedRule _rule({int limit = 2, bool failOpen = true, Duration window = const Duration(minutes: 1)}) => CountedRule(
+CountedRule _rule({int limit = 2, bool isFailOpen = true, Duration window = const Duration(minutes: 1)}) => CountedRule(
   key: 'test',
   limit: limit,
   window: window,
   penalty: const Duration(seconds: 3),
   maxPenalty: const Duration(minutes: 1),
   strikeMemory: const Duration(hours: 1),
-  failOpen: failOpen,
+  isFailOpen: isFailOpen,
 );
 
 void main() {
@@ -48,11 +48,11 @@ void main() {
     final rule = _rule();
 
     // Act
-    final first = await counter.hit(rule, 'bucket');
-    await counter.hit(rule, 'bucket');
-    final peeked = await counter.peek(rule, 'bucket');
-    await counter.refund(rule, 'bucket');
-    final again = await counter.hit(rule, 'bucket');
+    final first = await counter.hit(rule: rule, bucket: 'bucket');
+    await counter.hit(rule: rule, bucket: 'bucket');
+    final peeked = await counter.peek(rule: rule, bucket: 'bucket');
+    await counter.refund(rule: rule, bucket: 'bucket');
+    final again = await counter.hit(rule: rule, bucket: 'bucket');
 
     // Assert
     expect(first, isA<RateCountAllowed>().having((count) => count.remaining, 'remaining', 1));
@@ -67,9 +67,9 @@ void main() {
     final rule = _rule(limit: 1);
 
     // Act
-    await counter.hit(rule, 'a');
-    final over = await counter.hit(rule, 'a');
-    await counter.hit(rule, 'b');
+    await counter.hit(rule: rule, bucket: 'a');
+    final over = await counter.hit(rule: rule, bucket: 'a');
+    await counter.hit(rule: rule, bucket: 'b');
     final counts = counter.counts;
     counter.clear();
 
@@ -81,7 +81,7 @@ void main() {
 
   test('refuses a rule that cannot count and a bucket too long for Valkey', () async {
     // Arrange
-    final counter = RateCounter.valkey(await live());
+    final counter = RateCounter.valkey(client: await live());
     final short = _rule(window: Duration.zero);
 
     // Act
@@ -90,21 +90,21 @@ void main() {
     // Assert
     expect(refusal?.name, 'limit');
     expect(_rule().refusal, isNull);
-    await expectLater(counter.hit(short, 'bucket'), throwsArgumentError);
-    await expectLater(counter.peek(_rule(), 'x' * 201), throwsArgumentError);
+    await expectLater(counter.hit(rule: short, bucket: 'bucket'), throwsArgumentError);
+    await expectLater(counter.peek(rule: _rule(), bucket: 'x' * 201), throwsArgumentError);
   });
 
   test('counts on Valkey and remembers the block it answered', () async {
     // Arrange
     final client = await live();
-    final counter = RateCounter.valkey(client);
+    final counter = RateCounter.valkey(client: client);
     final bucket = 'bucket-${DateTime.now().microsecondsSinceEpoch}';
     final rule = _rule(limit: 1);
 
     // Act
-    final first = await counter.hit(rule, bucket);
-    final second = await counter.hit(rule, bucket);
-    final third = await counter.peek(rule, bucket);
+    final first = await counter.hit(rule: rule, bucket: bucket);
+    final second = await counter.hit(rule: rule, bucket: bucket);
+    final third = await counter.peek(rule: rule, bucket: bucket);
 
     // Assert
     expect(first, isA<RateCountAllowed>());
@@ -116,13 +116,13 @@ void main() {
   test('reports an outage of Valkey once, then counts in memory or refuses', () async {
     // Arrange
     final events = <RateEvent>[];
-    final client = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'));
+    final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'));
     addTearDown(client.dispose);
-    final counter = RateCounter.valkey(client, onEvent: events.add);
+    final counter = RateCounter.valkey(client: client, onEvent: events.add);
 
     // Act
-    final open = await counter.hit(_rule(), 'bucket');
-    final closed = await counter.hit(_rule(failOpen: false), 'bucket');
+    final open = await counter.hit(rule: _rule(), bucket: 'bucket');
+    final closed = await counter.hit(rule: _rule(isFailOpen: false), bucket: 'bucket');
 
     // Assert
     expect(open, isA<RateCountAllowed>());

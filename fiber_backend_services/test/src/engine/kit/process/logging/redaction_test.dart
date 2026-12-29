@@ -72,7 +72,5 @@ void main() {
     }
   });
 
-  test('replaces a masked value with the mask it exports', () {
-    expect(redactText('pwd=x'), 'pwd=$redactionMask');
-  });
+  test('replaces a masked value with the mask it exports', () => expect(redactText('pwd=x'), 'pwd=$redactionMask'));
 }

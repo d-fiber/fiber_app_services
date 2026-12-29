@@ -48,20 +48,6 @@ part of '../runtime.dart';
 /// request.headers['cookie']; // a=1; b=2, whatever the version of HTTP
 /// ```
 final class _EngineSource extends _RequestSource {
-  /// The source of [exchange], its headers read once from its head.
-  _EngineSource(this.exchange)
-    : _headers = _headersOf(exchange.head.headers),
-      _shared = _EngineBody(exchange),
-      _replaced = null;
-
-  /// A copy of a source of [exchange] with [_headers] and [_replaced].
-  _EngineSource._(
-    this.exchange, {
-    required this._headers,
-    required this._shared,
-    required this._replaced,
-  });
-
   /// The request the engine handed over.
   final engine.EngineRequest exchange;
 
@@ -81,9 +67,23 @@ final class _EngineSource extends _RequestSource {
 
   /// The connection of this request, from the peer the engine read.
   late final _EngineConnection _connection = _EngineConnection(
-    InternetAddress.tryParse(exchange.head.peerIp) ?? InternetAddress.anyIPv4,
+    remoteAddress: InternetAddress.tryParse(exchange.head.peerIp) ?? InternetAddress.anyIPv4,
     remotePort: exchange.head.peerPort,
   );
+
+  /// The source of [exchange], its headers read once from its head.
+  _EngineSource(this.exchange)
+    : _headers = _headersOf(exchange.head.headers),
+      _shared = _EngineBody(exchange),
+      _replaced = null;
+
+  /// A copy of a source of [exchange] with [_headers] and [_replaced].
+  _EngineSource._({
+    required this.exchange,
+    required this._headers,
+    required this._shared,
+    required this._replaced,
+  });
 
   @override
   String get method => exchange.head.method;
@@ -110,35 +110,35 @@ final class _EngineSource extends _RequestSource {
   /// the head: such a request is taken to carry one, and reading it gives
   /// what came, nothing when nothing did.
   @override
-  bool get carriesBody {
+  bool get isBodyCarried {
     if (_replaced case final body?) return (body.contentLength ?? 1) > 0;
     final head = exchange.head;
     final length = contentLength;
-    return head.bodyStreams ||
+    return head.isBodyStreamed ||
         (length != null && length > 0) ||
         _headers.containsKey('transfer-encoding') ||
         (length == null && head.version == 'HTTP/2');
   }
 
   @override
-  bool get bodyTaken => _replaced?._taken ?? _shared.taken;
+  bool get isBodyTaken => _replaced?._isTaken ?? _shared.isTaken;
 
   @override
   Stream<List<int>> read() => _replaced?.read() ?? _shared.read();
 
   @override
   Stream<List<int>>? boundedRead(int maxBytes, {required Duration timeout}) =>
-      _replaced == null ? _shared.bounded(maxBytes, timeout: timeout) : null;
+      _replaced == null ? _shared.bounded(maxBytes: maxBytes, timeout: timeout) : null;
 
   @override
   HttpConnectionInfo get connectionInfo => _connection;
 
   @override
   _EngineSource changed({Map<String, Object?>? headers, Object? body}) {
-    final replaced = body == null ? _replaced : _Body(body);
+    final replaced = body == null ? _replaced : _Body(body: body);
     final changed = _changedHeaders(_headers, changes: headers);
     return _EngineSource._(
-      exchange,
+      exchange: exchange,
       headers: replaced == null ? _Headers.of(changed) : _framed(changed, body: replaced),
       shared: _shared,
       replaced: replaced,
@@ -163,7 +163,7 @@ final class _EngineSource extends _RequestSource {
   /// `localhost` when the request named none, and its path and query as
   /// the client sent them, percent-encoded.
   static Uri _uriOf(engine.RequestHead head) {
-    final scheme = head.https ? 'https' : 'http';
+    final scheme = head.isHttps ? 'https' : 'http';
     final host = head.host ?? 'localhost';
     final query = head.query;
     return Uri.parse(
@@ -175,14 +175,14 @@ final class _EngineSource extends _RequestSource {
 /// The body of an [engine.EngineRequest], read once whatever copy of its
 /// source asks.
 final class _EngineBody {
-  /// The body of [_exchange], not read yet.
-  _EngineBody(this._exchange);
-
   /// The request whose body this is.
   final engine.EngineRequest _exchange;
 
   /// Whether [read] handed this body out.
-  bool taken = false;
+  bool isTaken = false;
+
+  /// The body of [_exchange], not read yet.
+  _EngineBody(this._exchange);
 
   /// The body, as its bytes arrive, a failure of the engine to deliver it
   /// turned into the [Refusal] scribe answers it with: 413 for a body over
@@ -191,13 +191,13 @@ final class _EngineBody {
   ///
   /// Throws a [StateError] when it was handed out already.
   Stream<List<int>> read() {
-    if (taken) {
+    if (isTaken) {
       throw StateError(
         "The 'read' method can only be called once on a request or a "
         'response.',
       );
     }
-    taken = true;
+    isTaken = true;
     return _refused(null);
   }
 
@@ -209,20 +209,20 @@ final class _EngineBody {
   /// refused at once, as one that grows past it while it arrives: with the
   /// [Refusal] of [maxBytes] when it is tighter than the bound of the
   /// engine route, which then stands otherwise.
-  Stream<List<int>>? bounded(int maxBytes, {required Duration timeout}) {
-    if (taken) return null;
+  Stream<List<int>>? bounded({required int maxBytes, required Duration timeout}) {
+    if (isTaken) return null;
     final bound = _exchange.bound(maxBytes: maxBytes, timeout: timeout);
     switch (bound) {
       case engine.BodyBound.unknown:
         return null;
       case engine.BodyBound.tooLarge:
-        taken = true;
+        isTaken = true;
         return Stream.error(_tooLarge(maxBytes));
       case engine.BodyBound.tightened:
-        taken = true;
+        isTaken = true;
         return _refused(maxBytes);
       case engine.BodyBound.kept:
-        taken = true;
+        isTaken = true;
         return _refused(null);
     }
   }
@@ -231,20 +231,21 @@ final class _EngineBody {
   /// body past [maxBytes] refused as such when it is not null.
   Stream<List<int>> _refused(int? maxBytes) => _exchange.body().transform(
     StreamTransformer<Uint8List, List<int>>.fromHandlers(
-      handleError: (error, stackTrace, sink) => sink.addError(_refusalOf(error, maxBytes: maxBytes), stackTrace),
+      handleError: (error, stackTrace, sink) => sink.addError(_refusalOf(error: error, maxBytes: maxBytes), stackTrace),
     ),
   );
 
   /// The [Refusal] of [error], the failure the engine reported for a
   /// body, the bound [maxBytes] Dart set naming a body too large when it
   /// is not null, or [error] itself when it is another.
-  static Object _refusalOf(Object error, {required int? maxBytes}) => switch (error) {
+  static Object _refusalOf({required Object error, required int? maxBytes}) => switch (error) {
     engine.EngineBodyError(reason: engine.BodyErrorReason.tooLarge) when maxBytes != null => _tooLarge(maxBytes),
     engine.EngineBodyError(reason: engine.BodyErrorReason.tooLarge) => const Refusal.tooLarge(
       'The body is larger than this route accepts.',
     ),
     engine.EngineBodyError(reason: engine.BodyErrorReason.timedOut) => _late(),
-    engine.EngineBodyError() || engine.EngineClosedError() => const Refusal.invalid('The body did not arrive whole.'),
+    engine.EngineBodyError() ||
+    engine.EngineClosedError() => const Refusal.invalid(message: 'The body did not arrive whole.'),
     _ => error,
   };
 }
@@ -257,14 +258,13 @@ final class _EngineBody {
 /// The engine does not say which port it listens on per request, so
 /// [localPort] is zero.
 final class _EngineConnection implements HttpConnectionInfo {
-  /// The connection of the peer at [remoteAddress] and [remotePort].
-  _EngineConnection(this.remoteAddress, {required this.remotePort});
-
   @override
   final InternetAddress remoteAddress;
-
   @override
   final int remotePort;
+
+  /// The connection of the peer at [remoteAddress] and [remotePort].
+  _EngineConnection({required this.remoteAddress, required this.remotePort});
 
   @override
   int get localPort => 0;
@@ -295,14 +295,14 @@ TraceSpan? engineTraceOf(Request request) => switch (request._source) {
 /// ```
 @internal
 final class EngineIdentity {
-  /// The [requestId] and [clientIp] of one request.
-  const EngineIdentity(this.requestId, {required this.clientIp});
-
   /// The identifier the engine writes in `x-request-id` on the answer.
   final String requestId;
 
   /// The client address, read behind `TRUSTED_PROXY_HOPS`.
   final String clientIp;
+
+  /// The [requestId] and [clientIp] of one request.
+  const EngineIdentity({required this.requestId, required this.clientIp});
 }
 
 /// The identifier and the client address the engine gave [request], or
@@ -320,7 +320,7 @@ final class EngineIdentity {
 @internal
 EngineIdentity? engineIdentityOf(Request request) {
   if (request._source case _EngineSource(:final exchange)) {
-    return EngineIdentity(exchange.head.requestId, clientIp: exchange.head.clientIp);
+    return EngineIdentity(requestId: exchange.head.requestId, clientIp: exchange.head.clientIp);
   }
   return null;
 }
@@ -357,14 +357,14 @@ engine.EngineRequest? engineRequestOf(Request request) => switch (request._sourc
 /// and is aborted when it fails, so the client sees the answer cut rather
 /// than complete. A body read before by code that kept no text of it
 /// answers 500 with the reason in the log.
-Future<void> _answerOnEngine(
-  engine.EngineRequest exchange, {
+Future<void> _answerOnEngine({
+  required engine.EngineRequest exchange,
   required Response response,
 }) async {
   final status = response.statusCode;
   final headers = [
     for (final MapEntry(key: name, value: values) in response._headers.entries)
-      for (final value in values) HeaderField(name, value),
+      for (final value in values) HeaderField(name: name, value: value),
     if (status != HttpStatus.notModified && !response._headers.containsKey('content-type')) _plainText,
   ];
   final body = response._body;
@@ -372,11 +372,11 @@ Future<void> _answerOnEngine(
     exchange.respond(status, headers: headers, body: bytes);
     return;
   }
-  if (body._taken) {
+  if (body._isTaken) {
     final kept = response._keptText;
     if (kept == null) {
-      _serveLog.error('a response body was read before it was sent');
-      return _answerOnEngine(exchange, response: _internalError());
+      _serveLog.error(message: 'a response body was read before it was sent');
+      return _answerOnEngine(exchange: exchange, response: _internalError());
     }
     exchange.respond(
       status,
@@ -385,11 +385,11 @@ Future<void> _answerOnEngine(
     );
     return;
   }
-  await _streamOnEngine(exchange, status: status, headers: headers, stream: body.read());
+  await _relay(exchange: exchange, status: status, headers: headers, stream: body.read());
 }
 
 /// The type of a response that names none, plain text in UTF-8.
-const _plainText = HeaderField('content-type', 'text/plain; charset=utf-8');
+const _plainText = HeaderField(name: 'content-type', value: 'text/plain; charset=utf-8');
 
 /// Answers [exchange] with [status], [headers] and the body of [stream],
 /// written chunk by chunk as the engine makes room.
@@ -397,8 +397,8 @@ const _plainText = HeaderField('content-type', 'text/plain; charset=utf-8');
 /// A client gone stops the stream, which closes what it reads, such as a
 /// file; a stream that fails aborts the answer, and the failure goes to
 /// the log as an escaped error.
-Future<void> _streamOnEngine(
-  engine.EngineRequest exchange, {
+Future<void> _relay({
+  required engine.EngineRequest exchange,
   required int status,
   required List<HeaderField> headers,
   required Stream<List<int>> stream,

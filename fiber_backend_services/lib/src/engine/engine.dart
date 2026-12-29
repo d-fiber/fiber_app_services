@@ -43,7 +43,7 @@
 /// void main() {
 ///   EngineServer.start(
 ///     settings: const EngineSettings(port: 8080),
-///     routes: const [EngineRoute(['GET'], '/hello/<name>')],
+///     routes: const [EngineRoute(methods: ['GET'], pattern: '/hello/<name>')],
 ///     onRequest: (request) => request.respond(
 ///       200,
 ///       body: utf8.encode('Hello, ${request.head.params['name']}'),
@@ -53,9 +53,10 @@
 /// ```
 library;
 
-export 'protection/trusted_origin.dart' show trustedOrigin;
-export 'routing/route_paths.dart' show RouteMatch, RoutePaths, routePatternNames;
-export 'server.dart'
+export 'package:fiber_backend_services/src/engine/protection/trusted_origin.dart' show trustedOrigin;
+export 'package:fiber_backend_services/src/engine/routing/route_paths.dart'
+    show RouteMatch, RoutePaths, routePatternNames;
+export 'package:fiber_backend_services/src/engine/server.dart'
     show
         BodyBound,
         BodyErrorReason,
@@ -73,6 +74,6 @@ export 'server.dart'
         EngineStatus,
         EngineTls,
         EngineWorker;
-export 'web_socket/opening_rules.dart'
-    show WebSocketOpening, webSocketOpening, webSocketOriginAdmitted, webSocketProtocol;
-export 'wire.dart' show Close, HeaderField, LogLevel, LogRecord, RequestHead;
+export 'package:fiber_backend_services/src/engine/web_socket/opening_rules.dart'
+    show WebSocketOpening, checkWebSocketHandshake, webSocketOriginAdmitted, webSocketProtocol;
+export 'package:fiber_backend_services/src/engine/wire.dart' show Close, HeaderField, LogLevel, LogRecord, RequestHead;

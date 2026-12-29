@@ -47,7 +47,7 @@ String get _password => _valkey.userInfo.substring(
 
 String get _database => _valkey.pathSegments.where((s) => s.isNotEmpty).firstOrNull ?? '0';
 
-List<Object?> _master(String host, int port) => [host, '$port'];
+List<Object?> _master({required String host, required int port}) => [host, '$port'];
 
 Future<FakeValkey> _sentinel(Object? Function() master) => FakeValkey.start(
   (command) => switch (command) {
@@ -57,18 +57,18 @@ Future<FakeValkey> _sentinel(Object? Function() master) => FakeValkey.start(
   },
 );
 
-String _sentinelUrl(List<int> ports, {String extra = ''}) =>
+String _sentinelUrl({required List<int> ports, String extra = ''}) =>
     'valkey+sentinel://:$_password@'
     '${ports.map((port) => '127.0.0.1:$port').join(',')}'
     '/$_database?master=main&connect_timeout_ms=500$extra';
 
 Future<ValkeyClient> _client(String url) async {
-  final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+  final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: url));
   addTearDown(client.dispose);
   return client;
 }
 
-Future<FakeValkey> _fakeMaster({required Object? Function() onSet}) => FakeValkey.start(
+Future<FakeValkey> _fakeMaster(Object? Function() onSet) => FakeValkey.start(
   (command) => switch (command) {
     ['AUTH', ...] || ['SELECT', _] => 'OK',
     ['ROLE'] => ['master', 0, <Object?>[]],
@@ -78,11 +78,16 @@ Future<FakeValkey> _fakeMaster({required Object? Function() onSet}) => FakeValke
 );
 
 final class _Proxy {
+  final ServerSocket _server;
+  final Set<Socket> _sockets = {};
+  bool isDemoted = false;
+  int accepted = 0;
+
   _Proxy._(this._server) {
     _server.listen(_accept);
   }
 
-  static Future<_Proxy> open() async {
+  static Future<_Proxy> start() async {
     final proxy = _Proxy._(
       await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
     );
@@ -90,15 +95,10 @@ final class _Proxy {
     return proxy;
   }
 
-  final ServerSocket _server;
-  final Set<Socket> _sockets = {};
-  bool demoted = false;
-  int accepted = 0;
-
   int get port => _server.port;
 
   Future<void> _accept(Socket client) async {
-    if (demoted) {
+    if (isDemoted) {
       client.destroy();
       return;
     }
@@ -112,7 +112,7 @@ final class _Proxy {
   }
 
   void demote() {
-    demoted = true;
+    isDemoted = true;
     for (final socket in _sockets) {
       socket.destroy();
     }
@@ -125,11 +125,11 @@ final class _Proxy {
   }
 }
 
-Future<Object?> _firstAnswer(
-  ValkeyClient client,
-  List<Object> command,
-  List<Object> failures,
-) async {
+Future<Object?> _firstAnswer({
+  required ValkeyClient client,
+  required List<Object> command,
+  required List<Object> failures,
+}) async {
   for (var attempt = 0; attempt < 3; attempt++) {
     try {
       return await client.command(command);
@@ -140,165 +140,164 @@ Future<Object?> _firstAnswer(
   throw StateError('the client did not reach the new master');
 }
 
-void main() {
-  group('a valkey+sentinel:// client', () {
-    test('reaches the master a Sentinel names, with each credential', () async {
-      final sentinel = await _sentinel(
-        () => _master(_valkey.host, _valkey.port),
-      );
-      addTearDown(sentinel.dispose);
-      final client = await _client(
-        _sentinelUrl([sentinel.port], extra: '&sentinel_password=sentinel-secret&pool=1'),
-      );
-
-      await client.command(['SET', 'scribe-test:sentinel', 'reached']);
-
-      expect(await client.command(['GET', 'scribe-test:sentinel']), 'reached');
-      expect(sentinel.commands, [
-        ['AUTH', 'sentinel-secret'],
-        ['SENTINEL', 'get-master-addr-by-name', 'main'],
-      ]);
-      await client.command(['DEL', 'scribe-test:sentinel']);
-    });
-
-    test(
-      'passes over a Sentinel that is down or does not know the master',
-      () async {
-        final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
-        final downPort = down.port;
-        await down.close();
-        final unaware = await _sentinel(() => null);
-        addTearDown(unaware.dispose);
-        final aware = await _sentinel(
-          () => _master(_valkey.host, _valkey.port),
-        );
-        addTearDown(aware.dispose);
-        final client = await _client(
-          _sentinelUrl([downPort, unaware.port, aware.port]),
-        );
-
-        expect(await client.command(['PING']), 'PONG');
-        expect(unaware.commands, isNotEmpty);
-      },
+void main() => group('a valkey+sentinel:// client', () {
+  test('reaches the master a Sentinel names, with each credential', () async {
+    final sentinel = await _sentinel(
+      () => _master(host: _valkey.host, port: _valkey.port),
+    );
+    addTearDown(sentinel.dispose);
+    final client = await _client(
+      _sentinelUrl(ports: [sentinel.port], extra: '&sentinel_password=sentinel-secret&pool=1'),
     );
 
-    test('fails with the reason when no Sentinel names the master', () async {
-      final unaware = await FakeValkey.start((command) => null);
-      addTearDown(unaware.dispose);
-      final client = await _client(_sentinelUrl([unaware.port]));
+    await client.command(['SET', 'scribe-test:sentinel', 'reached']);
 
-      await expectLater(
-        client.command(['PING']),
-        throwsA(
-          isA<ValkeyUnavailable>().having(
-            (error) => error.message,
-            'message',
-            contains('does not know the master'),
-          ),
-        ),
-      );
-    });
-
-    test('follows a failover to the master the Sentinels name next', () async {
-      final first = await _Proxy.open();
-      final second = await _Proxy.open();
-      var promoted = first;
-      final sentinel = await _sentinel(
-        () => _master('127.0.0.1', promoted.port),
-      );
-      addTearDown(sentinel.dispose);
-      final client = await _client('${_sentinelUrl([sentinel.port])}&pool=1');
-      expect(await client.command(['PING']), 'PONG');
-
-      promoted = second;
-      first.demote();
-      final failures = <Object>[];
-
-      expect(await _firstAnswer(client, ['PING'], failures), 'PONG');
-      expect(failures, hasLength(lessThanOrEqualTo(1)));
-      expect(second.accepted, 1);
-    });
-
-    test('leaves a master that answers READONLY', () async {
-      final replica = await _fakeMaster(
-        onSet: () => const FakeError(
-          "READONLY You can't write against a read only replica.",
-        ),
-      );
-      addTearDown(replica.dispose);
-      var named = _master('127.0.0.1', replica.port);
-      final sentinel = await _sentinel(() => named);
-      addTearDown(sentinel.dispose);
-      final client = await _client('${_sentinelUrl([sentinel.port])}&pool=1');
-
-      await expectLater(
-        client.command(['SET', 'scribe-test:sentinel', 'x']),
-        throwsA(isA<ValkeyCommandFailure>()),
-      );
-      named = _master(_valkey.host, _valkey.port);
-
-      expect(await client.command(['SET', 'scribe-test:sentinel', 'y']), 'OK');
-      expect(replica.accepted, 1);
-      await client.command(['DEL', 'scribe-test:sentinel']);
-    });
-
-    test('refuses a server the Sentinels name that is not a master', () async {
-      final replica = await FakeValkey.start(
-        (command) => switch (command) {
-          ['ROLE'] => ['slave', '127.0.0.1', 6379, 'connected', 0],
-          _ => 'OK',
-        },
-      );
-      addTearDown(replica.dispose);
-      final sentinel = await _sentinel(
-        () => _master('127.0.0.1', replica.port),
-      );
-      addTearDown(sentinel.dispose);
-      final client = await _client(_sentinelUrl([sentinel.port]));
-
-      await expectLater(
-        client.command(['PING']),
-        throwsA(isA<ValkeyUnavailable>()),
-      );
-    });
-
-    test('follows no Sentinel to a master outside the network', () async {
-      final sentinel = await _sentinel(() => _master('203.0.113.7', 6379));
-      addTearDown(sentinel.dispose);
-      final client = await _client(_sentinelUrl([sentinel.port]));
-
-      await expectLater(
-        client.command(['PING']),
-        throwsA(
-          isA<ValkeyUnavailable>().having(
-            (error) => error.message,
-            'message',
-            contains('named the master 203.0.113.7:6379, outside the network'),
-          ),
-        ),
-      );
-    });
-
-    test('subscribes on the master the Sentinels name', () async {
-      final sentinel = await _sentinel(
-        () => _master(_valkey.host, _valkey.port),
-      );
-      addTearDown(sentinel.dispose);
-      final received = Completer<String>();
-      final subscriber = ValkeySubscriber(
-        ValkeyUrl.parse(_sentinelUrl([sentinel.port])),
-        'scribe-test:sentinel:*',
-        (channel, payload) => received.complete(payload),
-      );
-      addTearDown(subscriber.close);
-      await subscriber.ready;
-
-      await (await _client(_sentinelUrl([sentinel.port]))).command(['PUBLISH', 'scribe-test:sentinel:news', 'hello']);
-
-      expect(
-        await received.future.timeout(const Duration(seconds: 5)),
-        'hello',
-      );
-    });
+    expect(await client.command(['GET', 'scribe-test:sentinel']), 'reached');
+    expect(sentinel.commands, [
+      ['AUTH', 'sentinel-secret'],
+      ['SENTINEL', 'get-master-addr-by-name', 'main'],
+    ]);
+    await client.command(['DEL', 'scribe-test:sentinel']);
   });
-}
+
+  test(
+    'passes over a Sentinel that is down or does not know the master',
+    () async {
+      final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+      final downPort = down.port;
+      await down.close();
+      final unaware = await _sentinel(() => null);
+      addTearDown(unaware.dispose);
+      final aware = await _sentinel(
+        () => _master(host: _valkey.host, port: _valkey.port),
+      );
+      addTearDown(aware.dispose);
+      final client = await _client(
+        _sentinelUrl(ports: [downPort, unaware.port, aware.port]),
+      );
+
+      expect(await client.command(['PING']), 'PONG');
+      expect(unaware.commands, isNotEmpty);
+    },
+  );
+
+  test('fails with the reason when no Sentinel names the master', () async {
+    final unaware = await FakeValkey.start((_) => null);
+    addTearDown(unaware.dispose);
+    final client = await _client(_sentinelUrl(ports: [unaware.port]));
+
+    await expectLater(
+      client.command(['PING']),
+      throwsA(
+        isA<ValkeyUnavailable>().having(
+          (error) => error.message,
+          'message',
+          contains('does not know the master'),
+        ),
+      ),
+    );
+  });
+
+  test('follows a failover to the master the Sentinels name next', () async {
+    final first = await _Proxy.start();
+    final second = await _Proxy.start();
+    var promoted = first;
+    final sentinel = await _sentinel(
+      () => _master(host: '127.0.0.1', port: promoted.port),
+    );
+    addTearDown(sentinel.dispose);
+    final client = await _client('${_sentinelUrl(ports: [sentinel.port])}&pool=1');
+    expect(await client.command(['PING']), 'PONG');
+
+    promoted = second;
+    first.demote();
+    final failures = <Object>[];
+
+    expect(await _firstAnswer(client: client, command: ['PING'], failures: failures), 'PONG');
+    expect(failures, hasLength(lessThanOrEqualTo(1)));
+    expect(second.accepted, 1);
+  });
+
+  test('leaves a master that answers READONLY', () async {
+    final replica = await _fakeMaster(
+      () => const FakeError(
+        "READONLY You can't write against a read only replica.",
+      ),
+    );
+    addTearDown(replica.dispose);
+    var named = _master(host: '127.0.0.1', port: replica.port);
+    final sentinel = await _sentinel(() => named);
+    addTearDown(sentinel.dispose);
+    final client = await _client('${_sentinelUrl(ports: [sentinel.port])}&pool=1');
+
+    await expectLater(
+      client.command(['SET', 'scribe-test:sentinel', 'x']),
+      throwsA(isA<ValkeyCommandFailure>()),
+    );
+    named = _master(host: _valkey.host, port: _valkey.port);
+
+    expect(await client.command(['SET', 'scribe-test:sentinel', 'y']), 'OK');
+    expect(replica.accepted, 1);
+    await client.command(['DEL', 'scribe-test:sentinel']);
+  });
+
+  test('refuses a server the Sentinels name that is not a master', () async {
+    final replica = await FakeValkey.start(
+      (command) => switch (command) {
+        ['ROLE'] => ['slave', '127.0.0.1', 6379, 'connected', 0],
+        _ => 'OK',
+      },
+    );
+    addTearDown(replica.dispose);
+    final sentinel = await _sentinel(
+      () => _master(host: '127.0.0.1', port: replica.port),
+    );
+    addTearDown(sentinel.dispose);
+    final client = await _client(_sentinelUrl(ports: [sentinel.port]));
+
+    await expectLater(
+      client.command(['PING']),
+      throwsA(isA<ValkeyUnavailable>()),
+    );
+  });
+
+  test('follows no Sentinel to a master outside the network', () async {
+    final sentinel = await _sentinel(() => _master(host: '203.0.113.7', port: 6379));
+    addTearDown(sentinel.dispose);
+    final client = await _client(_sentinelUrl(ports: [sentinel.port]));
+
+    await expectLater(
+      client.command(['PING']),
+      throwsA(
+        isA<ValkeyUnavailable>().having(
+          (error) => error.message,
+          'message',
+          contains('named the master 203.0.113.7:6379, outside the network'),
+        ),
+      ),
+    );
+  });
+
+  test('subscribes on the master the Sentinels name', () async {
+    final sentinel = await _sentinel(
+      () => _master(host: _valkey.host, port: _valkey.port),
+    );
+    addTearDown(sentinel.dispose);
+    final received = Completer<String>();
+    final subscriber = ValkeySubscriber(
+      url: ValkeyUrl.parse(raw: _sentinelUrl(ports: [sentinel.port])),
+      pattern: 'scribe-test:sentinel:*',
+      onMessage: (_, payload) => received.complete(payload),
+    );
+    addTearDown(subscriber.close);
+    await subscriber.ready;
+
+    await (await _client(_sentinelUrl(ports: [sentinel.port])))
+        .command(['PUBLISH', 'scribe-test:sentinel:news', 'hello']);
+
+    expect(
+      await received.future.timeout(const Duration(seconds: 5)),
+      'hello',
+    );
+  });
+});

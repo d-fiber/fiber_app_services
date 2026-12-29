@@ -27,9 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 import 'package:meta/meta.dart';
-
-import '../../call/codec.dart';
 
 /// An address of a service the engine refuses, reported against the
 /// variable it comes from: the one refusal of every address a project
@@ -46,32 +45,6 @@ import '../../call/codec.dart';
 /// }
 /// ```
 final class AddressRefusal implements Exception {
-  /// The refusal of [variable], which must be [expected].
-  const AddressRefusal(
-    this.variable,
-    this.expected, {
-    required this.unsupportedScheme,
-    this.isMissing = false,
-  });
-
-  /// The refusal of [variable], which must be set while another setting
-  /// needs it, as `DATABASE_DIRECT_URL` behind a pooler in transaction
-  /// mode.
-  const AddressRefusal.missing(this.variable) : expected = '', unsupportedScheme = false, isMissing = true;
-
-  /// The refusal an operation answered with [kind], 1 for an address
-  /// that is not what it must be, 2 for an unknown scheme and 3 for a
-  /// variable that must be set, its variable and its phrase read from
-  /// [answer].
-  @internal
-  factory AddressRefusal.read(KitReader answer, int kind) => kind == 3
-      ? AddressRefusal.missing(answer.text())
-      : AddressRefusal(
-          answer.text(),
-          answer.text(),
-          unsupportedScheme: kind == 2,
-        );
-
   /// The variable the address comes from, or the one a setting beside it
   /// comes from, such as `DATABASE_CA_CERT`.
   final String variable;
@@ -82,16 +55,42 @@ final class AddressRefusal implements Exception {
   final String expected;
 
   /// Whether the address starts with a scheme no driver reads.
-  final bool unsupportedScheme;
+  final bool isForeignScheme;
 
   /// Whether [variable] is not set while it must be; [expected] is then
   /// empty.
   final bool isMissing;
 
+  /// The refusal of [variable], which must be [expected].
+  const AddressRefusal({
+    required this.variable,
+    required this.expected,
+    required this.isForeignScheme,
+    this.isMissing = false,
+  });
+
+  /// The refusal of [variable], which must be set while another setting
+  /// needs it, as `DATABASE_DIRECT_URL` behind a pooler in transaction
+  /// mode.
+  const AddressRefusal.missing(this.variable) : expected = '', isForeignScheme = false, isMissing = true;
+
+  /// The refusal an operation answered with [kind], 1 for an address
+  /// that is not what it must be, 2 for an unknown scheme and 3 for a
+  /// variable that must be set, its variable and its phrase read from
+  /// [answer].
+  @internal
+  factory AddressRefusal.read({required KitReader answer, required int kind}) => kind == 3
+      ? AddressRefusal.missing(answer.text())
+      : AddressRefusal(
+          variable: answer.text(),
+          expected: answer.text(),
+          isForeignScheme: kind == 2,
+        );
+
   @override
   String toString() => isMissing
       ? 'AddressRefusal: $variable is required'
-      : unsupportedScheme
+      : isForeignScheme
       ? 'AddressRefusal: $variable must start with $expected'
       : 'AddressRefusal: $variable must be $expected';
 }

@@ -56,18 +56,6 @@ typedef FakeAnswer = Object? Function(List<Object?> command);
 /// addTearDown(sentinel.close);
 /// ```
 final class FakeValkey {
-  /// A fake listening on [_server], answering with [_answer].
-  FakeValkey._(this._server, this._answer) {
-    _server.listen(_accept);
-  }
-
-  /// Starts a fake on a free loopback port that answers each command with
-  /// what [answer] returns for it.
-  static Future<FakeValkey> start(FakeAnswer answer) async => FakeValkey._(
-    await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-    answer,
-  );
-
   /// The answer that closes the connection instead of replying.
   static const Object hangUp = _HangUp();
 
@@ -85,6 +73,18 @@ final class FakeValkey {
 
   /// How many connections this fake accepted.
   int accepted = 0;
+
+  /// A fake listening on [_server], answering with [_answer].
+  FakeValkey._({required this._server, required this._answer}) {
+    _server.listen(_accept);
+  }
+
+  /// Starts a fake on a free loopback port that answers each command with
+  /// what [answer] returns for it.
+  static Future<FakeValkey> start(FakeAnswer answer) async => FakeValkey._(
+    server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+    answer: answer,
+  );
 
   /// The port this fake listens on.
   int get port => _server.port;
@@ -142,11 +142,11 @@ final class FakeValkey {
 
 /// An error reply of a [FakeValkey], written `-message`.
 final class FakeError {
-  /// The error whose line is [message], such as `MOVED 3999 127.0.0.1:7001`.
-  const FakeError(this.message);
-
   /// The line of the error, its code first.
   final String message;
+
+  /// The error whose line is [message], such as `MOVED 3999 127.0.0.1:7001`.
+  const FakeError(this.message);
 }
 
 /// The marker of [FakeValkey.hangUp].

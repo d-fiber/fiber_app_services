@@ -46,7 +46,7 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: _answerTodo,
     );
@@ -57,7 +57,11 @@ void main() {
       final ready = ReceivePort();
       final exit = ReceivePort();
       exits.add(exit);
-      await Isolate.spawn(_attachWorker, _WorkerStart(address, ready: ready.sendPort), onExit: exit.sendPort);
+      await Isolate.spawn(
+        _attachWorker,
+        _WorkerStart(address: address, ready: ready.sendPort),
+        onExit: exit.sendPort,
+      );
       stops.add(await ready.first as SendPort);
     }
     final client = HttpClient()..maxConnectionsPerHost = 64;
@@ -86,8 +90,8 @@ void main() {
     server = EngineServer.start(
       settings: local,
       routes: const [
-        EngineRoute(['GET'], '/held'),
-        EngineRoute(['GET'], '/todos/<id>'),
+        EngineRoute(methods: ['GET'], pattern: '/held'),
+        EngineRoute(methods: ['GET'], pattern: '/todos/<id>'),
       ],
       onRequest: (request) async {
         if (request.head.path == '/held') await held.future;
@@ -120,28 +124,27 @@ void main() {
 
 void _answerTodo(EngineRequest request) => request.respond(
   200,
-  headers: const [HeaderField('content-type', 'application/json')],
+  headers: const [HeaderField(name: 'content-type', value: 'application/json')],
   body: utf8.encode(jsonEncode({'id': request.head.params['id']})),
 );
 
 void _attachThenEnd(List<Object> start) {
-  EngineWorker.attach(start[0] as int, _answerTodo);
+  EngineWorker.attach(address: start[0] as int, onRequest: _answerTodo);
   Isolate.exit(start[1] as SendPort, true);
 }
 
 /// The address of the server a worker attaches to, and the port it hands
 /// back the port that stops it on.
 final class _WorkerStart {
-  const _WorkerStart(this.address, {required this.ready});
-
   final int address;
-
   final SendPort ready;
+
+  const _WorkerStart({required this.address, required this.ready});
 }
 
 void _attachWorker(_WorkerStart start) {
   final ready = start.ready;
-  final worker = EngineWorker.attach(start.address, _answerTodo);
+  final worker = EngineWorker.attach(address: start.address, onRequest: _answerTodo);
   final stop = ReceivePort();
   stop.first.then((_) {
     worker.close();

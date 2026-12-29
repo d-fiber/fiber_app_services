@@ -55,42 +55,6 @@ import 'package:meta/meta.dart';
 /// ```
 @immutable
 final class Generated {
-  /// A column computed by the SQL [expression], stored on disk when
-  /// [stored]: the last resort when no typed form says it.
-  const Generated(String this.expression, {this.stored = true})
-    : form = null,
-      field = null,
-      parts = const [],
-      separator = '';
-
-  /// The text of the column of [field] in lowercase, to find a value
-  /// whatever its case.
-  const Generated.lower(String this.field, {this.stored = true})
-    : expression = null,
-      form = 'lower',
-      parts = const [],
-      separator = '';
-
-  /// The text of the column of [field] in uppercase.
-  const Generated.upper(String this.field, {this.stored = true})
-    : expression = null,
-      form = 'upper',
-      parts = const [],
-      separator = '';
-
-  /// The texts of the columns of [parts] one after the other, [separator]
-  /// between two of them, each as text and empty when null.
-  ///
-  /// A null column counts as an empty text rather than through `concat`,
-  /// which Postgres refuses in a computed column since it is not immutable.
-  const Generated.concat(this.parts, {this.separator = '', this.stored = true})
-    : expression = null,
-      form = 'concat',
-      field = null;
-
-  /// The sum of the number columns of [parts].
-  const Generated.sum(this.parts, {this.stored = true}) : expression = null, form = 'sum', field = null, separator = '';
-
   /// The SQL expression over the other columns of the row; null for a
   /// typed form, which the generator of `scribe_cli` writes as SQL.
   final String? expression;
@@ -109,5 +73,45 @@ final class Generated {
   final String separator;
 
   /// Whether the value is computed once, at write time, and stored.
-  final bool stored;
+  final bool isStored;
+
+  /// A column computed by the SQL [expression], stored on disk when
+  /// [stored]: the last resort when no typed form says it.
+  const Generated({required String this.expression, this.isStored = true})
+    : form = null,
+      field = null,
+      parts = const [],
+      separator = '';
+
+  /// The text of the column of [field] in lowercase, to find a value
+  /// whatever its case.
+  const Generated.lower({required String this.field, this.isStored = true})
+    : expression = null,
+      form = 'lower',
+      parts = const [],
+      separator = '';
+
+  /// The text of the column of [field] in uppercase.
+  const Generated.upper({required String this.field, this.isStored = true})
+    : expression = null,
+      form = 'upper',
+      parts = const [],
+      separator = '';
+
+  /// The texts of the columns of [parts] one after the other, [separator]
+  /// between two of them, each as text and empty when null.
+  ///
+  /// A null column counts as an empty text rather than through `concat`,
+  /// which Postgres refuses in a computed column since it is not immutable.
+  const Generated.concat({required this.parts, this.separator = '', this.isStored = true})
+    : expression = null,
+      form = 'concat',
+      field = null;
+
+  /// The sum of the number columns of [parts].
+  const Generated.sum({required this.parts, this.isStored = true})
+    : expression = null,
+      form = 'sum',
+      field = null,
+      separator = '';
 }

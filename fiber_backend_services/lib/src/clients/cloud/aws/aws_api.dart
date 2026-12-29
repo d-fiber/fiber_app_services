@@ -27,12 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/clients/cloud/aws/aws_credential_chain.dart';
+import 'package:fiber_backend_services/src/clients/cloud/http/cloud_client.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show AwsSignedApi;
+import 'package:fiber_backend_services/src/types/values/clock.dart';
 import 'package:meta/meta.dart';
-
-import '../../../engine/services.dart' show AwsSignedApi;
-import '../../../types/values/clock.dart';
-import '../http/cloud_client.dart';
-import 'aws_credential_chain.dart';
 
 /// The HTTP API of one AWS service in one region, every call signed with
 /// Signature Version 4 and the current credentials.
@@ -56,49 +55,6 @@ import 'aws_credential_chain.dart';
 /// );
 /// ```
 final class AwsApi {
-  /// The API of [service] in [region], with [_credentials], through
-  /// [_client].
-  AwsApi._(
-    String region,
-    String service,
-    this._credentials,
-    this._client, {
-    required bool s3,
-  }) : _api = AwsSignedApi(_credentials.engine, _client.engine, region: region, service: service, s3: s3);
-
-  /// The API of [service] in [region], signing with [credentials], the
-  /// chain of the container by default.
-  static Future<AwsApi> initialize({
-    required String region,
-    required String service,
-    AwsCredentialChain? credentials,
-    CloudClient? client,
-  }) => _initialize(region, service, credentials, client, s3: false);
-
-  /// The API of S3 in [region], whose paths are encoded once and whose
-  /// calls carry the hash of their body in a signed header.
-  static Future<AwsApi> initializeS3({
-    required String region,
-    AwsCredentialChain? credentials,
-    CloudClient? client,
-  }) => _initialize(region, 's3', credentials, client, s3: true);
-
-  /// The API of [service] in [region], with [credentials] and [client],
-  /// or new ones.
-  static Future<AwsApi> _initialize(
-    String region,
-    String service,
-    AwsCredentialChain? credentials,
-    CloudClient? client, {
-    required bool s3,
-  }) async => AwsApi._(
-    region,
-    service,
-    credentials ?? await AwsCredentialChain.initialize(),
-    client ?? await CloudClient.initialize(),
-    s3: s3,
-  );
-
   /// Where the keys that sign each call come from.
   final AwsCredentialChain _credentials;
 
@@ -107,6 +63,55 @@ final class AwsApi {
 
   /// The API in Rust, which signs and sends each call.
   final AwsSignedApi _api;
+
+  /// The API of [service] in [region], with [_credentials], through
+  /// [_client].
+  AwsApi._({
+    required String region,
+    required String service,
+    required this._credentials,
+    required this._client,
+    required bool isS3,
+  }) : _api = AwsSignedApi(
+         chain: _credentials.engine,
+         client: _client.engine,
+         region: region,
+         service: service,
+         isS3: isS3,
+       );
+
+  /// The API of [service] in [region], signing with [credentials], the
+  /// chain of the container by default.
+  static Future<AwsApi> initialize({
+    required String region,
+    required String service,
+    AwsCredentialChain? credentials,
+    CloudClient? client,
+  }) => _initialize(region: region, service: service, credentials: credentials, client: client, isS3: false);
+
+  /// The API of S3 in [region], whose paths are encoded once and whose
+  /// calls carry the hash of their body in a signed header.
+  static Future<AwsApi> initializeS3({
+    required String region,
+    AwsCredentialChain? credentials,
+    CloudClient? client,
+  }) => _initialize(region: region, service: 's3', credentials: credentials, client: client, isS3: true);
+
+  /// The API of [service] in [region], with [credentials] and [client],
+  /// or new ones.
+  static Future<AwsApi> _initialize({
+    required String region,
+    required String service,
+    required AwsCredentialChain? credentials,
+    required CloudClient? client,
+    required bool isS3,
+  }) async => AwsApi._(
+    region: region,
+    service: service,
+    credentials: credentials ?? await AwsCredentialChain.initialize(),
+    client: client ?? await CloudClient.initialize(),
+    isS3: isS3,
+  );
 
   /// The API in Rust, which the object store of S3 sends its calls
   /// through.
@@ -132,9 +137,9 @@ final class AwsApi {
   /// await api.send('GET', uri, maxBytes: 5 * 1024 * 1024);
   /// await api.send('PUT', uri, body: bytes, payloadHash: checksum);
   /// ```
-  Future<CloudResponse> send(
-    String method,
-    Uri uri, {
+  Future<CloudResponse> send({
+    required String method,
+    required Uri uri,
     Map<String, String> headers = const {},
     List<int>? body,
     Duration? timeout,
@@ -143,8 +148,8 @@ final class AwsApi {
   }) async {
     final answer = await cloudCall(
       () => _api.send(
-        method,
-        uri,
+        method: method,
+        uri: uri,
         now: Clock.now(),
         headers: headers,
         body: body,
@@ -154,7 +159,7 @@ final class AwsApi {
         unsigned: traceHeaders(headers),
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 
   /// Releases the connections of the client and of the credentials chain.

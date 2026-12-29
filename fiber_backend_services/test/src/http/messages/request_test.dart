@@ -34,135 +34,133 @@ import 'package:test/test.dart';
 
 final _uri = Uri.parse('http://localhost/items?full=true');
 
-void main() {
-  group('Request', () {
-    test('each named constructor sets its method', () {
-      expect(Request.get(_uri).method, HttpMethod.get);
-      expect(Request.post(_uri).method, HttpMethod.post);
-      expect(Request.put(_uri).method, HttpMethod.put);
-      expect(Request.patch(_uri).method, HttpMethod.patch);
-      expect(Request.delete(_uri).method, HttpMethod.delete);
-      expect(Request('OPTIONS', uri: _uri).method, HttpMethod.options);
-    });
-
-    test('method throws for a method outside HttpMethod', () {
-      expect(
-        () => Request('TRACE', uri: _uri).method,
-        throwsA(
-          isA<Exception>().having(
-            (error) => error.toString(),
-            'message',
-            contains('Unsupported HTTP method: TRACE.'),
-          ),
-        ),
-      );
-    });
-
-    test('url is relative to the handler, uri is whole', () {
-      final request = Request.get(_uri);
-
-      expect(request.url, Uri.parse('items?full=true'));
-      expect(request.uri, _uri);
-      expect(request.copyWith(path: 'items').url, Uri.parse('?full=true'));
-    });
-
-    test('headers are case-insensitive', () {
-      final request = Request.get(_uri, headers: {'X-Trace': 'abc'});
-
-      expect(request.headers['x-trace'], 'abc');
-    });
-
-    test('params are empty outside a router', () {
-      expect(Request.get(_uri).params, isEmpty);
-    });
-
-    test(
-      'body can be read many times, at once or one after the other',
-      () async {
-        final request = Request.post(_uri, body: 'hello');
-
-        expect(await Future.wait([request.body(), request.body()]), [
-          'hello',
-          'hello',
-        ]);
-        expect(await request.body(), 'hello');
-      },
-    );
-
-    test('a body that fails to read fails every read', () async {
-      final request = Request.post(
-        _uri,
-        body: Stream<List<int>>.error(StateError('broken')),
-      );
-
-      await expectLater(request.body(), throwsStateError);
-      await expectLater(request.body(), throwsStateError);
-    });
-
-    test('json decodes the body', () async {
-      expect(await Request.post(_uri, body: '{"a":[1,true]}').json(), {
-        'a': [1, true],
-      });
-      expect(await Request.post(_uri, body: '"text"').json(), 'text');
-      await expectLater(Request.post(_uri).json(), throwsFormatException);
-    });
-
-    test(
-      'json reads with a pattern, without a cast',
-      () async {
-        final request = Request.post(_uri, body: '{"name":"pen"}');
-
-        final json = await request.json();
-
-        expect(switch (json) {
-          {'name': final String name} => name,
-          _ => null,
-        }, 'pen');
-      },
-    );
-
-    test('bytes streams the body', () async {
-      final request = Request.post(_uri, body: [104, 105]);
-
-      expect(await request.bytes().expand((chunk) => chunk).toList(), [
-        104,
-        105,
-      ]);
-    });
-
-    test('formData parses a URL-encoded body', () async {
-      final request = Request.post(
-        _uri,
-        headers: {'content-type': 'application/x-www-form-urlencoded'},
-        body: 'name=pen&count=2',
-      );
-
-      expect((await request.formData()).fields, {'name': 'pen', 'count': '2'});
-    });
-
-    test('copyWith replaces headers and body', () async {
-      final request = Request.post(_uri, headers: {'a': '1'}, body: 'old');
-
-      final copy = request.copyWith(
-        headers: {'b': '2'},
-        body: utf8.encode('new'),
-      );
-
-      expect(copy.headers['a'], '1');
-      expect(copy.headers['b'], '2');
-      expect(await copy.body(), 'new');
-    });
-
-    test('a copy with another body forgets the body read before', () async {
-      final request = Request.post(_uri, body: 'old');
-      await request.body();
-
-      expect(await request.copyWith(body: 'new').body(), 'new');
-      expect(await request.copyWith(headers: {'a': '1'}).body(), 'old');
-    });
-
-    test('connectionInfo throws on a request no server received', () {
-      expect(() => Request.get(_uri).connectionInfo, throwsA(isA<TypeError>()));
-    });
+void main() => group('Request', () {
+  test('each named constructor sets its method', () {
+    expect(Request.get(uri: _uri).method, HttpMethod.get);
+    expect(Request.post(uri: _uri).method, HttpMethod.post);
+    expect(Request.put(uri: _uri).method, HttpMethod.put);
+    expect(Request.patch(uri: _uri).method, HttpMethod.patch);
+    expect(Request.delete(uri: _uri).method, HttpMethod.delete);
+    expect(Request(method: 'OPTIONS', uri: _uri).method, HttpMethod.options);
   });
-}
+
+  test(
+    'method throws for a method outside HttpMethod',
+    () => expect(
+      () => Request(method: 'TRACE', uri: _uri).method,
+      throwsA(
+        isA<Exception>().having(
+          (error) => error.toString(),
+          'message',
+          contains('Unsupported HTTP method: TRACE.'),
+        ),
+      ),
+    ),
+  );
+
+  test('url is relative to the handler, uri is whole', () {
+    final request = Request.get(uri: _uri);
+
+    expect(request.url, Uri.parse('items?full=true'));
+    expect(request.uri, _uri);
+    expect(request.copyWith(path: 'items').url, Uri.parse('?full=true'));
+  });
+
+  test('headers are case-insensitive', () {
+    final request = Request.get(uri: _uri, headers: {'X-Trace': 'abc'});
+
+    expect(request.headers['x-trace'], 'abc');
+  });
+
+  test('params are empty outside a router', () => expect(Request.get(uri: _uri).params, isEmpty));
+
+  test(
+    'body can be read many times, at once or one after the other',
+    () async {
+      final request = Request.post(uri: _uri, body: 'hello');
+
+      expect(await Future.wait([request.body(), request.body()]), [
+        'hello',
+        'hello',
+      ]);
+      expect(await request.body(), 'hello');
+    },
+  );
+
+  test('a body that fails to read fails every read', () async {
+    final request = Request.post(
+      uri: _uri,
+      body: Stream<List<int>>.error(StateError('broken')),
+    );
+
+    await expectLater(request.body(), throwsStateError);
+    await expectLater(request.body(), throwsStateError);
+  });
+
+  test('json decodes the body', () async {
+    expect(await Request.post(uri: _uri, body: '{"a":[1,true]}').json(), {
+      'a': [1, true],
+    });
+    expect(await Request.post(uri: _uri, body: '"text"').json(), 'text');
+    await expectLater(Request.post(uri: _uri).json(), throwsFormatException);
+  });
+
+  test(
+    'json reads with a pattern, without a cast',
+    () async {
+      final request = Request.post(uri: _uri, body: '{"name":"pen"}');
+
+      final json = await request.json();
+
+      expect(switch (json) {
+        {'name': final String name} => name,
+        _ => null,
+      }, 'pen');
+    },
+  );
+
+  test('bytes streams the body', () async {
+    final request = Request.post(uri: _uri, body: [104, 105]);
+
+    expect(await request.bytes().expand((chunk) => chunk).toList(), [
+      104,
+      105,
+    ]);
+  });
+
+  test('formData parses a URL-encoded body', () async {
+    final request = Request.post(
+      uri: _uri,
+      headers: {'content-type': 'application/x-www-form-urlencoded'},
+      body: 'name=pen&count=2',
+    );
+
+    expect((await request.formData()).fields, {'name': 'pen', 'count': '2'});
+  });
+
+  test('copyWith replaces headers and body', () async {
+    final request = Request.post(uri: _uri, headers: {'a': '1'}, body: 'old');
+
+    final copy = request.copyWith(
+      headers: {'b': '2'},
+      body: utf8.encode('new'),
+    );
+
+    expect(copy.headers['a'], '1');
+    expect(copy.headers['b'], '2');
+    expect(await copy.body(), 'new');
+  });
+
+  test('a copy with another body forgets the body read before', () async {
+    final request = Request.post(uri: _uri, body: 'old');
+    await request.body();
+
+    expect(await request.copyWith(body: 'new').body(), 'new');
+    expect(await request.copyWith(headers: {'a': '1'}).body(), 'old');
+  });
+
+  test(
+    'connectionInfo throws on a request no server received',
+    () => expect(() => Request.get(uri: _uri).connectionInfo, throwsA(isA<TypeError>())),
+  );
+});

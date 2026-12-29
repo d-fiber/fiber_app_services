@@ -79,7 +79,7 @@ String _variable(String name) => switch (Platform.environment[name]) {
 Future<void> _onDatabase({required String url, required String sql}) async {
   await DatabaseCapability.initialize(url);
   try {
-    await DatabaseCapability.unscopedSql(_system, sql);
+    await DatabaseCapability.unscopedSql(system: _system, sql: sql);
   } finally {
     await DatabaseCapability.dispose();
   }

@@ -27,11 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/layout.dart';
+import 'package:fiber_backend_services/src/engine/kit/clients/postgres/schema/on_change.dart';
 import 'package:meta/meta.dart';
-
-import '../../../call/codec.dart';
-import 'layout.dart';
-import 'on_change.dart';
 
 /// A foreign key, from a column to a column of another table, written by
 /// the generator of `scribe_cli` from the `Ref` of a column.
@@ -48,21 +47,11 @@ import 'on_change.dart';
 /// The generated code sets it on `ColumnSchema.references`:
 ///
 /// ```dart
-/// const ForeignKey('__accounts__', 'id', onDelete: OnChange.cascade);
+/// const ForeignKey(table: '__accounts__', column: 'id', onDelete: OnChange.cascade);
 /// // REFERENCES "__accounts__" ("id") ON DELETE CASCADE
 /// ```
 @immutable
 final class ForeignKey {
-  /// A reference to [column] of [table], whose actions are `NO ACTION`
-  /// unless given.
-  const ForeignKey(
-    this.table,
-    this.column, {
-    this.onDelete = OnChange.noAction,
-    this.onUpdate = OnChange.noAction,
-    this.parentDeletedAt,
-  });
-
   /// The table pointed at, by its name in Postgres.
   final String table;
 
@@ -82,6 +71,16 @@ final class ForeignKey {
   /// What a change of the key pointed at does to this one, `NO ACTION` by
   /// default.
   final OnChange onUpdate;
+
+  /// A reference to [column] of [table], whose actions are `NO ACTION`
+  /// unless given.
+  const ForeignKey({
+    required this.table,
+    required this.column,
+    this.onDelete = OnChange.noAction,
+    this.onUpdate = OnChange.noAction,
+    this.parentDeletedAt,
+  });
 }
 
 /// A foreign key of several columns, to the key of several columns of
@@ -109,15 +108,6 @@ final class ForeignKey {
 /// ```
 @immutable
 final class CompositeForeignKey {
-  /// The key of [columns] to [targets] of [table], paired by position.
-  const CompositeForeignKey({
-    required this.columns,
-    required this.table,
-    required this.targets,
-    this.onDelete = OnChange.noAction,
-    this.onUpdate = OnChange.noAction,
-  });
-
   /// The columns of this table that hold the key, in its order.
   final List<String> columns;
 
@@ -133,6 +123,15 @@ final class CompositeForeignKey {
   /// What a change of the key pointed at does to this one.
   final OnChange onUpdate;
 
+  /// The key of [columns] to [targets] of [table], paired by position.
+  const CompositeForeignKey({
+    required this.columns,
+    required this.table,
+    required this.targets,
+    this.onDelete = OnChange.noAction,
+    this.onUpdate = OnChange.noAction,
+  });
+
   /// The shape the schema check compares, `a,b>table.x,y`, which leaves
   /// the actions out.
   String get shape => _sql().text();
@@ -143,7 +142,7 @@ final class CompositeForeignKey {
 
   /// The answer of the kit for this key: its [shape], then its [sql].
   KitReader _sql() => schemaCall(
-    SchemaOp.compositeKey,
-    (arguments) => writeCompositeKey(arguments, this),
+    op: SchemaOp.compositeKey,
+    write: (arguments) => writeCompositeKey(arguments, this),
   );
 }

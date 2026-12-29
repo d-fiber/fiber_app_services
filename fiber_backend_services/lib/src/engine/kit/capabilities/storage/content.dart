@@ -29,8 +29,8 @@
 
 import 'dart:typed_data';
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -73,16 +73,16 @@ const Set<String> _readWhole = {'text', 'csv'};
 /// name.
 ///
 /// ```dart
-/// fileMatches('png', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
-/// fileMatches('jpeg', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // true
+/// fileMatches(kind: 'png', bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
+/// fileMatches(kind: 'jpeg', bytes: Uint8List.fromList([0xFF, 0xD8, 0xFF])); // true
 /// ```
-bool fileMatches(String kind, Uint8List bytes) {
+bool fileMatches({required String kind, required Uint8List bytes}) {
   final checked = _readWhole.contains(kind) || bytes.length <= _signatureLength
       ? bytes
       : Uint8List.sublistView(bytes, 0, _signatureLength);
   return kitCall(
-    _Op.matches,
-    (arguments) => arguments
+    op: _Op.matches,
+    write: (arguments) => arguments
       ..text(kind)
       ..bytes(checked),
   ).boolean();
@@ -97,12 +97,12 @@ final class UnchangedFile extends StrippedFile {}
 
 /// A file without the metadata a camera or an editor wrote in it.
 final class CleanedFile extends StrippedFile {
-  /// A file whose cleaned content is [bytes].
-  CleanedFile(this.bytes);
-
   /// The bytes of the file without its metadata, the same picture byte for
   /// byte.
   final Uint8List bytes;
+
+  /// A file whose cleaned content is [bytes].
+  CleanedFile(this.bytes);
 }
 
 /// A file whose structure cannot be read to its end where metadata may
@@ -140,8 +140,8 @@ final class RefusedFile extends StrippedFile {}
 /// ```
 StrippedFile stripFileMetadata(String kind, Uint8List bytes) {
   final reader = kitCall(
-    _Op.strip,
-    (arguments) => arguments
+    op: _Op.strip,
+    write: (arguments) => arguments
       ..text(kind)
       ..bytes(bytes),
   );
@@ -162,7 +162,7 @@ StrippedFile stripFileMetadata(String kind, Uint8List bytes) {
 /// ```dart
 /// isValidBlurHash('LEHV6nWB2yk8pyo0adR*.7kCMdnj'); // true
 /// ```
-bool isValidBlurHash(String hash) => kitCall(_Op.blurHash, (arguments) => arguments.text(hash)).boolean();
+bool isValidBlurHash(String hash) => kitCall(op: _Op.blurHash, write: (arguments) => arguments.text(hash)).boolean();
 
 /// Why a [MetadataStream] refused a file.
 enum MetadataRefusal {
@@ -180,20 +180,20 @@ sealed class MetadataPart {}
 
 /// The bytes of the cleaned file a call made ready, possibly none.
 final class CleanedPart extends MetadataPart {
-  /// The part [bytes].
-  CleanedPart(this.bytes);
-
   /// The next bytes of the cleaned file, a view of the answer of the kit.
   final Uint8List bytes;
+
+  /// The part [bytes].
+  CleanedPart(this.bytes);
 }
 
 /// The refusal of the file, after which the stream refuses every call.
 final class RefusedPart extends MetadataPart {
-  /// The refusal for [refusal].
-  RefusedPart(this.refusal);
-
   /// Why the file was refused.
   final MetadataRefusal refusal;
+
+  /// The refusal for [refusal].
+  RefusedPart(this.refusal);
 }
 
 /// The removal of the metadata of a file that arrives in chunks, such as
@@ -225,21 +225,21 @@ final class RefusedPart extends MetadataPart {
 /// }
 /// ```
 final class MetadataStream {
+  /// The handle of the stream in the kit.
+  final int _handle;
+
+  /// Whether the stream was released.
+  bool _isClosed = false;
+
   /// A stream that holds at most [limit] bytes at once.
-  factory MetadataStream({required int limit}) => MetadataStream._(
-    kitCall(_Op.streamOpen, (arguments) => arguments.u64(limit)).u64(),
+  factory MetadataStream(int limit) => MetadataStream._(
+    kitCall(op: _Op.streamOpen, write: (arguments) => arguments.u64(limit)).u64(),
   );
 
   /// A stream on the stream of [_handle] in the kit.
   MetadataStream._(this._handle) {
     kitHandles.attach(this, _handle);
   }
-
-  /// The handle of the stream in the kit.
-  final int _handle;
-
-  /// Whether the stream was released.
-  bool _closed = false;
 
   /// The bytes of the cleaned file [chunk], the next bytes of the file,
   /// makes ready.
@@ -249,8 +249,8 @@ final class MetadataStream {
     final bytes = chunk is Uint8List ? chunk : Uint8List.fromList(chunk);
     return _part(
       kitCall(
-        _Op.streamFeed,
-        (arguments) => arguments
+        op: _Op.streamFeed,
+        write: (arguments) => arguments
           ..u64(_open)
           ..bytes(bytes),
       ),
@@ -263,7 +263,7 @@ final class MetadataStream {
   /// Throws a [StateError] once the stream is closed.
   MetadataPart finish() {
     final part = _part(
-      kitCall(_Op.streamFinish, (arguments) => arguments.u64(_open)),
+      kitCall(op: _Op.streamFinish, write: (arguments) => arguments.u64(_open)),
     );
     close();
     return part;
@@ -271,8 +271,8 @@ final class MetadataStream {
 
   /// Releases the stream in the kit; later calls do nothing.
   void close() {
-    if (_closed) return;
-    _closed = true;
+    if (_isClosed) return;
+    _isClosed = true;
     kitRelease(_handle);
   }
 
@@ -280,7 +280,7 @@ final class MetadataStream {
   ///
   /// Throws a [StateError] once it is closed.
   int get _open {
-    if (_closed) throw StateError('The metadata stream is closed.');
+    if (_isClosed) throw StateError('The metadata stream is closed.');
     return _handle;
   }
 

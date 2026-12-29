@@ -35,12 +35,13 @@ import 'package:fiber_backend_services/src/clients/cloud/signing/payload_hash.da
 import 'package:test/test.dart';
 
 void main() {
-  test('hashes a small body in place, as the reference example says', () async {
-    expect(
+  test(
+    'hashes a small body in place, as the reference example says',
+    () async => expect(
       await sha256Hex(utf8.encode('abc')),
       'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad',
-    );
-  });
+    ),
+  );
 
   test('hashes a large body on another isolate to the same value', () async {
     final bytes = Uint8List(offLoopHashBytes * 3 + 7);

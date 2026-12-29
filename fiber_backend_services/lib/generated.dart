@@ -42,5 +42,6 @@
 /// ```
 library;
 
-export 'src/clients/postgres/table/query/query.dart' show GeneratedFilteredQuery;
-export 'src/clients/postgres/table/session/table_session.dart' show GeneratedTableClient, GeneratedTableSession;
+export 'package:fiber_backend_services/src/database/table/query/query.dart' show GeneratedFilteredQueryExtension;
+export 'package:fiber_backend_services/src/database/table/session/table_session.dart'
+    show GeneratedTableClientExtension, GeneratedTableSessionExtension;

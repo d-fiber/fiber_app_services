@@ -43,18 +43,18 @@ part of '../runtime.dart';
 /// webhook. [Endpoints] builds one for each call.
 ///
 /// ```dart
-/// final admission = _Admission(endpoint, context);
+/// final admission = _Admission(endpoint: endpoint, context: context);
 /// if (await admission.refusal() case final refused?) return refused;
 /// ```
 final class _Admission {
-  /// The admission of a call of [_endpoint], whose request is [_context].
-  _Admission(this._endpoint, {required this._context});
-
   /// The endpoint the call is for.
   final Endpoint<Object?> _endpoint;
 
   /// The context of the request.
   final RequestContext _context;
+
+  /// The admission of a call of [_endpoint], whose request is [_context].
+  _Admission({required this._endpoint, required this._context});
 
   /// The `429` that refuses the call, or the `503` while the limiter
   /// cannot count it, or null when it may go on.
@@ -72,10 +72,10 @@ final class _Admission {
     if (allowed == AllowedCaller.anonymous && rule == null) return null;
     final scope = RequestScope.current;
     Future<AdmissionOutcome> ask(AdmissionStage stage) => admit(
-      RateLimiter.counter,
+      counter: RateLimiter.counter,
       caller: AdmittedCaller.values[allowed.index],
       stage: stage,
-      identified: scope?.isIdentified ?? false,
+      isIdentified: scope?.isIdentified ?? false,
       address: scope?.ip,
       account: switch (scope?.caller) {
         AuthenticatedCaller(:final id) => id,
@@ -128,9 +128,7 @@ final class _Admission {
 /// if (await unprovenRefusal(scope.ip) case final refused?) return refused;
 /// ```
 @internal
-Future<Response?> unprovenRefusal(String? ip) {
-  return _quota(UnprovenQuotaStep.block, ip: ip);
-}
+Future<Response?> unprovenRefusal(String? ip) => _quota(step: UnprovenQuotaStep.block, ip: ip);
 
 /// The `429` of [ip] when it is past the [UnprovenQuota], or null once a
 /// proof of it is counted ahead of its check by [UnprovenQuota.reserve].
@@ -143,27 +141,25 @@ Future<Response?> unprovenRefusal(String? ip) {
 /// if (await unprovenReservation(scope.ip) case final refused?) return refused;
 /// ```
 @internal
-Future<Response?> unprovenReservation(String? ip) {
-  return _quota(UnprovenQuotaStep.reserve, ip: ip);
-}
+Future<Response?> unprovenReservation(String? ip) => _quota(step: UnprovenQuotaStep.reserve, ip: ip);
 
 /// The response to a call the engine refused: a `429` saying its message,
 /// or a `503` when the limiter could not count, each with a `Retry-After`
 /// header that says the wait in whole seconds.
 Response _refusalOf(AdmissionRefused refused) {
-  final refusal = refused.unavailable
-      ? Refusal.unavailable(refused.message, retryAfter: refused.retryAfter)
-      : Refusal.tooManyRequests(refused.message, retryAfter: refused.retryAfter);
+  final refusal = refused.isLimiterDown
+      ? Refusal.unavailable(message: refused.message, retryAfter: refused.retryAfter)
+      : Refusal.tooManyRequests(message: refused.message, retryAfter: refused.retryAfter);
   return Failure(refusal).toResponse();
 }
 
 /// The response the engine decides when it applies [step] to the quota of
 /// failed proofs of [ip]: a `429` for an address past it, a `503` while it
 /// cannot be counted, or null.
-Future<Response?> _quota(UnprovenQuotaStep step, {required String? ip}) async => switch (await unprovenQuota(
-  RateLimiter.counter,
-  step,
-  ip,
+Future<Response?> _quota({required UnprovenQuotaStep step, required String? ip}) async => switch (await unprovenQuota(
+  counter: RateLimiter.counter,
+  step: step,
+  address: ip,
 )) {
   final AdmissionRefused refused => _refusalOf(refused),
   _ => null,

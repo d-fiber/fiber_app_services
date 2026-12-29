@@ -33,11 +33,11 @@
 /// instead, for the developer reading a terminal. Subclasses exist so that a
 /// caller can tell the families apart, never to carry more data.
 abstract base class ProgrammingError extends Error {
-  /// An error whose whole explanation is [message].
-  ProgrammingError(this.message);
-
   /// What is wrong, and what to write instead.
   final String message;
+
+  /// An error whose whole explanation is [message].
+  ProgrammingError(this.message);
 
   @override
   String toString() => message;
@@ -46,7 +46,7 @@ abstract base class ProgrammingError extends Error {
 /// Two declarations under a name that must be unique.
 final class DuplicateDeclarationError extends ProgrammingError {
   /// An error for a second [kind] declared under [name].
-  DuplicateDeclarationError(String kind, String name)
+  DuplicateDeclarationError({required String kind, required String name})
     : super('A $kind named "$name" is already declared. Names are unique.');
 }
 
@@ -62,14 +62,14 @@ final class ConfigurationError extends ProgrammingError {
       );
 
   /// An error for a [variable] whose value is not [expected].
-  ConfigurationError.invalid(String variable, String expected)
+  ConfigurationError.invalid({required String variable, required String expected})
     : super('The environment variable $variable must be $expected.');
 
   /// The error of a sealed value of [variable] for [environment] that the
   /// key of that environment does not open: sealed with another key, for
   /// another variable or environment, or altered. The value is never
   /// quoted, only where it was meant to go.
-  ConfigurationError.unsealed(String variable, String environment)
+  ConfigurationError.unsealed({required String variable, required String environment})
     : super(
         'The sealed value of $variable for the environment $environment '
         'does not open with ${privateKeyVariable(environment)}: it was '
@@ -85,9 +85,9 @@ final class ConfigurationError extends ProgrammingError {
   /// `admin:s3cret@db/main`, reads its user or its password as the scheme.
   ///
   /// ```dart
-  /// ConfigurationError.unsupportedScheme('MAIL_URL', 'smtp:// or smtps://');
+  /// ConfigurationError.unsupportedScheme(variable: 'MAIL_URL', accepted: 'smtp:// or smtps://');
   /// ```
-  ConfigurationError.unsupportedScheme(String variable, String accepted)
+  ConfigurationError.unsupportedScheme({required String variable, required String accepted})
     : super(
         'The environment variable $variable must start with $accepted. '
         'The scheme it starts with is not quoted, since an address that '

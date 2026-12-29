@@ -44,41 +44,6 @@ part of '../server.dart';
 /// worker.close();
 /// ```
 final class EngineWorker {
-  EngineWorker._(this._server, this._onRequest, this._onError);
-
-  /// Attaches the current isolate to the server at [address], serving its
-  /// share of the requests to [onRequest], and handing what a route throws
-  /// to [onError], the standard error by default.
-  ///
-  /// The engine calls this isolate back outside any zone the host set up,
-  /// so a failure left to the zone would end the isolate; [onError] is
-  /// where the host logs it instead.
-  factory EngineWorker.attach(
-    int address,
-    FutureOr<void> Function(EngineRequest request) onRequest, {
-    void Function(Object error, StackTrace stackTrace) onError = _writeError,
-  }) => EngineWorker._attached(address, onRequest, onError);
-
-  /// The worker of [onRequest] on the server at [address], attached, its
-  /// failures handed to [onError], which [EngineServer.start] builds as
-  /// well.
-  factory EngineWorker._attached(
-    int address,
-    FutureOr<void> Function(EngineRequest request) onRequest,
-    void Function(Object error, StackTrace stackTrace) onError,
-  ) {
-    final worker = EngineWorker._(
-      Pointer<Void>.fromAddress(address),
-      onRequest,
-      onError,
-    );
-    final port = engineReceivePort(worker._receive, 'engine worker');
-    worker
-      .._port = port
-      .._number = engineWorkerAttach(worker._server, enginePort(port));
-    return worker;
-  }
-
   /// The server.
   final Pointer<Void> _server;
 
@@ -99,7 +64,42 @@ final class EngineWorker {
 
   /// Whether this worker was closed, after which the server it points to
   /// may be freed, so no call on it reaches the engine.
-  var _closed = false;
+  var _isClosed = false;
+
+  EngineWorker._({required this._server, required this._onRequest, required this._onError});
+
+  /// Attaches the current isolate to the server at [address], serving its
+  /// share of the requests to [onRequest], and handing what a route throws
+  /// to [onError], the standard error by default.
+  ///
+  /// The engine calls this isolate back outside any zone the host set up,
+  /// so a failure left to the zone would end the isolate; [onError] is
+  /// where the host logs it instead.
+  factory EngineWorker.attach({
+    required int address,
+    required FutureOr<void> Function(EngineRequest request) onRequest,
+    void Function(Object error, StackTrace stackTrace) onError = _writeError,
+  }) => EngineWorker._attached(address: address, onRequest: onRequest, onError: onError);
+
+  /// The worker of [onRequest] on the server at [address], attached, its
+  /// failures handed to [onError], which [EngineServer.start] builds as
+  /// well.
+  factory EngineWorker._attached({
+    required int address,
+    required FutureOr<void> Function(EngineRequest request) onRequest,
+    required void Function(Object error, StackTrace stackTrace) onError,
+  }) {
+    final worker = EngineWorker._(
+      server: Pointer<Void>.fromAddress(address),
+      onRequest: onRequest,
+      onError: onError,
+    );
+    final port = engineReceivePort(onPost: worker._receive, name: 'engine worker');
+    worker
+      .._port = port
+      .._number = engineWorkerAttach(worker._server, enginePort(port));
+    return worker;
+  }
 
   /// What the engine counted so far, in the text format of Prometheus, as
   /// [EngineServer.metrics] gives it, read through the reference this
@@ -108,7 +108,7 @@ final class EngineWorker {
   /// Throws a [StateError] once [close] was called, since the server may
   /// be freed by then.
   String metrics() {
-    if (_closed) throw StateError('the worker is closed');
+    if (_isClosed) throw StateError('the worker is closed');
     final length = calloc<IntPtr>();
     try {
       final data = engineServerMetrics(_server, length);
@@ -132,8 +132,8 @@ final class EngineWorker {
   /// reaching the engine, since the reference this worker held may have
   /// been the last one to the server. A second call does nothing.
   void close() {
-    if (_closed) return;
-    _closed = true;
+    if (_isClosed) return;
+    _isClosed = true;
     engineWorkerDetach(_server, _number);
     _port.close();
     for (final request in _requests.values.toList()) {
@@ -150,7 +150,7 @@ final class EngineWorker {
   void _serve(EngineRequest request) {
     void failed(Object error, StackTrace stackTrace) {
       request._fail();
-      _report(_onError, error, stackTrace);
+      _report(onError: _onError, error: error, stackTrace: stackTrace);
     }
 
     try {
@@ -164,7 +164,7 @@ final class EngineWorker {
   /// Takes the events waiting for this worker when [kind], posted by the
   /// engine, says some wait.
   void _receive(Object? kind) {
-    if (kind == _Event.wake && !_closed) _drain(_server, _number, _handle, _onError);
+    if (kind == _Event.wake && !_isClosed) _drain(server: _server, worker: _number, handle: _handle, onError: _onError);
   }
 
   /// Handles the event of [kind] about the request [id], with [bytes],
@@ -192,11 +192,11 @@ final class EngineWorker {
         );
         rethrow;
       }
-      final request = EngineRequest._(this, id, decoded.head, decoded.body);
+      final request = EngineRequest._(worker: this, id: id, head: decoded.head, inline: decoded.body);
       _requests[id] = request;
       _serve(request);
     } else {
-      _requests[id]?._receive(kind, bytes);
+      _requests[id]?._receive(kind: kind, bytes: bytes);
     }
   }
 }

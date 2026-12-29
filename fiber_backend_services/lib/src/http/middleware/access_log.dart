@@ -59,58 +59,57 @@ part of '../runtime.dart';
 /// //  "method":"GET","path":"/live?token=[redacted]","status":200,...}
 /// ```
 Middleware requestLogger({
-  void Function({required String message, required bool isError})? logger,
-}) {
-  return (handler) => (context) async {
-    final startTime = DateTime.now();
-    final stopwatch = Stopwatch()..start();
-    final method = context.request._source.method;
-    final uri = context.request.uri;
-    final Response response;
-    try {
-      response = await handler(context);
-    } on WebSocketAccepted {
-      rethrow;
-    } on Object catch (error, stack) {
+  void Function(String message, bool isError)? logger,
+}) =>
+    (handler) => (context) async {
+      final startTime = DateTime.now();
+      final stopwatch = Stopwatch()..start();
+      final method = context.request._source.method;
+      final uri = context.request.uri;
+      final Response response;
+      try {
+        response = await handler(context);
+      } on WebSocketAccepted {
+        rethrow;
+      } on Object catch (error, stack) {
+        final entry = accessEntry(
+          startTime: startTime,
+          elapsed: stopwatch.elapsed,
+          method: method,
+          path: uri.path,
+          query: uri.query,
+          error: '$error',
+          stackTrace: '$stack',
+        );
+        _record(entry: entry, logger: logger, method: method, error: error, stackTrace: stack);
+        rethrow;
+      }
       final entry = accessEntry(
         startTime: startTime,
         elapsed: stopwatch.elapsed,
         method: method,
         path: uri.path,
         query: uri.query,
-        error: '$error',
-        stackTrace: '$stack',
+        status: response.statusCode,
       );
-      _record(entry, logger: logger, method: method, error: error, stackTrace: stack);
-      rethrow;
-    }
-    final entry = accessEntry(
-      startTime: startTime,
-      elapsed: stopwatch.elapsed,
-      method: method,
-      path: uri.path,
-      query: uri.query,
-      status: response.statusCode,
-    );
-    _record(entry, logger: logger, method: method, status: response.statusCode);
-    return response;
-  };
-}
+      _record(entry: entry, logger: logger, method: method, status: response.statusCode);
+      return response;
+    };
 
 /// Writes [entry], a request of [method], through [logger], as its line
 /// of text, or as a line of [_accessLog]: an info line for an answer with
 /// its [status], an error line with the [error] and its [stackTrace] for a
 /// failure.
-void _record(
-  AccessEntry entry, {
-  required void Function({required String message, required bool isError})? logger,
+void _record({
+  required AccessEntry entry,
+  required void Function(String message, bool isError)? logger,
   required String method,
   int? status,
   Object? error,
   StackTrace? stackTrace,
 }) {
   if (logger != null) {
-    logger(message: entry.line, isError: entry.isFailure);
+    logger(entry.line, entry.isFailure);
     return;
   }
   final fields = {
@@ -120,9 +119,9 @@ void _record(
     'duration_ms': entry.durationMs,
   };
   if (entry.isFailure) {
-    _accessLog.error(entry.message, fields: fields, error: error, stackTrace: stackTrace);
+    _accessLog.error(message: entry.message, fields: fields, error: error, stackTrace: stackTrace);
   } else {
-    _accessLog.info(entry.message, fields: fields);
+    _accessLog.info(message: entry.message, fields: fields);
   }
 }
 

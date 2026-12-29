@@ -29,8 +29,8 @@
 
 import 'dart:typed_data';
 
-import '../../call/call.dart';
-import '../../call/codec.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/codec.dart';
 
 /// The operations of `engine_kit::op` this file calls.
 abstract final class _Op {
@@ -63,17 +63,18 @@ enum PostgresRangeKind {
   /// `tstzrange`, its bounds in UTC.
   instants(8);
 
-  const PostgresRangeKind(this._number);
-
   final int _number;
+
+  const PostgresRangeKind(this._number);
 }
 
 /// The answer of `VALUE_DECODE` on [text] of [kind].
-KitReader _decode(int kind, String text) => kitCall(_Op.decode, (arguments) {
-  arguments
+KitReader _decode({required int kind, required String text}) => kitCall(
+  op: _Op.decode,
+  write: (arguments) => arguments
     ..u8(kind)
-    ..text(text);
-});
+    ..text(text),
+);
 
 /// A text the kit wrote by its UTF-16 code units, little-endian, which
 /// keep a leading byte order mark and a lone surrogate as they were.
@@ -86,7 +87,7 @@ String _units(KitReader answer) {
 
 /// The failure the kit described, thrown as the reading threw it: [text]
 /// is the text read.
-Never _throw(KitReader answer, String text) {
+Never _throw({required KitReader answer, required String text}) {
   final tag = answer.u8();
   switch (tag) {
     case 4:
@@ -128,7 +129,7 @@ const int _fourCenturies = 146097 * Duration.microsecondsPerDay;
 /// A time within a day of that range is placed 400 years nearer, where its
 /// offset is the same and the `DateTime` exists, then moved back and
 /// checked.
-DateTime _local(List<int> parts, {required int asUtc, required String source}) {
+DateTime _local({required List<int> parts, required int asUtc, required String source}) {
   final shift = asUtc.abs() <= _maxMicros - Duration.microsecondsPerDay ? 0 : (asUtc > 0 ? -400 : 400);
   final placed = DateTime(parts[0] + shift, parts[1], parts[2], parts[3], parts[4], parts[5], parts[6], parts[7]);
   final micros = placed.microsecondsSinceEpoch - shift ~/ 400 * _fourCenturies;
@@ -137,12 +138,12 @@ DateTime _local(List<int> parts, {required int asUtc, required String source}) {
 }
 
 /// The instant of [kind] in [text], in UTC.
-DateTime _instant(int kind, String text) {
-  final answer = _decode(kind, text);
+DateTime _instant({required int kind, required String text}) {
+  final answer = _decode(kind: kind, text: text);
   return switch (answer.u8()) {
     0 => DateTime.fromMicrosecondsSinceEpoch(answer.i64(), isUtc: true),
-    1 => _local(_parts(answer), asUtc: answer.i64(), source: text),
-    _ => _throw(answer, text),
+    1 => _local(parts: _parts(answer), asUtc: answer.i64(), source: text),
+    _ => _throw(answer: answer, text: text),
   };
 }
 
@@ -164,7 +165,7 @@ DateTime _instant(int kind, String text) {
 /// readPostgresTimestamptz('1900-01-01T00:09:21+00:09:21'); // 1900-01-01 00:00:00.000Z
 /// readPostgresTimestamptz('0044-03-15T12:00:00+00:00 BC'); // -0043-03-15 12:00:00.000Z
 /// ```
-DateTime readPostgresTimestamptz(String text) => _instant(_Kind.timestamptz, text);
+DateTime readPostgresTimestamptz(String text) => _instant(kind: _Kind.timestamptz, text: text);
 
 /// The instant of a `timestamp` value, which has no zone and is taken as
 /// UTC.
@@ -172,19 +173,19 @@ DateTime readPostgresTimestamptz(String text) => _instant(_Kind.timestamptz, tex
 /// ```dart
 /// readPostgresTimestamp('2026-10-01T09:30:00'); // 2026-10-01 09:30:00.000Z
 /// ```
-DateTime readPostgresTimestamp(String text) => _instant(_Kind.timestamp, text);
+DateTime readPostgresTimestamp(String text) => _instant(kind: _Kind.timestamp, text: text);
 
 /// Midnight UTC of a `date` value.
 ///
 /// ```dart
 /// readPostgresDate('2026-10-01'); // 2026-10-01 00:00:00.000Z
 /// ```
-DateTime readPostgresDate(String text) => _instant(_Kind.date, text);
+DateTime readPostgresDate(String text) => _instant(kind: _Kind.date, text: text);
 
 /// The microseconds of [kind] in [text].
-Duration _micros(int kind, String text) {
-  final answer = _decode(kind, text);
-  return answer.u8() == 2 ? Duration(microseconds: answer.i64()) : _throw(answer, text);
+Duration _micros({required int kind, required String text}) {
+  final answer = _decode(kind: kind, text: text);
+  return answer.u8() == 2 ? Duration(microseconds: answer.i64()) : _throw(answer: answer, text: text);
 }
 
 /// The time since midnight of a `time` value, `10:30:00.5`, moved to UTC
@@ -195,7 +196,7 @@ Duration _micros(int kind, String text) {
 /// ```dart
 /// readPostgresTime('10:30:00+02'); // 8:30:00.000000
 /// ```
-Duration readPostgresTime(String text) => _micros(_Kind.time, text);
+Duration readPostgresTime(String text) => _micros(kind: _Kind.time, text: text);
 
 /// The length of an `interval` value in days, hours, minutes and seconds,
 /// as Postgres writes it under every `IntervalStyle`: `postgres`
@@ -212,7 +213,7 @@ Duration readPostgresTime(String text) => _micros(_Kind.time, text);
 /// readPostgresInterval('1 day 02:00:03.5'); // 26:00:03.500000
 /// readPostgresInterval('P1DT2H3.5S'); // 26:00:03.500000
 /// ```
-Duration readPostgresInterval(String text) => _micros(_Kind.interval, text);
+Duration readPostgresInterval(String text) => _micros(kind: _Kind.interval, text: text);
 
 /// The bytes of a `bytea` value, `\x` and hexadecimal.
 ///
@@ -220,8 +221,8 @@ Duration readPostgresInterval(String text) => _micros(_Kind.interval, text);
 /// readPostgresBytea(r'\xdead'); // [222, 173]
 /// ```
 Uint8List readPostgresBytea(String text) {
-  final answer = _decode(_Kind.bytea, text);
-  return answer.u8() == 3 ? answer.bytes() : _throw(answer, text);
+  final answer = _decode(kind: _Kind.bytea, text: text);
+  return answer.u8() == 3 ? answer.bytes() : _throw(answer: answer, text: text);
 }
 
 /// The address of a network card in the one form Postgres writes, from
@@ -234,8 +235,8 @@ Uint8List readPostgresBytea(String text) {
 /// readMacAddress('08-00-2B-01-02-03'); // 08:00:2b:01:02:03
 /// ```
 String readMacAddress(String text) {
-  final answer = _decode(_Kind.macAddress, text);
-  return answer.u8() == 4 ? answer.text() : _throw(answer, text);
+  final answer = _decode(kind: _Kind.macAddress, text: text);
+  return answer.u8() == 4 ? answer.text() : _throw(answer: answer, text: text);
 }
 
 /// [bytes] as a `bytea` value, `\x` and lowercase hexadecimal.
@@ -243,28 +244,28 @@ String readMacAddress(String text) {
 /// ```dart
 /// writePostgresBytea(Uint8List.fromList([222, 173])); // \xdead
 /// ```
-String writePostgresBytea(Uint8List bytes) => kitCall(_Op.encodeBytea, (arguments) => arguments.bytes(bytes)).text();
+String writePostgresBytea(Uint8List bytes) =>
+    kitCall(op: _Op.encodeBytea, write: (arguments) => arguments.bytes(bytes)).text();
 
 /// A range of days or of instants as [readPostgresRange] reads it, whose
 /// bounds are read in order, the lower one first, as a failure of the
 /// lower bound comes before one of the upper bound.
 final class PostgresRangeReading {
-  PostgresRangeReading._(this._answer, this._text, {required this.isEmpty})
-    : lowerInclusive = !isEmpty && _answer.boolean(),
-      upperInclusive = !isEmpty && _answer.boolean();
-
   final KitReader _answer;
-
   final String _text;
 
   /// Whether the range holds nothing.
   final bool isEmpty;
 
   /// Whether the lower bound belongs to the range, as written.
-  final bool lowerInclusive;
+  final bool isLowerInclusive;
 
   /// Whether the upper bound belongs to the range, as written.
-  final bool upperInclusive;
+  final bool isUpperInclusive;
+
+  PostgresRangeReading._({required this._answer, required this._text, required this.isEmpty})
+    : isLowerInclusive = !isEmpty && _answer.boolean(),
+      isUpperInclusive = !isEmpty && _answer.boolean();
 
   /// The lower bound in UTC, or null for an open side.
   ///
@@ -280,13 +281,13 @@ final class PostgresRangeReading {
     0 => null,
     1 => DateTime.fromMicrosecondsSinceEpoch(_answer.i64(), isUtc: true),
     2 => _localBound(),
-    _ => _throw(_answer, _text),
+    _ => _throw(answer: _answer, text: _text),
   };
 
   DateTime _localBound() {
     final parts = _parts(_answer);
     final asUtc = _answer.i64();
-    return _local(parts, asUtc: asUtc, source: _units(_answer));
+    return _local(parts: parts, asUtc: asUtc, source: _units(_answer));
   }
 }
 
@@ -303,10 +304,10 @@ final class PostgresRangeReading {
 /// range.upper; // 2026-11-01 00:00:00.000Z
 /// ```
 PostgresRangeReading readPostgresRange(String text, {required PostgresRangeKind kind}) {
-  final answer = _decode(kind._number, text);
+  final answer = _decode(kind: kind._number, text: text);
   return switch (answer.u8()) {
-    5 => PostgresRangeReading._(answer, text, isEmpty: true),
-    6 => PostgresRangeReading._(answer, text, isEmpty: false),
-    _ => _throw(answer, text),
+    5 => PostgresRangeReading._(answer: answer, text: text, isEmpty: true),
+    6 => PostgresRangeReading._(answer: answer, text: text, isEmpty: false),
+    _ => _throw(answer: answer, text: text),
   };
 }

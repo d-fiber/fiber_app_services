@@ -29,11 +29,11 @@
 
 /// A call to a cloud provider that did not succeed.
 sealed class CloudException implements Exception {
-  /// An exception explained by [message].
-  const CloudException(this.message);
-
   /// What happened, without the request body or any credential.
   final String message;
+
+  /// An exception explained by [message].
+  const CloudException(this.message);
 
   @override
   String toString() => 'CloudException: $message';
@@ -61,9 +61,9 @@ final class CloudTimeout extends CloudUnavailable {
 /// The same call will be refused again: a missing permission, a resource
 /// that does not exist, a malformed request.
 final class CloudRefusal extends CloudException {
-  /// A refusal with the HTTP [status], explained by [message].
-  const CloudRefusal(this.status, String message) : super(message);
-
   /// The HTTP status of the refusal.
   final int status;
+
+  /// A refusal with the HTTP [status], explained by [message].
+  const CloudRefusal({required this.status, required String message}) : super(message);
 }

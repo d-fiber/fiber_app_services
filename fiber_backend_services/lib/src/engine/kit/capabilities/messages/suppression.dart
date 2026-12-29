@@ -27,13 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import '../../call/call.dart';
+import 'package:fiber_backend_services/src/engine/kit/call/call.dart';
 
-/// The operation of this file, by its number in the contract.
-abstract final class _Op {
-  /// `SUPPRESSION_STATEMENTS`.
-  static const int statements = 0x3601;
-}
+/// The operation `SUPPRESSION_STATEMENTS` of `engine_kit::op` this file calls.
+const int _statementsOp = 0x3601;
 
 /// The statements of `__mail_suppressions__`, the list of addresses the
 /// mail no longer sends to, each kept by its fingerprint, the SHA-256 of
@@ -43,9 +40,6 @@ abstract final class _Op {
 /// await sql(suppressionStatements.lift, [fingerprint]);
 /// ```
 final class SuppressionStatements {
-  /// The three statements, as the kit gives them.
-  const SuppressionStatements({required this.among, required this.suppress, required this.lift});
-
   /// The fingerprints held among some: the fingerprints as an array of
   /// texts; answers the column `address_hash`.
   final String among;
@@ -56,6 +50,9 @@ final class SuppressionStatements {
 
   /// An address lifted: its fingerprint.
   final String lift;
+
+  /// The three statements, as the kit gives them.
+  const SuppressionStatements({required this.among, required this.suppress, required this.lift});
 }
 
 /// The statements of the list of suppressed addresses, read from the kit
@@ -63,6 +60,6 @@ final class SuppressionStatements {
 final SuppressionStatements suppressionStatements = _read();
 
 SuppressionStatements _read() {
-  final statements = kitCall(_Op.statements, (arguments) {}).texts();
+  final statements = kitCall(op: _statementsOp, write: (_) {}).texts();
   return SuppressionStatements(among: statements[0], suppress: statements[1], lift: statements[2]);
 }

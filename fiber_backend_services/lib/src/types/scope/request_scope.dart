@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'caller.dart';
+import 'package:fiber_backend_services/src/types/scope/caller.dart';
 
 /// What belongs to the request being served, reachable without passing it on.
 ///
@@ -41,13 +41,9 @@ import 'caller.dart';
 ///
 /// ```dart
 /// final scope = RequestScope.current;
-/// log.info('served', fields: {'caller': '${scope?.caller}'});
+/// log.info(message: 'served', fields: {'caller': '${scope?.caller}'});
 /// ```
 final class RequestScope {
-  /// A scope for the request [requestId], coming from [ip], sent by the
-  /// client that calls itself [userAgent].
-  RequestScope({required this.requestId, this.ip, this.userAgent});
-
   /// The key the scope is stored under in its zone, private so that no one
   /// else can set it.
   static final Object _key = Object();
@@ -71,6 +67,10 @@ final class RequestScope {
   /// What the request spent, by name.
   final Map<String, num> _tallies = {};
 
+  /// A scope for the request [requestId], coming from [ip], sent by the
+  /// client that calls itself [userAgent].
+  RequestScope({required this.requestId, this.ip, this.userAgent});
+
   /// Who is making the request, [Caller.anonymous] until [identify] runs.
   Caller get caller => _caller ?? Caller.anonymous;
 
@@ -81,14 +81,16 @@ final class RequestScope {
   static RequestScope? get current => Zone.current[_key] as RequestScope?;
 
   /// Runs [body] inside [scope], and returns what it returns.
-  static R run<R>(RequestScope scope, R Function() body) => runZoned(body, zoneValues: {_key: scope});
+  static R run<R>({required RequestScope scope, required R Function() body}) =>
+      runZoned(body, zoneValues: {_key: scope});
 
   /// What the request spent, by name, such as `db_queries` and `db_ms`,
   /// which the access log writes on its line.
   Map<String, num> get tallies => Map.unmodifiable(_tallies);
 
   /// Adds [amount] to the tally [name] of this request.
-  void tally(String name, num amount) => _tallies.update(name, (total) => total + amount, ifAbsent: () => amount);
+  void tally({required String name, required num amount}) =>
+      _tallies.update(name, (total) => total + amount, ifAbsent: () => amount);
 
   /// Records [caller] as the proven caller of this request.
   ///

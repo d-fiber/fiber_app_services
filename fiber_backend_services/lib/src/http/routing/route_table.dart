@@ -55,7 +55,7 @@ part of '../runtime.dart';
 /// ```dart
 /// final user = Endpoints([UserGet()]);
 /// ScribeRoute(
-///   '/users/<id>/posts',
+///   pattern: '/users/<id>/posts',
 ///   endpoints: Endpoints([PostsGet()]),
 ///   folder: '/users/<id>',
 ///   middleware: [users.middleware],
@@ -63,29 +63,6 @@ part of '../runtime.dart';
 /// // GET /users/ada/posts: context.param('id') is ada, request.url is posts
 /// ```
 final class ScribeRoute {
-  /// The route of [endpoints] on [pattern], below [folder] and wrapped in
-  /// [middleware], the outermost first.
-  ///
-  /// Throws an [ArgumentError] when [pattern] is not one the engine
-  /// accepts, or when [folder] is not the start of [pattern], segment for
-  /// segment.
-  ScribeRoute(
-    this.pattern, {
-    required this.endpoints,
-    this.folder = '/',
-    this.middleware = const [],
-  }) : _names = routePatternNames(pattern),
-       _folderNames = routePatternNames(folder).toSet(),
-       _folderSegments = folder == '/' ? 0 : '/'.allMatches(folder).length {
-    if (folder != '/' && !(pattern == folder || pattern.startsWith('$folder/'))) {
-      throw ArgumentError.value(
-        folder,
-        'folder',
-        'must be the start of the pattern $pattern',
-      );
-    }
-  }
-
   /// The path this route answers, its parameters written `<name>`, such as
   /// `/users/<id>/posts`.
   final String pattern;
@@ -120,6 +97,29 @@ final class ScribeRoute {
   /// not route to it.
   late final RouteTable _alone = RouteTable([this]);
 
+  /// The route of [endpoints] on [pattern], below [folder] and wrapped in
+  /// [middleware], the outermost first.
+  ///
+  /// Throws an [ArgumentError] when [pattern] is not one the engine
+  /// accepts, or when [folder] is not the start of [pattern], segment for
+  /// segment.
+  ScribeRoute({
+    required this.pattern,
+    required this.endpoints,
+    this.folder = '/',
+    this.middleware = const [],
+  }) : _names = routePatternNames(pattern),
+       _folderNames = routePatternNames(folder).toSet(),
+       _folderSegments = folder == '/' ? 0 : '/'.allMatches(folder).length {
+    if (folder != '/' && !(pattern == folder || pattern.startsWith('$folder/'))) {
+      throw ArgumentError.value(
+        folder,
+        'folder',
+        'must be the start of the pattern $pattern',
+      );
+    }
+  }
+
   /// The response of this route to [context], whose path [routingPath]
   /// gave the parameters [values], in the order of the pattern's names:
   /// [RouteTable] matches them in Dart, the engine hands them over.
@@ -128,8 +128,8 @@ final class ScribeRoute {
   /// so that [Request.url] starts after the folder; the values of the
   /// folder's parameters join [RequestContext.mountedParams], and the
   /// others are [Request.params].
-  Future<Response> _answer(
-    RequestContext context, {
+  Future<Response> _answer({
+    required RequestContext context,
     required List<String> values,
     required String routingPath,
   }) async {
@@ -144,13 +144,16 @@ final class ScribeRoute {
     final moved = _folderSegments == 0
         ? request._routedWith(own)
         : request._mountedAt(
-            request.uri.path.length -
+            length:
+                request.uri.path.length -
                 routingPath.length +
-                RouteTable._folderLength(routingPath, segments: _folderSegments),
+                RouteTable._folderLength(path: routingPath, segments: _folderSegments),
             params: own,
           );
-    final state = mounted.isEmpty ? context._state.withParams(own) : context._state.mountedWith(own, captured: mounted);
-    return _handler(RequestContext._sharing(moved, state: state));
+    final state = mounted.isEmpty
+        ? context._state.withParams(own)
+        : context._state.mountedWith(params: own, captured: mounted);
+    return _handler(RequestContext._sharing(request: moved, state: state));
   }
 }
 
@@ -166,32 +169,24 @@ final class ScribeRoute {
 ///
 /// ```dart
 /// final routes = RouteTable([
-///   ScribeRoute('/', endpoints: Endpoints([Home()])),
-///   ScribeRoute('/users/<id>', endpoints: Endpoints([UserGet()]), folder: '/users'),
+///   ScribeRoute(pattern: '/', endpoints: Endpoints([Home()])),
+///   ScribeRoute(pattern: '/users/<id>', endpoints: Endpoints([UserGet()]), folder: '/users'),
 /// ]);
 /// await serve(routes.call, address: InternetAddress.anyIPv4, port: 8080);
 /// ```
 final class RouteTable {
-  /// The table of [routes], in the order they are tried.
-  ///
-  /// Throws an [ArgumentError] when two routes have the same pattern, which
-  /// the engine refuses too: the second could never answer.
-  RouteTable(Iterable<ScribeRoute> routes)
-    : _routes = List.unmodifiable(routes),
-      _paths = RoutePaths([for (final route in routes) route.pattern]);
-
   /// The 404 of a path no route matches, `{"error":{"kind":"missing",...}}`
   /// as the engine writes it; the server answers a handler that returns
   /// this very response with the engine's own 404.
   static final Response routeNotFound = _FixedResponse.refusal(
-    HttpStatus.notFound,
+    statusCode: HttpStatus.notFound,
     kind: 'missing',
     message: 'Route not found.',
   );
 
   /// The 405 of a method scribe does not route, as the engine writes it.
   static final Response methodNotAllowed = _FixedResponse.refusal(
-    HttpStatus.methodNotAllowed,
+    statusCode: HttpStatus.methodNotAllowed,
     kind: 'methodNotAllowed',
     message: 'This route does not answer this method.',
   );
@@ -203,15 +198,21 @@ final class RouteTable {
   /// route a path matches as it routes a request.
   final RoutePaths _paths;
 
+  /// The table of [routes], in the order they are tried.
+  ///
+  /// Throws an [ArgumentError] when two routes have the same pattern, which
+  /// the engine refuses too: the second could never answer.
+  RouteTable(Iterable<ScribeRoute> routes)
+    : _routes = List.unmodifiable(routes),
+      _paths = RoutePaths(routes.map((route) => route.pattern).toList());
+
   /// The response of the route that matches the request of [context].
   Future<Response> call(RequestContext context) async {
     final request = context.request;
-    if (request._supportedMethod == null) {
-      return _routes.isEmpty ? routeNotFound : methodNotAllowed;
-    }
+    if (request._supportedMethod == null) return _routes.isEmpty ? routeNotFound : methodNotAllowed;
     final path = request._routingPath;
     if (_paths.find(path) case final match?) {
-      return _routes[match.rank]._answer(context, values: match.values, routingPath: path);
+      return _routes[match.rank]._answer(context: context, values: match.values, routingPath: path);
     }
     return routeNotFound;
   }
@@ -219,7 +220,7 @@ final class RouteTable {
   /// The length of the first [segments] segments of [path], its leading
   /// slash included: the part of the path a folder of that many segments
   /// answers, since each parameter of a folder takes one segment.
-  static int _folderLength(String path, {required int segments}) {
+  static int _folderLength({required String path, required int segments}) {
     var end = 0;
     for (var segment = 0; segment < segments; segment++) {
       final next = path.indexOf('/', end + 1);
@@ -238,21 +239,19 @@ final class RouteTable {
 /// which is what a folder of a [ScribeRoute] gives a route.
 ///
 /// ```dart
-/// final site = mountedAt('/_alchemy', handler: files);
+/// final site = mountedAt(prefix: '/_alchemy', handler: files);
 /// // GET /_alchemy/index.html reaches files with the url index.html
 /// ```
 @internal
-Handler mountedAt(String prefix, {required Handler handler}) {
-  return (context) {
-    final request = context.request;
-    final path = request._routingPath;
-    if (path != prefix && !path.startsWith('$prefix/')) return RouteTable.routeNotFound;
-    final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
-    return handler(
-      RequestContext._sharing(
-        request._mountedAt(request.uri.path.length - rest.length, params: const {}),
-        state: context._state,
-      ),
-    );
-  };
-}
+Handler mountedAt({required String prefix, required Handler handler}) => (context) {
+  final request = context.request;
+  final path = request._routingPath;
+  if (path != prefix && !path.startsWith('$prefix/')) return RouteTable.routeNotFound;
+  final rest = path.length == prefix.length ? '' : path.substring(prefix.length + 1);
+  return handler(
+    RequestContext._sharing(
+      request: request._mountedAt(length: request.uri.path.length - rest.length, params: const {}),
+      state: context._state,
+    ),
+  );
+};

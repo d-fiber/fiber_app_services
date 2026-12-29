@@ -40,19 +40,19 @@ import 'same_name/second.dart' as second;
 
 final class _Default extends Get<void> {
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
 final class _Tight extends Get<void> {
-  _Tight(this.key);
-
   final String key;
+
+  _Tight(this.key);
 
   @override
   RateLimit get rateLimit => RateLimit(key: key, limit: 2, window: const Duration(minutes: 1));
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
 final class _Public extends Get<void> {
@@ -60,12 +60,12 @@ final class _Public extends Get<void> {
   RateLimit? get rateLimit => null;
 
   @override
-  Result<String> call(RequestContext<void> context) => const Ok('ok');
+  Result<String> call(RequestContext<void> context) => const Ok(value: 'ok');
 }
 
-Handler _serving(Endpoint<Object?> endpoint, {String? account}) {
+Handler _serving({required Endpoint<Object?> endpoint, String? account}) {
   final router = RouteTable([
-    ScribeRoute('/r', endpoints: Endpoints([endpoint])),
+    ScribeRoute(pattern: '/r', endpoints: Endpoints([endpoint])),
   ]);
   return const Pipeline()
       .addMiddleware(requestScope())
@@ -82,7 +82,7 @@ Handler _serving(Endpoint<Object?> endpoint, {String? account}) {
       .addHandler(router.call);
 }
 
-Future<List<int>> _statuses(Handler handler, {required int calls}) async => [
+Future<List<int>> _statuses({required Handler handler, required int calls}) async => [
   for (var i = 0; i < calls; i++) (await send(handler, method: 'GET', path: '/r')).status,
 ];
 
@@ -104,8 +104,8 @@ void main() {
   test('counts two routes of the same class name apart', () async {
     final limiter = RateLimiter.useMemory();
     final router = RouteTable([
-      ScribeRoute('/first', endpoints: Endpoints([first.Live()])),
-      ScribeRoute('/second', endpoints: Endpoints([second.Live()])),
+      ScribeRoute(pattern: '/first', endpoints: Endpoints([first.Live()])),
+      ScribeRoute(pattern: '/second', endpoints: Endpoints([second.Live()])),
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
@@ -124,9 +124,9 @@ void main() {
 
   test('answers 429 with Retry-After past the limit of a route', () async {
     RateLimiter.useMemory();
-    final handler = _serving(_Tight('tight'));
+    final handler = _serving(endpoint: _Tight('tight'));
 
-    expect(await _statuses(handler, calls: 2), [200, 200]);
+    expect(await _statuses(handler: handler, calls: 2), [200, 200]);
     final refused = await send(handler, method: 'GET', path: '/r');
 
     expect(refused.status, 429);
@@ -140,7 +140,7 @@ void main() {
   test('never limits a route whose limit is null', () async {
     final limiter = RateLimiter.useMemory();
 
-    expect(await _statuses(_serving(_Public()), calls: 5), everyElement(200));
+    expect(await _statuses(handler: _serving(endpoint: _Public()), calls: 5), everyElement(200));
     expect(limiter.counts, isEmpty);
   });
 
@@ -148,9 +148,15 @@ void main() {
     final limiter = RateLimiter.useMemory();
     final route = _Tight('accounts');
 
-    await _statuses(_serving(route, account: 'ana'), calls: 1);
-    await _statuses(_serving(route, account: 'bob'), calls: 1);
-    await _statuses(_serving(route), calls: 1);
+    await _statuses(
+      handler: _serving(endpoint: route, account: 'ana'),
+      calls: 1,
+    );
+    await _statuses(
+      handler: _serving(endpoint: route, account: 'bob'),
+      calls: 1,
+    );
+    await _statuses(handler: _serving(endpoint: route), calls: 1);
 
     expect(limiter.counts, {
       'accounts:account:ana': 1,
@@ -167,7 +173,7 @@ void main() {
     RateLimiter.initialize();
     final key = 'scribe-test:${Identifier.next()}';
 
-    expect(await _statuses(_serving(_Tight(key)), calls: 3), [200, 200, 429]);
-    expect(await _statuses(_serving(_Tight(key)), calls: 1), [429]);
+    expect(await _statuses(handler: _serving(endpoint: _Tight(key)), calls: 3), [200, 200, 429]);
+    expect(await _statuses(handler: _serving(endpoint: _Tight(key)), calls: 1), [429]);
   });
 }

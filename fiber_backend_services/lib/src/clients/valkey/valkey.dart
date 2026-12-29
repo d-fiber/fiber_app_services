@@ -27,13 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_client.dart';
+import 'package:fiber_backend_services/src/clients/valkey/connection/valkey_url.dart';
+import 'package:fiber_backend_services/src/clients/valkey/pubsub/valkey_subscriber.dart';
+import 'package:fiber_backend_services/src/engine/services.dart' show followValkeyHealth;
+import 'package:fiber_backend_services/src/types/errors/programming_error.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-
-import '../../engine/services.dart' show followValkeyHealth;
-import '../../types/errors/programming_error.dart';
-import 'connection/valkey_client.dart';
-import 'connection/valkey_url.dart';
-import 'pubsub/valkey_subscriber.dart';
 
 /// The connection to Valkey a scribe project shares, initialized once per
 /// process.
@@ -95,7 +94,7 @@ abstract final class Valkey {
     int sharedBy = 1,
   }) async {
     final address = ValkeyUrl.parse(
-      url,
+      raw: url,
       certificateAuthority: certificateAuthority,
       sharedBy: sharedBy,
     );
@@ -121,7 +120,7 @@ abstract final class Valkey {
   static ValkeySubscriber subscribe(
     String pattern,
     void Function(String channel, String payload) onMessage,
-  ) => ValkeySubscriber(client.url, pattern, onMessage);
+  ) => ValkeySubscriber(url: client.url, pattern: pattern, onMessage: onMessage);
 
   /// Closes the client; does nothing before [initialize].
   static Future<void> dispose() async {

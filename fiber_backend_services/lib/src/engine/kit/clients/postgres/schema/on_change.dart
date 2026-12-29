@@ -48,7 +48,7 @@
 ///
 /// ```yaml
 /// orderId: { type: uuid, references: orders, onDelete: cascade }
-/// couponId: { type: uuid, nullable: true, references: coupons, onDelete: setNull }
+/// couponId: { type: uuid, isNullable: true, references: coupons, onDelete: setNull }
 /// ```
 enum OnChange {
   /// The change is refused while a row points at it.
@@ -66,11 +66,11 @@ enum OnChange {
   /// The change is refused at the end of the statement.
   noAction('NO ACTION');
 
-  /// A case written [sql] in the clause.
-  const OnChange(this.sql);
-
   /// The words of the clause in SQL.
   final String sql;
+
+  /// A case written [sql] in the clause.
+  const OnChange(this.sql);
 
   /// The clause that applies this case on [event], `DELETE` or `UPDATE`,
   /// with its leading space, or nothing for [noAction], which Postgres

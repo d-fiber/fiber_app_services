@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_backend_services/src/engine/kit.dart'
+    show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled;
+import 'package:fiber_backend_services/src/service/errors/service_setup_error.dart';
+import 'package:fiber_backend_services/src/service/scope/lifecycle_callbacks.dart';
+import 'package:fiber_backend_services/src/service/scope/release.dart';
+import 'package:fiber_backend_services/src/service/scope/service_slot.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-
-import '../../engine/kit.dart' show ScopeJoin, ScopeLifecycle, ScopeRefused, ScopeRun, ScopeSettled;
-import '../errors/service_setup_error.dart';
-import 'lifecycle_callbacks.dart';
-import 'release.dart';
-import 'service_slot.dart';
 
 /// The services of a project, one [ServiceSlot] each, for the code
 /// `scribe generate` writes.
@@ -88,7 +88,7 @@ final class ServiceScope {
           slot.checkEmpty();
         }
       case ScopeRun(:final run):
-        return _initializing = _initialize(create, run: run);
+        return _initializing = _initialize(create: create, run: run);
     }
   }
 
@@ -114,12 +114,12 @@ final class ServiceScope {
   /// Runs [create] as the start [run]: the services are ready when it
   /// completes, and what it created is released when it throws, as the
   /// engine decides.
-  Future<void> _initialize(CreateServices create, {required int run}) async {
+  Future<void> _initialize({required CreateServices create, required int run}) async {
     try {
       await create();
-      if (ScopeLifecycle.settle(isFailed: false) == ScopeSettled.ready) _isInitialized.set(true);
+      if (ScopeLifecycle.settle(false) == ScopeSettled.ready) _isInitialized.set(true);
     } on Object {
-      if (ScopeLifecycle.settle(isFailed: true) == ScopeSettled.release) {
+      if (ScopeLifecycle.settle(true) == ScopeSettled.release) {
         try {
           await _release();
         } on Object {
