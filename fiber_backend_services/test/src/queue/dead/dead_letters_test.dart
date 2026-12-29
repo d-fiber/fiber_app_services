@@ -66,7 +66,7 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
 
       Future<List<String>> waiting(String queue) async {
         final messages = await broker.receive(
-          queue,
+          queue: queue,
           max: 10,
           visibility: const Duration(seconds: 30),
           wait: Duration.zero,
@@ -77,7 +77,10 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
       test(
         'hands out a dead job read as its model, and retries it from the first attempt',
         () async {
-          await broker.publish(emails.deadLetterName, _dead(id: 'job-1', text: 'welcome'));
+          await broker.publish(
+            queue: emails.deadLetterName,
+            body: _dead(id: 'job-1', text: 'welcome'),
+          );
           final dead = (await emails.deadLetters.take()).single;
           expect(dead.id, 'job-1');
           expect(dead.data?.text, 'welcome');
@@ -91,14 +94,20 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
       );
 
       test('drops a discarded job for good', () async {
-        await broker.publish(emails.deadLetterName, _dead(id: 'job-2', text: 'old'));
+        await broker.publish(
+          queue: emails.deadLetterName,
+          body: _dead(id: 'job-2', text: 'old'),
+        );
         await (await emails.deadLetters.take()).single.discard();
         expect(await emails.deadLetters.all.retry(), 0);
         expect(await waiting(name), isEmpty);
       });
 
       test('hands a job left alone out again once its hold runs out', () async {
-        await broker.publish(emails.deadLetterName, _dead(id: 'job-3', text: 'later'));
+        await broker.publish(
+          queue: emails.deadLetterName,
+          body: _dead(id: 'job-3', text: 'later'),
+        );
         const hold = Duration(milliseconds: 300);
         expect(await emails.deadLetters.take(hold: hold), hasLength(1));
         expect(await emails.deadLetters.take(hold: hold), isEmpty);
@@ -108,16 +117,19 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
 
       test('retries every readable job, and leaves one it cannot read', () async {
         for (var index = 0; index < 12; index++) {
-          await broker.publish(emails.deadLetterName, _dead(id: 'job-$index', text: 'n'));
+          await broker.publish(
+            queue: emails.deadLetterName,
+            body: _dead(id: 'job-$index', text: 'n'),
+          );
         }
-        await broker.publish(emails.deadLetterName, 'not an envelope');
+        await broker.publish(queue: emails.deadLetterName, body: 'not an envelope');
         expect(await emails.deadLetters.all.retry(), 12);
         expect(await waiting(name), hasLength(10));
         expect(await emails.deadLetters.count(), 1);
       });
 
       test('refuses to retry a job it cannot read, and purges it', () async {
-        await broker.publish(emails.deadLetterName, 'not an envelope');
+        await broker.publish(queue: emails.deadLetterName, body: 'not an envelope');
         final dead = (await emails.deadLetters.take()).single;
         expect(dead.id, null);
         expect(dead.data, null);
@@ -127,7 +139,10 @@ void _deadLetterSuite({required String description, required FutureOr<Broker> Fu
 
       test('purges every dead job', () async {
         for (var index = 0; index < 3; index++) {
-          await broker.publish(emails.deadLetterName, _dead(id: 'job-$index', text: 'n'));
+          await broker.publish(
+            queue: emails.deadLetterName,
+            body: _dead(id: 'job-$index', text: 'n'),
+          );
         }
         expect(await emails.deadLetters.purge(), 3);
         expect(await emails.deadLetters.take(), isEmpty);
@@ -145,31 +160,32 @@ base class _DyingAtOnceBroker implements Broker {
   _DyingAtOnceBroker(this.inner);
 
   @override
-  Future<void> publish(String queue, String body) => inner.publish(
-    queue.endsWith(QueueClient.deadSuffix) ? queue : '$queue${QueueClient.deadSuffix}',
-    body,
+  Future<void> publish({required String queue, required String body}) => inner.publish(
+    queue: queue.endsWith(QueueClient.deadSuffix) ? queue : '$queue${QueueClient.deadSuffix}',
+    body: body,
   );
 
   @override
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) => inner.receive(queue, max: max, visibility: visibility, wait: wait);
+  }) => inner.receive(queue: queue, max: max, visibility: visibility, wait: wait);
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => inner.extend(queue, message, visibility);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => inner.extend(queue: queue, message: message, visibility: visibility);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) => inner.acknowledge(queue, message);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) =>
+      inner.acknowledge(queue: queue, message: message);
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);
@@ -192,21 +208,21 @@ final class _LateJobBroker extends _DyingAtOnceBroker {
   _LateJobBroker(super.inner, this.late);
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     if (!queue.endsWith(QueueClient.deadSuffix)) retried.add(body);
-    await super.publish(queue, body);
+    await super.publish(queue: queue, body: body);
     if (_isLateSent || queue.endsWith(QueueClient.deadSuffix)) return;
     _isLateSent = true;
-    await inner.publish('$queue${QueueClient.deadSuffix}', late);
+    await inner.publish(queue: '$queue${QueueClient.deadSuffix}', body: late);
   }
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) => inner.receive(queue, max: max, visibility: Duration.zero, wait: wait);
+  }) => inner.receive(queue: queue, max: max, visibility: Duration.zero, wait: wait);
 }
 
 void main() async {
@@ -224,7 +240,10 @@ void main() async {
     final broker = _LateJobBroker(MemoryBroker(), late);
     final emails = textQueue(name: 'emails-late', handle: (_) async {});
     await QueueCapability.initializeWith(broker: broker, queues: [emails]);
-    await broker.publish(emails.deadLetterName, _dead(id: 'job-1', text: 'welcome'));
+    await broker.publish(
+      queue: emails.deadLetterName,
+      body: _dead(id: 'job-1', text: 'welcome'),
+    );
 
     // Act
     final first = await emails.deadLetters.all.retry();
@@ -248,7 +267,10 @@ void main() async {
     final broker = _DyingAtOnceBroker(MemoryBroker());
     final emails = textQueue(name: 'emails-bouncing', handle: (_) async {});
     await QueueCapability.initializeWith(broker: broker, queues: [emails]);
-    await broker.publish(emails.deadLetterName, _dead(id: 'job-1', text: 'welcome'));
+    await broker.publish(
+      queue: emails.deadLetterName,
+      body: _dead(id: 'job-1', text: 'welcome'),
+    );
     final retried = await emails.deadLetters.all.retry().timeout(
       const Duration(seconds: 5),
       onTimeout: () => -1,
@@ -257,6 +279,6 @@ void main() async {
   });
   _deadLetterSuite(
     description: 'ValkeyBroker',
-    create: () => ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl())),
+    create: () => ValkeyBroker.initialize(url: ValkeyUrl.parse(raw: valkeyTestUrl())),
   );
 }

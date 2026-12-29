@@ -194,7 +194,7 @@ final class Sessions {
             answer = session == null
                 ? const kit.SessionRefreshAnswer.missing()
                 : kit.SessionRefreshAnswer.found(
-                    session.accountId,
+                    account: session.accountId,
                     refreshHash: session.refreshHash,
                     refreshedAt: session.refreshedAt,
                     expiresAt: session.expiresAt,
@@ -253,7 +253,11 @@ final class Sessions {
   /// who they are on it within [recentProof].
   Future<bool> isRecent({required SessionId id, required AccountId accountId}) async {
     final session = await sessionTable.where((o) => o.id.eq(id)..accountId.eq(accountId)).one();
-    return kit.isRecentSession(Clock.now(), expiresAt: session?.expiresAt, authenticatedAt: session?.authenticatedAt);
+    return kit.isRecentSession(
+      now: Clock.now(),
+      expiresAt: session?.expiresAt,
+      authenticatedAt: session?.authenticatedAt,
+    );
   }
 
   /// Records that the owner of the session [id] proved who they are now.

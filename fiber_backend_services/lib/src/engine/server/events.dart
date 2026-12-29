@@ -100,13 +100,16 @@ void _drain({
     if (data == nullptr) return;
     final size = length.value;
     try {
-      forEachEvent(data.asTypedList(size), (kind, id, bytes) {
-        try {
-          handle(kind, id, bytes);
-        } on Object catch (error, stackTrace) {
-          _report(onError: onError, error: error, stackTrace: stackTrace);
-        }
-      });
+      forEachEvent(
+        batch: data.asTypedList(size),
+        handle: (kind, id, bytes) {
+          try {
+            handle(kind, id, bytes);
+          } on Object catch (error, stackTrace) {
+            _report(onError: onError, error: error, stackTrace: stackTrace);
+          }
+        },
+      );
     } on FormatException catch (error, stackTrace) {
       _report(onError: onError, error: error, stackTrace: stackTrace);
     } finally {

@@ -35,8 +35,8 @@ const String fromDart =
 
 void main() {
   test('verifies a password scribe hashed in pure Dart', () {
-    expect(verifyPassword('a long password', fromDart), isTrue);
-    expect(verifyPassword('another password', fromDart), isFalse);
+    expect(verifyPassword(password: 'a long password', encoded: fromDart), isTrue);
+    expect(verifyPassword(password: 'another password', encoded: fromDart), isFalse);
   });
 
   test('hashes with the given cost and a fresh salt', () {
@@ -44,20 +44,20 @@ void main() {
     final second = hashPassword('p', memoryKib: 64, iterations: 1);
     expect(first, startsWith(r'$argon2id$v=19$m=64,t=1,p=1$'));
     expect(first, isNot(second));
-    expect(verifyPassword('p', second), isTrue);
+    expect(verifyPassword(password: 'p', encoded: second), isTrue);
   });
 
   test('asks a new hash for another cost or a malformed string', () {
     expect(
-      passwordNeedsRehash(fromDart, memoryKib: 64, iterations: 1),
+      passwordNeedsRehash(encoded: fromDart, memoryKib: 64, iterations: 1),
       isFalse,
     );
     expect(
-      passwordNeedsRehash(fromDart, memoryKib: 19456, iterations: 2),
+      passwordNeedsRehash(encoded: fromDart, memoryKib: 19456, iterations: 2),
       isTrue,
     );
-    expect(passwordNeedsRehash('nope', memoryKib: 64, iterations: 1), isTrue);
-    expect(verifyPassword('p', 'nope'), isFalse);
+    expect(passwordNeedsRehash(encoded: 'nope', memoryKib: 64, iterations: 1), isTrue);
+    expect(verifyPassword(password: 'p', encoded: 'nope'), isFalse);
   });
 
   test(

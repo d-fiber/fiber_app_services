@@ -141,25 +141,32 @@ void _writeJobs({required KitWriter arguments, required List<DepartingJob> jobs}
 /// they were thrown.
 abstract interface class QueueDepartureHost {
   /// Publishes [body] to [queue].
-  Future<void> publish(String queue, String body);
+  Future<void> publish({required String queue, required String body});
 
   /// Takes the lock [key] for [token] for [hold] when it is free or held by
   /// [token] already, and answers whether [token] holds it.
-  Future<bool> lock(String key, String token, Duration hold);
+  Future<bool> lock({required String key, required String token, required Duration hold});
 
   /// Frees the lock [key] while [token] holds it.
-  Future<void> unlock(String key, String token);
+  Future<void> unlock({required String key, required String token});
 
   /// Parks [body] of the job [id] for [queue] in Valkey for [delay].
-  Future<void> park(String queue, String body, String id, Duration delay);
+  Future<void> park({required String queue, required String body, required String id, required Duration delay});
 
   /// Parks [body] of the job [id] for [queue] in Valkey for [quiet], in
   /// place of the job of [key], the pointer living [lease] longer.
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease);
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  });
 
   /// Runs [sql] with [parameters] on the database, outside any transaction
   /// of the caller unless it holds one.
-  Future<void> execute(String sql, List<Object> parameters);
+  Future<void> execute({required String sql, required List<Object> parameters});
 
   /// Writes [line].
   void log(QueueSendingLine line);
@@ -342,7 +349,11 @@ final class QueueDeparture {
   }) async {
     final lock = step.lock;
     if (lock == null) return _leave(step: step, queue: queue, body: body);
-    if (!await host.lock(lock, step.token, Duration(microseconds: step.holdUs))) {
+    if (!await host.lock(
+      key: lock,
+      token: step.token,
+      hold: Duration(microseconds: step.holdUs),
+    )) {
       host.log(
         QueueSendingLine(scope: 'queue', level: QueueSendingLevel.info, message: duplicate, fields: {'queue': queue}),
       );
@@ -352,7 +363,7 @@ final class QueueDeparture {
       await _leave(step: step, queue: queue, body: body);
     } on Object {
       try {
-        await host.unlock(lock, step.token);
+        await host.unlock(key: lock, token: step.token);
       } on Object catch (reason) {
         host.log(
           QueueSendingLine(
@@ -369,17 +380,22 @@ final class QueueDeparture {
 
   /// Sends [body] of [queue] on as [step] says.
   Future<void> _leave({required _Step step, required String queue, required String body}) => switch (step.kind) {
-    0 => host.publish(queue, body),
-    1 => host.park(queue, body, step.id, Duration(microseconds: step.microseconds)),
-    2 => host.debounce(
-      queue,
-      step.key,
-      body,
-      step.id,
-      Duration(microseconds: step.microseconds),
-      Duration(microseconds: step.leaseUs),
+    0 => host.publish(queue: queue, body: body),
+    1 => host.park(
+      queue: queue,
+      body: body,
+      id: step.id,
+      delay: Duration(microseconds: step.microseconds),
     ),
-    _ => host.execute(step.sql, step.parameters),
+    2 => host.debounce(
+      queue: queue,
+      key: step.key,
+      body: body,
+      id: step.id,
+      quiet: Duration(microseconds: step.microseconds),
+      lease: Duration(microseconds: step.leaseUs),
+    ),
+    _ => host.execute(sql: step.sql, parameters: step.parameters),
   };
 }
 
@@ -495,7 +511,7 @@ final class QueueDrainStep {
 /// ```dart
 /// final step = queueDrainNext(0, handled: 0, received: 3); // not over, 3 handled
 /// ```
-QueueDrainStep queueDrainNext(int round, {required int handled, required int received}) {
+QueueDrainStep queueDrainNext({required int round, required int handled, required int received}) {
   final answer = kitCall(
     op: _Op.drainNext,
     write: (arguments) => arguments
@@ -654,28 +670,35 @@ abstract interface class QueueSendingHost {
   PostgresReactionSession session();
 
   /// Publishes [body] to [queue].
-  Future<void> publish(String queue, String body);
+  Future<void> publish({required String queue, required String body});
 
   /// Takes the lock [key] for [token] for [hold], or keeps it when [token]
   /// holds it already, and answers whether it holds it.
-  Future<bool> lock(String key, String token, Duration hold);
+  Future<bool> lock({required String key, required String token, required Duration hold});
 
   /// Frees the lock [key] while [token] holds it.
-  Future<void> unlock(String key, String token);
+  Future<void> unlock({required String key, required String token});
 
   /// Leases up to [turn] due members of the sorted set for [lease].
-  Future<List<String>> claim(int turn, Duration lease);
+  Future<List<String>> claim({required int turn, required Duration lease});
 
   /// Removes each of [members] with the entry of the identifier of the same
   /// place in [ids].
-  Future<void> remove(List<String> members, List<String> ids);
+  Future<void> remove({required List<String> members, required List<String> ids});
 
   /// Parks [body], the job [id], for [queue] in the sorted set for [delay].
-  Future<void> park(String queue, String body, String id, Duration delay);
+  Future<void> park({required String queue, required String body, required String id, required Duration delay});
 
   /// Parks [body], the job [id], for [queue] for [quiet] in place of the job
   /// of [key] still waiting, its pointer kept [quiet] and [lease] more.
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease);
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  });
 
   /// Logs [line].
   void log(QueueSendingLine line);
@@ -830,18 +853,25 @@ final class QueueSendingHandle {
           answer.u8(0);
           session.writeTo(answer);
         case 1:
-          await _host.publish(reader.text(), reader.text());
+          await _host.publish(queue: reader.text(), body: reader.text());
           answer.u8(0);
         case 2:
-          final isHeld = await _host.lock(reader.text(), reader.text(), Duration(milliseconds: reader.i64()));
+          final isHeld = await _host.lock(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(milliseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0);
         case 3:
-          await _host.unlock(reader.text(), reader.text());
+          await _host.unlock(key: reader.text(), token: reader.text());
           answer.u8(0);
         case 4:
-          final members = await _host.claim(reader.u32(), Duration(milliseconds: reader.i64()));
+          final members = await _host.claim(
+            turn: reader.u32(),
+            lease: Duration(milliseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u32(members.length);
@@ -855,19 +885,24 @@ final class QueueSendingHandle {
             members.add(reader.text());
             ids.add(reader.text());
           }
-          await _host.remove(members, ids);
+          await _host.remove(members: members, ids: ids);
           answer.u8(0);
         case 6:
-          await _host.park(reader.text(), reader.text(), reader.text(), Duration(milliseconds: reader.i64()));
+          await _host.park(
+            queue: reader.text(),
+            body: reader.text(),
+            id: reader.text(),
+            delay: Duration(milliseconds: reader.i64()),
+          );
           answer.u8(0);
         default:
           await _host.debounce(
-            reader.text(),
-            reader.text(),
-            reader.text(),
-            reader.text(),
-            Duration(milliseconds: reader.i64()),
-            Duration(milliseconds: reader.i64()),
+            queue: reader.text(),
+            key: reader.text(),
+            body: reader.text(),
+            id: reader.text(),
+            quiet: Duration(milliseconds: reader.i64()),
+            lease: Duration(milliseconds: reader.i64()),
           );
           answer.u8(0);
       }

@@ -34,25 +34,31 @@ void main() {
   test('writes the frames a socket sends its client', () {
     expect(openFrame(), '{"type":"open"}');
     expect(
-      eventFrame('todo:7', '{"a":1}', id: '5-0'),
+      eventFrame(topic: 'todo:7', data: '{"a":1}', id: '5-0'),
       '{"type":"event","topic":"todo:7","id":"5-0","data":{"a":1}}',
     );
     expect(replyFrame('null'), '{"type":"reply","data":null}');
     expect(gapFrame('todos'), '{"type":"gap","family":"todos"}');
     expect(
-      errorFrame('invalid', 'Bad.', field: 'title'),
+      errorFrame(kind: 'invalid', message: 'Bad.', field: 'title'),
       '{"type":"error","error":{"kind":"invalid","message":"Bad.","field":"title"}}',
     );
     expect(
-      presenceStateFrame('room:1', const [FramedPresence(ref: 'r1', key: 'ana', state: '1')]),
+      presenceStateFrame(
+        topic: 'room:1',
+        members: const [FramedPresence(ref: 'r1', key: 'ana', state: '1')],
+      ),
       '{"type":"presence","topic":"room:1","state":{"ana":[{"ref":"r1","state":1}]}}',
     );
     expect(
-      presenceJoinFrame('room:1', const FramedPresence(ref: 'r1', key: 'ana', state: '1')),
+      presenceJoinFrame(
+        topic: 'room:1',
+        member: const FramedPresence(ref: 'r1', key: 'ana', state: '1'),
+      ),
       '{"type":"presence","topic":"room:1","joins":{"ana":[{"ref":"r1","state":1}]},"leaves":{}}',
     );
     expect(
-      presenceLeaveFrame('room:1', 'r1', 'ana'),
+      presenceLeaveFrame(topic: 'room:1', ref: 'r1', key: 'ana'),
       '{"type":"presence","topic":"room:1","joins":{},"leaves":{"ana":[{"ref":"r1"}]}}',
     );
   });
@@ -60,7 +66,7 @@ void main() {
   test('reads a track frame, the since of an opening and a place', () {
     expect(readTrackFrame('{"type":"track","state":[1]}'), '[1]');
     expect(readTrackFrame('{"type":"track","state":1,"x":2}'), isNull);
-    expect(readSince('todos:5-0,bad,chat:6-1', limit: 100), {
+    expect(readSince(text: 'todos:5-0,bad,chat:6-1', limit: 100), {
       'todos': '5-0',
       'chat': '6-1',
     });

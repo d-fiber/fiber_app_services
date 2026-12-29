@@ -49,8 +49,8 @@ final class BytesAttachment extends _QueuedAttachment {
   ///
   /// Throws an [ArgumentError] for a file name a client would read as a
   /// path or a header, and for a media type that is not `type/subtype`.
-  BytesAttachment(
-    this.bytes, {
+  BytesAttachment({
+    required this.bytes,
     required String filename,
     required this.contentType,
   }) : super._(filename) {

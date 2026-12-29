@@ -88,7 +88,7 @@ int? identifierTime(String text) {
 /// ```dart
 /// backoffAfter(1000, 30000, 3); // 4000
 /// ```
-int backoffAfter(int first, int max, int failures) => kitCall(
+int backoffAfter({required int first, required int max, required int failures}) => kitCall(
   op: _Op.backoffAfter,
   write: (arguments) => arguments
     ..i64(first)
@@ -128,7 +128,7 @@ int? wholeNumber(String text) {
 /// isSameSecret('s3cret', 's3cret'); // true
 /// isSameSecret('', ''); // false
 /// ```
-bool isSameSecret(String secret, String presented) => kitCall(
+bool isSameSecret({required String secret, required String presented}) => kitCall(
   op: _Op.sameSecret,
   write: (arguments) => arguments
     ..text(secret)

@@ -107,7 +107,7 @@ String openFrame() => kitCall(op: _Op.open, write: (_) {}).text();
 
 /// The `event` frame of [data], the JSON of an event published on
 /// [topic], with [id], its place, for an event its family keeps.
-String eventFrame(String topic, String data, {String? id}) => kitCall(
+String eventFrame({required String topic, required String data, String? id}) => kitCall(
   op: _Op.event,
   write: (arguments) => arguments
     ..text(topic)
@@ -120,7 +120,7 @@ String replyFrame(String data) => kitCall(op: _Op.reply, write: (arguments) => a
 
 /// The `presence` frame that lists [members] on [topic] by key, each key
 /// in the order of its first member.
-String presenceStateFrame(String topic, List<FramedPresence> members) => kitCall(
+String presenceStateFrame({required String topic, required List<FramedPresence> members}) => kitCall(
   op: _Op.presenceState,
   write: (arguments) {
     arguments
@@ -136,7 +136,7 @@ String presenceStateFrame(String topic, List<FramedPresence> members) => kitCall
 ).text();
 
 /// The `presence` frame that tells the arrival of [member] on [topic].
-String presenceJoinFrame(String topic, FramedPresence member) => kitCall(
+String presenceJoinFrame({required String topic, required FramedPresence member}) => kitCall(
   op: _Op.presenceJoin,
   write: (arguments) => arguments
     ..text(topic)
@@ -147,7 +147,7 @@ String presenceJoinFrame(String topic, FramedPresence member) => kitCall(
 
 /// The `presence` frame that tells the socket [ref] left the presence of
 /// [key] on [topic], without its state.
-String presenceLeaveFrame(String topic, String ref, String key) => kitCall(
+String presenceLeaveFrame({required String topic, required String ref, required String key}) => kitCall(
   op: _Op.presenceLeave,
   write: (arguments) => arguments
     ..text(topic)
@@ -161,7 +161,7 @@ String gapFrame(String family) => kitCall(op: _Op.gap, write: (arguments) => arg
 
 /// The `error` frame of a refusal of [kind] saying [message], about
 /// [field] when given.
-String errorFrame(String kind, String message, {String? field}) => kitCall(
+String errorFrame({required String kind, required String message, String? field}) => kitCall(
   op: _Op.error,
   write: (arguments) => arguments
     ..text(kind)
@@ -184,7 +184,7 @@ String? readTrackFrame(String message) {
 /// The places the `since` of an opening gives, by family, from
 /// `todos:1729150000000-0,chat:...`: at most [limit] pairs are read, and
 /// a pair whose family or place is not of its form is left out.
-Map<String, String> readSince(String text, {required int limit}) {
+Map<String, String> readSince({required String text, required int limit}) {
   final answer = kitCall(
     op: _Op.readSince,
     write: (arguments) => arguments

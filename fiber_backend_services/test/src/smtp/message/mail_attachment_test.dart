@@ -46,7 +46,7 @@ final BucketClient _archive = BucketClientBuilder('archive')
   ..accept(const [FileType.pdf], maxSize: const Size.megabytes(11));
 
 MailAttachment _receiptOf(String order) => MailAttachment(
-  _pdf,
+  bytes: _pdf,
   filename: 'receipt-$order.pdf',
   contentType: 'application/pdf',
 );
@@ -62,8 +62,8 @@ final SmtpClient<String> _invoiced = SmtpClientBuilder<String>('invoiced')
   ..attach(_receiptOf)
   ..attach(
     (order) => MailAttachment.stored(
-      _invoice,
-      [order],
+      bucket: _invoice,
+      arguments: [order],
       filename: 'invoice-$order.pdf',
     ),
   );
@@ -165,7 +165,7 @@ void main() {
       ..text((_) => 'Attached.')
       ..attach(
         (_) => MailAttachment(
-          Uint8List(MailAttachment.maxBytesInQueue + 1),
+          bytes: Uint8List(MailAttachment.maxBytesInQueue + 1),
           filename: 'archive.pdf',
           contentType: 'application/pdf',
         ),
@@ -185,7 +185,7 @@ void main() {
       ..subject((_) => 'Your archive')
       ..text((_) => 'Attached.')
       ..attach(
-        (order) => MailAttachment.stored(_archive, [order], filename: 'a.pdf'),
+        (order) => MailAttachment.stored(bucket: _archive, arguments: [order], filename: 'a.pdf'),
       );
     SmtpCapability.fake();
 
@@ -205,7 +205,7 @@ void main() {
     ]) {
       expect(
         () => MailAttachment(
-          _pdf,
+          bytes: _pdf,
           filename: name,
           contentType: 'application/pdf',
         ),
@@ -213,7 +213,7 @@ void main() {
         reason: name,
       );
       expect(
-        () => MailAttachment.stored(_invoice, const ['x'], filename: name),
+        () => MailAttachment.stored(bucket: _invoice, arguments: const ['x'], filename: name),
         throwsArgumentError,
         reason: name,
       );
@@ -223,7 +223,7 @@ void main() {
   test('refuses a media type that would break its header', () {
     for (final type in ['', 'pdf', 'application/pdf\r\nBcc: x', 'a/b; c=d']) {
       expect(
-        () => MailAttachment(_pdf, filename: 'a.pdf', contentType: type),
+        () => MailAttachment(bytes: _pdf, filename: 'a.pdf', contentType: type),
         throwsArgumentError,
         reason: type,
       );

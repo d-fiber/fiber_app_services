@@ -111,17 +111,17 @@ final class PresenceLine {
 abstract interface class PresenceHost {
   /// Holds [fields], JSON texts by the reference of their socket, on
   /// [topic], the whole topic kept [keep] long unless held again.
-  Future<void> hold(String topic, Map<String, String> fields, Duration keep);
+  Future<void> hold({required String topic, required Map<String, String> fields, required Duration keep});
 
   /// The fields held on [topic], by reference.
   Future<Map<String, String>> presenceOn(String topic);
 
   /// Removes the presence of the socket [reference] from [topic], and
   /// answers whether this removal took it.
-  Future<bool> drop(String topic, String reference);
+  Future<bool> drop({required String topic, required String reference});
 
   /// Tells [payload], a change of who is on [topic], to every instance.
-  Future<void> publish(String topic, String payload);
+  Future<void> publish({required String topic, required String payload});
 
   /// Writes [line].
   void log(PresenceLine line);
@@ -371,7 +371,7 @@ final class PresenceBoardHandle {
           final fields = <String, String>{
             for (var left = reader.u32(); left > 0; left--) reader.text(): reader.text(),
           };
-          await _host.hold(topic, fields, keep);
+          await _host.hold(topic: topic, fields: fields, keep: keep);
         case 1:
           final fields = await _host.presenceOn(reader.text());
           answer.u32(fields.length);
@@ -381,9 +381,9 @@ final class PresenceBoardHandle {
               ..text(value);
           }
         case 2:
-          answer.u8(await _host.drop(reader.text(), reader.text()) ? 1 : 0);
+          answer.u8(await _host.drop(topic: reader.text(), reference: reader.text()) ? 1 : 0);
         case 3:
-          await _host.publish(reader.text(), reader.text());
+          await _host.publish(topic: reader.text(), payload: reader.text());
         default:
           _host.log(_line(reader));
       }
@@ -456,7 +456,7 @@ final class RealtimeRoute {
 /// ```dart
 /// realtimeRoute('{"done":true}', isKept: true).keep; // 10000
 /// ```
-RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
+RealtimeRoute realtimeRoute({required String payload, required bool isKept}) {
   final answer = kitCall(
     op: _Op.route,
     write: (arguments) => arguments
@@ -480,7 +480,7 @@ RealtimeRoute realtimeRoute(String payload, {required bool isKept}) {
 /// ```dart
 /// realtimeReplayLimit('1761000000000-0', keep: const Duration(hours: 1), now: DateTime.now());
 /// ```
-int? realtimeReplayLimit(String after, {required Duration? keep, required DateTime now}) {
+int? realtimeReplayLimit({required String after, required Duration? keep, required DateTime now}) {
   final answer = kitCall(
     op: _Op.replay,
     write: (arguments) => arguments

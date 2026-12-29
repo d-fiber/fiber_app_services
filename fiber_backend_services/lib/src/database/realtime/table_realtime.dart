@@ -536,10 +536,11 @@ final class _Host implements TableRealtimeHost {
   _Host(this._name);
 
   @override
-  Future<void> publish(String name, String? key, String payload) => RealtimeBus.current.publishEncoded(
-    topic: Topic(name: name, key: key),
-    payload: payload,
-  );
+  Future<void> publish({required String name, required String? key, required String payload}) =>
+      RealtimeBus.current.publishEncoded(
+        topic: Topic(name: name, key: key),
+        payload: payload,
+      );
 
   @override
   void log(TableRealtimeLine line) {
@@ -558,5 +559,5 @@ final class _Host implements TableRealtimeHost {
   void delayed(double seconds) => TableRealtime._delays.observe(value: seconds, values: [_name]);
 
   @override
-  void lost() => TableRealtime._lost.add([_name]);
+  void lost() => TableRealtime._lost.add(values: [_name]);
 }

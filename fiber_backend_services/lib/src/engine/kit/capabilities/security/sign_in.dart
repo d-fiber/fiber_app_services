@@ -487,7 +487,7 @@ final class SignInAnswer {
 
   /// The [account] read again, or null when it is gone, and the reason it
   /// is [banned], if it is.
-  const SignInAnswer.reread(SignInAccount? account, {required String? banned})
+  const SignInAnswer.reread({required SignInAccount? account, required String? banned})
     : this._(code: 4, account: account, text: banned);
 
   /// The [token] spent or checked, or null when there is none.

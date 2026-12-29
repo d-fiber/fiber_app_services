@@ -114,11 +114,11 @@ final class ValkeyBroker implements Broker {
   Future<void> declare(String queue) => _broker.declare(queue);
 
   @override
-  Future<void> publish(String queue, String body) => _broker.publish(queue: queue, body: body);
+  Future<void> publish({required String queue, required String body}) => _broker.publish(queue: queue, body: body);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
@@ -153,14 +153,14 @@ final class ValkeyBroker implements Broker {
   }
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => _broker.extend(queue: queue, receipt: message.receipt as String);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => _broker.extend(queue: queue, receipt: message.receipt as String);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) =>
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) =>
       _broker.acknowledge(queue: queue, receipt: message.receipt as String);
 
   @override

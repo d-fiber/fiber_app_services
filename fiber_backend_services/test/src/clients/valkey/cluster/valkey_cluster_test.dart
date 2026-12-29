@@ -104,8 +104,9 @@ Object? Function(List<Object?> command) _movedUnlessOwned({
 Future<ValkeyClient> _cluster({required List<int> ports, String extra = ''}) async {
   final cluster = await ValkeyClient.initialize(
     ValkeyUrl.parse(
-      'valkey+cluster://:secret@'
-      '${ports.map((port) => '127.0.0.1:$port').join(',')}?pool=1$extra',
+      raw:
+          'valkey+cluster://:secret@'
+          '${ports.map((port) => '127.0.0.1:$port').join(',')}?pool=1$extra',
     ),
   );
   addTearDown(cluster.dispose);
@@ -339,15 +340,16 @@ void main() => group('ValkeyClient of a +cluster address', () {
     final received = Completer<String>();
     final subscriber = ValkeySubscriber(
       url: ValkeyUrl.parse(
-        'valkey+cluster://${valkey.userInfo}@127.0.0.1:$port,'
-        '${valkey.host}:${valkey.port}',
+        raw:
+            'valkey+cluster://${valkey.userInfo}@127.0.0.1:$port,'
+            '${valkey.host}:${valkey.port}',
       ),
       pattern: 'scribe-test:cluster:*',
       onMessage: (_, payload) => received.complete(payload),
     );
     addTearDown(subscriber.close);
     await subscriber.ready;
-    final publisher = await ValkeyClient.initialize(ValkeyUrl.parse(valkey.toString()));
+    final publisher = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkey.toString()));
     addTearDown(publisher.dispose);
 
     await publisher.command(['PUBLISH', 'scribe-test:cluster:news', 'hi']);

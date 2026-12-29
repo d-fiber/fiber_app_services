@@ -85,8 +85,8 @@ extension type ValkeyUrl._(engine.ValkeyUrl _address) implements engine.ValkeyUr
   /// network, and naming `VALKEY_CA_CERT` when [certificateAuthority] is not
   /// a PEM certificate or comes without `valkeys`. The message never quotes
   /// the address, which holds a password.
-  factory ValkeyUrl.parse(
-    String raw, {
+  factory ValkeyUrl.parse({
+    required String raw,
     String variable = 'VALKEY_URL',
     String? certificateAuthority,
     int sharedBy = 1,
@@ -94,7 +94,7 @@ extension type ValkeyUrl._(engine.ValkeyUrl _address) implements engine.ValkeyUr
     return ValkeyUrl._(
       configuredAddress(
         () => engine.ValkeyUrl.parse(
-          raw,
+          raw: raw,
           variable: variable,
           certificateAuthority: certificateAuthority,
           sharedBy: sharedBy,

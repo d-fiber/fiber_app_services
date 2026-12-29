@@ -60,11 +60,11 @@ final class _BrokenStore implements CacheStore {
   Future<bool> extend({required String key, required String token, required Duration hold}) async => _fail();
 
   @override
-  Future<bool> releaseAfter(
-    CacheWrite write,
-    String key,
-    String token,
-  ) async => _fail();
+  Future<bool> releaseAfter({
+    required CacheWrite write,
+    required String key,
+    required String token,
+  }) async => _fail();
 
   @override
   CacheEntry key(String key) => CacheEntry(
@@ -113,11 +113,11 @@ final class _ExtensionCounter implements CacheStore {
   Future<bool> release({required String key, required String token}) => inner.release(key: key, token: token);
 
   @override
-  Future<bool> releaseAfter(
-    CacheWrite write,
-    String key,
-    String token,
-  ) => inner.releaseAfter(write, key, token);
+  Future<bool> releaseAfter({
+    required CacheWrite write,
+    required String key,
+    required String token,
+  }) => inner.releaseAfter(write: write, key: key, token: token);
 
   @override
   CacheEntry key(String key) => CacheEntry(
@@ -534,7 +534,7 @@ void main() {
     test('a Valkey that refuses the connection fails an invalidation, '
         'not a read', () async {
       final client = await ValkeyClient.initialize(
-        ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=500'),
+        ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=500'),
       );
       addTearDown(client.dispose);
       CacheStore.use(ValkeyCacheStore(client: client));

@@ -156,15 +156,15 @@ final class ZoneTransaction {
   /// ```dart
   /// await ZoneTransaction.once(pool, scope.settings, sql);
   /// ```
-  static Future<PostgresAnswer?> once(
-    DatabasePool pool,
-    List<PostgresSetting> settings,
-    String sql, {
+  static Future<PostgresAnswer?> once({
+    required DatabasePool pool,
+    required List<PostgresSetting> settings,
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool describe = false,
   }) => pool.engine.once(
-    sql,
+    sql: sql,
     settings: settings,
     parameters: parameters,
     types: types,

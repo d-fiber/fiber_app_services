@@ -70,11 +70,11 @@ enum WebSocketOpening {
 /// webSocketOpening('GET', 'HTTP/1.1', {'upgrade': 'websocket'});
 /// // WebSocketOpening.invalid: no Connection, version or key
 /// ```
-WebSocketOpening webSocketOpening(
-  String method,
-  String version,
-  Map<String, String> headers,
-) {
+WebSocketOpening webSocketOpening({
+  required String method,
+  required String version,
+  required Map<String, String> headers,
+}) {
   final answer = kitCall(
     op: _Op.opening,
     write: (arguments) {
@@ -102,8 +102,8 @@ WebSocketOpening webSocketOpening(
 /// webSocketOriginAdmitted('https://app.test', scheme: 'https', host: 'app.test'); // true
 /// webSocketOriginAdmitted('https://evil.test', scheme: 'https', host: 'app.test'); // false
 /// ```
-bool webSocketOriginAdmitted(
-  String origin, {
+bool webSocketOriginAdmitted({
+  required String origin,
   required String scheme,
   required String host,
   List<String>? allowed,
@@ -126,7 +126,7 @@ bool webSocketOriginAdmitted(
 /// ```dart
 /// webSocketProtocol('bearer.abc, scribe', ['scribe']); // scribe
 /// ```
-String? webSocketProtocol(String? requested, List<String> preferred) => kitCall(
+String? webSocketProtocol({required String? requested, required List<String> preferred}) => kitCall(
   op: _Op.protocol,
   write: (arguments) => arguments
     ..texts([?requested])

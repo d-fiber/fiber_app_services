@@ -62,7 +62,7 @@ final class MailAddress {
   ///
   /// Throws an [ArgumentError] when either could break out of its header.
   MailAddress({required String email, this.name}) : email = email.trim() {
-    if (kit.mailAddressProblem(this.email, name: name) case final problem?) {
+    if (kit.mailAddressProblem(email: this.email, name: name) case final problem?) {
       throw ArgumentError(problem);
     }
   }
@@ -86,7 +86,7 @@ final class MailAddress {
   /// given in its ASCII form, `ada@xn--exmple-cua.com`.
   static MailAddress? tryParse(String text) {
     final parts = kit.splitMailAddress(text);
-    return kit.mailAddressProblem(parts.email, name: parts.name) == null
+    return kit.mailAddressProblem(email: parts.email, name: parts.name) == null
         ? MailAddress(email: parts.email, name: parts.name)
         : null;
   }

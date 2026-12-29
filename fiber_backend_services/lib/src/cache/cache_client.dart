@@ -305,25 +305,35 @@ final class _Call<T extends JsonModel> implements CacheCall {
   Future<String?> get(String key) => CacheStore.current.key(key).get();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) =>
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
       CacheStore.current.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => CacheStore.current.release(key: key, token: token);
+  Future<bool> release({required String key, required String token}) =>
+      CacheStore.current.release(key: key, token: token);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) =>
+  Future<bool> extend({required String key, required String token, required Duration hold}) =>
       CacheStore.current.extend(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> releaseAfter(String entryKey, String text, Duration ttl, String key, String token) =>
-      CacheStore.current.releaseAfter(CacheWrite(key: entryKey, value: text, ttl: ttl), key, token);
+  Future<bool> releaseAfter({
+    required String entryKey,
+    required String text,
+    required Duration ttl,
+    required String key,
+    required String token,
+  }) => CacheStore.current.releaseAfter(
+    write: CacheWrite(key: entryKey, value: text, ttl: ttl),
+    key: key,
+    token: token,
+  );
 
   @override
   Future<void> delete(List<String> keys) => CacheStore.current.keys(keys).delete();
 
   @override
-  Future<void> save(Map<String, String> texts, {required List<Duration> lifetimes}) {
+  Future<void> save({required Map<String, String> texts, required List<Duration> lifetimes}) {
     var index = 0;
     return CacheStore.current.all.save([
       for (final MapEntry(:key, :value) in texts.entries) CacheWrite(key: key, value: value, ttl: lifetimes[index++]),

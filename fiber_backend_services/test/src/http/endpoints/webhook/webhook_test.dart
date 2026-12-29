@@ -93,7 +93,7 @@ final class _Counted extends Webhook<Map<String, Object?>> {
     events.add(context.body['event']);
     return switch (context.body) {
       {'fail': true} => throw StateError('down'),
-      {'refuse': true} => throw const Refusal.invalid('Unknown event.'),
+      {'refuse': true} => throw const Refusal.invalid(message: 'Unknown event.'),
       _ => const Ok(value: {'handled': true}),
     };
   }
@@ -149,11 +149,11 @@ final class _Valve {
   final _sockets = <Socket>[];
   bool passing = true;
 
-  _Valve(this._server, {required this._target});
+  _Valve({required this._server, required this._target});
 
   static Future<_Valve> initialize(String url) async {
     final valve = _Valve(
-      await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+      server: await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
       target: Uri.parse(url),
     );
     valve._server.listen(valve._accept);

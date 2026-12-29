@@ -72,7 +72,7 @@ final class _Admission {
     if (allowed == AllowedCaller.anonymous && rule == null) return null;
     final scope = RequestScope.current;
     Future<AdmissionOutcome> ask(AdmissionStage stage) => admit(
-      RateLimiter.counter,
+      counter: RateLimiter.counter,
       caller: AdmittedCaller.values[allowed.index],
       stage: stage,
       identified: scope?.isIdentified ?? false,
@@ -148,7 +148,7 @@ Future<Response?> unprovenReservation(String? ip) => _quota(step: UnprovenQuotaS
 /// header that says the wait in whole seconds.
 Response _refusalOf(AdmissionRefused refused) {
   final refusal = refused.unavailable
-      ? Refusal.unavailable(refused.message, retryAfter: refused.retryAfter)
+      ? Refusal.unavailable(message: refused.message, retryAfter: refused.retryAfter)
       : Refusal.tooManyRequests(message: refused.message, retryAfter: refused.retryAfter);
   return Failure(refusal).toResponse();
 }
@@ -157,9 +157,9 @@ Response _refusalOf(AdmissionRefused refused) {
 /// failed proofs of [ip]: a `429` for an address past it, a `503` while it
 /// cannot be counted, or null.
 Future<Response?> _quota({required UnprovenQuotaStep step, required String? ip}) async => switch (await unprovenQuota(
-  RateLimiter.counter,
-  step,
-  ip,
+  counter: RateLimiter.counter,
+  step: step,
+  address: ip,
 )) {
   final AdmissionRefused refused => _refusalOf(refused),
   _ => null,

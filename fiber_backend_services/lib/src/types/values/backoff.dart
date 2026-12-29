@@ -77,9 +77,9 @@ final class Backoff {
   /// A count below one gives [first].
   Duration after(int failures) => Duration(
     microseconds: kit.backoffAfter(
-      first.inMicroseconds,
-      max.inMicroseconds,
-      failures,
+      first: first.inMicroseconds,
+      max: max.inMicroseconds,
+      failures: failures,
     ),
   );
 

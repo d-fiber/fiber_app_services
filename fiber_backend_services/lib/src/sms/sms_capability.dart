@@ -271,7 +271,7 @@ abstract final class SmsCapability {
                 );
             answer = const kit.SmsDeliveryAnswer.sent();
           } on CloudRefusal catch (refusal) {
-            answer = kit.SmsDeliveryAnswer.refused(refusal.message, status: refusal.status);
+            answer = kit.SmsDeliveryAnswer.refused(message: refusal.message, status: refusal.status);
           } on CloudUnavailable catch (unavailable, stackTrace) {
             failure = unavailable;
             failedAt = stackTrace;

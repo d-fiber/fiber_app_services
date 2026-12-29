@@ -40,9 +40,9 @@ Matcher _refusedOn({required String field, required String reason}) => throwsA(
 
 void main() {
   test('counts the length of a text in characters, not UTF-16 units', () {
-    expect(pgLimitLength('émoji 🙂', 7, 'name'), 'émoji 🙂');
+    expect(pgLimitLength(value: 'émoji 🙂', length: 7, field: 'name'), 'émoji 🙂');
     expect(
-      () => pgLimitLength('abcd', 3, 'code'),
+      () => pgLimitLength(value: 'abcd', length: 3, field: 'code'),
       _refusedOn(field: 'code', reason: 'at most 3 characters, not 4'),
     );
   });
@@ -69,64 +69,64 @@ void main() {
   });
 
   test('keeps bits to 0 and 1 and to their length', () {
-    expect(pgLimitBits('1010', 4, 'bits', exact: true), '1010');
-    expect(pgLimitBits('10', 4, 'bits'), '10');
-    expect(pgLimitBits('10', null, 'bits'), '10');
+    expect(pgLimitBits(value: '1010', length: 4, field: 'bits', exact: true), '1010');
+    expect(pgLimitBits(value: '10', length: 4, field: 'bits'), '10');
+    expect(pgLimitBits(value: '10', length: null, field: 'bits'), '10');
     expect(
-      () => pgLimitBits('10', 4, 'bits', exact: true),
+      () => pgLimitBits(value: '10', length: 4, field: 'bits', exact: true),
       _refusedOn(field: 'bits', reason: 'exactly 4 bits'),
     );
     expect(
-      () => pgLimitBits('10101', 4, 'bits'),
+      () => pgLimitBits(value: '10101', length: 4, field: 'bits'),
       _refusedOn(field: 'bits', reason: 'at most 4 bits'),
     );
     expect(
-      () => pgLimitBits('102', null, 'bits'),
+      () => pgLimitBits(value: '102', length: null, field: 'bits'),
       _refusedOn(field: 'bits', reason: '0 and 1'),
     );
   });
 
   test('keeps an integer to its column', () {
-    expect(pgLimitInt(32767, 16, 'small'), 32767);
-    expect(pgLimitInt(-32768, 16, 'small'), -32768);
-    expect(() => pgLimitInt(32768, 16, 'small'), _refusedOn(field: 'small', reason: '32767'));
+    expect(pgLimitInt(value: 32767, bits: 16, field: 'small'), 32767);
+    expect(pgLimitInt(value: -32768, bits: 16, field: 'small'), -32768);
+    expect(() => pgLimitInt(value: 32768, bits: 16, field: 'small'), _refusedOn(field: 'small', reason: '32767'));
     expect(
-      () => pgLimitInt(1 << 31, 32, 'count'),
+      () => pgLimitInt(value: 1 << 31, bits: 32, field: 'count'),
       _refusedOn(field: 'count', reason: '2147483647'),
     );
   });
 
   test('checks the typed rule of a column before it is sent', () {
-    expect(pgCheckRange(5, 0, 10, 'total'), 5);
+    expect(pgCheckRange(value: 5, min: 0, max: 10, field: 'total'), 5);
     expect(
-      () => pgCheckRange(-1, 0, null, 'total'),
+      () => pgCheckRange(value: -1, min: 0, max: null, field: 'total'),
       _refusedOn(field: 'total', reason: 'is at least 0'),
     );
     expect(
-      () => pgCheckRange(11, null, 10, 'total'),
+      () => pgCheckRange(value: 11, min: null, max: 10, field: 'total'),
       _refusedOn(field: 'total', reason: 'is at most 10'),
     );
-    expect(pgCheckOneOf('card', ['card', 'cash'], 'method'), 'card');
+    expect(pgCheckOneOf(value: 'card', values: ['card', 'cash'], field: 'method'), 'card');
     expect(
-      () => pgCheckOneOf('gold', ['card', 'cash'], 'method'),
+      () => pgCheckOneOf(value: 'gold', values: ['card', 'cash'], field: 'method'),
       _refusedOn(field: 'method', reason: 'is one of card, cash'),
     );
     expect(
-      () => pgCheckNotBlank('  ', 'name'),
+      () => pgCheckNotBlank(value: '  ', field: 'name'),
       _refusedOn(field: 'name', reason: 'is not blank'),
     );
     expect(
-      pgCheckLength('héllo', 2, 5, 'code'),
+      pgCheckLength(value: 'héllo', min: 2, max: 5, field: 'code'),
       'héllo',
       reason: 'counted in characters',
     );
     expect(
-      () => pgCheckLength('a', 2, 5, 'code'),
+      () => pgCheckLength(value: 'a', min: 2, max: 5, field: 'code'),
       _refusedOn(field: 'code', reason: 'holds 2 to 5 characters'),
     );
-    expect(pgCheckMatches('card_1', r'^card_[0-9]+$', 'cardId'), 'card_1');
+    expect(pgCheckMatches(value: 'card_1', pattern: r'^card_[0-9]+$', field: 'cardId'), 'card_1');
     expect(
-      () => pgCheckMatches('visa', r'^card_[0-9]+$', 'cardId'),
+      () => pgCheckMatches(value: 'visa', pattern: r'^card_[0-9]+$', field: 'cardId'),
       _refusedOn(field: 'cardId', reason: r'matches ^card_[0-9]+$'),
     );
   });

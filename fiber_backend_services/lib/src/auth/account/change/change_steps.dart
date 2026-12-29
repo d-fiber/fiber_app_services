@@ -433,7 +433,7 @@ final class ChangeRun {
               accountId: AccountId(id),
             );
             final options = kit.passkeyCreationOptions(
-              issued,
+              challenge: issued,
               rpId: webauthn!.rpId,
               rpName: runtime.issuerOf(role!),
               account: id,

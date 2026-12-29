@@ -38,7 +38,7 @@ void main() => group('ValkeySubscriber', () {
   test('hands over each message published after it is ready', () async {
     final received = Completer<String>();
     final subscriber = ValkeySubscriber(
-      url: ValkeyUrl.parse(valkeyTestUrl),
+      url: ValkeyUrl.parse(raw: valkeyTestUrl),
       pattern: 'engine-test:news:*',
       onMessage: (channel, payload) => received.complete('$channel $payload'),
     );
@@ -57,7 +57,7 @@ void main() => group('ValkeySubscriber', () {
     final broken = <ValkeyException>[];
     final down = ValkeySubscriber(
       url: ValkeyUrl.parse(
-        'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
+        raw: 'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
       ),
       pattern: 'engine-test:*',
       onMessage: (_, _) {},
@@ -65,7 +65,7 @@ void main() => group('ValkeySubscriber', () {
     );
     addTearDown(down.close);
     final up = ValkeySubscriber(
-      url: ValkeyUrl.parse(valkeyTestUrl),
+      url: ValkeyUrl.parse(raw: valkeyTestUrl),
       pattern: 'engine-test:*',
       onMessage: (_, _) {},
     );

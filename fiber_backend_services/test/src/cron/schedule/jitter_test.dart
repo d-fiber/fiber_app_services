@@ -39,8 +39,8 @@ void main() {
   test(
     'draws the same start for the same cron and occurrence',
     () => expect(
-      jitteredStart('report', max: jitter.max, occurrence: occurrence, following: following),
-      jitteredStart('report', max: const Duration(minutes: 10), occurrence: occurrence, following: following),
+      jitteredStart(name: 'report', max: jitter.max, occurrence: occurrence, following: following),
+      jitteredStart(name: 'report', max: const Duration(minutes: 10), occurrence: occurrence, following: following),
     ),
   );
 
@@ -51,7 +51,7 @@ void main() {
       'charlie',
       'delta',
       'echo',
-    ].map((name) => jitteredStart(name, max: jitter.max, occurrence: occurrence, following: following)).toSet();
+    ].map((name) => jitteredStart(name: name, max: jitter.max, occurrence: occurrence, following: following)).toSet();
     expect(starts.length, greaterThan(1));
     for (final start in starts) {
       expect(
@@ -66,7 +66,7 @@ void main() {
 
   test('stays below the time to the next occurrence', () {
     final soon = occurrence.add(const Duration(minutes: 1));
-    final start = jitteredStart('busy', max: const Duration(hours: 1), occurrence: occurrence, following: soon);
+    final start = jitteredStart(name: 'busy', max: const Duration(hours: 1), occurrence: occurrence, following: soon);
     expect(start.isBefore(soon), isTrue);
   });
 

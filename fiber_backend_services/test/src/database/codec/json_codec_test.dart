@@ -51,8 +51,8 @@ void main() {
     expect(pgDecodeTimestamp(pgEncodeTimestamp(at)), at);
     expect(pgDecodeDate(pgEncodeDate(at)), DateTime.utc(2026, 10));
     const clock = Duration(hours: 10, minutes: 30, microseconds: 500);
-    expect(pgDecodeTime(pgEncodeTime(clock)), clock);
-    expect(pgDecodeTime(pgEncodeTime(clock, withTimeZone: true)), clock);
+    expect(pgDecodeTime(pgEncodeTime(value: clock)), clock);
+    expect(pgDecodeTime(pgEncodeTime(value: clock, withTimeZone: true)), clock);
     for (final wait in const [
       Duration(minutes: 3),
       Duration(days: 2, hours: 1, milliseconds: 5),

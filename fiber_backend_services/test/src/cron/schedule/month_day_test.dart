@@ -34,7 +34,7 @@ void main() {
   int? dayIn({required MonthDay choice, required int year, required int month}) {
     final start = DateTime.utc(year, month);
     final fired = Schedule.monthly(
-      choice,
+      day: choice,
       at: TimeOfDay.midnight,
     ).next(start.subtract(const Duration(microseconds: 1)));
     return fired.month == month ? fired.day : null;
@@ -67,9 +67,9 @@ void main() {
 
   test('finds the last and the nth of a weekday', () {
     expect(dayIn(choice: const MonthDay.lastOf(Weekday.friday), year: 2026, month: 11), 27);
-    expect(dayIn(choice: const MonthDay.nth(2, Weekday.friday), year: 2026, month: 11), 13);
-    expect(dayIn(choice: const MonthDay.nth(5, Weekday.monday), year: 2026, month: 11), 30);
-    expect(dayIn(choice: const MonthDay.nth(5, Weekday.friday), year: 2026, month: 11), isNull);
+    expect(dayIn(choice: const MonthDay.nth(rank: 2, weekday: Weekday.friday), year: 2026, month: 11), 13);
+    expect(dayIn(choice: const MonthDay.nth(rank: 5, weekday: Weekday.monday), year: 2026, month: 11), 30);
+    expect(dayIn(choice: const MonthDay.nth(rank: 5, weekday: Weekday.friday), year: 2026, month: 11), isNull);
   });
 
   test('refuses numbers outside their bounds, even built at run time', () {

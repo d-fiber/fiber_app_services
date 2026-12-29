@@ -212,15 +212,15 @@ void main() {
       );
 
       // Act
-      final added = addToProcessMetric(handle, values: ['a'], amount: 2);
+      final added = addToProcessMetric(handle: handle, values: ['a'], amount: 2);
       final again = declareProcessMetric(
         name: 'binding_test_total',
         help: 'A.',
         kind: PrometheusKind.counter,
         labels: ['x'],
       );
-      final wrong = addToProcessMetric(handle, values: [], amount: 1);
-      final negative = addToProcessMetric(handle, values: ['a'], amount: -1);
+      final wrong = addToProcessMetric(handle: handle, values: [], amount: 1);
+      final negative = addToProcessMetric(handle: handle, values: ['a'], amount: -1);
 
       // Assert
       expect(added, MetricRecorded.counted);

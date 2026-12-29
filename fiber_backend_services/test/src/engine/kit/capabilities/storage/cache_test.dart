@@ -45,7 +45,7 @@ void main() {
     final now = DateTime.fromMicrosecondsSinceEpoch(5000, isUtc: true);
     expect(
       cacheServedUntil(
-        expiresAt,
+        expiresAt: expiresAt,
         now: now,
         ttl: const Duration(microseconds: 4000),
         generation: 'g',

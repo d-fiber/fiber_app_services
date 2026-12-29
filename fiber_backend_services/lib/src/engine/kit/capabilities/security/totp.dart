@@ -44,7 +44,7 @@ abstract final class _Op {
 /// ```dart
 /// totpCode(utf8.encode('12345678901234567890'), 1); // 287082
 /// ```
-String totpCode(List<int> secret, int step) => kitCall(
+String totpCode({required List<int> secret, required int step}) => kitCall(
   op: _Op.code,
   write: (arguments) => arguments
     ..bytes(secret)
@@ -61,7 +61,7 @@ String totpCode(List<int> secret, int step) => kitCall(
 /// ```dart
 /// totpMatchingStep(secret, '287082', DateTime.utc(1970, 1, 1, 0, 0, 59)); // 1
 /// ```
-int? totpMatchingStep(List<int> secret, String code, DateTime now) {
+int? totpMatchingStep({required List<int> secret, required String code, required DateTime now}) {
   final reader = kitCall(
     op: _Op.match,
     write: (arguments) => arguments

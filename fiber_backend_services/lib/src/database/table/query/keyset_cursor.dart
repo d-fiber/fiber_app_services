@@ -40,6 +40,6 @@ String _encodeCursor({required Map<String, Object?> row, required List<String> c
 
 /// The refusal of a cursor that this query did not give.
 const Refusal _forgedCursor = Refusal.invalid(
-  'the cursor is not one of ours',
+  message: 'the cursor is not one of ours',
   field: 'after',
 );

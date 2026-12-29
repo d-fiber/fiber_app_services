@@ -107,9 +107,12 @@ void main() {
       expect(const Ok(value: 'hi'), isOk);
       expect(const Ok(value: null, status: 204), isNoContent);
       expect(const Failure(Refusal.conflict('Taken.')), isConflict);
-      expectBody(const Ok(value: 'hi'), body: 'hi');
+      expectBody(
+        result: const Ok(value: 'hi'),
+        body: 'hi',
+      );
       expectJsonBody(
-        const Failure(Refusal.missing('Gone.')),
+        result: const Failure(Refusal.missing('Gone.')),
         body: {
           'error': {'kind': 'missing', 'message': 'Gone.'},
         },
@@ -164,14 +167,17 @@ void main() {
     test('check a text or JSON body', () {
       final context = TestRequestContext(path: '/')..provide<String>('hi');
 
-      expectJsonBody(_route(context.context), body: {'greeting': 'hi'});
-      expectBody(Response(body: 'plain'), body: 'plain');
+      expectJsonBody(result: _route(context.context), body: {'greeting': 'hi'});
+      expectBody(
+        result: Response(body: 'plain'),
+        body: 'plain',
+      );
     });
 
     test(
       'check the methods a route refuses',
       () => expectNotAllowedMethods(
-        _route,
+        handler: _route,
         contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
         allowedMethods: [HttpMethod.get],
       ),
@@ -181,7 +187,7 @@ void main() {
       'fail when a route accepts a method it should refuse',
       () => expectLater(
         expectNotAllowedMethods(
-          _route,
+          handler: _route,
           contextBuilder: (method) => TestRequestContext(path: '/', method: method)..provide<String>('hi'),
           allowedMethods: [HttpMethod.post],
         ),

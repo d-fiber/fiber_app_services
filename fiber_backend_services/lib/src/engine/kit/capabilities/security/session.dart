@@ -116,8 +116,8 @@ final class SessionRefreshAnswer {
   /// The row of the session: its [account], the digest of its current
   /// secret unless the row was read without it, when it last turned and
   /// when it ends.
-  SessionRefreshAnswer.found(
-    String account, {
+  SessionRefreshAnswer.found({
+    required String account,
     required String? refreshHash,
     required DateTime refreshedAt,
     required DateTime expiresAt,
@@ -432,7 +432,7 @@ final class AliveSessions {
 /// ```dart
 /// final isRecent = isRecentSession(now, expiresAt: row.expiresAt, authenticatedAt: row.authenticatedAt);
 /// ```
-bool isRecentSession(DateTime now, {DateTime? expiresAt, DateTime? authenticatedAt}) => kitCall(
+bool isRecentSession({required DateTime now, DateTime? expiresAt, DateTime? authenticatedAt}) => kitCall(
   op: _Op.recent,
   write: (arguments) {
     arguments.i64(now.microsecondsSinceEpoch);

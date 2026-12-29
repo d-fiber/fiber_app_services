@@ -97,7 +97,7 @@ final class Failed extends Outcome {
   final StackTrace stackTrace;
 
   /// A try that threw [error], with [stackTrace], at [endedAt].
-  const Failed(this.error, this.stackTrace, {required super.startedAt, required super.endedAt});
+  const Failed({required this.error, required this.stackTrace, required super.startedAt, required super.endedAt});
 
   @override
   CronStatus get status => CronStatus.failed;

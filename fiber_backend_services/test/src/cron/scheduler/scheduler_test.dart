@@ -265,7 +265,7 @@ void main() {
 
   group('catch-up', () {
     CronClientBuilder nightly(void Function() run) => CronClientBuilder('nightly')
-      ..schedule(Schedule.daily(const [TimeOfDay(hour: 3)]))
+      ..schedule(Schedule.daily(times: const [TimeOfDay(hour: 3)]))
       ..run((_) async => run());
 
     test(
@@ -318,7 +318,7 @@ void main() {
       final plain = await Scheduler.initialize(
         crons: [
           CronClientBuilder('plain')
-            ..schedule(Schedule.daily(const [TimeOfDay(hour: 3, minute: 15)]))
+            ..schedule(Schedule.daily(times: const [TimeOfDay(hour: 3, minute: 15)]))
             ..run((_) async => runs++),
         ],
       );
@@ -370,7 +370,7 @@ void main() {
       final delays = {
         for (var instance = 0; instance < 3; instance++)
           jitteredStart(
-            'hourly-report',
+            name: 'hourly-report',
             max: const Duration(minutes: 10),
             occurrence: occurrence,
             following: occurrence.add(const Duration(hours: 1)),
@@ -491,7 +491,7 @@ void main() {
         CronRun? seen;
         final onDemand = CronClientBuilder('on-demand')
           ..schedule(
-            Schedule.monthly(const MonthDay.on(1), at: TimeOfDay.midnight),
+            Schedule.monthly(day: const MonthDay.on(1), at: TimeOfDay.midnight),
           )
           ..run((run) async => seen = run);
         final scheduler = await Scheduler.initialize(crons: [onDemand]);

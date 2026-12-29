@@ -92,7 +92,7 @@ Future<List<int>> _collected(Stream<List<int>> stream) async {
 Refusal _tooLarge(int maxBytes) => Refusal.tooLarge('The body is over $maxBytes bytes.');
 
 /// The refusal of a body that did not arrive before its deadline, a 400.
-Refusal _late() => const Refusal.invalid('The body did not arrive in time.');
+Refusal _late() => const Refusal.invalid(message: 'The body did not arrive in time.');
 
 /// The chunks of [stream] as they arrive, ended with a [Refusal.tooLarge]
 /// as soon as the bytes so far pass [maxBytes], or with a
@@ -178,7 +178,7 @@ String _bodyText({required List<int> bytes, required Map<String, String> headers
   try {
     return encoding.decode(bytes);
   } on FormatException {
-    throw const Refusal.invalid('The body is not valid text in its charset.');
+    throw const Refusal.invalid(message: 'The body is not valid text in its charset.');
   }
 }
 

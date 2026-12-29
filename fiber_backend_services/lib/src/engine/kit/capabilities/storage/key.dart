@@ -104,9 +104,9 @@ KeyTemplateParts parseKeyTemplate(
 /// fillKeyTemplate(['avatars', '{account}'], ['ada']); // avatars/ada
 /// fillKeyTemplate(['a', '{x}', '{y}'], ['1'], isPrefix: true); // a/1/
 /// ```
-String fillKeyTemplate(
-  List<String> segments,
-  List<String> arguments, {
+String fillKeyTemplate({
+  required List<String> segments,
+  required List<String> arguments,
   bool isPrefix = false,
 }) {
   final answer = kitCall(

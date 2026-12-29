@@ -38,8 +38,8 @@ import '../support/environment.dart';
 
 void main() async {
   brokerConformity(
-    'ValkeyBroker',
-    () => ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl())),
+    description: 'ValkeyBroker',
+    create: () => ValkeyBroker.initialize(url: ValkeyUrl.parse(raw: valkeyTestUrl())),
     visibility: const Duration(milliseconds: 300),
   );
 
@@ -50,8 +50,8 @@ void main() async {
     const visibility = Duration(milliseconds: 20);
 
     setUp(() async {
-      broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl()));
-      client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(raw: valkeyTestUrl()));
+      client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl()));
       queue = 'bodiless-${Identifier.next()}';
       await broker.declare(queue);
     });
@@ -64,7 +64,7 @@ void main() async {
     Future<List<ReceivedMessage>> receiveAfterVisibility() async {
       await Future<void>.delayed(visibility * 3);
       return broker.receive(
-        queue,
+        queue: queue,
         max: 10,
         visibility: visibility,
         wait: Duration.zero,
@@ -75,7 +75,7 @@ void main() async {
         ((await client.command(['XPENDING', 'q:$queue', ValkeyBroker.group]))! as List<Object?>)[0];
 
     test('leaves nothing pending when deleted while pending', () async {
-      await broker.publish(queue, 'job');
+      await broker.publish(queue: queue, body: 'job');
       final [message] = await receiveAfterVisibility();
       await client.command(['XDEL', 'q:$queue', message.receipt]);
       expect(await receiveAfterVisibility(), isEmpty);
@@ -100,7 +100,7 @@ void main() async {
   });
 
   test('creates its group again when Valkey lost it, and goes on', () async {
-    final url = ValkeyUrl.parse(valkeyTestUrl());
+    final url = ValkeyUrl.parse(raw: valkeyTestUrl());
     final broker = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
     final queue = 'flushed-${Identifier.next()}';
@@ -111,9 +111,9 @@ void main() async {
     });
     await broker.declare(queue);
     await client.command(['DEL', 'q:$queue']);
-    await broker.publish(queue, 'after the flush');
+    await broker.publish(queue: queue, body: 'after the flush');
     final received = await broker.receive(
-      queue,
+      queue: queue,
       max: 10,
       visibility: const Duration(seconds: 30),
       wait: Duration.zero,
@@ -123,7 +123,7 @@ void main() async {
 
   test('hands over an entry whose body is not UTF-8, which the worker '
       'buries as unreadable, and keeps reading the stream', () async {
-    final url = ValkeyUrl.parse(valkeyTestUrl());
+    final url = ValkeyUrl.parse(raw: valkeyTestUrl());
     final broker = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
     final queue = 'raw-${Identifier.next()}';
@@ -140,10 +140,10 @@ void main() async {
       'body',
       const [0x7b, 0xff, 0xfe, 0x7d],
     ]);
-    await broker.publish(queue, '{"job":"next"}');
+    await broker.publish(queue: queue, body: '{"job":"next"}');
 
     final messages = await broker.receive(
-      queue,
+      queue: queue,
       max: 10,
       visibility: const Duration(seconds: 30),
       wait: Duration.zero,
@@ -163,7 +163,7 @@ void main() async {
   });
 
   test('keeps the streams of two prefixes apart', () async {
-    final url = ValkeyUrl.parse(valkeyTestUrl());
+    final url = ValkeyUrl.parse(raw: valkeyTestUrl());
     final staging = await ValkeyBroker.initialize(url: url, prefix: 'staging-');
     final production = await ValkeyBroker.initialize(url: url);
     final client = await ValkeyClient.initialize(url);
@@ -176,11 +176,11 @@ void main() async {
     });
     await staging.declare(queue);
     await production.declare(queue);
-    await staging.publish(queue, 'staging job');
+    await staging.publish(queue: queue, body: 'staging job');
     expect(await client.command(['XLEN', 'staging-q:$queue']), 1);
     expect(
       await production.receive(
-        queue,
+        queue: queue,
         max: 10,
         visibility: const Duration(seconds: 1),
         wait: Duration.zero,
@@ -193,8 +193,8 @@ void main() async {
   test(
     'keeps a dead-letter stream to its cap',
     () async {
-      final broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(valkeyTestUrl()));
-      final client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+      final broker = await ValkeyBroker.initialize(url: ValkeyUrl.parse(raw: valkeyTestUrl()));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl()));
       addTearDown(() async {
         await client.command(['DEL', 'q:cap-test-dead']);
         await client.dispose();
@@ -204,7 +204,7 @@ void main() async {
       await client.command(['DEL', 'q:cap-test-dead']);
       for (var index = 0; index < ValkeyBroker.deadLetterCap + 500; index++) {
         if (index % 1000 == 0) await Future<void>.delayed(Duration.zero);
-        await broker.publish('cap-test-dead', 'job');
+        await broker.publish(queue: 'cap-test-dead', body: 'job');
       }
       final length = await client.command(['XLEN', 'q:cap-test-dead']);
       expect(

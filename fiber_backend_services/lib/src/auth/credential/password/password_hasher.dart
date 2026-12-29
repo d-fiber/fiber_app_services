@@ -122,7 +122,7 @@ final class PasswordHasher {
   /// The derived bytes are compared in constant time. A malformed [encoded]
   /// answers false.
   Future<bool> verify({required String password, required String encoded}) => _bounded(
-    () => Isolate.run(() => kit.verifyPassword(password, encoded)),
+    () => Isolate.run(() => kit.verifyPassword(password: password, encoded: encoded)),
   );
 
   /// Spends the time of one verification against nothing, so that a
@@ -135,7 +135,7 @@ final class PasswordHasher {
 
   /// Whether [encoded] was made with parameters other than this hasher's.
   bool needsRehash(String encoded) => kit.passwordNeedsRehash(
-    encoded,
+    encoded: encoded,
     memoryKib: memoryKib,
     iterations: iterations,
   );
@@ -148,7 +148,7 @@ final class PasswordHasher {
     if (_running >= concurrency) {
       if (_waiting.length >= maxWaiting) {
         throw const Refusal.unavailable(
-          'Too many passwords are being checked. Try again in a moment.',
+          message: 'Too many passwords are being checked. Try again in a moment.',
           retryAfter: busyRetryAfter,
         );
       }

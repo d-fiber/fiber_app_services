@@ -92,8 +92,8 @@ void main() {
         sql: "SET search_path TO pg_catalog; SET fiber.scope TO 'system'",
       ),
       Migration.concurrently(
-        'session_settings_outside',
-        "SET search_path TO pg_catalog; SET fiber.role TO 'admin'",
+        name: 'session_settings_outside',
+        sql: "SET search_path TO pg_catalog; SET fiber.role TO 'admin'",
       ),
       Migration(name: 'create_after', sql: 'CREATE TABLE created_after (id int)'),
     ]);
@@ -146,7 +146,7 @@ void main() {
       directUrl: direct == null ? null : '$direct&schema=$schema&pool=2&query_timeout_ms=300',
     );
     Migrations.register('failing', const [
-      Migration.concurrently('outside', 'SELECT 1'),
+      Migration.concurrently(name: 'outside', sql: 'SELECT 1'),
       Migration(name: 'broken', sql: 'SELECT 1 / 0'),
     ]);
     await expectLater(Postgres.migrate(), throwsA(anything));
@@ -178,8 +178,8 @@ INSERT INTO codes VALUES ('a'), ('a');
 ''',
         ),
         Migration.concurrently(
-          'index_codes',
-          'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS codes_code ON codes (code)',
+          name: 'index_codes',
+          sql: 'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS codes_code ON codes (code)',
         ),
       ]);
       await expectLater(Postgres.migrate(), throwsA(anything));

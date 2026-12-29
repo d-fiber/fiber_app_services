@@ -158,7 +158,7 @@ bool _admits({
 }) {
   final uri = request.uri;
   return webSocketOriginAdmitted(
-    origin,
+    origin: origin,
     scheme: uri.scheme,
     host: uri.hasPort ? '${uri.host}:${uri.port}' : uri.host,
     allowed: allowedOrigins,
@@ -189,9 +189,9 @@ Handler _upgrader({
     final headers = request.headers;
     final exchange = engineRequestOf(request);
     switch (webSocketOpening(
-      request.method.value,
-      exchange?.head.version ?? 'HTTP/1.1',
-      headers,
+      method: request.method.value,
+      version: exchange?.head.version ?? 'HTTP/1.1',
+      headers: headers,
     )) {
       case WebSocketOpening.plain:
         return _notFound();
@@ -211,8 +211,8 @@ Handler _upgrader({
     }
     if (!exchange.head.opensWebSocket) return _badRequest('a header misses or is not what RFC 6455 asks.');
     final protocol = webSocketProtocol(
-      headers['sec-websocket-protocol'],
-      preferred,
+      requested: headers['sec-websocket-protocol'],
+      preferred: preferred,
     );
     final socket = exchange.acceptWebSocket(
       protocol: protocol,

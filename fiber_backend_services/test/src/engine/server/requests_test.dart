@@ -231,8 +231,8 @@ void main() {
       onRequest: (request) => request.respond(200),
     );
     final worker = EngineWorker.attach(
-      server.address,
-      (request) => request.respond(200),
+      address: server.address,
+      onRequest: (request) => request.respond(200),
     );
     await send(server: server, method: 'GET', path: '/todos/1');
 

@@ -40,7 +40,7 @@ final class _StoredAttachment extends MailAttachment {
 
   /// The file of [bucket] at the key [arguments] give, named [filename]
   /// in the email.
-  _StoredAttachment(this.bucket, this.arguments, {required String filename}) : super._(filename);
+  _StoredAttachment({required this.bucket, required this.arguments, required String filename}) : super._(filename);
 
   /// This file as the queue carries it, with the key, type and size the
   /// index of the storage knows.
@@ -108,7 +108,7 @@ final class _IndexedAttachment extends _QueuedAttachment {
   @override
   Future<BytesAttachment?> load() async {
     final bytes = await BucketCapability.store.key(key, visibility: visibility).get();
-    return bytes == null ? null : BytesAttachment(bytes, filename: filename, contentType: contentType);
+    return bytes == null ? null : BytesAttachment(bytes: bytes, filename: filename, contentType: contentType);
   }
 
   @override

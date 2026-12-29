@@ -61,4 +61,4 @@ Future<String?> banReasonOf(Account account) async {
 }
 
 /// Whether [ban] still holds now: it has no end, or its end is to come.
-bool banHoldsNow(Ban ban) => kit.isBanHolding(Clock.now(), until: ban.until);
+bool banHoldsNow(Ban ban) => kit.isBanHolding(now: Clock.now(), until: ban.until);

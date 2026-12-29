@@ -267,7 +267,9 @@ void main() {
     'refuses every proof with 503 while Valkey cannot be reached, and '
     'serves a route open to anyone',
     () async {
-      final unreachable = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'));
+      final unreachable = await ValkeyClient.initialize(
+        ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'),
+      );
       addTearDown(unreachable.dispose);
       RateLimiter.useLimiter(ValkeyRateLimiter(unreachable));
 

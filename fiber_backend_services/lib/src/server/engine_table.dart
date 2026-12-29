@@ -97,7 +97,7 @@ final class EngineTable {
     String? alchemySite,
   }) {
     Response notFound(RequestContext context) => RouteTable.routeNotFound;
-    final alchemy = development ? withAlchemy(notFound, api: alchemyApi, site: alchemySite) : notFound;
+    final alchemy = development ? withAlchemy(project: notFound, api: alchemyApi, site: alchemySite) : notFound;
     final reserved = [
       EngineEntry(
         route: _answered(methods: const ['GET'], pattern: _livePath, answer: engine.EngineAnswer.health),

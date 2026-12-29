@@ -47,7 +47,7 @@ import 'package:fiber_backend_services/src/types/errors/refusal.dart';
 int readQueryNumber({required Map<String, String> query, required String name, required int fallback}) {
   final raw = query[name];
   if (raw == null || raw.isEmpty) return fallback;
-  return kit.wholeNumber(raw) ?? (throw Refusal.invalid('$name is not a number', field: name));
+  return kit.wholeNumber(raw) ?? (throw Refusal.invalid(message: '$name is not a number', field: name));
 }
 
 /// Checks that [size] is a page size from 1 to [maxSize].
@@ -55,6 +55,6 @@ int readQueryNumber({required Map<String, String> query, required String name, r
 /// Throws a [Refusal] of kind `invalid` on `size` otherwise.
 void checkPageSize({required int size, required int maxSize}) {
   if (size < 1 || size > maxSize) {
-    throw Refusal.invalid('size must be 1 to $maxSize', field: 'size');
+    throw Refusal.invalid(message: 'size must be 1 to $maxSize', field: 'size');
   }
 }

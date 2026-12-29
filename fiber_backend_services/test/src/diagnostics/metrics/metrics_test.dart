@@ -41,9 +41,9 @@ void main() {
         help: 'Emails sent.',
         labels: ['template'],
       )
-      ..add(['welcome'])
-      ..add(['welcome'], 2)
-      ..add(['reset']);
+      ..add(values: ['welcome'])
+      ..add(values: ['welcome'], amount: 2)
+      ..add(values: ['reset']);
 
     expect(
       Metrics.render(),
@@ -90,7 +90,7 @@ void main() {
       'app_total',
       help: 'Help with \\ and\nbreak.',
       labels: ['path'],
-    ).add(['/a"b\\c\nd']);
+    ).add(values: ['/a"b\\c\nd']);
 
     final text = Metrics.render();
 
@@ -136,8 +136,8 @@ void main() {
     final counter = Metrics.counter('app_total', help: 'A.', labels: ['x']);
 
     expect(counter.add, throwsArgumentError);
-    expect(() => counter.add(['a', 'b']), throwsArgumentError);
-    expect(() => counter.add(['a'], -1), throwsArgumentError);
+    expect(() => counter.add(values: ['a', 'b']), throwsArgumentError);
+    expect(() => counter.add(values: ['a'], amount: -1), throwsArgumentError);
   });
 
   test('counts past its most series under other, with one warning', () {
@@ -147,7 +147,7 @@ void main() {
     final counter = Metrics.counter('app_total', help: 'A.', labels: ['id']);
 
     for (var index = 0; index < Metrics.maxSeries + 5; index++) {
-      counter.add(['$index']);
+      counter.add(values: ['$index']);
     }
 
     final page = Metrics.render();
@@ -162,14 +162,14 @@ void main() {
   });
 
   test('counts every isolate of the process into the same metrics', () async {
-    final counter = Metrics.counter('app_total', help: 'A.', labels: ['x'])..add(['a']);
+    final counter = Metrics.counter('app_total', help: 'A.', labels: ['x'])..add(values: ['a']);
 
     await Isolate.run(
       () => Metrics.counter('app_total', help: 'A.', labels: ['x'])
-        ..add(['a'], 2)
-        ..add(['b']),
+        ..add(values: ['a'], amount: 2)
+        ..add(values: ['b']),
     );
-    counter.add(['b']);
+    counter.add(values: ['b']);
 
     expect(
       Metrics.render(),

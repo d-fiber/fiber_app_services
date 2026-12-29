@@ -179,9 +179,9 @@ void main() {
 
   test('runs a statement with its settings in one transaction, or answers null', () async {
     // Act
-    final answer = await pool.once(_owner, settings: [_alice]);
-    final quoted = await pool.once(_owner, settings: [_quoted]);
-    final empty = await pool.once(_owner, settings: const []);
+    final answer = await pool.once(sql: _owner, settings: [_alice]);
+    final quoted = await pool.once(sql: _owner, settings: [_quoted]);
+    final empty = await pool.once(sql: _owner, settings: const []);
     final outside = await pool.execute(_owner);
 
     // Assert

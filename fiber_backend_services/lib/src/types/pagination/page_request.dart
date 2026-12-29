@@ -73,11 +73,11 @@ final class PageRequest {
     int maxOffset = defaultMaxOffset,
   }) {
     if (offset < 0) {
-      throw const Refusal.invalid('offset is negative', field: 'offset');
+      throw const Refusal.invalid(message: 'offset is negative', field: 'offset');
     }
     if (offset > maxOffset) {
       throw Refusal.invalid(
-        'offset must be at most $maxOffset',
+        message: 'offset must be at most $maxOffset',
         field: 'offset',
       );
     }

@@ -94,7 +94,7 @@ abstract final class Valkey {
     int sharedBy = 1,
   }) async {
     final address = ValkeyUrl.parse(
-      url,
+      raw: url,
       certificateAuthority: certificateAuthority,
       sharedBy: sharedBy,
     );

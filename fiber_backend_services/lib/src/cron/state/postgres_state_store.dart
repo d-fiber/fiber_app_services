@@ -83,7 +83,7 @@ final class PostgresStateStore implements StateStore {
   static kit.CronStateStatements get _statements => kit.cronStateTexts.statements;
 
   @override
-  Future<void> started(CronTry attempt, DateTime at) => Postgres.internalSql(
+  Future<void> started({required CronTry attempt, required DateTime at}) => Postgres.internalSql(
     sql: _statements.started,
     parameters: [
       attempt.cron.name,
@@ -92,7 +92,7 @@ final class PostgresStateStore implements StateStore {
   );
 
   @override
-  Future<void> ended(CronTry attempt, Outcome outcome) {
+  Future<void> ended({required CronTry attempt, required Outcome outcome}) {
     final kept = StateStore.endedTexts(attempt: attempt, outcome: outcome);
     return Postgres.internalSql(sql: _statements.ended, parameters: [attempt.cron.name, kept.json, kept.success]);
   }

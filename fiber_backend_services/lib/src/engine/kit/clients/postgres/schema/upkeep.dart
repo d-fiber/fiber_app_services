@@ -83,7 +83,7 @@ String quotePostgresName(String name) {
 /// ```dart
 /// await Postgres.execute(postgresExpiryPurgeSql('sessions', 'created_at'), [3600, 1000]);
 /// ```
-String postgresExpiryPurgeSql(String table, String column) {
+String postgresExpiryPurgeSql({required String table, required String column}) {
   final answer = kitCall(
     op: SchemaOp.expiryPurge,
     write: (arguments) => arguments
@@ -107,7 +107,7 @@ String postgresExpiryPurgeSql(String table, String column) {
 /// ```dart
 /// postgresRefreshSql('daily_totals', isConcurrent: true); // 'REFRESH MATERIALIZED VIEW CONCURRENTLY "daily_totals"'
 /// ```
-String postgresRefreshSql(String view, {required bool isConcurrent}) {
+String postgresRefreshSql({required String view, required bool isConcurrent}) {
   final answer = kitCall(
     op: SchemaOp.refresh,
     write: (arguments) => arguments

@@ -64,9 +64,9 @@ import 'package:test/test.dart';
 ///   );
 /// }
 /// ```
-void brokerConformity(
-  String description,
-  FutureOr<Broker> Function() create, {
+void brokerConformity({
+  required String description,
+  required FutureOr<Broker> Function() create,
   Duration visibility = const Duration(seconds: 1),
 }) => group('$description keeps the promises of Broker:', () {
   late Broker broker;
@@ -81,14 +81,14 @@ void brokerConformity(
   tearDown(() => broker.dispose());
 
   Future<List<ReceivedMessage>> receive({int max = 10, Duration? hide}) => broker.receive(
-    queue,
+    queue: queue,
     max: max,
     visibility: hide ?? visibility,
     wait: wait,
   );
 
   test('hands out what was published, never delivered before', () async {
-    await broker.publish(queue, 'first');
+    await broker.publish(queue: queue, body: 'first');
     final messages = await receive();
     expect(messages.map((d) => d.body).toList(), ['first']);
     expect(messages.single.redeliveries, 0);
@@ -96,7 +96,7 @@ void brokerConformity(
 
   test('accepts a second declaration of the same queue', () async {
     await broker.declare(queue);
-    await broker.publish(queue, 'kept');
+    await broker.publish(queue: queue, body: 'kept');
     expect((await receive()).map((d) => d.body).toList(), ['kept']);
   });
 
@@ -109,7 +109,7 @@ void brokerConformity(
   test('answers at once when asked not to wait', () async {
     final stopwatch = Stopwatch()..start();
     final messages = await broker.receive(
-      queue,
+      queue: queue,
       max: 10,
       visibility: visibility,
       wait: Duration.zero,
@@ -120,32 +120,32 @@ void brokerConformity(
 
   test('hands out no more than asked', () async {
     for (var index = 0; index < 3; index++) {
-      await broker.publish(queue, 'message $index');
+      await broker.publish(queue: queue, body: 'message $index');
     }
     final first = await receive(max: 2, hide: const Duration(seconds: 30));
     expect(first.length, inInclusiveRange(1, 2));
   });
 
   test('hides a message from other receivers while it is held', () async {
-    await broker.publish(queue, 'held');
+    await broker.publish(queue: queue, body: 'held');
     expect(await receive(hide: const Duration(seconds: 30)), hasLength(1));
     expect(await receive(), isEmpty);
   });
 
   test('hides a message held or extended for under a second', () async {
     const short = Duration(milliseconds: 400);
-    await broker.publish(queue, 'brief');
+    await broker.publish(queue: queue, body: 'brief');
     final message = (await receive(hide: short)).single;
     final held = await broker.receive(
-      queue,
+      queue: queue,
       max: 10,
       visibility: visibility,
       wait: Duration.zero,
     );
     expect(held, isEmpty, reason: 'a visibility under a second hid nothing');
-    await broker.extend(queue, message, short);
+    await broker.extend(queue: queue, message: message, visibility: short);
     final extended = await broker.receive(
-      queue,
+      queue: queue,
       max: 10,
       visibility: visibility,
       wait: Duration.zero,
@@ -160,14 +160,14 @@ void brokerConformity(
   test(
     'counts the visibility of an extended message from the extension',
     () async {
-      await broker.publish(queue, 'long');
+      await broker.publish(queue: queue, body: 'long');
       final message = (await receive()).single;
       final step = visibility * 0.6;
       await Future<void>.delayed(step);
-      await broker.extend(queue, message, visibility);
+      await broker.extend(queue: queue, message: message, visibility: visibility);
       await Future<void>.delayed(step);
       final during = await broker.receive(
-        queue,
+        queue: queue,
         max: 10,
         visibility: visibility,
         wait: Duration.zero,
@@ -185,9 +185,9 @@ void brokerConformity(
   );
 
   test('never hands out an acknowledged message again', () async {
-    await broker.publish(queue, 'done');
+    await broker.publish(queue: queue, body: 'done');
     final message = (await receive()).single;
-    await broker.acknowledge(queue, message);
+    await broker.acknowledge(queue: queue, message: message);
     await Future<void>.delayed(visibility * 2);
     expect(await receive(), isEmpty);
   });
@@ -195,7 +195,7 @@ void brokerConformity(
   test(
     'hands a message out again once its visibility runs out, counting it',
     () async {
-      await broker.publish(queue, 'dropped');
+      await broker.publish(queue: queue, body: 'dropped');
       expect((await receive()).single.redeliveries, 0);
       await Future<void>.delayed(
         visibility + const Duration(milliseconds: 500),
@@ -207,8 +207,8 @@ void brokerConformity(
   );
 
   test('counts what waits, when it can tell', () async {
-    await broker.publish(queue, 'one');
-    await broker.publish(queue, 'two');
+    await broker.publish(queue: queue, body: 'one');
+    await broker.publish(queue: queue, body: 'two');
     final elapsed = Stopwatch()..start();
     var waiting = await broker.waiting(queue);
     while (waiting != null && waiting < 2 && elapsed.elapsed < const Duration(seconds: 5)) {

@@ -174,13 +174,13 @@ final class Endpoints {
     final presented = context.request.headers['if-none-match'];
     final own = response.headers['etag'];
     if (own != null) {
-      final read = conditionalRead(_unread, presented: presented, own: own);
+      final read = conditionalRead(body: _unread, presented: presented, own: own);
       return read.isHeld ? _notModified(response: response, tag: read.tag) : response;
     }
     final builder = BytesBuilder(copy: false);
     await response.bytes().forEach(builder.add);
     final bytes = builder.takeBytes();
-    final read = conditionalRead(bytes, presented: presented);
+    final read = conditionalRead(body: bytes, presented: presented);
     if (read.isHeld) return _notModified(response: response, tag: read.tag);
     return Response.bytes(
       body: bytes,

@@ -582,8 +582,8 @@ final class KeyCache {
 /// ```dart
 /// final secret = appleClientSecret(signer, teamId: 'TEAM123456', keyId: 'KEY1234567', clientId: 'com.example.app', now: now);
 /// ```
-String appleClientSecret(
-  Es256Signer signer, {
+String appleClientSecret({
+  required Es256Signer signer,
   required String teamId,
   required String keyId,
   required String clientId,
@@ -603,7 +603,7 @@ String appleClientSecret(
 ///
 /// The signature is not checked: the token arrives straight from Apple
 /// over TLS, in the answer to a call the server made.
-String? appleGrantSubject(String idToken, {required String clientId}) => kitCall(
+String? appleGrantSubject({required String idToken, required String clientId}) => kitCall(
   op: _Op.appleGrantSubject,
   write: (arguments) => arguments
     ..text(idToken)

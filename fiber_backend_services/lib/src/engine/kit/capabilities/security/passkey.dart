@@ -81,7 +81,7 @@ final class PasskeyDomain {
 /// ```dart
 /// final options = jsonDecode(passkeySignInOptions(challenge, rpId: 'example.com'));
 /// ```
-String passkeySignInOptions(String challenge, {required String rpId}) => kitCall(
+String passkeySignInOptions({required String challenge, required String rpId}) => kitCall(
   op: _Op.signInOptions,
   write: (arguments) => arguments
     ..text(challenge)
@@ -107,8 +107,8 @@ String passkeySignInOptions(String challenge, {required String rpId}) => kitCall
 ///   excluded: const [],
 /// );
 /// ```
-String passkeyCreationOptions(
-  String challenge, {
+String passkeyCreationOptions({
+  required String challenge,
   required String rpId,
   required String rpName,
   required String account,
@@ -295,7 +295,7 @@ final class PasskeyOrigin {
 /// ```dart
 /// passkeyOriginsHold('example.com', origins: [PasskeyOrigin('https://example.com', scheme: 'https', host: 'example.com')]); // true
 /// ```
-bool passkeyOriginsHold(String rpId, {required List<PasskeyOrigin> origins}) => kitCall(
+bool passkeyOriginsHold({required String rpId, required List<PasskeyOrigin> origins}) => kitCall(
   op: _Op.origins,
   write: (arguments) => arguments
     ..text(rpId)

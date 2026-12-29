@@ -94,42 +94,50 @@ void main() {
 
   group('Schedule.daily', () {
     test('fires at each time on the clocks of its zone', () {
-      final schedule = Schedule.daily(const [
-        TimeOfDay(hour: 8),
-        TimeOfDay(hour: 20, minute: 30),
-      ], zone: TimeZone.europeParis);
+      final schedule = Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 8),
+          TimeOfDay(hour: 20, minute: 30),
+        ],
+        zone: TimeZone.europeParis,
+      );
       final morning = schedule.next(DateTime.utc(2026, 10));
       expect(morning, DateTime.utc(2026, 10, 1, 6));
       expect(schedule.next(morning), DateTime.utc(2026, 10, 1, 18, 30));
     });
 
     test('fires at times sharing a minute, each once', () {
-      final schedule = Schedule.daily(const [
-        TimeOfDay(hour: 8),
-        TimeOfDay(hour: 20),
-        TimeOfDay(hour: 8),
-      ]);
+      final schedule = Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 8),
+          TimeOfDay(hour: 20),
+          TimeOfDay(hour: 8),
+        ],
+      );
       final morning = schedule.next(DateTime.utc(2026, 10));
       expect(morning, DateTime.utc(2026, 10, 1, 8));
       expect(schedule.next(morning), DateTime.utc(2026, 10, 1, 20));
     });
 
-    test('refuses an empty list', () => expect(() => Schedule.daily(const []), throwsArgumentError));
+    test('refuses an empty list', () => expect(() => Schedule.daily(times: const []), throwsArgumentError));
   });
 
   group('Schedule.weekdays and Schedule.weekly', () {
     test('fires Monday to Friday, never on a weekend', () {
-      final schedule = Schedule.weekdays(const TimeOfDay(hour: 9));
+      final schedule = Schedule.weekdays(at: const TimeOfDay(hour: 9));
       final friday = DateTime.utc(2026, 10, 2, 9);
       expect(schedule.next(DateTime.utc(2026, 10, 2)), friday);
       expect(schedule.next(friday), DateTime.utc(2026, 10, 5, 9));
     });
 
     test('fires on the weekdays given', () {
-      final schedule = Schedule.weekly(const [
-        Weekday.tuesday,
-        Weekday.sunday,
-      ], at: const TimeOfDay(hour: 7, minute: 30));
+      final schedule = Schedule.weekly(
+        days: const [
+          Weekday.tuesday,
+          Weekday.sunday,
+        ],
+        at: const TimeOfDay(hour: 7, minute: 30),
+      );
       final sunday = schedule.next(DateTime.utc(2026, 10));
       expect(sunday, DateTime.utc(2026, 10, 4, 7, 30));
       expect(schedule.next(sunday), DateTime.utc(2026, 10, 6, 7, 30));
@@ -138,7 +146,7 @@ void main() {
     test(
       'refuses an empty list of days',
       () => expect(
-        () => Schedule.weekly(const [], at: const TimeOfDay(hour: 9)),
+        () => Schedule.weekly(days: const [], at: const TimeOfDay(hour: 9)),
         throwsArgumentError,
       ),
     );
@@ -148,14 +156,14 @@ void main() {
     test('fires on its day of each month', () {
       expect(
         Schedule.monthly(
-          MonthDay.last,
+          day: MonthDay.last,
           at: const TimeOfDay(hour: 18),
         ).next(DateTime.utc(2026, 2, 3)),
         DateTime.utc(2026, 2, 28, 18),
       );
       expect(
         Schedule.monthly(
-          const MonthDay.nth(2, Weekday.friday),
+          day: const MonthDay.nth(rank: 2, weekday: Weekday.friday),
           at: const TimeOfDay(hour: 9),
         ).next(DateTime.utc(2026, 10)),
         DateTime.utc(2026, 10, 9, 9),
@@ -166,7 +174,7 @@ void main() {
       'reads its time on the clocks of its zone',
       () => expect(
         Schedule.monthly(
-          const MonthDay.on(1),
+          day: const MonthDay.on(1),
           at: TimeOfDay.midnight,
           zone: TimeZone.europeParis,
         ).next(DateTime.utc(2026, 10, 5)),
@@ -178,16 +186,18 @@ void main() {
   group('the walk of the clocks', () {
     test('fires at the next matching minute, strictly after the instant', () {
       final at3 = DateTime.utc(2026, 10, 1, 3);
-      final schedule = Schedule.daily(const [TimeOfDay(hour: 3)]);
+      final schedule = Schedule.daily(times: const [TimeOfDay(hour: 3)]);
       expect(schedule.next(DateTime.utc(2026, 10, 1, 2, 59, 59)), at3);
       expect(schedule.next(at3), DateTime.utc(2026, 10, 2, 3));
     });
 
     test('reads several hours and minutes', () {
-      final quarters = Schedule.daily([
-        for (var hour = 9; hour <= 18; hour++)
-          for (var minute = 0; minute < 60; minute += 15) TimeOfDay(hour: hour, minute: minute),
-      ]);
+      final quarters = Schedule.daily(
+        times: [
+          for (var hour = 9; hour <= 18; hour++)
+            for (var minute = 0; minute < 60; minute += 15) TimeOfDay(hour: hour, minute: minute),
+        ],
+      );
       expect(
         quarters.next(DateTime.utc(2026, 10, 1, 18, 46)),
         DateTime.utc(2026, 10, 2, 9),
@@ -203,32 +213,38 @@ void main() {
       () {
         expect(
           Schedule.monthly(
-            const MonthDay.on(31),
+            day: const MonthDay.on(31),
             at: TimeOfDay.midnight,
           ).next(DateTime.utc(2026, 4)),
           DateTime.utc(2026, 5, 31),
         );
         expect(
           Schedule.monthly(
-            const MonthDay.nth(5, Weekday.monday),
+            day: const MonthDay.nth(rank: 5, weekday: Weekday.monday),
             at: TimeOfDay.midnight,
           ).next(DateTime.utc(2026, 10)),
           DateTime.utc(2026, 11, 30),
         );
         expect(
-          Schedule.weekly(const [
-            Weekday.saturday,
-            Weekday.sunday,
-          ], at: const TimeOfDay(hour: 10)).next(DateTime.utc(2026, 10, 5)),
+          Schedule.weekly(
+            days: const [
+              Weekday.saturday,
+              Weekday.sunday,
+            ],
+            at: const TimeOfDay(hour: 10),
+          ).next(DateTime.utc(2026, 10, 5)),
           DateTime.utc(2026, 10, 10, 10),
         );
       },
     );
 
     test('reads the clocks of its zone, summer time included', () {
-      final eight = Schedule.daily(const [
-        TimeOfDay(hour: 8),
-      ], zone: TimeZone.europeParis);
+      final eight = Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 8),
+        ],
+        zone: TimeZone.europeParis,
+      );
       expect(eight.next(DateTime.utc(2026, 7)), DateTime.utc(2026, 7, 1, 6));
       expect(eight.next(DateTime.utc(2026, 12)), DateTime.utc(2026, 12, 1, 7));
     });
@@ -236,26 +252,35 @@ void main() {
     test(
       'skips a local time the change to summer time removes',
       () => expect(
-        Schedule.daily(const [
-          TimeOfDay(hour: 2, minute: 30),
-        ], zone: TimeZone.europeParis).next(DateTime.utc(2026, 3, 28, 12)),
+        Schedule.daily(
+          times: const [
+            TimeOfDay(hour: 2, minute: 30),
+          ],
+          zone: TimeZone.europeParis,
+        ).next(DateTime.utc(2026, 3, 28, 12)),
         DateTime.utc(2026, 3, 30, 0, 30),
       ),
     );
 
     test('fires once at a local time the change back repeats', () {
-      final schedule = Schedule.daily(const [
-        TimeOfDay(hour: 2, minute: 30),
-      ], zone: TimeZone.europeParis);
+      final schedule = Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 2, minute: 30),
+        ],
+        zone: TimeZone.europeParis,
+      );
       final first = schedule.next(DateTime.utc(2026, 10, 24, 12));
       expect(first, DateTime.utc(2026, 10, 25, 1, 30));
       expect(schedule.next(first), DateTime.utc(2026, 10, 26, 1, 30));
     });
 
     test('names the instants scribe computed in Dart across both changes', () {
-      final schedule = Schedule.daily(const [
-        TimeOfDay(hour: 1, minute: 30),
-      ], zone: TimeZone.americaNewYork);
+      final schedule = Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 1, minute: 30),
+        ],
+        zone: TimeZone.americaNewYork,
+      );
       final instants = <DateTime>[];
       var at = DateTime.utc(2026, 10, 30);
       for (var index = 0; index < 5; index++) {

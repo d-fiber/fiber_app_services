@@ -81,7 +81,7 @@ void main() {
 
   test('refuses a rule that cannot count and a bucket too long for Valkey', () async {
     // Arrange
-    final counter = RateCounter.valkey(await live());
+    final counter = RateCounter.valkey(client: await live());
     final short = _rule(window: Duration.zero);
 
     // Act
@@ -97,7 +97,7 @@ void main() {
   test('counts on Valkey and remembers the block it answered', () async {
     // Arrange
     final client = await live();
-    final counter = RateCounter.valkey(client);
+    final counter = RateCounter.valkey(client: client);
     final bucket = 'bucket-${DateTime.now().microsecondsSinceEpoch}';
     final rule = _rule(limit: 1);
 
@@ -116,9 +116,9 @@ void main() {
   test('reports an outage of Valkey once, then counts in memory or refuses', () async {
     // Arrange
     final events = <RateEvent>[];
-    final client = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'));
+    final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'));
     addTearDown(client.dispose);
-    final counter = RateCounter.valkey(client, onEvent: events.add);
+    final counter = RateCounter.valkey(client: client, onEvent: events.add);
 
     // Act
     final open = await counter.hit(rule: _rule(), bucket: 'bucket');

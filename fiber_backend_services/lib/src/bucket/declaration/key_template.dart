@@ -81,7 +81,7 @@ final class KeyTemplate {
   /// argument that is not 1 to 200 unreserved URL characters, or is `.` or
   /// `..`: such an argument would be normalized differently by each
   /// provider, or climb out of its folder.
-  ObjectKey render(List<String> arguments) => ObjectKey(kit.fillKeyTemplate(segments, arguments));
+  ObjectKey render(List<String> arguments) => ObjectKey(kit.fillKeyTemplate(segments: segments, arguments: arguments));
 
   /// The folder of the keys whose first parameters [arguments] fill,
   /// ending with a slash: the segments up to the first parameter left
@@ -95,5 +95,6 @@ final class KeyTemplate {
   ///
   /// Throws an [ArgumentError] for as many arguments as the template
   /// takes, or more, and for an argument [render] refuses.
-  String prefix(List<String> arguments) => kit.fillKeyTemplate(segments, arguments, isPrefix: true);
+  String prefix(List<String> arguments) =>
+      kit.fillKeyTemplate(segments: segments, arguments: arguments, isPrefix: true);
 }

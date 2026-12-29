@@ -54,8 +54,8 @@ void main() async {
   });
 
   objectStoreConformity(
-    'GcsObjectStore on the emulator',
-    () => GcsObjectStore.initialize(url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
+    description: 'GcsObjectStore on the emulator',
+    create: () => GcsObjectStore.initialize(url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
     overHttp: true,
     takesPartsAgain: false,
   );

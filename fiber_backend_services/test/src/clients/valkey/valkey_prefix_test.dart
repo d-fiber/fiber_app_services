@@ -77,7 +77,7 @@ void main() => test(
   () async {
     final marker = 'sweep${Random.secure().nextInt(1 << 30)}';
     final prefix = 'p${Random.secure().nextInt(1 << 30)}-';
-    final raw = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+    final raw = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
     addTearDown(raw.dispose);
     final heard = <String>[];
     final listening = ValkeySubscriber(
@@ -116,8 +116,8 @@ void main() => test(
       window: const Duration(minutes: 1),
     );
     await limiter.hit(limit, 'ip:127.0.0.1');
-    await limiter.peek(limit, 'ip:127.0.0.1');
-    await limiter.refund(limit, 'ip:127.0.0.1');
+    await limiter.peek(limit: limit, bucket: 'ip:127.0.0.1');
+    await limiter.refund(limit: limit, bucket: 'ip:127.0.0.1');
 
     final kept = '$marker-kept';
     RealtimeBus.keepFor(name: kept, keep: const Duration(minutes: 1));

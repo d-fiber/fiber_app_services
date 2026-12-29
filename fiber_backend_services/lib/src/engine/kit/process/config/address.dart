@@ -655,7 +655,7 @@ final class SqsAddress extends QueueAddress {
 QueueAddress readQueueAddress(String raw) {
   final separator = raw.indexOf('://');
   if (separator > 0 && ValkeyUrl.speaks(raw.substring(0, separator))) {
-    final valkey = ValkeyUrl.parse(raw, variable: 'QUEUE_URL');
+    final valkey = ValkeyUrl.parse(raw: raw, variable: 'QUEUE_URL');
     return ValkeyQueueAddress(valkey: valkey, prefix: valkey.prefix);
   }
   final json = _read(op: _Op.queue, write: (arguments) => arguments.text(raw));

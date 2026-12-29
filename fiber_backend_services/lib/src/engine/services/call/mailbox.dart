@@ -270,7 +270,7 @@ final class _Mailbox {
       if (data == nullptr) return;
       final size = length.value;
       try {
-        forEachEvent(data.asTypedList(size), _handle);
+        forEachEvent(batch: data.asTypedList(size), handle: _handle);
       } finally {
         engineFree(data, size);
       }

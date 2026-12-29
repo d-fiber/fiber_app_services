@@ -79,7 +79,7 @@ String hashPassword(
 ///
 /// The derived bytes are compared in constant time, and a malformed
 /// [encoded] answers false. It blocks as long as [hashPassword].
-bool verifyPassword(String password, String encoded) => kitCall(
+bool verifyPassword({required String password, required String encoded}) => kitCall(
   op: _Op.verify,
   write: (arguments) => arguments
     ..text(password)
@@ -92,8 +92,8 @@ bool verifyPassword(String password, String encoded) => kitCall(
 /// ```dart
 /// passwordNeedsRehash(stored, memoryKib: 19456, iterations: 2); // false
 /// ```
-bool passwordNeedsRehash(
-  String encoded, {
+bool passwordNeedsRehash({
+  required String encoded,
   required int memoryKib,
   required int iterations,
 }) => kitCall(

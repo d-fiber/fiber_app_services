@@ -92,7 +92,7 @@ final class Migration {
   /// whose concurrent build failed stays in the database marked invalid;
   /// before such a migration, the invalid indexes of the schema are
   /// dropped, so that `IF NOT EXISTS` never takes one for a built index.
-  const Migration.concurrently(this.name, this.sql) : transactional = false;
+  const Migration.concurrently({required this.name, required this.sql}) : transactional = false;
 
   /// The SHA-256 of [sql], recorded when applied and compared afterwards.
   String get checksum => kit.sha256Hex(utf8.encode(sql));

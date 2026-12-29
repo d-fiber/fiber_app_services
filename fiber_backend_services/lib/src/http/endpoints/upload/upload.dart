@@ -174,7 +174,7 @@ abstract class Upload<T> extends Endpoint<T> {
     final start =
         int.tryParse(offset) ??
         (throw const Refusal.invalid(
-          'Expected the offset of the part in Upload-Offset.',
+          message: 'Expected the offset of the part in Upload-Offset.',
           field: 'offset',
         ));
     final builder = BytesBuilder(copy: false);
@@ -214,22 +214,22 @@ abstract class Upload<T> extends Endpoint<T> {
     try {
       json = jsonDecode(text);
     } on FormatException {
-      throw const Refusal.invalid('Expected a JSON body.');
+      throw const Refusal.invalid(message: 'Expected a JSON body.');
     }
     if (json is! Map<String, Object?>) {
-      throw const Refusal.invalid('Expected an object with a name and a size.');
+      throw const Refusal.invalid(message: 'Expected an object with a name and a size.');
     }
     final name = switch (json['name']) {
       final String name => name,
       _ => throw const Refusal.invalid(
-        'Expected the name of the file.',
+        message: 'Expected the name of the file.',
         field: 'name',
       ),
     };
     final size = switch (json['size']) {
       final int size => size,
       _ => throw const Refusal.invalid(
-        'Expected the size of the file in bytes.',
+        message: 'Expected the size of the file in bytes.',
         field: 'size',
       ),
     };
@@ -307,14 +307,14 @@ abstract class Upload<T> extends Endpoint<T> {
     if (json == null) {
       if (null is T) return null as T;
       throw const Refusal.invalid(
-        'Expected data beside the file.',
+        message: 'Expected data beside the file.',
         field: 'data',
       );
     }
     try {
       return _fromJson<T>(json);
     } on Refusal catch (refusal) {
-      throw Refusal.invalid(refusal.message, field: 'data');
+      throw Refusal.invalid(message: refusal.message, field: 'data');
     }
   }
 }

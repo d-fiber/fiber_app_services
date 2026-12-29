@@ -37,7 +37,7 @@ const Logger _log = Logger('database');
 /// cursor.
 @internal
 const Refusal unreadableValueRefusal = Refusal.invalid(
-  'a value cannot be read in the type of its column',
+  message: 'a value cannot be read in the type of its column',
 );
 
 /// What a [TableSession] reaches and how it runs a statement: whose rows,
@@ -64,7 +64,7 @@ abstract base class _TableAccess<
   /// The refusal of a statement whose values hold NUL, which no column
   /// stores, so that no condition could match it.
   static const Refusal _nulText = Refusal.invalid(
-    'a text holds the character U+0000, which no column stores',
+    message: 'a text holds the character U+0000, which no column stores',
   );
 
   /// The access of [table], past the owner filter when [system] is given.

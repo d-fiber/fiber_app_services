@@ -139,7 +139,7 @@ void main() {
     final occurrence = DateTime.utc(2026, 10, 1, 10);
     final following = DateTime.utc(2026, 10, 1, 11);
     DateTime start(String name) => jitteredStart(
-      name,
+      name: name,
       max: const Duration(minutes: 10),
       occurrence: occurrence,
       following: following,
@@ -148,7 +148,7 @@ void main() {
     expect(start('nuit 🌙').microsecondsSinceEpoch, 1790849262775000);
     expect(
       () => jitteredStart(
-        'report',
+        name: 'report',
         max: const Duration(minutes: 10),
         occurrence: occurrence,
         following: occurrence,

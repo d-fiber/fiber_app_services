@@ -219,10 +219,13 @@ final class _RealtimeSession {
       final members = await hub.presence.join(presence: presence, ref: _ref);
       if (!_isLive) return;
       _sendText(
-        presenceStateFrame(topicId, [
-          for (final PresenceJoin(:ref, :key, :state) in members.values)
-            FramedPresence(ref: ref, key: key, state: state),
-        ]),
+        presenceStateFrame(
+          topic: topicId,
+          members: [
+            for (final PresenceJoin(:ref, :key, :state) in members.values)
+              FramedPresence(ref: ref, key: key, state: state),
+          ],
+        ),
       );
       final waiting = early;
       early = null;
@@ -256,7 +259,7 @@ final class _RealtimeSession {
       if (utf8.encode(encoded).length > Presence.maxStateBytes) {
         _error(
           const Refusal.invalid(
-            'A presence holds at most ${Presence.maxStateBytes} bytes.',
+            message: 'A presence holds at most ${Presence.maxStateBytes} bytes.',
           ),
         );
         return true;
@@ -428,7 +431,7 @@ final class _RealtimeSession {
   /// levels and 1000 members to an object ([_checkJsonShape]): one past
   /// them gets an `invalid` error frame and the socket stays open.
   Future<void> _answer(Object? frame) async {
-    if (frame is! String) return _error(const Refusal.invalid('Expected a JSON text message.'));
+    if (frame is! String) return _error(const Refusal.invalid(message: 'Expected a JSON text message.'));
     final Object? message;
     try {
       _checkJsonShape(frame);
@@ -436,7 +439,7 @@ final class _RealtimeSession {
     } on Refusal catch (refusal) {
       return _error(refusal);
     } on FormatException {
-      return _error(const Refusal.invalid('Expected a JSON text message.'));
+      return _error(const Refusal.invalid(message: 'Expected a JSON text message.'));
     }
     try {
       final reply = await _route.receive(
@@ -453,7 +456,7 @@ final class _RealtimeSession {
   /// Sends [refusal] to the client as an `error` frame,
   /// `{"type":"error","error":{"kind":...,"message":...}}`.
   void _error(Refusal refusal) => _sendText(
-    errorFrame(refusal.kind.name, refusal.message, field: refusal.field),
+    errorFrame(kind: refusal.kind.name, message: refusal.message, field: refusal.field),
   );
 
   /// Sends [frame], the text of a frame `engine-kit` wrote, to the client,
@@ -465,13 +468,13 @@ final class _RealtimeSession {
   /// key, a departure without its state.
   static String _presenceFrame({required String topicId, required PresenceChange change}) => switch (change) {
     PresenceJoin(:final ref, :final key, :final state) => presenceJoinFrame(
-      topicId,
-      FramedPresence(ref: ref, key: key, state: state),
+      topic: topicId,
+      member: FramedPresence(ref: ref, key: key, state: state),
     ),
     PresenceLeave(:final ref, :final key) => presenceLeaveFrame(
-      topicId,
-      ref,
-      key,
+      topic: topicId,
+      ref: ref,
+      key: key,
     ),
   };
 }

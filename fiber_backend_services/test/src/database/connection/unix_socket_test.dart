@@ -59,8 +59,9 @@ void main() {
   test('connects through the Unix socket in the host directory', () async {
     final url = _testUrl();
     final address = DatabaseUrl.parse(
-      '${url.scheme}://${url.userInfo}@${url.path}'
-      '?host=${Uri.encodeQueryComponent(directory.path)}',
+      raw:
+          '${url.scheme}://${url.userInfo}@${url.path}'
+          '?host=${Uri.encodeQueryComponent(directory.path)}',
     );
     final pool = DatabasePool(await address.openPool());
     try {

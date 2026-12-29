@@ -45,7 +45,7 @@ Future<SqsBroker> _broker(String url) async => SqsBroker.initialize(
 );
 
 void main() {
-  brokerConformity('SqsBroker', () => _broker(sqsTestUrl()));
+  brokerConformity(description: 'SqsBroker', create: () => _broker(sqsTestUrl()));
 
   test('names the queue to create when it does not exist', () async {
     final broker = await _broker(

@@ -179,7 +179,7 @@ abstract final class Reactions {
   }) {
     final existing = _state.declared[table];
     if (existing != null) return existing as TableReactions<T>;
-    final parents = reactionParents(table, schema);
+    final parents = reactionParents(table: table, schema: schema);
     final reactions = TableReactions<T>(table: table, read: read);
     _state.declared[table] = reactions;
     _state.textColumns[table] = textColumns;

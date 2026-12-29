@@ -102,7 +102,8 @@ final class CountingCacheStore implements CacheStore {
   }
 
   @override
-  Future<bool> releaseAfter(CacheWrite write, String key, String token) => _store.releaseAfter(write, key, token);
+  Future<bool> releaseAfter({required CacheWrite write, required String key, required String token}) =>
+      _store.releaseAfter(write: write, key: key, token: token);
 
   @override
   CacheEntry key(String key) => CacheEntry(

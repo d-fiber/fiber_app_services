@@ -100,7 +100,7 @@ final class _ScriptedValkey {
   }
 
   Future<ValkeyClient> client() => ValkeyClient.initialize(
-    ValkeyUrl.parse('valkey://127.0.0.1:${_socket.port}?timeout_ms=500'),
+    ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${_socket.port}?timeout_ms=500'),
   );
 
   Future<void> dispose() async {
@@ -120,7 +120,7 @@ void main() {
   late ValkeyRateLimiter limiter;
 
   setUp(() async {
-    client = await ValkeyClient.initialize(ValkeyUrl.parse(_url()));
+    client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _url()));
     limiter = ValkeyRateLimiter(client);
   });
   tearDown(() => client.dispose());
@@ -130,7 +130,7 @@ void main() {
       final url = Uri.parse(_url());
       final client = await ValkeyClient.initialize(
         ValkeyUrl.parse(
-          '${url.replace(queryParameters: {...url.queryParameters, 'prefix': prefix})}',
+          raw: '${url.replace(queryParameters: {...url.queryParameters, 'prefix': prefix})}',
         ),
       );
       addTearDown(client.dispose);
@@ -264,7 +264,7 @@ void main() {
     await limiter.hit(limit, 'bucket');
     await client.command(['DEL', 'rl:${limit.key}:bucket']);
     expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
-    expect(await limiter.peek(limit, 'bucket'), isA<Limited>());
+    expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Limited>());
     expect(
       await ValkeyRateLimiter(client).hit(limit, 'bucket'),
       isA<Allowed>(),
@@ -294,25 +294,25 @@ void main() {
     test('refuses once the allowance is spent, before any block', () async {
       final limit = _limit(limit: 2);
       await _exhaust(limiter: limiter, limit: limit);
-      expect(await limiter.peek(limit, 'bucket'), isA<Limited>());
-      expect(await limiter.peek(limit, 'other'), isA<Allowed>());
+      expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Limited>());
+      expect(await limiter.peek(limit: limit, bucket: 'other'), isA<Allowed>());
     });
 
     test('counts nothing, however often it is asked', () async {
       final limit = _limit(limit: 2);
       for (var call = 0; call < 5; call++) {
-        await limiter.peek(limit, 'bucket');
+        await limiter.peek(limit: limit, bucket: 'bucket');
       }
       expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
     });
 
     test('reports a block without counting a call', () async {
       final limit = _limit(limit: 1);
-      expect(await limiter.peek(limit, 'bucket'), isA<Allowed>());
-      expect(await limiter.peek(limit, 'bucket'), isA<Allowed>());
+      expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Allowed>());
+      expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Allowed>());
       expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
       await limiter.hit(limit, 'bucket');
-      expect(await limiter.peek(limit, 'bucket'), isA<Limited>());
+      expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Limited>());
     });
   });
 
@@ -320,7 +320,7 @@ void main() {
     test('gives back one call let through', () async {
       final limit = _limit(limit: 2);
       await _exhaust(limiter: limiter, limit: limit);
-      await limiter.refund(limit, 'bucket');
+      await limiter.refund(limit: limit, bucket: 'bucket');
       expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
       expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
     });
@@ -328,10 +328,10 @@ void main() {
     test('leaves a fresh bucket as full as it was', () async {
       final limit = _limit(limit: 2);
       await limiter.hit(limit, 'bucket');
-      await limiter.refund(limit, 'bucket');
-      await limiter.refund(limit, 'bucket');
+      await limiter.refund(limit: limit, bucket: 'bucket');
+      await limiter.refund(limit: limit, bucket: 'bucket');
       expect(
-        await limiter.peek(limit, 'bucket'),
+        await limiter.peek(limit: limit, bucket: 'bucket'),
         isA<Allowed>().having((d) => d.remaining, 'remaining', 2),
       );
       await _exhaust(limiter: limiter, limit: limit);
@@ -342,14 +342,14 @@ void main() {
       final url = Uri.parse(_url());
       final prefixed = await ValkeyClient.initialize(
         ValkeyUrl.parse(
-          '${url.replace(queryParameters: {...url.queryParameters, 'prefix': 'refund-'})}',
+          raw: '${url.replace(queryParameters: {...url.queryParameters, 'prefix': 'refund-'})}',
         ),
       );
       addTearDown(prefixed.dispose);
       final scoped = ValkeyRateLimiter(prefixed);
       final limit = _limit(limit: 1);
       await scoped.hit(limit, 'bucket');
-      await scoped.refund(limit, 'bucket');
+      await scoped.refund(limit: limit, bucket: 'bucket');
       expect(await scoped.hit(limit, 'bucket'), isA<Allowed>());
       expect(
         await client.command(['EXISTS', 'refund-rl:${limit.key}:bucket']),
@@ -361,7 +361,7 @@ void main() {
       final limit = _limit(limit: 1, penalty: const Duration(seconds: 5));
       await limiter.hit(limit, 'bucket');
       await limiter.hit(limit, 'bucket');
-      await limiter.refund(limit, 'bucket');
+      await limiter.refund(limit: limit, bucket: 'bucket');
       expect(
         await ValkeyRateLimiter(client).hit(limit, 'bucket'),
         isA<Limited>(),
@@ -376,7 +376,7 @@ void main() {
 
     setUp(() async {
       unreachable = await ValkeyClient.initialize(
-        ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'),
+        ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'),
       );
       blind = ValkeyRateLimiter(unreachable);
     });
@@ -384,17 +384,17 @@ void main() {
 
     test('counts on this instance when the limit fails open', () async {
       final limit = _limit(limit: 2);
-      expect(await blind.peek(limit, 'bucket'), isA<Allowed>());
+      expect(await blind.peek(limit: limit, bucket: 'bucket'), isA<Allowed>());
       expect(await blind.hit(limit, 'bucket'), isA<Allowed>());
       expect(await blind.hit(limit, 'bucket'), isA<Allowed>());
       expect(await blind.hit(limit, 'bucket'), isA<Limited>());
-      expect(await blind.peek(limit, 'bucket'), isA<Limited>());
+      expect(await blind.peek(limit: limit, bucket: 'bucket'), isA<Limited>());
     });
 
     test('gives back on this instance when the limit fails open', () async {
       final limit = _limit(limit: 1);
       await blind.hit(limit, 'bucket');
-      await blind.refund(limit, 'bucket');
+      await blind.refund(limit: limit, bucket: 'bucket');
       expect(await blind.hit(limit, 'bucket'), isA<Allowed>());
     });
 
@@ -403,7 +403,7 @@ void main() {
       () async {
         final limit = _limit(failOpen: false);
         final hit = await blind.hit(limit, 'bucket');
-        final peek = await blind.peek(limit, 'bucket');
+        final peek = await blind.peek(limit: limit, bucket: 'bucket');
 
         expect(_retryAfter(hit), limit.penalty);
         expect(_retryAfter(peek), limit.penalty);
@@ -429,7 +429,7 @@ void main() {
       silent = (await ServerSocket.bind(InternetAddress.loopbackIPv4, 0))..listen(connections.add);
       stalled = await ValkeyClient.initialize(
         ValkeyUrl.parse(
-          'valkey://127.0.0.1:${silent.port}?pool=16&timeout_ms=100',
+          raw: 'valkey://127.0.0.1:${silent.port}?pool=16&timeout_ms=100',
         ),
       );
       paused = ValkeyRateLimiter(stalled);
@@ -519,7 +519,7 @@ void main() {
         final open = _limit(limit: 5);
         final other = ValkeyRateLimiter(client);
         expect(
-          await other.peek(open, 'bucket'),
+          await other.peek(limit: open, bucket: 'bucket'),
           isA<Allowed>().having((d) => d.remaining, 'left', 5),
         );
       });
@@ -555,7 +555,7 @@ void main() {
       });
       final client = await ValkeyClient.initialize(
         ValkeyUrl.parse(
-          'valkey://127.0.0.1:${server.port}?pool=16&timeout_ms=5000',
+          raw: 'valkey://127.0.0.1:${server.port}?pool=16&timeout_ms=5000',
         ),
       );
       addTearDown(() async {

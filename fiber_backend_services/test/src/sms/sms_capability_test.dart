@@ -310,7 +310,7 @@ void main() {
       broker = MemoryBroker();
       await QueueCapability.initializeWith(broker: broker, queues: [SmsCapability.queue]);
 
-      await broker.publish('sms', altered);
+      await broker.publish(queue: 'sms', body: altered);
       await QueueCapability.drain();
 
       expect(sender.sent, isEmpty);

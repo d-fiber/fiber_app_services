@@ -49,18 +49,23 @@ final class _Host implements QueueWorkerHost {
   }
 
   @override
-  Future<void> extend(int id, Duration lease, QueueWorkerLine line) async => steps.add('extend $id');
+  Future<void> extend({required int id, required Duration lease, required QueueWorkerLine line}) async =>
+      steps.add('extend $id');
 
   @override
-  Future<void> acknowledge(int id, QueueWorkerLine line) async => steps.add('ack $id');
+  Future<void> acknowledge({required int id, required QueueWorkerLine line}) async => steps.add('ack $id');
 
   @override
-  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line}) async =>
+  Future<void> publish({required int id, required bool isDead, required QueueWorkerLine line}) async =>
       steps.add('publish $id ${isDead ? 'dead' : 'back'}');
 
   @override
-  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line) async =>
-      steps.add('park $id $attempt ${delay.inMilliseconds}');
+  Future<void> park({
+    required int id,
+    required int attempt,
+    required Duration delay,
+    required QueueWorkerLine line,
+  }) async => steps.add('park $id $attempt ${delay.inMilliseconds}');
 
   @override
   void log(QueueWorkerLine line) => lines.add(line);
@@ -80,7 +85,7 @@ final class _Host implements QueueWorkerHost {
   }
 
   @override
-  List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) {
+  List<QueueSettlement> failed({required List<int> ids, required Object error, required StackTrace stackTrace}) {
     steps.add('failed $ids ${error.runtimeType}');
     return ids.map<QueueSettlement>((_) => const QueueParked(attempt: 2, delay: Duration(seconds: 3))).toList();
   }

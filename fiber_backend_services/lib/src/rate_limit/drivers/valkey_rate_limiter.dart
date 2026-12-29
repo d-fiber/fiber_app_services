@@ -82,7 +82,7 @@ final class ValkeyRateLimiter implements RateLimitDriver {
 
   /// A limiter that counts on the given Valkey client, under the `prefix`
   /// of its address.
-  ValkeyRateLimiter(ValkeyClient client) : counter = RateCounter.valkey(client, onEvent: logRateEvent);
+  ValkeyRateLimiter(ValkeyClient client) : counter = RateCounter.valkey(client: client, onEvent: logRateEvent);
 
   /// The longest bucket accepted, so that a caller cannot grow keys at will.
   static int get maxBucketLength => Policy.count('rate_limit.max_bucket_length');
@@ -103,11 +103,12 @@ final class ValkeyRateLimiter implements RateLimitDriver {
   /// The decision the next call of [bucket] under [limit] would meet,
   /// without counting it.
   @override
-  Future<RateDecision> peek(RateLimit limit, String bucket) async =>
+  Future<RateDecision> peek({required RateLimit limit, required String bucket}) async =>
       decisionOf(await counter.peek(rule: limit.counted, bucket: bucket));
 
   /// Gives back one call that [hit] let through on [bucket] under [limit];
   /// a bucket blocked stays blocked.
   @override
-  Future<void> refund(RateLimit limit, String bucket) => counter.refund(rule: limit.counted, bucket: bucket);
+  Future<void> refund({required RateLimit limit, required String bucket}) =>
+      counter.refund(rule: limit.counted, bucket: bucket);
 }

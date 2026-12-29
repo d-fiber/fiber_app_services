@@ -41,8 +41,8 @@ void main() async {
   setUpAll(createS3Buckets);
 
   objectStoreConformity(
-    'S3ObjectStore on SeaweedFS',
-    () => S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
+    description: 'S3ObjectStore on SeaweedFS',
+    create: () => S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
     overHttp: true,
     enforcesAccess: true,
   );

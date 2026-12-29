@@ -209,7 +209,7 @@ final class RealtimeBus {
       await _transport.ready;
     } on Object catch (error) {
       throw Refusal.unavailable(
-        'Valkey did not accept the subscription: $error',
+        message: 'Valkey did not accept the subscription: $error',
       );
     }
   }
@@ -245,7 +245,7 @@ final class RealtimeBus {
   /// ```
   @internal
   Future<void> publishEncoded({required Topic topic, required String payload}) {
-    final route = realtimeRoute(payload, isKept: _keeps.containsKey(topic.name));
+    final route = realtimeRoute(payload: payload, isKept: _keeps.containsKey(topic.name));
     if (route.isTooLarge) {
       throw ArgumentError.value(
         topic.id,
@@ -291,7 +291,7 @@ final class RealtimeBus {
   /// stream writes one, is missed too.
   Future<KeptEvents> replay({required String family, required String after}) async {
     const missed = KeptEvents(events: <RealtimeEvent>[], isComplete: false);
-    final limit = realtimeReplayLimit(after, keep: _keeps[family], now: DateTime.now());
+    final limit = realtimeReplayLimit(after: after, keep: _keeps[family], now: DateTime.now());
     if (limit == null) return missed;
     try {
       return await _transport.keptAfter(family: family, after: after, limit: limit);
@@ -361,7 +361,7 @@ final class RealtimeBus {
     } on Refusal {
       rethrow;
     } on Object catch (error) {
-      throw Refusal.unavailable('The topics could not be followed: $error');
+      throw Refusal.unavailable(message: 'The topics could not be followed: $error');
     }
   }
 

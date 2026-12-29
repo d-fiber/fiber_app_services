@@ -95,16 +95,20 @@ void main() {
     expect(coseKeyAlgorithm(bytes(coseKey)), -7);
     expect(coseKeyAlgorithm(const [0xa0]), isNull);
     expect(
-      verifyCoseSignature(bytes(coseKey), bytes(signed), bytes(signature)),
+      verifyCoseSignature(cose: bytes(coseKey), message: bytes(signed), signature: bytes(signature)),
       isTrue,
     );
     expect(
-      verifyCoseSignature(bytes(coseKey), [
-        ...bytes(signed),
-        0,
-      ], bytes(signature)),
+      verifyCoseSignature(
+        cose: bytes(coseKey),
+        message: [
+          ...bytes(signed),
+          0,
+        ],
+        signature: bytes(signature),
+      ),
       isFalse,
     );
-    expect(verifyCoseSignature(const [0xa0], const [], const []), isFalse);
+    expect(verifyCoseSignature(cose: const [0xa0], message: const [], signature: const []), isFalse);
   });
 }

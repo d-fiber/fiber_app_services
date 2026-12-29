@@ -58,7 +58,7 @@ final class CursorRequest {
     checkPageSize(size: size, maxSize: maxSize);
     if (after != null && after.length > 4096) {
       throw const Refusal.invalid(
-        'the cursor is not one of ours',
+        message: 'the cursor is not one of ours',
         field: 'after',
       );
     }

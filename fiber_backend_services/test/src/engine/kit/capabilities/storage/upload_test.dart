@@ -37,11 +37,11 @@ void main() {
   });
 
   test('lets a named file within the bound start, refuses the others', () {
-    expect(uploadStartRefusal('clip.mp4', 10, maxFileBytes: 100), isNull);
-    final large = uploadStartRefusal('clip.mp4', 101, maxFileBytes: 100);
+    expect(uploadStartRefusal(name: 'clip.mp4', size: 10, maxFileBytes: 100), isNull);
+    final large = uploadStartRefusal(name: 'clip.mp4', size: 101, maxFileBytes: 100);
     expect(large?.kind, 'tooLarge');
     expect(large?.field, 'size');
-    final named = uploadStartRefusal('../clip', 10, maxFileBytes: 100);
+    final named = uploadStartRefusal(name: '../clip', size: 10, maxFileBytes: 100);
     expect(named?.kind, 'invalid');
     expect(named?.field, 'name');
   });

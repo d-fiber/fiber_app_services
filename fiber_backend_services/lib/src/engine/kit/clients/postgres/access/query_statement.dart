@@ -38,7 +38,7 @@ sealed class QueryEnd {
   const QueryEnd();
 
   /// Writes this end, each value it compares with added to [values].
-  void _write(KitWriter arguments, List<Object?> values);
+  void _write({required KitWriter arguments, required List<Object?> values});
 }
 
 /// The lock a read takes on its rows until its transaction ends.
@@ -88,7 +88,7 @@ final class QueryRows extends QueryEnd {
   });
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) {
+  void _write({required KitWriter arguments, required List<Object?> values}) {
     arguments
       ..u8(0)
       ..u8(isExplain ? 1 : 0)
@@ -114,7 +114,7 @@ final class QuerySample extends QueryEnd {
   const QuerySample(this.count);
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) => arguments
+  void _write({required KitWriter arguments, required List<Object?> values}) => arguments
     ..u8(1)
     ..u32(count);
 }
@@ -128,7 +128,7 @@ final class QueryAggregates extends QueryEnd {
   const QueryAggregates(this.aggregates);
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) {
+  void _write({required KitWriter arguments, required List<Object?> values}) {
     arguments.u8(2);
     _writeAggregates(arguments: arguments, aggregates: aggregates);
   }
@@ -140,7 +140,7 @@ final class QueryExists extends QueryEnd {
   const QueryExists();
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) => arguments.u8(3);
+  void _write({required KitWriter arguments, required List<Object?> values}) => arguments.u8(3);
 }
 
 /// How many rows of a query hold each value of [column].
@@ -152,7 +152,7 @@ final class QueryCounts extends QueryEnd {
   const QueryCounts(this.column);
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) => arguments
+  void _write({required KitWriter arguments, required List<Object?> values}) => arguments
     ..u8(4)
     ..text(column);
 }
@@ -176,7 +176,7 @@ final class QueryGroups extends QueryEnd {
   const QueryGroups({required this.keys, required this.aggregates, required this.having, required this.limit});
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) {
+  void _write({required KitWriter arguments, required List<Object?> values}) {
     arguments
       ..u8(5)
       ..u32(keys.length);
@@ -224,7 +224,7 @@ final class QueryWrites extends QueryEnd {
   });
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) {
+  void _write({required KitWriter arguments, required List<Object?> values}) {
     arguments
       ..u8(6)
       ..u8(write.index);
@@ -243,7 +243,7 @@ final class QueryConditionAlone extends QueryEnd {
   const QueryConditionAlone();
 
   @override
-  void _write(KitWriter arguments, List<Object?> values) => arguments.u8(7);
+  void _write({required KitWriter arguments, required List<Object?> values}) => arguments.u8(7);
 }
 
 /// The kinds of a [QueryAggregate].
@@ -490,7 +490,7 @@ final class QueryWriter {
     _arguments
       ..u8(unscoped ? 1 : 0)
       ..u8(transaction ? 1 : 0);
-    end._write(_arguments, this.values);
+    end._write(arguments: _arguments, values: this.values);
     _arguments
       ..texts(distinct)
       ..u32(orderColumns.length);

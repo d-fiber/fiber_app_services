@@ -249,8 +249,8 @@ final class CronSchedule {
 ///   following: DateTime.utc(2026, 10, 1, 11),
 /// ); // 2026-10-01 10:09:16.952 UTC
 /// ```
-DateTime jitteredStart(
-  String name, {
+DateTime jitteredStart({
+  required String name,
   required Duration max,
   required DateTime occurrence,
   required DateTime following,

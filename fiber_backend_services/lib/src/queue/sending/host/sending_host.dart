@@ -76,34 +76,41 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
   PostgresReactionSession session() => InitializedPools.require().engineSession;
 
   @override
-  Future<void> publish(String queue, String body) => _broker.publish(queue, body);
+  Future<void> publish({required String queue, required String body}) => _broker.publish(queue: queue, body: body);
 
   @override
-  Future<bool> lock(String key, String token, Duration hold) =>
+  Future<bool> lock({required String key, required String token, required Duration hold}) =>
       ValkeyCacheStore(client: Valkey.client).claimOrKeep(key: key, token: token, hold: hold);
 
   @override
-  Future<void> unlock(String key, String token) =>
+  Future<void> unlock({required String key, required String token}) =>
       ValkeyCacheStore(client: Valkey.client).release(key: key, token: token);
 
   @override
-  Future<List<String>> claim(int turn, Duration lease) => _set!.claim(turn: turn, lease: lease);
+  Future<List<String>> claim({required int turn, required Duration lease}) => _set!.claim(turn: turn, lease: lease);
 
   @override
-  Future<void> remove(List<String> members, List<String> ids) => _set!.remove([
+  Future<void> remove({required List<String> members, required List<String> ids}) => _set!.remove([
     for (var index = 0; index < members.length; index++) DelayedDone(member: members[index], id: ids[index]),
   ]);
 
   @override
-  Future<void> park(String queue, String body, String id, Duration delay) =>
+  Future<void> park({required String queue, required String body, required String id, required Duration delay}) =>
       _set!.park(queue: queue, body: body, id: id, delay: delay);
 
   @override
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease) =>
-      _set!.debounce(queue: queue, debounceKey: key, body: body, id: id, quiet: quiet, lease: lease);
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  }) => _set!.debounce(queue: queue, debounceKey: key, body: body, id: id, quiet: quiet, lease: lease);
 
   @override
-  Future<void> execute(String sql, List<Object> parameters) => Postgres.internalSql(sql: sql, parameters: parameters);
+  Future<void> execute({required String sql, required List<Object> parameters}) =>
+      Postgres.internalSql(sql: sql, parameters: parameters);
 
   @override
   void log(QueueSendingLine line) {

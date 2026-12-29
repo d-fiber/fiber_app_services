@@ -59,7 +59,7 @@ final class _Chat extends Subscription {
     {'shout': final String text} => _shouts.publish({'shouted': text}).then((_) => null),
     {'quiet': true} => null,
     {'refuse': true} => throw const Refusal.conflict('Taken.'),
-    {'throw': true} => throw const Refusal.invalid('Bad.', field: 'throw'),
+    {'throw': true} => throw const Refusal.invalid(message: 'Bad.', field: 'throw'),
     _ => throw StateError('bug'),
   };
 }
@@ -924,7 +924,7 @@ void main() {
 
   group('RealtimeBus over Valkey', () {
     Future<RealtimeBus> over(String url) async {
-      final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: url));
       addTearDown(client.dispose);
       final hub = await RealtimeBus.initializeOver(client);
       addTearDown(hub.dispose);
@@ -952,7 +952,7 @@ void main() {
       final listener = await over(_valkeyUrl);
       await listener.ready;
       addTearDown(() async {
-        final client = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+        final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
         final url = client.url;
         await client.command([
           'DEL',
@@ -1012,7 +1012,7 @@ void main() {
 
     test('keeps the events of one database from the other databases', () async {
       final url = Uri.parse(_valkeyUrl);
-      final database = ValkeyUrl.parse(_valkeyUrl).database;
+      final database = ValkeyUrl.parse(raw: _valkeyUrl).database;
       final elsewhere = url.replace(path: '/${(database + 1) % 16}');
       final publisher = await over(_valkeyUrl);
       final neighbour = await over(_valkeyUrl);
@@ -1063,9 +1063,9 @@ void main() {
       await hub.ready;
       final received = <String>[];
       hub.events([Topic(name: 'todo', key: '9')]).listen((e) => received.add(e.frame));
-      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
       addTearDown(admin.dispose);
-      final channel = 'scribe:realtime:${ValkeyUrl.parse(_valkeyUrl).database}:todo:9';
+      final channel = 'scribe:realtime:${ValkeyUrl.parse(raw: _valkeyUrl).database}:todo:9';
 
       await admin.command(['PUBLISH', channel, '1,"type":"error"']);
       await admin.command(['PUBLISH', channel, '{"done":true}']);
@@ -1085,7 +1085,7 @@ void main() {
       await hub.ready;
       final before = Completer<void>();
       hub.events([Topic(name: 'todo', key: '43')]).listen(null, onDone: before.complete);
-      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+      final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
       addTearDown(admin.dispose);
 
       expect(
@@ -1118,7 +1118,7 @@ void main() {
         while (hub.followedTopics < 2) {
           await Future<void>.delayed(const Duration(milliseconds: 10));
         }
-        final admin = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
+        final admin = await ValkeyClient.initialize(ValkeyUrl.parse(raw: _valkeyUrl));
         addTearDown(admin.dispose);
 
         await admin.command(['CLIENT', 'KILL', 'TYPE', 'pubsub']);

@@ -144,7 +144,8 @@ abstract final class RateLimiter {
   /// RateLimiter.port = limiter.hit;
   /// RateLimiter.peekPort = limiter.peek;
   /// ```
-  static RateLimiterPort get peekPort => _peekPort ?? (limit, bucket) async => _local.peek(limit, bucket);
+  static RateLimiterPort get peekPort =>
+      _peekPort ?? (limit, bucket) async => _local.peek(limit: limit, bucket: bucket);
 
   static set peekPort(RateLimiterPort? port) => _peekPort = port;
 
@@ -162,7 +163,8 @@ abstract final class RateLimiter {
   /// if (await RateLimiter.port(limit, bucket) case Limited()) return;
   /// if (await check()) await RateLimiter.refundPort(limit, bucket);
   /// ```
-  static RateRefundPort get refundPort => _refundPort ?? (limit, bucket) async => _local.refund(limit, bucket);
+  static RateRefundPort get refundPort =>
+      _refundPort ?? (limit, bucket) async => _local.refund(limit: limit, bucket: bucket);
 
   static set refundPort(RateRefundPort? port) => _refundPort = port;
 
@@ -215,8 +217,8 @@ abstract final class RateLimiter {
   /// same counts, and returns it.
   static D _use<D extends RateLimitDriver>(D driver) {
     _port = (limit, bucket) async => driver.hit(limit, bucket);
-    _peekPort = (limit, bucket) async => driver.peek(limit, bucket);
-    _refundPort = (limit, bucket) async => driver.refund(limit, bucket);
+    _peekPort = (limit, bucket) async => driver.peek(limit: limit, bucket: bucket);
+    _refundPort = (limit, bucket) async => driver.refund(limit: limit, bucket: bucket);
     _counter = driver.counter;
     return driver;
   }

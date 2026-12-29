@@ -278,7 +278,7 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
     try {
       deliveries = await _step(
         line: line,
-        step: () => _broker.receive(_queue.name, max: max, visibility: lease, wait: wait),
+        step: () => _broker.receive(queue: _queue.name, max: max, visibility: lease, wait: wait),
       );
     } on Object catch (error, stackTrace) {
       worker
@@ -297,31 +297,36 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   }
 
   @override
-  Future<void> extend(int id, Duration lease, QueueWorkerLine line) =>
-      _step(line: line, step: () => _broker.extend(_queue.name, _delivery(id), lease));
+  Future<void> extend({required int id, required Duration lease, required QueueWorkerLine line}) => _step(
+    line: line,
+    step: () => _broker.extend(queue: _queue.name, message: _delivery(id), visibility: lease),
+  );
 
   @override
-  Future<void> acknowledge(int id, QueueWorkerLine line) =>
-      _step(line: line, step: () => _broker.acknowledge(_queue.name, _delivery(id)));
+  Future<void> acknowledge({required int id, required QueueWorkerLine line}) => _step(
+    line: line,
+    step: () => _broker.acknowledge(queue: _queue.name, message: _delivery(id)),
+  );
 
   @override
-  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line}) => _step(
+  Future<void> publish({required int id, required bool isDead, required QueueWorkerLine line}) => _step(
     line: line,
     step: () {
       final delivery = _delivery(id);
-      if (isDead) return _broker.publish(_queue.deadLetterName, delivery.body);
-      return _broker.publish(_queue.name, _handedBack(delivery));
+      if (isDead) return _broker.publish(queue: _queue.deadLetterName, body: delivery.body);
+      return _broker.publish(queue: _queue.name, body: _handedBack(delivery));
     },
   );
 
   @override
-  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line) => _step(
-    line: line,
-    step: () {
-      final next = Envelope.decode(_delivery(id).body).at(attempt);
-      return delayed.park(_queue.name, next.encode(), delay);
-    },
-  );
+  Future<void> park({required int id, required int attempt, required Duration delay, required QueueWorkerLine line}) =>
+      _step(
+        line: line,
+        step: () {
+          final next = Envelope.decode(_delivery(id).body).at(attempt);
+          return delayed.park(queue: _queue.name, body: next.encode(), delay: delay);
+        },
+      );
 
   @override
   void log(QueueWorkerLine line) => _write(line: line, error: null, stackTrace: null);
@@ -369,9 +374,10 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
   });
 
   @override
-  List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace) => _zone.run(
-    () => _messages(ids).map((message) => _judge.failed(message, error, stackTrace)).toList(),
-  );
+  List<QueueSettlement> failed({required List<int> ids, required Object error, required StackTrace stackTrace}) =>
+      _zone.run(
+        () => _messages(ids).map((message) => _judge.failed(message, error, stackTrace)).toList(),
+      );
 
   /// The body a stopping worker publishes back for [message]: its envelope
   /// at the attempt of this delivery, the attempt of its envelope plus the

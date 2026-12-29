@@ -285,14 +285,14 @@ abstract interface class CronHost {
 
   /// Takes the lock [key] for [token] for [hold], and answers whether it
   /// holds it.
-  Future<bool> claim(String key, String token, Duration hold);
+  Future<bool> claim({required String key, required String token, required Duration hold});
 
   /// Keeps the lock [key] that [token] holds for [hold] more, and answers
   /// whether it still held it.
-  Future<bool> extend(String key, String token, Duration hold);
+  Future<bool> extend({required String key, required String token, required Duration hold});
 
   /// Gives the lock [key] back while [token] holds it.
-  Future<void> release(String key, String token);
+  Future<void> release({required String key, required String token});
 
   /// Whether the cron at [cron] is paused across the fleet.
   Future<bool> isPaused(int cron);
@@ -302,7 +302,7 @@ abstract interface class CronHost {
 
   /// Runs the work of the try [attempt] of [occurrence] of the cron at
   /// [cron] as the run [run].
-  Future<void> work(int run, int cron, DateTime occurrence, int attempt);
+  Future<void> work({required int run, required int cron, required DateTime occurrence, required int attempt});
 
   /// Asks the work of the run [run] to stop.
   void cancel(int run);
@@ -519,18 +519,26 @@ final class CronHandle {
             ..u8(0)
             ..i64(_host.now().microsecondsSinceEpoch);
         case 1:
-          final isHeld = await _host.claim(reader.text(), reader.text(), Duration(microseconds: reader.i64()));
+          final isHeld = await _host.claim(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(microseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0)
             ..i64(_host.now().microsecondsSinceEpoch);
         case 2:
-          final isHeld = await _host.extend(reader.text(), reader.text(), Duration(microseconds: reader.i64()));
+          final isHeld = await _host.extend(
+            key: reader.text(),
+            token: reader.text(),
+            hold: Duration(microseconds: reader.i64()),
+          );
           answer
             ..u8(0)
             ..u8(isHeld ? 1 : 0);
         case 3:
-          await _host.release(reader.text(), reader.text());
+          await _host.release(key: reader.text(), token: reader.text());
           answer.u8(0);
         case 4:
           final isPaused = await _host.isPaused(reader.u32());
@@ -547,7 +555,7 @@ final class CronHandle {
           final attempt = reader.u32();
           answer.u8(0);
           try {
-            await _host.work(run, cron, occurrence, attempt);
+            await _host.work(run: run, cron: cron, occurrence: occurrence, attempt: attempt);
             answer
               ..i64(_host.now().microsecondsSinceEpoch)
               ..u8(0);

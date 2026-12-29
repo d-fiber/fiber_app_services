@@ -42,7 +42,7 @@ Matcher _refusedNaming(String text) => throwsA(
 void main() {
   group('ValkeyUrl.trusts', () {
     final named = ValkeyUrl.parse(
-      'valkeys+cluster://:secret@node-1.cache.example.com:6379,203.0.113.4:6379',
+      raw: 'valkeys+cluster://:secret@node-1.cache.example.com:6379,203.0.113.4:6379',
     );
 
     for (final MapEntry(key: host, value: trusted) in {
@@ -70,13 +70,13 @@ void main() {
     }
 
     test('takes no top-level domain for the domain of a name', () {
-      final url = ValkeyUrl.parse('valkeys+cluster://:secret@cache.com:6379');
+      final url = ValkeyUrl.parse(raw: 'valkeys+cluster://:secret@cache.com:6379');
 
       expect(url.trusts(const ValkeyNode(host: 'attacker.com', port: 6379)), isFalse);
     });
 
     test('takes the /64 of an IPv6 address the address lists', () {
-      final url = ValkeyUrl.parse('valkeys+cluster://:secret@[2001:db8::1]');
+      final url = ValkeyUrl.parse(raw: 'valkeys+cluster://:secret@[2001:db8::1]');
 
       expect(url.trusts(const ValkeyNode(host: '2001:db8::ff', port: 6379)), isTrue);
       expect(url.trusts(const ValkeyNode(host: '2001:db8:0:1::1', port: 6379)), isFalse);
@@ -87,10 +87,10 @@ void main() {
     test('reads the prefix, empty when absent, and keeps it on each derived '
         'address', () {
       final url = ValkeyUrl.parse(
-        'valkey+sentinel://s1:26379,s2:26379?master=main&prefix=staging-',
+        raw: 'valkey+sentinel://s1:26379,s2:26379?master=main&prefix=staging-',
       );
 
-      expect(ValkeyUrl.parse('valkey://valkey:6379').prefix, isEmpty);
+      expect(ValkeyUrl.parse(raw: 'valkey://valkey:6379').prefix, isEmpty);
       expect(url.prefix, 'staging-');
       expect(url.at(const ValkeyNode(host: '10.0.0.7', port: 6379)).prefix, 'staging-');
       expect(url.dedicated(const Duration(seconds: 5)).prefix, 'staging-');
@@ -100,7 +100,7 @@ void main() {
         'dashes at most', () {
       for (final prefix in ['Upper', 'a_b', 'a' * 17]) {
         expect(
-          () => ValkeyUrl.parse('valkey://:secret@valkey:6379?prefix=$prefix'),
+          () => ValkeyUrl.parse(raw: 'valkey://:secret@valkey:6379?prefix=$prefix'),
           _refusedNaming('prefix'),
           reason: prefix,
         );
@@ -122,24 +122,25 @@ void main() {
   });
 
   group('ValkeyUrl.parse sharedBy', () {
-    test('keeps the whole pool for one isolate', () => expect(ValkeyUrl.parse('valkey://valkey?pool=8').pool, 8));
+    test('keeps the whole pool for one isolate', () => expect(ValkeyUrl.parse(raw: 'valkey://valkey?pool=8').pool, 8));
 
     test('divides the pool among isolates, rounding up', () {
-      expect(ValkeyUrl.parse('valkey://valkey?pool=8', sharedBy: 3).pool, 3);
-      expect(ValkeyUrl.parse('valkey://valkey?pool=8', sharedBy: 4).pool, 2);
+      expect(ValkeyUrl.parse(raw: 'valkey://valkey?pool=8', sharedBy: 3).pool, 3);
+      expect(ValkeyUrl.parse(raw: 'valkey://valkey?pool=8', sharedBy: 4).pool, 2);
     });
 
     test(
       'keeps at least one connection per isolate',
-      () => expect(ValkeyUrl.parse('valkey://valkey', sharedBy: 16).pool, 1),
+      () => expect(ValkeyUrl.parse(raw: 'valkey://valkey', sharedBy: 16).pool, 1),
     );
   });
 
   group('ValkeyUrl.parse +sentinel', () {
     test('reads the Sentinels, the master and each credential', () {
       final url = ValkeyUrl.parse(
-        'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
-        '?master=main&sentinel_user=sentinel-user&sentinel_password=sentinel-secret',
+        raw:
+            'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
+            '?master=main&sentinel_user=sentinel-user&sentinel_password=sentinel-secret',
       );
 
       expect(url.topology, ValkeyTopology.sentinel);
@@ -159,7 +160,7 @@ void main() {
     test('opens TLS for valkeys+sentinel and rediss+sentinel', () {
       for (final scheme in ['valkeys+sentinel', 'rediss+sentinel']) {
         expect(
-          ValkeyUrl.parse('$scheme://:secret@a.example.com?master=m').secure,
+          ValkeyUrl.parse(raw: '$scheme://:secret@a.example.com?master=m').secure,
           isTrue,
           reason: scheme,
         );
@@ -169,7 +170,7 @@ void main() {
     test(
       'requires the name of the master',
       () => expect(
-        () => ValkeyUrl.parse('valkey+sentinel://s1,s2'),
+        () => ValkeyUrl.parse(raw: 'valkey+sentinel://s1,s2'),
         _refusedNaming('master'),
       ),
     );
@@ -178,8 +179,9 @@ void main() {
       'refuses a password in clear text when a Sentinel is outside',
       () => expect(
         () => ValkeyUrl.parse(
-          'valkey+sentinel://s1,sentinel.example.com?master=m'
-          '&sentinel_password=secret',
+          raw:
+              'valkey+sentinel://s1,sentinel.example.com?master=m'
+              '&sentinel_password=secret',
         ),
         _refusedNaming('valkeys://'),
       ),
@@ -187,7 +189,7 @@ void main() {
 
     test('derives the address of the master and of each Sentinel', () {
       final url = ValkeyUrl.parse(
-        'valkey+sentinel://:secret@s1/3?master=main&sentinel_password=sentinel-secret',
+        raw: 'valkey+sentinel://:secret@s1/3?master=main&sentinel_password=sentinel-secret',
       );
 
       final master = url.at(const ValkeyNode(host: '10.0.0.9', port: 6380));
@@ -203,7 +205,7 @@ void main() {
     });
 
     test('marks a master outside the network as exposing the password', () {
-      final url = ValkeyUrl.parse('valkey+sentinel://:secret@s1?master=m');
+      final url = ValkeyUrl.parse(raw: 'valkey+sentinel://:secret@s1?master=m');
 
       expect(url.at(const ValkeyNode(host: '10.0.0.9', port: 6379)).exposesPassword, isFalse);
       expect(url.at(const ValkeyNode(host: '203.0.113.7', port: 6379)).exposesPassword, isTrue);
@@ -215,19 +217,19 @@ void main() {
     () {
       for (final host in ['134744072', '0x08080808', '0X8080808']) {
         expect(
-          () => ValkeyUrl.parse('valkey://:secret@$host:6379'),
+          () => ValkeyUrl.parse(raw: 'valkey://:secret@$host:6379'),
           _refusedNaming('valkeys://'),
           reason: host,
         );
       }
-      expect(ValkeyUrl.parse('valkey://:secret@valkey:6379').host, 'valkey');
+      expect(ValkeyUrl.parse(raw: 'valkey://:secret@valkey:6379').host, 'valkey');
     },
   );
 
   test(
     'ValkeyUrl.parse refuses several hosts on a single server',
     () => expect(
-      () => ValkeyUrl.parse('valkey://a,b'),
+      () => ValkeyUrl.parse(raw: 'valkey://a,b'),
       _refusedNaming('+sentinel or +cluster'),
     ),
   );

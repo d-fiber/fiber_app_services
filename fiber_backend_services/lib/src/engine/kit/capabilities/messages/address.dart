@@ -87,7 +87,7 @@ MailAddressParts splitMailAddress(String text) {
 /// mailAddressProblem('ada@example.com'); // null
 /// mailAddressProblem('ada@localhost'); // The email is not a plain address.
 /// ```
-String? mailAddressProblem(String email, {String? name}) => kitCall(
+String? mailAddressProblem({required String email, String? name}) => kitCall(
   op: _Op.problem,
   write: (arguments) => arguments
     ..text(email)
@@ -115,7 +115,7 @@ List<String>? readMailDomains(List<String> entries) {
 /// isAllowedMailDomain('mail.example.com', ['example.com']); // true
 /// isAllowedMailDomain('badexample.com', ['example.com']); // false
 /// ```
-bool isAllowedMailDomain(String domain, List<String> allowed) => kitCall(
+bool isAllowedMailDomain({required String domain, required List<String> allowed}) => kitCall(
   op: _Op.allowed,
   write: (arguments) => arguments
     ..text(domain)

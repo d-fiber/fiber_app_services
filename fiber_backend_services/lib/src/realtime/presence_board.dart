@@ -201,17 +201,19 @@ final class _Host implements PresenceHost {
   _Host(this._transport);
 
   @override
-  Future<void> hold(String topic, Map<String, String> fields, Duration keep) =>
+  Future<void> hold({required String topic, required Map<String, String> fields, required Duration keep}) =>
       _transport.holdPresence(topicId: topic, entries: fields, keep: keep);
 
   @override
   Future<Map<String, String>> presenceOn(String topic) => _transport.presenceOn(topic);
 
   @override
-  Future<bool> drop(String topic, String reference) => _transport.dropPresence(topicId: topic, ref: reference);
+  Future<bool> drop({required String topic, required String reference}) =>
+      _transport.dropPresence(topicId: topic, ref: reference);
 
   @override
-  Future<void> publish(String topic, String payload) => _transport.publishPresence(topicId: topic, payload: payload);
+  Future<void> publish({required String topic, required String payload}) =>
+      _transport.publishPresence(topicId: topic, payload: payload);
 
   @override
   void log(PresenceLine line) {

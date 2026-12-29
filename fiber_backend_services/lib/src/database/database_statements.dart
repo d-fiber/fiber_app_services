@@ -74,11 +74,11 @@ abstract final class DatabaseStatements {
   /// `db_ms`, which its access line carries; a statement slower than
   /// `slow_query_ms` writes a `slow query` warning, with the SQL, whose
   /// values are parameters and never in the text.
-  static Future<R> measured<R>(
-    String? table,
-    String sql,
-    Future<R> Function() statement,
-  ) async {
+  static Future<R> measured<R>({
+    required String? table,
+    required String sql,
+    required Future<R> Function() statement,
+  }) async {
     final stopwatch = Stopwatch()..start();
     try {
       return await statement();
@@ -112,7 +112,7 @@ abstract final class DatabaseStatements {
   /// The line names the origin of the proof, the request it served and the
   /// account behind it when there is one, so that what read or wrote past
   /// the filter can be told afterwards.
-  static void recordBypass(System system, String? table, String sql) {
+  static void recordBypass({required System system, required String? table, required String sql}) {
     final scope = RequestScope.current;
     _log.info(
       message: 'owner filter bypassed',
@@ -165,9 +165,9 @@ abstract final class DatabaseStatements {
     }
     final read = InitializedPools.require().forRead(fromReplica);
     final answer = await ZoneTransaction.once(
-      read.pool,
-      [...read.settings, ...scope.settings],
-      sql,
+      pool: read.pool,
+      settings: [...read.settings, ...scope.settings],
+      sql: sql,
       parameters: parameters,
       types: types,
       describe: !trusted,
@@ -205,7 +205,13 @@ abstract final class DatabaseStatements {
     if (transaction != null) return transaction.statement(null, sql, parameters: parameters, types: types);
     final read = InitializedPools.require().forRead(fromReplica);
     if (read.settings.isEmpty) return read.pool.execute(sql: sql, parameters: parameters, types: types);
-    final answer = await ZoneTransaction.once(read.pool, read.settings, sql, parameters: parameters, types: types);
+    final answer = await ZoneTransaction.once(
+      pool: read.pool,
+      settings: read.settings,
+      sql: sql,
+      parameters: parameters,
+      types: types,
+    );
     if (answer != null) return answer;
     return ZoneTransaction.open(
       read.pool,
@@ -243,14 +249,14 @@ abstract final class DatabaseStatements {
   ///   [ids],
   /// );
   /// ```
-  static Future<List<Row>> internalSql(
-    String sql, [
+  static Future<List<Row>> internalSql({
+    required String sql,
     List<Object?> parameters = const [],
-  ]) async {
+  }) async {
     final result = await measured(
-      null,
-      sql,
-      () => plain(sql, parameters),
+      table: null,
+      sql: sql,
+      statement: () => plain(sql, parameters),
     );
     return rowsOf(result);
   }

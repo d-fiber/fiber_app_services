@@ -113,9 +113,9 @@ abstract final class UnprovenQuota {
   /// [ip], or null.
   static Future<Limited?> _apply({required UnprovenQuotaStep step, required String? ip}) async =>
       switch (await unprovenQuota(
-        RateLimiter.counter,
-        step,
-        ip,
+        counter: RateLimiter.counter,
+        step: step,
+        address: ip,
       )) {
         AdmissionRefused(:final unavailable, :final retryAfter) =>
           unavailable ? Limited.unavailable(retryAfter) : Limited(retryAfter),

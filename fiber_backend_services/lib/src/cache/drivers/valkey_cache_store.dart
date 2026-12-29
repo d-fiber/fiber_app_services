@@ -106,7 +106,7 @@ final class ValkeyCacheStore implements CacheStore {
   /// Runs one script, so that nothing removes the lock between its check
   /// and the write, and a miss costs three round trips rather than four.
   @override
-  Future<bool> releaseAfter(CacheWrite write, String key, String token) =>
+  Future<bool> releaseAfter({required CacheWrite write, required String key, required String token}) =>
       _locks.releaseAfter(key: key, token: token, entry: write.key, value: write.value, ttl: write.ttl);
 
   /// Sends one `UNLINK` per key, pipelined and in the order of [keys], for

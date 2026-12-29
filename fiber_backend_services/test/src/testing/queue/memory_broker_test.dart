@@ -30,7 +30,7 @@
 import 'package:fiber_backend_services/testing.dart';
 
 void main() => brokerConformity(
-  'MemoryBroker',
-  MemoryBroker.new,
+  description: 'MemoryBroker',
+  create: MemoryBroker.new,
   visibility: const Duration(milliseconds: 300),
 );

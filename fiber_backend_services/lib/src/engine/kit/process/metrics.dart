@@ -274,22 +274,22 @@ int declareProcessMetric({
 }
 
 /// Adds [amount] to the series [values] of the counter or gauge [handle].
-MetricRecorded addToProcessMetric(
-  int handle, {
+MetricRecorded addToProcessMetric({
+  required int handle,
   required List<String> values,
   required double amount,
 }) => _record(op: _Op.add, handle: handle, values: values, number: amount);
 
 /// Sets the series [values] of the gauge [handle] to [value].
-MetricRecorded setProcessMetric(
-  int handle, {
+MetricRecorded setProcessMetric({
+  required int handle,
   required List<String> values,
   required double value,
 }) => _record(op: _Op.set, handle: handle, values: values, number: value);
 
 /// Counts [value] in the series [values] of the histogram [handle].
-MetricRecorded observeProcessMetric(
-  int handle, {
+MetricRecorded observeProcessMetric({
+  required int handle,
   required List<String> values,
   required double value,
 }) => _record(op: _Op.observe, handle: handle, values: values, number: value);

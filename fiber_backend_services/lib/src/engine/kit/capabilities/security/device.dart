@@ -104,7 +104,7 @@ final class DeviceTrust {
 
 /// How the device [stored], or null when the account does not know it,
 /// stands at [now] with the [token] presented.
-DeviceStanding deviceStanding(DateTime now, {required StoredDevice? stored, required String? token}) =>
+DeviceStanding deviceStanding({required DateTime now, required StoredDevice? stored, required String? token}) =>
     DeviceStanding.values[kitCall(
       op: _Op.standing,
       write: (arguments) {

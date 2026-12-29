@@ -192,8 +192,8 @@ final class ValkeyUrl {
   /// ```dart
   /// ValkeyUrl.parse('valkey://valkey:6379?pool=8', sharedBy: 4).pool; // 2
   /// ```
-  factory ValkeyUrl.parse(
-    String raw, {
+  factory ValkeyUrl.parse({
+    required String raw,
     String variable = 'VALKEY_URL',
     String? certificateAuthority,
     int sharedBy = 1,

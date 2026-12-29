@@ -51,7 +51,7 @@ String sha256Hex(String text) => kit.sha256Hex(utf8.encode(text));
 
 /// The HMAC-SHA256 of [text] keyed with [key], in hexadecimal.
 String hmacHex({required String key, required String text}) =>
-    kit.hmacSha256Hex(utf8.encode(text), key: utf8.encode(key));
+    kit.hmacSha256Hex(message: utf8.encode(text), key: utf8.encode(key));
 
 /// A key of 32 bytes for [purpose], derived from [secret] with HKDF-SHA256
 /// (RFC 5869), extracted under the salt `scribe-auth`.
@@ -73,4 +73,4 @@ List<int> deriveKey({required String secret, required String purpose}) => kit.de
 /// A [stored] digest that is null or empty matches nothing, so a row read
 /// without its secret column refuses every secret.
 bool sameDigest({required String? stored, required String presented}) =>
-    stored != null && sameSecret(stored, presented);
+    stored != null && sameSecret(secret: stored, presented: presented);

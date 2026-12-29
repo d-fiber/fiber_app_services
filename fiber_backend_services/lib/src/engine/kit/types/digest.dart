@@ -68,7 +68,7 @@ Uint8List sha256Digest(List<int> bytes) =>
 /// ```dart
 /// hmacSha256(utf8.encode('text'), key: utf8.encode('key')).length; // 32
 /// ```
-Uint8List hmacSha256(List<int> message, {required List<int> key}) => kitCall(
+Uint8List hmacSha256({required List<int> message, required List<int> key}) => kitCall(
   op: _Op.hmacSha256,
   write: (arguments) => arguments
     ..bytes(key)
@@ -82,7 +82,7 @@ Uint8List hmacSha256(List<int> message, {required List<int> key}) => kitCall(
 /// hmacSha256Hex(utf8.encode('what do ya want for nothing?'), key: utf8.encode('Jefe'));
 /// // '5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843'
 /// ```
-String hmacSha256Hex(List<int> message, {required List<int> key}) => kitCall(
+String hmacSha256Hex({required List<int> message, required List<int> key}) => kitCall(
   op: _Op.hmacSha256Hex,
   write: (arguments) => arguments
     ..bytes(key)

@@ -54,9 +54,9 @@ import 'package:test/test.dart';
 /// ```dart
 /// objectStoreConformity('S3ObjectStore', () => S3ObjectStore(url), overHttp: true);
 /// ```
-void objectStoreConformity(
-  String description,
-  FutureOr<ObjectStore> Function() create, {
+void objectStoreConformity({
+  required String description,
+  required FutureOr<ObjectStore> Function() create,
   bool overHttp = false,
   bool enforcesAccess = false,
   bool takesPartsAgain = true,

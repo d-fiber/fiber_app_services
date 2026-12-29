@@ -136,6 +136,6 @@ abstract final class WriteFailure {
       message: 'database did not answer a write',
       fields: {'table': table, 'reason': '$error'},
     );
-    return const Rejected(Refusal.unavailable('the database did not answer'));
+    return const Rejected(Refusal.unavailable(message: 'the database did not answer'));
   }
 }

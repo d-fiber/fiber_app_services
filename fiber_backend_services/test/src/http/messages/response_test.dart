@@ -38,7 +38,7 @@ void main() {
     test('carries the wait of its refusal in whole seconds, rounded up', () {
       final response = const Failure(
         Refusal.unavailable(
-          'Try again later.',
+          message: 'Try again later.',
           retryAfter: Duration(milliseconds: 1500),
         ),
       ).toResponse();

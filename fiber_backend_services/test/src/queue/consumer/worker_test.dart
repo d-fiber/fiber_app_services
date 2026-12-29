@@ -77,13 +77,13 @@ final class _ImpatientBroker implements Broker {
   _ImpatientBroker(this.inner);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
   }) => inner.receive(
-    queue,
+    queue: queue,
     max: max,
     visibility: visibility,
     wait: Duration.zero,
@@ -93,17 +93,18 @@ final class _ImpatientBroker implements Broker {
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<void> publish(String queue, String body) => inner.publish(queue, body);
+  Future<void> publish({required String queue, required String body}) => inner.publish(queue: queue, body: body);
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => inner.extend(queue, message, visibility);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => inner.extend(queue: queue, message: message, visibility: visibility);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) => inner.acknowledge(queue, message);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) =>
+      inner.acknowledge(queue: queue, message: message);
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);
@@ -119,34 +120,34 @@ final class _AckLosingBroker implements Broker {
   _AckLosingBroker(this.inner);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) async {
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) async {
     if (losses > 0) {
       losses--;
       throw const SocketException('connection reset before the ack');
     }
-    await inner.acknowledge(queue, message);
+    await inner.acknowledge(queue: queue, message: message);
   }
 
   @override
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<void> publish(String queue, String body) => inner.publish(queue, body);
+  Future<void> publish({required String queue, required String body}) => inner.publish(queue: queue, body: body);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) => inner.receive(queue, max: max, visibility: visibility, wait: wait);
+  }) => inner.receive(queue: queue, max: max, visibility: visibility, wait: wait);
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => inner.extend(queue, message, visibility);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => inner.extend(queue: queue, message: message, visibility: visibility);
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);
@@ -161,25 +162,25 @@ final class _ClosedBroker implements Broker {
   _ClosedBroker(this.inner);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) async =>
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) async =>
       throw StateError('the broker client is closed');
 
   @override
-  Future<void> publish(String queue, String body) => inner.publish(queue, body);
+  Future<void> publish({required String queue, required String body}) => inner.publish(queue: queue, body: body);
 
   @override
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) => inner.receive(queue, max: max, visibility: visibility, wait: Duration.zero);
+  }) => inner.receive(queue: queue, max: max, visibility: visibility, wait: Duration.zero);
 
   @override
-  Future<void> extend(String queue, ReceivedMessage message, Duration visibility) async {}
+  Future<void> extend({required String queue, required ReceivedMessage message, required Duration visibility}) async {}
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);
@@ -196,28 +197,29 @@ final class _GatedBroker implements Broker {
   _GatedBroker(this.inner);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
   }) async {
     if (!asked.isCompleted) asked.complete();
     await gate.future;
-    return inner.receive(queue, max: max, visibility: visibility, wait: Duration.zero);
+    return inner.receive(queue: queue, max: max, visibility: visibility, wait: Duration.zero);
   }
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) => inner.acknowledge(queue, message);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) =>
+      inner.acknowledge(queue: queue, message: message);
 
   @override
-  Future<void> publish(String queue, String body) => inner.publish(queue, body);
+  Future<void> publish({required String queue, required String body}) => inner.publish(queue: queue, body: body);
 
   @override
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<void> extend(String queue, ReceivedMessage message, Duration visibility) async {}
+  Future<void> extend({required String queue, required ReceivedMessage message, required Duration visibility}) async {}
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);
@@ -318,7 +320,7 @@ void main() {
       var runs = 0;
       final queue = textQueue(name: 'strict-jobs', handle: (_) async => runs++);
       await open([queue]);
-      await broker.publish('strict-jobs', 'not an envelope');
+      await broker.publish(queue: 'strict-jobs', body: 'not an envelope');
       await QueueCapability.drain();
       expect(runs, 0);
       expect(broker.bodies('strict-jobs-dead'), ['not an envelope']);
@@ -381,7 +383,7 @@ void main() {
       await open([queue]);
       await queue.push(const Note('job'));
       await broker.receive(
-        'orphan-jobs',
+        queue: 'orphan-jobs',
         max: 1,
         visibility: Duration.zero,
         wait: Duration.zero,
@@ -689,7 +691,7 @@ void main() {
     expect(await worker.turn(wait: Duration.zero), 1);
     await Future<void>.delayed(lease * 3);
     final stolen = await broker.receive(
-      'long-jobs',
+      queue: 'long-jobs',
       max: 10,
       visibility: lease,
       wait: Duration.zero,
@@ -907,8 +909,11 @@ void main() {
     final queue = textQueue(name: 'handed-jobs', handle: (_) async => runs++);
     await QueueCapability.initializeWith(broker: gated, queues: [queue]);
     await Postgres.migrate();
-    await broker.publish('handed-jobs', const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode());
-    await broker.receive('handed-jobs', max: 1, visibility: Duration.zero, wait: Duration.zero);
+    await broker.publish(
+      queue: 'handed-jobs',
+      body: const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode(),
+    );
+    await broker.receive(queue: 'handed-jobs', max: 1, visibility: Duration.zero, wait: Duration.zero);
     final worker =
         await Worker.initialize<Note>(
             queue,

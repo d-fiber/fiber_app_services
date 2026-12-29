@@ -97,7 +97,7 @@ sealed class MonthDay {
   /// ```dart
   /// const MonthDay.nth(1, Weekday.monday); // the first Monday
   /// ```
-  const factory MonthDay.nth(int rank, Weekday weekday) = _NthOfWeekday;
+  const factory MonthDay.nth({required int rank, required Weekday weekday}) = _NthOfWeekday;
 
   /// The last [weekday] of each month.
   ///
@@ -175,7 +175,7 @@ final class _NthOfWeekday extends MonthDay {
   final Weekday weekday;
 
   /// The [rank]th [weekday].
-  const _NthOfWeekday(this.rank, this.weekday)
+  const _NthOfWeekday({required this.rank, required this.weekday})
     : assert(rank >= 1 && rank <= 5, 'a month holds at most five of a weekday');
 
   @override

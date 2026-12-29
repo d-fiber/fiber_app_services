@@ -63,11 +63,12 @@ final class MemoryBroker implements Broker {
   Future<void> declare(String queue) async => _queues.putIfAbsent(queue, () => []);
 
   @override
-  Future<void> publish(String queue, String body) async => _list(queue).add(_Message(id: _next++, body: body));
+  Future<void> publish({required String queue, required String body}) async =>
+      _list(queue).add(_Message(id: _next++, body: body));
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
@@ -84,21 +85,21 @@ final class MemoryBroker implements Broker {
   }
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage delivery,
-    Duration visibility,
-  ) async {
-    for (final message in _list(queue)) {
-      if (message.id == delivery.receipt) {
-        message.hiddenUntil = DateTime.now().add(visibility);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) async {
+    for (final stored in _list(queue)) {
+      if (stored.id == message.receipt) {
+        stored.hiddenUntil = DateTime.now().add(visibility);
       }
     }
   }
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage delivery) async =>
-      _list(queue).removeWhere((message) => message.id == delivery.receipt);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) async =>
+      _list(queue).removeWhere((stored) => stored.id == message.receipt);
 
   @override
   Future<int?> waiting(String queue) async => _list(queue).length;

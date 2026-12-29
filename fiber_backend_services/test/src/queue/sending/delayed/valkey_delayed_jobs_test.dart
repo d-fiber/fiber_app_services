@@ -70,7 +70,8 @@ Future<void> _debounce({
 
 final class _FailingBroker implements Broker {
   @override
-  Future<void> publish(String queue, String body) async => throw const FormatException('broker down');
+  Future<void> publish({required String queue, required String body}) async =>
+      throw const FormatException('broker down');
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -85,7 +86,7 @@ void main() {
   late String queue;
 
   setUp(() async {
-    valkey = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+    valkey = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl()));
     await valkey.command(['DEL', _keys.delayed, _keys.delayedIds]);
     broker = MemoryBroker();
     queue = 'delayed-${Identifier.next().substring(24)}';
@@ -98,7 +99,7 @@ void main() {
   });
 
   test('publishes a job once it is due, not before', () async {
-    await delayed.park(queue, _job('later'), const Duration(milliseconds: 300));
+    await delayed.park(queue: queue, body: _job('later'), delay: const Duration(milliseconds: 300));
     expect(await delayed.promote(), 0);
     expect(broker.bodies(queue), isEmpty);
     await Future<void>.delayed(const Duration(milliseconds: 350));
@@ -111,7 +112,7 @@ void main() {
     'publishes a due job once when two instances promote together',
     () async {
       final other = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: broker, keys: _keys);
-      await delayed.park(queue, _job('once'), Duration.zero);
+      await delayed.park(queue: queue, body: _job('once'), delay: Duration.zero);
       await Future.wait([delayed.promote(), other.promote()]);
       expect(broker.bodies(queue), [_job('once')]);
     },
@@ -119,7 +120,7 @@ void main() {
 
   test('keeps a job it failed to publish, for after the lease', () async {
     final failing = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: _FailingBroker(), keys: _keys);
-    await failing.park(queue, _job('kept'), Duration.zero);
+    await failing.park(queue: queue, body: _job('kept'), delay: Duration.zero);
     expect(await failing.promote(), 0);
     expect(await valkey.command(['ZCARD', _keys.delayed]), 1);
     expect(await delayed.promote(), 0, reason: 'the lease hides it');
@@ -127,7 +128,7 @@ void main() {
 
   test('removes a member it cannot read instead of meeting it again', () async {
     await valkey.command(['ZADD', _keys.delayed, 0, 'not json']);
-    await delayed.park(queue, _job('fine'), Duration.zero);
+    await delayed.park(queue: queue, body: _job('fine'), delay: Duration.zero);
     expect(await delayed.promote(), 1);
     expect(await valkey.command(['ZCARD', _keys.delayed]), 0);
     expect(broker.bodies(queue), [_job('fine')]);
@@ -160,7 +161,7 @@ void main() {
     final failing = await ValkeyDelayedJobs.initialize(valkey: valkey, broker: _FailingBroker(), keys: _keys);
     for (var index = 0; index < 3; index++) {
       await valkey.command(['ZADD', _keys.delayed, 0, 'not json $index']);
-      await failing.park(queue, _job('kept $index'), Duration.zero);
+      await failing.park(queue: queue, body: _job('kept $index'), delay: Duration.zero);
     }
     expect(await failing.promote(), 0);
     final warnings = [
@@ -174,7 +175,7 @@ void main() {
   test(
     'writes the queue in the member, so any instance can publish it',
     () async {
-      await delayed.park(queue, _job('body'), const Duration(hours: 1));
+      await delayed.park(queue: queue, body: _job('body'), delay: const Duration(hours: 1));
       final members = await valkey.command(['ZRANGE', _keys.delayed, 0, -1]);
       expect(members, [
         jsonEncode({'queue': queue, 'body': _job('body')}),
@@ -183,8 +184,8 @@ void main() {
   );
 
   test('cancels a parked job by its identifier, once', () async {
-    await delayed.park(queue, _job('reminder'), const Duration(hours: 1));
-    await delayed.park(queue, _job('other'), const Duration(hours: 1));
+    await delayed.park(queue: queue, body: _job('reminder'), delay: const Duration(hours: 1));
+    await delayed.park(queue: queue, body: _job('other'), delay: const Duration(hours: 1));
     expect(await delayed.cancel('reminder'), isTrue);
     expect(await delayed.cancel('reminder'), isFalse);
     expect(await delayed.cancel('never parked'), isFalse);
@@ -193,7 +194,7 @@ void main() {
   });
 
   test('forgets the identifier of a job once it is published', () async {
-    await delayed.park(queue, _job('due'), Duration.zero);
+    await delayed.park(queue: queue, body: _job('due'), delay: Duration.zero);
     expect(await delayed.promote(), 1);
     expect(await valkey.command(['HLEN', _keys.delayedIds]), 0);
     expect(await delayed.cancel('due'), isFalse);
@@ -201,9 +202,9 @@ void main() {
 
   test('cancels the retry a failed job waits for', () async {
     const first = Envelope(id: 'retried', data: {}, attempt: 1);
-    await delayed.park(queue, first.encode(), Duration.zero);
+    await delayed.park(queue: queue, body: first.encode(), delay: Duration.zero);
     await delayed.promote();
-    await delayed.park(queue, first.at(2).encode(), const Duration(hours: 1));
+    await delayed.park(queue: queue, body: first.at(2).encode(), delay: const Duration(hours: 1));
     expect(await delayed.cancel('retried'), isTrue);
     expect(await valkey.command(['ZCARD', _keys.delayed]), 0);
   });

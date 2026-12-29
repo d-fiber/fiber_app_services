@@ -77,46 +77,52 @@ final class _Host implements QueueSendingHost {
   };
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     steps.add('publish $queue $body');
     if (refused.contains(queue)) throw _Refused(queue);
   }
 
   @override
-  Future<bool> lock(String key, String token, Duration hold) async {
+  Future<bool> lock({required String key, required String token, required Duration hold}) async {
     steps.add('lock $key $token ${hold.inMilliseconds}');
     return true;
   }
 
   @override
-  Future<void> unlock(String key, String token) async => steps.add('unlock $key $token');
+  Future<void> unlock({required String key, required String token}) async => steps.add('unlock $key $token');
 
   @override
-  Future<List<String>> claim(int turn, Duration lease) async {
+  Future<List<String>> claim({required int turn, required Duration lease}) async {
     steps.add('claim $turn ${lease.inMilliseconds}');
     return claims.isEmpty ? const [] : claims.removeAt(0);
   }
 
   @override
-  Future<void> remove(List<String> members, List<String> ids) async {
+  Future<void> remove({required List<String> members, required List<String> ids}) async {
     steps.add('remove ${members.length} $ids');
     if (removeFailure case final failure?) throw failure;
   }
 
   @override
-  Future<void> park(String queue, String body, String id, Duration delay) async =>
+  Future<void> park({required String queue, required String body, required String id, required Duration delay}) async =>
       steps.add('park $queue $id ${delay.inMilliseconds}');
 
   @override
-  Future<void> debounce(String queue, String key, String body, String id, Duration quiet, Duration lease) async =>
-      steps.add('debounce $queue $key $id ${quiet.inMilliseconds} ${lease.inMilliseconds}');
+  Future<void> debounce({
+    required String queue,
+    required String key,
+    required String body,
+    required String id,
+    required Duration quiet,
+    required Duration lease,
+  }) async => steps.add('debounce $queue $key $id ${quiet.inMilliseconds} ${lease.inMilliseconds}');
 
   @override
   void log(QueueSendingLine line) => lines.add(line);
 }
 
 String _member({required String queue, required String id}) =>
-    '{"queue":"$queue","body":${_quoted(envelopeBody(id, 1, '{"n":1}'))}}';
+    '{"queue":"$queue","body":${_quoted(envelopeBody(id: id, attempt: 1, data: '{"n":1}'))}}';
 
 String _quoted(String text) => '"${text.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
@@ -228,9 +234,9 @@ void main() {
       // Arrange
       final host = _Host(pool)..refused.add('refused');
       final sending = await _sending(host: host, isDurable: true);
-      final now = envelopeBody('j1', 1, '{}');
-      final later = envelopeBody('j2', 1, '{}');
-      final refused = envelopeBody('j3', 1, '{}');
+      final now = envelopeBody(id: 'j1', attempt: 1, data: '{}');
+      final later = envelopeBody(id: 'j2', attempt: 1, data: '{}');
+      final refused = envelopeBody(id: 'j3', attempt: 1, data: '{}');
       await pool.execute(
         'INSERT INTO __queue_outbox__ (queue, body, due_at) VALUES '
         r"('mail', $1, now()), ('mail', $2, now() + interval '1 hour'), ('refused', $3, now())",

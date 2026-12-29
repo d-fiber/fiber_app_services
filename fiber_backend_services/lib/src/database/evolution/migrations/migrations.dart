@@ -226,7 +226,7 @@ abstract final class Migrations {
         'only file of its folder: move it to a version of its own.',
       );
     }
-    return Migration.concurrently(name, texts.single);
+    return Migration.concurrently(name: name, sql: texts.single);
   }
 
   /// The entries of [folder] whose name does not start with a dot, links

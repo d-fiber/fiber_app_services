@@ -211,7 +211,7 @@ final class RateCounter {
 
   /// A counter on Valkey through [client], its keys under the prefix of
   /// the address of [client].
-  RateCounter.valkey(ValkeyClient client, {this.onEvent})
+  RateCounter.valkey({required ValkeyClient client, this.onEvent})
     : _handle = _initialize(place: 2, client: client.handle, prefix: client.url.prefix) {
     kitHandles.attach(this, _handle);
   }

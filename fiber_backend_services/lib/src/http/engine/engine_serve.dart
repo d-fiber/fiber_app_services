@@ -401,8 +401,8 @@ EngineHttpServer attachEngine({
   required EngineDispatch dispatch,
 }) {
   final worker = engine.EngineWorker.attach(
-    engineAddress,
-    dispatch.guarded,
+    address: engineAddress,
+    onRequest: dispatch.guarded,
     onError: _escaped,
   );
   return EngineHttpServer.attached(worker: worker, address: address, dispatch: dispatch, port: port);

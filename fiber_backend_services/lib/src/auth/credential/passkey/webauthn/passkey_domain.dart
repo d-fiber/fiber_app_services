@@ -69,7 +69,7 @@ PasskeyDomain passkeyDomainOf(
         },
       )
       .toList();
-  if (!kit.passkeyOriginsHold(rpId!, origins: read)) {
+  if (!kit.passkeyOriginsHold(rpId: rpId!, origins: read)) {
     throw ConfigurationError.invalid(
       variable: 'PASSKEY_ORIGINS',
       expected: 'https origins on PASSKEY_RP_ID or under it',

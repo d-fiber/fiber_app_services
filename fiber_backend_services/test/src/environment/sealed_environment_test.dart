@@ -46,7 +46,7 @@ void main() {
   });
 
   String sealed({required String value, required String variable, String environment = 'production'}) => sealValue(
-    value,
+    value: value,
     variable: variable,
     environment: environment,
     publicKey: keys.publicKey,
@@ -57,7 +57,8 @@ void main() {
         jsonEncode({'environment': environment, 'values': values}),
       );
 
-  Map<String, String> read(Map<String, String> variables) => sealedVariables(variables, directory: directory);
+  Map<String, String> read(Map<String, String> variables) =>
+      sealedVariables(variables: variables, directory: directory);
 
   final withKey = {'SCRIBE_PRIVATE_KEY_PRODUCTION': keys.privateKey};
 

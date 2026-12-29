@@ -180,7 +180,7 @@ void main() {
     final mixed = _message(
       email: email.withAttachments([
         MailAttachment(
-          Uint8List.fromList(utf8.encode('%PDF-1.7')),
+          bytes: Uint8List.fromList(utf8.encode('%PDF-1.7')),
           filename: 'facture été.pdf',
           contentType: 'application/pdf',
         ),
@@ -194,7 +194,7 @@ void main() {
     final plain = _message(
       email: email.withAttachments([
         MailAttachment(
-          Uint8List(3),
+          bytes: Uint8List(3),
           filename: 'invoice.pdf',
           contentType: 'application/pdf',
         ),

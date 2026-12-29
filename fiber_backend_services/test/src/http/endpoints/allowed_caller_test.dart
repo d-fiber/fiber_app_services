@@ -216,14 +216,17 @@ void main() {
 
   group('sameSecret', () {
     test('accepts the secret only, whatever its length', () {
-      expect(sameSecret('s3cret', 's3cret'), isTrue);
-      expect(sameSecret('s3cret', 's3crex'), isFalse);
-      expect(sameSecret('s3cret', 's3cre'), isFalse);
-      expect(sameSecret('s3cret', 's3crets'), isFalse);
-      expect(sameSecret('s3cret', ''), isFalse);
-      expect(sameSecret('', ''), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3cret'), isTrue);
+      expect(sameSecret(secret: 's3cret', presented: 's3crex'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3cre'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: 's3crets'), isFalse);
+      expect(sameSecret(secret: 's3cret', presented: ''), isFalse);
+      expect(sameSecret(secret: '', presented: ''), isFalse);
     });
 
-    test('refuses anything against an empty secret, without throwing', () => expect(sameSecret('', 'guess'), isFalse));
+    test(
+      'refuses anything against an empty secret, without throwing',
+      () => expect(sameSecret(secret: '', presented: 'guess'), isFalse),
+    );
   });
 }

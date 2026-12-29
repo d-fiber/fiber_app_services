@@ -108,7 +108,7 @@ final class AttachStart {
 /// [start], and hands back the port that stops it.
 void attach(AttachStart start) {
   final ready = start.ready;
-  final worker = EngineWorker.attach(start.address, answer);
+  final worker = EngineWorker.attach(address: start.address, onRequest: answer);
   final stop = ReceivePort();
   stop.first.then((_) {
     worker.close();

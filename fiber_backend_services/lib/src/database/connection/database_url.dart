@@ -214,8 +214,8 @@ final class DatabaseUrl {
   /// [certificateAuthority] is not a PEM certificate or comes with an
   /// `sslmode` other than `verify-full`. The message never quotes the
   /// address, which holds a password.
-  factory DatabaseUrl.parse(
-    String raw, {
+  factory DatabaseUrl.parse({
+    required String raw,
     String? certificateAuthority,
     String variable = 'DATABASE_URL',
     String application = 'backend',

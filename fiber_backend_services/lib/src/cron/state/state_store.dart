@@ -68,14 +68,14 @@ abstract interface class StateStore {
 
   /// Records that [attempt] started at [at], which `CronState.lastStatus` then
   /// shows as running.
-  Future<void> started(CronTry attempt, DateTime at);
+  Future<void> started({required CronTry attempt, required DateTime at});
 
   /// Records how [attempt] ended, in [outcome], and the success when it
   /// succeeded, in one round trip.
   ///
   /// Only the type of what it threw is kept: a message may carry a secret, and
   /// the state is there to be shown.
-  Future<void> ended(CronTry attempt, Outcome outcome);
+  Future<void> ended({required CronTry attempt, required Outcome outcome});
 
   /// Pauses the cron [name] across the fleet, until [resume].
   Future<void> pause(String name);

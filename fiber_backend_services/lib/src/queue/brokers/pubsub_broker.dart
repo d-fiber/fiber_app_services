@@ -136,15 +136,15 @@ final class PubSubBroker implements Broker {
   }
 
   @override
-  Future<void> publish(String queue, String body) =>
+  Future<void> publish({required String queue, required String body}) =>
       cloudCall(() => _broker.publish(queue: queue, body: body, now: Clock.now()));
 
   /// At most [max] messages of [queue], pulled every second until one
   /// comes or [wait] passes, then hidden for [visibility], at most ten
   /// minutes.
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
@@ -168,11 +168,11 @@ final class PubSubBroker implements Broker {
           .toList();
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => cloudCall(
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => cloudCall(
     () => _broker.extend(
       queue: queue,
       receipt: message.receipt as String,
@@ -182,7 +182,7 @@ final class PubSubBroker implements Broker {
   );
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) => cloudCall(
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) => cloudCall(
     () => _broker.acknowledge(queue: queue, receipt: message.receipt as String, now: Clock.now()),
   );
 

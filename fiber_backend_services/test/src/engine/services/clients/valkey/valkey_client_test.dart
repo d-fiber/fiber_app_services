@@ -165,7 +165,7 @@ void main() {
     );
 
     test('throws a StateError once closed', () async {
-      final client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl));
       await client.command(['PING']);
 
       await client.dispose();
@@ -185,7 +185,7 @@ void main() {
     test('fails with ValkeyUnavailable when nobody answers', () async {
       final client = await ValkeyClient.initialize(
         ValkeyUrl.parse(
-          'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
+          raw: 'valkey://127.0.0.1:${await freePort()}?connect_timeout_ms=200',
         ),
       );
       addTearDown(client.dispose);
@@ -199,7 +199,7 @@ void main() {
     test('fails with ValkeyCommandFailure on refused credentials', () async {
       final target = Uri.parse(valkeyTestUrl);
       final client = await ValkeyClient.initialize(
-        ValkeyUrl.parse('valkey://:wrong@${target.host}:${target.port}'),
+        ValkeyUrl.parse(raw: 'valkey://:wrong@${target.host}:${target.port}'),
       );
       addTearDown(client.dispose);
 

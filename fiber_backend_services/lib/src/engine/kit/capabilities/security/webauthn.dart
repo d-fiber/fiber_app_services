@@ -197,11 +197,11 @@ int? coseKeyAlgorithm(List<int> cose) {
 /// ```dart
 /// verifyCoseSignature(storedKey, [...authenticatorData, ...clientDataHash], signature);
 /// ```
-bool verifyCoseSignature(
-  List<int> cose,
-  List<int> message,
-  List<int> signature,
-) => kitCall(
+bool verifyCoseSignature({
+  required List<int> cose,
+  required List<int> message,
+  required List<int> signature,
+}) => kitCall(
   op: _Op.coseVerify,
   write: (arguments) => arguments
     ..bytes(cose)

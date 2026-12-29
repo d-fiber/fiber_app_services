@@ -56,8 +56,8 @@ import 'package:test/test.dart';
 ///   );
 /// });
 /// ```
-void cacheStoreConformity(
-  CacheStore Function() create, {
+void cacheStoreConformity({
+  required CacheStore Function() create,
   required Future<void> Function(Duration duration) elapse,
 }) {
   late CacheStore store;
@@ -136,9 +136,9 @@ void cacheStoreConformity(
     expect(await store.claim(key: key('fill-lock'), token: 'holder', hold: hold), isTrue);
     expect(
       await store.releaseAfter(
-        CacheWrite(key: key('fill'), value: 'computed', ttl: hold),
-        key('fill-lock'),
-        'holder',
+        write: CacheWrite(key: key('fill'), value: 'computed', ttl: hold),
+        key: key('fill-lock'),
+        token: 'holder',
       ),
       isTrue,
     );
@@ -151,17 +151,17 @@ void cacheStoreConformity(
     expect(await store.claim(key: key('lost-lock'), token: 'other', hold: hold), isTrue);
     expect(
       await store.releaseAfter(
-        CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
-        key('lost-lock'),
-        'holder',
+        write: CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
+        key: key('lost-lock'),
+        token: 'holder',
       ),
       isFalse,
     );
     expect(
       await store.releaseAfter(
-        CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
-        key('never-locked'),
-        'holder',
+        write: CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
+        key: key('never-locked'),
+        token: 'holder',
       ),
       isFalse,
     );

@@ -95,10 +95,12 @@ final class ServerBoot {
   ///
   /// The key is read from the process, then from [ScribeServer.fileVariables].
   Environment initializeEnvironment() {
-    final sealed = sealedVariables({
-      ...server.fileVariables,
-      ...Platform.environment,
-    });
+    final sealed = sealedVariables(
+      variables: {
+        ...server.fileVariables,
+        ...Platform.environment,
+      },
+    );
     return Environment.current = Environment.withFile(
       file: server.fileVariables,
       sealed: sealed,

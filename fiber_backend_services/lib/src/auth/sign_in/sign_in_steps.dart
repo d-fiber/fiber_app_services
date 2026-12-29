@@ -280,7 +280,7 @@ final class _SignInRun {
         final reading = accountTable.key(held.id).get();
         final banning = banReasonOf(held);
         await Future.wait<Object?>([reading, banning]);
-        return kit.SignInAnswer.reread(signInAccount(await reading), banned: await banning);
+        return kit.SignInAnswer.reread(account: signInAccount(await reading), banned: await banning);
       case kit.SignInRevokeStep():
         await runtime.sessions.revoke(session!.sessionId);
       case kit.SignInNotifyStep(:final notice):
@@ -540,7 +540,8 @@ final class _SignInRun {
           deviceKey: device.id,
         );
         return PasskeyChallenge(
-          jsonDecode(kit.passkeySignInOptions(challenge, rpId: runtime.webauthn.rpId)) as Map<String, Object?>,
+          jsonDecode(kit.passkeySignInOptions(challenge: challenge, rpId: runtime.webauthn.rpId))
+              as Map<String, Object?>,
         );
     }
   }

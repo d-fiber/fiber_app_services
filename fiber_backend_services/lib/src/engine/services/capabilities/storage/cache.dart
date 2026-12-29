@@ -132,25 +132,31 @@ abstract interface class CacheCall {
 
   /// Writes [token] under [key] for [hold] when nothing is there, and
   /// answers whether it did.
-  Future<bool> claim(String key, String token, Duration hold);
+  Future<bool> claim({required String key, required String token, required Duration hold});
 
   /// Removes [key] while it holds [token], and answers whether it did.
-  Future<bool> release(String key, String token);
+  Future<bool> release({required String key, required String token});
 
   /// Holds [key] for [hold] from now while it holds [token], and answers
   /// whether it did.
-  Future<bool> extend(String key, String token, Duration hold);
+  Future<bool> extend({required String key, required String token, required Duration hold});
 
   /// Writes [text] under [entryKey] for [ttl] and removes [key], in one
   /// step, while [key] holds [token], and answers whether it did.
-  Future<bool> releaseAfter(String entryKey, String text, Duration ttl, String key, String token);
+  Future<bool> releaseAfter({
+    required String entryKey,
+    required String text,
+    required Duration ttl,
+    required String key,
+    required String token,
+  });
 
   /// Removes [keys].
   Future<void> delete(List<String> keys);
 
   /// Writes each text of [texts] under its key, for the lifetime of the
   /// same place in [lifetimes].
-  Future<void> save(Map<String, String> texts, {required List<Duration> lifetimes});
+  Future<void> save({required Map<String, String> texts, required List<Duration> lifetimes});
 
   /// The value of the caller, computed.
   Future<Object> compute();
@@ -579,24 +585,35 @@ final class _Cache {
         case 3:
           _flag(
             answer: answer,
-            isSet: await call.claim(reader.text(), reader.text(), Duration(microseconds: reader.i64())),
+            isSet: await call.claim(
+              key: reader.text(),
+              token: reader.text(),
+              hold: Duration(microseconds: reader.i64()),
+            ),
           );
         case 4:
-          _flag(answer: answer, isSet: await call.release(reader.text(), reader.text()));
+          _flag(
+            answer: answer,
+            isSet: await call.release(key: reader.text(), token: reader.text()),
+          );
         case 5:
           _flag(
             answer: answer,
-            isSet: await call.extend(reader.text(), reader.text(), Duration(microseconds: reader.i64())),
+            isSet: await call.extend(
+              key: reader.text(),
+              token: reader.text(),
+              hold: Duration(microseconds: reader.i64()),
+            ),
           );
         case 6:
           _flag(
             answer: answer,
             isSet: await call.releaseAfter(
-              reader.text(),
-              reader.text(),
-              Duration(microseconds: reader.i64()),
-              reader.text(),
-              reader.text(),
+              entryKey: reader.text(),
+              text: reader.text(),
+              ttl: Duration(microseconds: reader.i64()),
+              key: reader.text(),
+              token: reader.text(),
             ),
           );
         case 7:
@@ -609,7 +626,7 @@ final class _Cache {
             texts[reader.text()] = reader.text();
             lifetimes.add(Duration(microseconds: reader.i64()));
           }
-          await call.save(texts, lifetimes: lifetimes);
+          await call.save(texts: texts, lifetimes: lifetimes);
           answer.u8(0);
         case 9:
           final isJsonAsked = reader.boolean();

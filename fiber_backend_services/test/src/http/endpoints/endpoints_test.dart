@@ -64,7 +64,8 @@ final class _TodoDelete extends Delete<void> {
 
 final class _Thrower extends Put<void> {
   @override
-  Result call(RequestContext<void> context) => throw const Refusal.invalid('Expected a title.', field: 'title');
+  Result call(RequestContext<void> context) =>
+      throw const Refusal.invalid(message: 'Expected a title.', field: 'title');
 }
 
 final class _Raw extends Patch<void> {

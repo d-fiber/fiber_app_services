@@ -36,30 +36,30 @@ void main() {
   test('peeks without counting, and refuses a spent allowance', () async {
     final limiter = MemoryRateLimiter();
     for (var i = 0; i < 5; i++) {
-      expect(await limiter.peek(_limit, 'bucket'), isA<Allowed>());
+      expect(await limiter.peek(limit: _limit, bucket: 'bucket'), isA<Allowed>());
     }
     expect(limiter.counts, isEmpty);
     await limiter.hit(_limit, 'bucket');
     expect(
-      await limiter.peek(_limit, 'bucket'),
+      await limiter.peek(limit: _limit, bucket: 'bucket'),
       isA<Allowed>().having((d) => d.remaining, 'remaining', 1),
     );
     await limiter.hit(_limit, 'bucket');
-    expect(await limiter.peek(_limit, 'bucket'), isA<Limited>());
-    expect(await limiter.peek(_limit, 'other'), isA<Allowed>());
+    expect(await limiter.peek(limit: _limit, bucket: 'bucket'), isA<Limited>());
+    expect(await limiter.peek(limit: _limit, bucket: 'other'), isA<Allowed>());
     expect(limiter.counts, {'memo:bucket': 2});
   });
 
   test('gives back one call, never past a refusal', () async {
     final limiter = MemoryRateLimiter();
     await limiter.hit(_limit, 'bucket');
-    await limiter.refund(_limit, 'bucket');
-    await limiter.refund(_limit, 'bucket');
+    await limiter.refund(limit: _limit, bucket: 'bucket');
+    await limiter.refund(limit: _limit, bucket: 'bucket');
     expect(limiter.counts, isEmpty);
     for (var i = 0; i < 3; i++) {
       await limiter.hit(_limit, 'bucket');
     }
-    await limiter.refund(_limit, 'bucket');
+    await limiter.refund(limit: _limit, bucket: 'bucket');
     expect(await limiter.hit(_limit, 'bucket'), isA<Limited>());
   });
 }

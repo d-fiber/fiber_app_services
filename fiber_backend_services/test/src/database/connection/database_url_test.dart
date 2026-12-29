@@ -60,7 +60,7 @@ void main() {
   group('DatabaseUrl', () {
     test('reads the address and safe defaults', () {
       final url = DatabaseUrl.parse(
-        'postgres://app:s3cret@db.example.com/main',
+        raw: 'postgres://app:s3cret@db.example.com/main',
       );
       expect(url.endpoints.single.host, 'db.example.com');
       expect(url.endpoints.single.port, 5432);
@@ -81,8 +81,9 @@ void main() {
 
     test('reads every parameter and an encoded password', () {
       final url = DatabaseUrl.parse(
-        'postgresql://app:p%40ss%3Aword@127.0.0.1:55432/main'
-        '?sslmode=disable&pool=4&query_timeout_ms=500&schema=tenant_a',
+        raw:
+            'postgresql://app:p%40ss%3Aword@127.0.0.1:55432/main'
+            '?sslmode=disable&pool=4&query_timeout_ms=500&schema=tenant_a',
       );
       expect(url.password, 'p@ss:word');
       expect(url.endpoints.single.port, 55432);
@@ -96,7 +97,7 @@ void main() {
     test('divides the pool among the isolates that share it, two at least '
         'each', () {
       int? poolOf({required String pool, required int sharedBy}) => DatabaseUrl.parse(
-        'postgres://app:pw@db/main?pool=$pool',
+        raw: 'postgres://app:pw@db/main?pool=$pool',
         sharedBy: sharedBy,
       ).maxConnections;
 
@@ -117,7 +118,7 @@ void main() {
         'postgres://app:pw@db/main?schema=Bad-Name',
       ]) {
         expect(
-          () => DatabaseUrl.parse(raw),
+          () => DatabaseUrl.parse(raw: raw),
           throwsA(
             isA<ConfigurationError>().having(
               (e) => e.message,
@@ -132,8 +133,9 @@ void main() {
 
     test('reads several hosts in their order, with their ports', () {
       final url = DatabaseUrl.parse(
-        'postgres://app:p%40ss@db1:5433,10.0.0.2,[2001:db8::1]:6432/main'
-        '?sslmode=disable&target_session_attrs=read-write',
+        raw:
+            'postgres://app:p%40ss@db1:5433,10.0.0.2,[2001:db8::1]:6432/main'
+            '?sslmode=disable&target_session_attrs=read-write',
       );
       expect(
         url.endpoints.map((e) => [e.host, e.port]).toList(),
@@ -152,8 +154,9 @@ void main() {
 
     test('reads each target_session_attrs of libpq, any by default', () {
       TargetSession targetOf(String? value) => DatabaseUrl.parse(
-        'postgres://app:pw@db/main'
-        '${value == null ? '' : '?target_session_attrs=$value'}',
+        raw:
+            'postgres://app:pw@db/main'
+            '${value == null ? '' : '?target_session_attrs=$value'}',
       ).target;
 
       expect(targetOf(null), TargetSession.any);
@@ -178,7 +181,7 @@ void main() {
         'postgres://app:pw@db/main?target_session_attrs=read-mostly',
       ]) {
         expect(
-          () => DatabaseUrl.parse(raw),
+          () => DatabaseUrl.parse(raw: raw),
           throwsA(
             isA<ConfigurationError>().having(
               (e) => e.message,
@@ -193,7 +196,7 @@ void main() {
 
     test('reads the directory of a Unix socket, without TLS', () {
       final url = DatabaseUrl.parse(
-        'postgres://app:pw@/main?host=/cloudsql/project:region:db',
+        raw: 'postgres://app:pw@/main?host=/cloudsql/project:region:db',
       );
       expect(url.endpoints.single.isSocket, isTrue);
       expect(
@@ -205,14 +208,15 @@ void main() {
       expect(url.hosts, '/cloudsql/project:region:db/.s.PGSQL.5432');
       expect(
         DatabaseUrl.parse(
-          'postgres://app:pw@%2Fvar%2Frun%2Fpostgresql%2F/main'
-          '?port=6432&sslmode=disable',
+          raw:
+              'postgres://app:pw@%2Fvar%2Frun%2Fpostgresql%2F/main'
+              '?port=6432&sslmode=disable',
         ).endpoints.single.host,
         '/var/run/postgresql/.s.PGSQL.6432',
       );
       expect(
         DatabaseUrl.parse(
-          'postgres://app:pw@/main?host=db1,db2:6000&port=5433',
+          raw: 'postgres://app:pw@/main?host=db1,db2:6000&port=5433',
         ).endpoints.map((e) => '${e.host} ${e.port} ${e.isSocket}').toList(),
         ['db1 5433 false', 'db2 6000 false'],
       );
@@ -229,7 +233,7 @@ void main() {
         'postgres://app:pw@/main?host=/cloudsql/x&port=0',
       ]) {
         expect(
-          () => DatabaseUrl.parse(raw),
+          () => DatabaseUrl.parse(raw: raw),
           throwsA(
             isA<ConfigurationError>().having(
               (e) => e.message,
@@ -242,7 +246,7 @@ void main() {
       }
       expect(
         () => DatabaseUrl.parse(
-          'postgres://app:pw@/main?host=/cloudsql/x',
+          raw: 'postgres://app:pw@/main?host=/cloudsql/x',
           certificateAuthority: _testAuthority,
         ),
         throwsA(
@@ -262,7 +266,7 @@ void main() {
         'postgres://app:pw@db/main?query_timeout_ms=1',
       ]) {
         expect(
-          () => DatabaseUrl.parse(raw, variable: 'DATABASE_READ_URL'),
+          () => DatabaseUrl.parse(raw: raw, variable: 'DATABASE_READ_URL'),
           throwsA(
             isA<ConfigurationError>().having(
               (e) => e.message,
@@ -282,13 +286,13 @@ void main() {
   group('certificate authority', () {
     test('trusts only the given authority, with verify-full', () {
       final url = DatabaseUrl.parse(
-        'postgres://u:p@db.example.com/app',
+        raw: 'postgres://u:p@db.example.com/app',
         certificateAuthority: _testAuthority,
       );
       expect(url.certificateAuthority, _testAuthority);
       expect(
         DatabaseUrl.parse(
-          'postgres://u:p@db.example.com/app',
+          raw: 'postgres://u:p@db.example.com/app',
         ).certificateAuthority,
         isNull,
       );
@@ -299,7 +303,7 @@ void main() {
       () {
         expect(
           () => DatabaseUrl.parse(
-            'postgres://u:p@db.example.com/app?sslmode=require',
+            raw: 'postgres://u:p@db.example.com/app?sslmode=require',
             certificateAuthority: _testAuthority,
           ),
           throwsA(
@@ -312,7 +316,7 @@ void main() {
         );
         expect(
           () => DatabaseUrl.parse(
-            'postgres://u:p@db.example.com/app',
+            raw: 'postgres://u:p@db.example.com/app',
             certificateAuthority: 'not a certificate',
           ),
           throwsA(

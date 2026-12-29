@@ -110,7 +110,7 @@ final class PostgresDelayedJobs implements DelayedJobs {
   /// than from the start of the transaction, `now()`: the relay of the
   /// outbox parks inside a turn that may last thirty seconds.
   @override
-  Future<void> park(String queue, String body, Duration delay) async {
+  Future<void> park({required String queue, required String body, required Duration delay}) async {
     final statement = QueueStatement.park(queue: queue, body: body, delay: delay);
     await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
   }

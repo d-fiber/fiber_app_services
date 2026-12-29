@@ -135,7 +135,7 @@ final class AppleTokens {
       'refresh_token': final String refreshToken,
       'id_token': final String idToken,
     }) {
-      final subject = appleGrantSubject(idToken, clientId: clientId);
+      final subject = appleGrantSubject(idToken: idToken, clientId: clientId);
       return subject == null ? null : AppleGrant(subject: subject, refreshToken: refreshToken);
     }
     return null;
@@ -207,7 +207,7 @@ final class AppleTokens {
   /// project's key, whose subject is [clientId], valid five minutes.
   @visibleForTesting
   String clientSecret(String clientId) => appleClientSecret(
-    signing.key.signer,
+    signer: signing.key.signer,
     teamId: signing.teamId,
     keyId: signing.keyId,
     clientId: clientId,

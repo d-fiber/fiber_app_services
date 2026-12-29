@@ -105,7 +105,7 @@ final class _Refusing implements RealtimeTransport {
   @override
   Future<void> publish({required String topicId, required String payload}) async {
     tries++;
-    if (refusals-- > 0) throw const Refusal.unavailable('Valkey is down');
+    if (refusals-- > 0) throw const Refusal.unavailable(message: 'Valkey is down');
     scheduleMicrotask(() => _listener.onMessage(topicId, payload, null));
   }
 
@@ -343,7 +343,7 @@ void main() {
 
     test('logs, counts and drops an event Valkey never takes', () async {
       Metrics.reset();
-      final client = await ValkeyClient.initialize(ValkeyUrl.parse('valkey://127.0.0.1:1'));
+      final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1'));
       addTearDown(client.dispose);
       final bus = await RealtimeBus.initializeOver(client);
       addTearDown(bus.dispose);

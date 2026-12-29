@@ -110,7 +110,7 @@ final class ValkeyDelayedJobs implements DelayedJobs {
   ValkeyDelayedSet get set => _set;
 
   @override
-  Future<void> park(String queue, String body, Duration delay) =>
+  Future<void> park({required String queue, required String body, required Duration delay}) =>
       _set.park(queue: queue, body: body, id: Envelope.decode(body).id, delay: delay);
 
   @override

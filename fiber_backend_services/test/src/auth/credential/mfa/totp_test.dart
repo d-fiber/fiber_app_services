@@ -47,7 +47,7 @@ void main() {
     };
 
     // Act
-    final codes = {for (final seconds in vectors.keys) seconds: totpCode(_rfcSecret, seconds ~/ 30)};
+    final codes = {for (final seconds in vectors.keys) seconds: totpCode(secret: _rfcSecret, step: seconds ~/ 30)};
 
     // Assert
     expect(codes, vectors);
@@ -59,16 +59,25 @@ void main() {
     final step = now.millisecondsSinceEpoch ~/ 30000;
 
     // Act
-    final matched = [
-      -1,
-      0,
-      1,
-      2,
-    ].map((offset) => totpMatchingStep(_rfcSecret, totpCode(_rfcSecret, step + offset), now)).toList();
+    final matched =
+        [
+              -1,
+              0,
+              1,
+              2,
+            ]
+            .map(
+              (offset) => totpMatchingStep(
+                secret: _rfcSecret,
+                code: totpCode(secret: _rfcSecret, step: step + offset),
+                now: now,
+              ),
+            )
+            .toList();
 
     // Assert
     expect(matched, [step - 1, step, step + 1, null]);
-    expect(totpMatchingStep(_rfcSecret, '12345', now), isNull);
+    expect(totpMatchingStep(secret: _rfcSecret, code: '12345', now: now), isNull);
   });
 
   test('opens a sealed secret only for its own context and key', () {

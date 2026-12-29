@@ -90,7 +90,7 @@ abstract interface class TableRealtimeHost {
   /// Publishes [payload] on the topic [name], narrowed to [key] when given.
   ///
   /// What it throws is the reason the event is tried again, then logged.
-  Future<void> publish(String name, String? key, String payload);
+  Future<void> publish({required String name, required String? key, required String payload});
 
   /// Writes [line].
   void log(TableRealtimeLine line);
@@ -384,7 +384,7 @@ final class TableRealtimeHandle {
     switch (kind) {
       case 0:
         try {
-          await _host.publish(reader.text(), reader.optionalText(), reader.text());
+          await _host.publish(name: reader.text(), key: reader.optionalText(), payload: reader.text());
         } on Object catch (error) {
           return _failed(error);
         }

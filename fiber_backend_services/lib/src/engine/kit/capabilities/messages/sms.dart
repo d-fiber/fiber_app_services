@@ -148,7 +148,7 @@ final class SmsDeliveryAnswer {
 
   /// The provider refused the message for good, answering [status] and
   /// [message].
-  const SmsDeliveryAnswer.refused(String message, {required int status})
+  const SmsDeliveryAnswer.refused({required String message, required int status})
     : this._(code: 5, text: message, status: status);
 
   /// The provider could not take the message now, or did not answer in

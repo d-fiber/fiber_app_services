@@ -52,7 +52,7 @@ abstract final class _Op {
 /// ```dart
 /// reactionParents('orders', ordersSchema); // ['customers']
 /// ```
-List<String> reactionParents(String table, TableSchema schema) {
+List<String> reactionParents({required String table, required TableSchema schema}) {
   final answer = schemaCall(
     op: _Op.table,
     write: (arguments) {

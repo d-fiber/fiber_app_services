@@ -132,14 +132,18 @@ void main() {
 
   test('checks the signature on the first bytes of a large part', () {
     final part = Uint8List(8 << 20)..setAll(0, [0xFF, 0xD8, 0xFF]);
-    expect(fileMatches('jpeg', part), isTrue);
-    expect(fileMatches('png', part), isFalse);
-    expect(fileMatches('text', part), isFalse, reason: 'NUL bytes');
+    expect(fileMatches(kind: 'jpeg', bytes: part), isTrue);
+    expect(fileMatches(kind: 'png', bytes: part), isFalse);
     expect(
-      fileMatches('text', Uint8List.fromList(utf8.encode('héllo'))),
+      fileMatches(kind: 'text', bytes: part),
+      isFalse,
+      reason: 'NUL bytes',
+    );
+    expect(
+      fileMatches(kind: 'text', bytes: Uint8List.fromList(utf8.encode('héllo'))),
       isTrue,
     );
-    expect(fileMatches('binary', Uint8List(0)), isTrue);
+    expect(fileMatches(kind: 'binary', bytes: Uint8List(0)), isTrue);
   });
 
   test('checks a blurhash', () {
@@ -151,7 +155,7 @@ void main() {
   test(
     'refuses a kind the kit does not name',
     () => expect(
-      () => fileMatches('svg', Uint8List(4)),
+      () => fileMatches(kind: 'svg', bytes: Uint8List(4)),
       throwsA(
         isA<KitFailure>().having((f) => f.kind, 'kind', KitFailureKind.invalid),
       ),
@@ -213,20 +217,24 @@ void main() {
         ...List.filled(8, 0),
       ]);
       for (final kind in ['docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp']) {
-        expect(fileMatches(kind, zip), isTrue, reason: kind);
+        expect(
+          fileMatches(kind: kind, bytes: zip),
+          isTrue,
+          reason: kind,
+        );
       }
-      expect(fileMatches('flac', ascii.encode('fLaC\x00\x00\x00\x00')), isTrue);
+      expect(fileMatches(kind: 'flac', bytes: ascii.encode('fLaC\x00\x00\x00\x00')), isTrue);
       expect(
-        fileMatches('mkv', Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3])),
+        fileMatches(kind: 'mkv', bytes: Uint8List.fromList([0x1A, 0x45, 0xDF, 0xA3])),
         isTrue,
       );
       expect(
-        fileMatches('avi', ascii.encode('RIFF\x00\x00\x00\x00AVI ')),
+        fileMatches(kind: 'avi', bytes: ascii.encode('RIFF\x00\x00\x00\x00AVI ')),
         isTrue,
       );
-      expect(fileMatches('raw', ascii.encode('IIRO\x08\x00\x00\x00')), isTrue);
+      expect(fileMatches(kind: 'raw', bytes: ascii.encode('IIRO\x08\x00\x00\x00')), isTrue);
       expect(
-        fileMatches('avi', ascii.encode('RIFF\x00\x00\x00\x00WAVE')),
+        fileMatches(kind: 'avi', bytes: ascii.encode('RIFF\x00\x00\x00\x00WAVE')),
         isFalse,
       );
     },

@@ -478,8 +478,8 @@ final class PostgresPoolHandle {
   /// ```dart
   /// await pool.once('SELECT * FROM orders', settings: [const PostgresSetting('fiber.owner', 'a1')]);
   /// ```
-  Future<PostgresAnswer?> once(
-    String sql, {
+  Future<PostgresAnswer?> once({
+    required String sql,
     required List<PostgresSetting> settings,
     List<Object?> parameters = const [],
     List<int> types = const [],

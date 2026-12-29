@@ -83,8 +83,8 @@ SealedKeyPair generateSealedKeys() {
 ///     environment: 'production', publicKey: keys.publicKey);
 /// sealed.startsWith('scribe:v1:'); // true
 /// ```
-String sealValue(
-  String value, {
+String sealValue({
+  required String value,
   required String variable,
   required String environment,
   required String publicKey,
@@ -110,8 +110,8 @@ String sealValue(
 /// openSealedValue(sealed, variable: 'PORT',
 ///     environment: 'production', privateKey: keys.privateKey); // 8080
 /// ```
-String? openSealedValue(
-  String sealed, {
+String? openSealedValue({
+  required String sealed,
   required String variable,
   required String environment,
   required String privateKey,

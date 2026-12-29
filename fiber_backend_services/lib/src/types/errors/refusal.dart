@@ -135,7 +135,7 @@ final class Refusal implements Exception {
 
   /// A refusal because the request is wrong, 400, naming the [field] at
   /// fault when there is one.
-  const Refusal.invalid(String message, {String? field})
+  const Refusal.invalid({required String message, String? field})
     : this._(kind: RefusalKind.invalid, message: message, field: field);
 
   /// A refusal because the request carries too much, 413.
@@ -148,12 +148,12 @@ final class Refusal implements Exception {
 
   /// A refusal because what the route depends on is down for now, 503,
   /// telling the caller to come back after [retryAfter] when given.
-  const Refusal.unavailable(String message, {Duration? retryAfter})
+  const Refusal.unavailable({required String message, Duration? retryAfter})
     : this._(kind: RefusalKind.unavailable, message: message, retryAfter: retryAfter);
 
   /// This refusal as the body of its response, as `engine_kit` writes it.
   Map<String, Object?> toJson() =>
-      jsonDecode(refusalAnswer(kind.name, message, field: field).body) as Map<String, Object?>;
+      jsonDecode(refusalAnswer(kind: kind.name, message: message, field: field).body) as Map<String, Object?>;
 
   @override
   String toString() => 'Refusal.${kind.name}: $message';

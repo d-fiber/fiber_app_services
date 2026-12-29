@@ -88,7 +88,7 @@ final class Envelope {
   /// Envelope(id: '01a0', data: '\uFFFF', attempt: 1).encode();
   /// // {"id":"01a0","attempt":1,"data":"\uffff"}
   /// ```
-  String encode() => envelopeBody(id, attempt, jsonEncode(data));
+  String encode() => envelopeBody(id: id, attempt: attempt, data: jsonEncode(data));
 
   /// The text every body [encode] writes for the job [id] starts with.
   ///

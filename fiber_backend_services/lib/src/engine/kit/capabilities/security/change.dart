@@ -93,7 +93,7 @@ bool isAcceptablePassword(String password) =>
 /// isBanHolding(DateTime.now(), until: null); // true
 /// isBanHolding(DateTime.now(), until: DateTime(2000)); // false
 /// ```
-bool isBanHolding(DateTime now, {required DateTime? until}) => kitCall(
+bool isBanHolding({required DateTime now, required DateTime? until}) => kitCall(
   op: _Op.banHolding,
   write: (arguments) {
     arguments.i64(now.microsecondsSinceEpoch);

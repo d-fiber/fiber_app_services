@@ -130,7 +130,7 @@ void main() {
       ];
 
       // Act
-      final signatures = [for (var at = 0; at < keys.length; at++) hmacSha256Hex(messages[at], key: keys[at])];
+      final signatures = [for (var at = 0; at < keys.length; at++) hmacSha256Hex(message: messages[at], key: keys[at])];
 
       // Assert
       expect(signatures, [
@@ -155,10 +155,10 @@ void main() {
           if (sha256Hex(inputs[at]) != crypto.sha256.convert(inputs[at]).toString() ||
               !_same(a: sha256Digest(inputs[at]), b: crypto.sha256.convert(inputs[at]).bytes) ||
               !_same(
-                a: hmacSha256(inputs[at], key: keys[at]),
+                a: hmacSha256(message: inputs[at], key: keys[at]),
                 b: crypto.Hmac(crypto.sha256, keys[at]).convert(inputs[at]).bytes,
               ) ||
-              hmacSha256Hex(inputs[at], key: keys[at]) !=
+              hmacSha256Hex(message: inputs[at], key: keys[at]) !=
                   crypto.Hmac(crypto.sha256, keys[at]).convert(inputs[at]).toString())
             at,
       ];

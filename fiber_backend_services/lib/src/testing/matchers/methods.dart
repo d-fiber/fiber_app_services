@@ -48,8 +48,8 @@ import 'package:test/test.dart';
 /// );
 /// ```
 @experimental
-Future<void> expectNotAllowedMethods(
-  FutureOr<Response> Function(RequestContext context) handler, {
+Future<void> expectNotAllowedMethods({
+  required FutureOr<Response> Function(RequestContext context) handler,
   required TestRequestContext Function(HttpMethod method) contextBuilder,
   required List<HttpMethod> allowedMethods,
 }) async {

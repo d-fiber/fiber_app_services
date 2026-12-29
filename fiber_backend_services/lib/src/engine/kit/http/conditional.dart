@@ -83,7 +83,7 @@ final List<String> notModifiedHeaders = List.unmodifiable(kitCall(op: _Op.kept, 
 /// final read = conditionalRead(utf8.encode('{}'), presented: '*');
 /// read.isHeld; // true
 /// ```
-ConditionalRead conditionalRead(Uint8List body, {String? presented, String? own}) {
+ConditionalRead conditionalRead({required Uint8List body, String? presented, String? own}) {
   final answer = kitCall(
     op: _Op.read,
     write: (arguments) => arguments

@@ -48,10 +48,10 @@ const _eventHead = 13;
 /// ```dart
 /// forEachEvent(batch, (kind, id, bytes) => print('$kind for $id'));
 /// ```
-void forEachEvent(
-  Uint8List batch,
-  void Function(int kind, int id, Uint8List bytes) handle,
-) {
+void forEachEvent({
+  required Uint8List batch,
+  required void Function(int kind, int id, Uint8List bytes) handle,
+}) {
   final view = ByteData.sublistView(batch);
   var at = 0;
   while (at < batch.length) {

@@ -45,4 +45,5 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// sameSecret('s3cret', 's3cre'); // false
 /// sameSecret('', ''); // false
 /// ```
-bool sameSecret(String secret, String presented) => kit.isSameSecret(secret, presented);
+bool sameSecret({required String secret, required String presented}) =>
+    kit.isSameSecret(secret: secret, presented: presented);

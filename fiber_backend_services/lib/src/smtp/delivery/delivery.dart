@@ -154,7 +154,7 @@ final class Delivery {
           } on MailRefused catch (refused) {
             refusal = refused;
             answer = kit.MailDeliveryAnswer.refused(
-              refused.message,
+              message: refused.message,
               recipients: refused.recipients.map(_address).toList(),
             );
           } on MailUnavailable catch (unavailable, stackTrace) {

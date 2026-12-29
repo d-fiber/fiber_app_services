@@ -152,7 +152,7 @@ abstract final class AuthLimits {
   /// the engine gives to [name] in [role], closed when it cannot be
   /// measured; [limit] when given, otherwise the count of the table.
   static RateLimit _read({required String name, String role = '', int? limit}) => RateLimit(
-    key: kit.authLimitKey(name, role: role)!,
+    key: kit.authLimitKey(name: name, role: role)!,
     limit: limit ?? Policy.count('auth.$name.limit'),
     window: Policy.duration('auth.$name.window_ms'),
     penalty: Policy.duration('auth.$name.penalty_ms'),

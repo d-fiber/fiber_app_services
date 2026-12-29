@@ -110,7 +110,7 @@ Future<void> afterShutdown() async {
     _ignored(WebSocket.connect('ws://127.0.0.1:${server.port}/socket')),
   );
   await arrived.future;
-  final extra = EngineWorker.attach(server.address, (_) {});
+  final extra = EngineWorker.attach(address: server.address, onRequest: (_) {});
   await server.shutdown(grace: Duration.zero);
   extra
     ..close()

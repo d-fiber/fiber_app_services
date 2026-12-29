@@ -43,7 +43,7 @@ void main() {
   group(
     'MemoryCacheStore',
     () => cacheStoreConformity(
-      MemoryCacheStore.new,
+      create: MemoryCacheStore.new,
       elapse: (duration) async => clock.advance(duration),
     ),
   );

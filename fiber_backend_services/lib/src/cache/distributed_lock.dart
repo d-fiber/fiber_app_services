@@ -79,7 +79,7 @@ final class DistributedLock {
   ///   await lock.releaseAfter(('report/2026-10', text, const Duration(hours: 1)));
   /// }
   /// ```
-  Future<bool> releaseAfter(CacheWrite write) => CacheStore.current.releaseAfter(write, key, _token);
+  Future<bool> releaseAfter(CacheWrite write) => CacheStore.current.releaseAfter(write: write, key: key, token: _token);
 
   /// Holds the lock for [hold] from now, and answers whether this holder
   /// still had it.

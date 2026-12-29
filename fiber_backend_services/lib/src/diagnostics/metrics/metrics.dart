@@ -270,8 +270,8 @@ final class Counter extends Metric {
   ///
   /// Throws an [ArgumentError] when [amount] is negative, since a counter
   /// that goes down reads as a restart of the server.
-  void add([List<String> values = const [], num amount = 1]) => _recorded(
-    done: addToProcessMetric(_handle, values: values, amount: amount.toDouble()),
+  void add({List<String> values = const [], num amount = 1}) => _recorded(
+    done: addToProcessMetric(handle: _handle, values: values, amount: amount.toDouble()),
     values: values,
     amount: amount,
   );
@@ -291,14 +291,14 @@ final class Gauge extends Metric {
 
   /// Sets the series of [values] to [value].
   void set({required num value, List<String> values = const []}) => _recorded(
-    done: setProcessMetric(_handle, values: values, value: value.toDouble()),
+    done: setProcessMetric(handle: _handle, values: values, value: value.toDouble()),
     values: values,
     amount: value,
   );
 
   /// Adds [delta], which may be negative, to the series of [values].
   void add({required num delta, List<String> values = const []}) => _recorded(
-    done: addToProcessMetric(_handle, values: values, amount: delta.toDouble()),
+    done: addToProcessMetric(handle: _handle, values: values, amount: delta.toDouble()),
     values: values,
     amount: delta,
   );
@@ -324,7 +324,7 @@ final class Histogram extends Metric {
   /// Counts [value] in its bucket of the series of [values], and in the
   /// sum and the number of that series.
   void observe({required num value, List<String> values = const []}) => _recorded(
-    done: observeProcessMetric(_handle, values: values, value: value.toDouble()),
+    done: observeProcessMetric(handle: _handle, values: values, value: value.toDouble()),
     values: values,
     amount: value,
   );

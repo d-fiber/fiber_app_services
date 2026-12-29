@@ -285,8 +285,8 @@ Map<String, Object?> _$EverythingToJson(Everything value) => {
   'bytes': pgEncodeBytea(value.bytes),
   'bits': value.bits,
   'day': pgEncodeDate(value.day),
-  'clock': pgEncodeTime(value.clock),
-  'clock_zoned': pgEncodeTime(value.clockZoned, withTimeZone: true),
+  'clock': pgEncodeTime(value: value.clock),
+  'clock_zoned': pgEncodeTime(value: value.clockZoned, withTimeZone: true),
   'at': pgEncodeTimestamptz(value.at),
   'naive': pgEncodeTimestamp(value.naive),
   'wait': pgEncodeInterval(value.wait),
@@ -586,19 +586,24 @@ Map<String, Object?> _$EverythingDraftToRow(EverythingDraft value) => {
   'owner_id': value.ownerId,
   'flag': value.flag,
   'name': value.name,
-  'code': pgLimitLength(value.code, 3, 'code'),
+  'code': pgLimitLength(value: value.code, length: 3, field: 'code'),
   'note': value.note,
-  'small': pgLimitInt(value.small, 16, 'small'),
-  'count': pgCheckRange(pgLimitInt(value.count, 32, 'count'), 0, null, 'count'),
+  'small': pgLimitInt(value: value.small, bits: 16, field: 'small'),
+  'count': pgCheckRange(
+    value: pgLimitInt(value: value.count, bits: 32, field: 'count'),
+    min: 0,
+    max: null,
+    field: 'count',
+  ),
   'big': value.big,
   'ratio': pgEncodeFloat(value.ratio),
   'precise': pgEncodeFloat(value.precise),
-  'price': pgEncodeNumeric(pgLimitDecimal(value.price, 20, 4, 'price')),
+  'price': pgEncodeNumeric(pgLimitDecimal(value: value.price, precision: 20, scale: 4, field: 'price')),
   'bytes': pgEncodeBytea(value.bytes),
-  'bits': pgLimitBits(value.bits, 8, 'bits'),
+  'bits': pgLimitBits(value: value.bits, length: 8, field: 'bits'),
   'day': pgEncodeDate(value.day),
-  'clock': pgEncodeTime(value.clock),
-  'clock_zoned': pgEncodeTime(value.clockZoned, withTimeZone: true),
+  'clock': pgEncodeTime(value: value.clock),
+  'clock_zoned': pgEncodeTime(value: value.clockZoned, withTimeZone: true),
   'at': pgEncodeTimestamptz(value.at),
   'naive': pgEncodeTimestamp(value.naive),
   'wait': pgEncodeInterval(value.wait),
@@ -683,14 +688,17 @@ final class EverythingWhere extends Where<EverythingWhere> {
       ordered<DateTime>(name: 'day', decode: pgDecodeDate, encode: pgEncodeDate);
 
   /// The column `clock`.
-  OrderedField<EverythingWhere, Duration> get clock =>
-      ordered<Duration>(name: 'clock', decode: pgDecodeTime, encode: pgEncodeTime);
+  OrderedField<EverythingWhere, Duration> get clock => ordered<Duration>(
+    name: 'clock',
+    decode: pgDecodeTime,
+    encode: (value) => pgEncodeTime(value: value),
+  );
 
   /// The column `clock_zoned`.
   OrderedField<EverythingWhere, Duration> get clockZoned => ordered<Duration>(
     name: 'clock_zoned',
     decode: pgDecodeTime,
-    encode: (value) => pgEncodeTime(value, withTimeZone: true),
+    encode: (value) => pgEncodeTime(value: value, withTimeZone: true),
   );
 
   /// The column `at`.
@@ -786,21 +794,34 @@ final class EverythingUpdate extends Updates<EverythingUpdate> {
   EverythingUpdate name(String value) => assign(name: 'name', value: value);
 
   /// Sets the column `code`.
-  EverythingUpdate code(String value) => assign(name: 'code', value: pgLimitLength(value, 3, 'code'));
+  EverythingUpdate code(String value) => assign(
+    name: 'code',
+    value: pgLimitLength(value: value, length: 3, field: 'code'),
+  );
 
   /// Sets the column `note`.
   EverythingUpdate note(String? value) => assign(name: 'note', value: value);
 
   /// Sets the column `small`.
-  EverythingUpdate small(int value) => assign(name: 'small', value: pgLimitInt(value, 16, 'small'));
+  EverythingUpdate small(int value) => assign(
+    name: 'small',
+    value: pgLimitInt(value: value, bits: 16, field: 'small'),
+  );
 
   /// Adds [by] to the column `small` in the database, `small + by`, which
   /// reads no value first and so loses no change made meanwhile.
   EverythingUpdate incrementSmall(int by) => increase(name: 'small', delta: by);
 
   /// Sets the column `count`.
-  EverythingUpdate count(int value) =>
-      assign(name: 'count', value: pgCheckRange(pgLimitInt(value, 32, 'count'), 0, null, 'count'));
+  EverythingUpdate count(int value) => assign(
+    name: 'count',
+    value: pgCheckRange(
+      value: pgLimitInt(value: value, bits: 32, field: 'count'),
+      min: 0,
+      max: null,
+      field: 'count',
+    ),
+  );
 
   /// Adds [by] to the column `count` in the database, `count + by`, which
   /// reads no value first and so loses no change made meanwhile.
@@ -828,24 +849,34 @@ final class EverythingUpdate extends Updates<EverythingUpdate> {
   EverythingUpdate incrementPrecise(double by) => increase(name: 'precise', delta: by);
 
   /// Sets the column `price`.
-  EverythingUpdate price(Decimal value) =>
-      assign(name: 'price', value: pgEncodeNumeric(pgLimitDecimal(value, 20, 4, 'price')));
+  EverythingUpdate price(Decimal value) => assign(
+    name: 'price',
+    value: pgEncodeNumeric(pgLimitDecimal(value: value, precision: 20, scale: 4, field: 'price')),
+  );
 
   /// Sets the column `bytes`.
   EverythingUpdate bytes(Uint8List value) => assign(name: 'bytes', value: pgEncodeBytea(value));
 
   /// Sets the column `bits`.
-  EverythingUpdate bits(String value) => assign(name: 'bits', value: pgLimitBits(value, 8, 'bits'));
+  EverythingUpdate bits(String value) => assign(
+    name: 'bits',
+    value: pgLimitBits(value: value, length: 8, field: 'bits'),
+  );
 
   /// Sets the column `day`.
   EverythingUpdate day(DateTime value) => assign(name: 'day', value: pgEncodeDate(value));
 
   /// Sets the column `clock`.
-  EverythingUpdate clock(Duration value) => assign(name: 'clock', value: pgEncodeTime(value));
+  EverythingUpdate clock(Duration value) => assign(
+    name: 'clock',
+    value: pgEncodeTime(value: value),
+  );
 
   /// Sets the column `clock_zoned`.
-  EverythingUpdate clockZoned(Duration value) =>
-      assign(name: 'clock_zoned', value: pgEncodeTime(value, withTimeZone: true));
+  EverythingUpdate clockZoned(Duration value) => assign(
+    name: 'clock_zoned',
+    value: pgEncodeTime(value: value, withTimeZone: true),
+  );
 
   /// Sets the column `at`.
   EverythingUpdate at(DateTime value) => assign(name: 'at', value: pgEncodeTimestamptz(value));
@@ -1166,7 +1197,9 @@ Map<String, Object?> _$ParcelDraftToRow(ParcelDraft value) => {
   'status': value.status,
   'notes': value.notes,
   'extra': value.extra,
-  'price': value.price == null ? null : pgEncodeNumeric(pgLimitDecimal(value.price!, 12, 2, 'price')),
+  'price': value.price == null
+      ? null
+      : pgEncodeNumeric(pgLimitDecimal(value: value.price!, precision: 12, scale: 2, field: 'price')),
   if (value.placedAt != null) 'placed_at': pgEncodeTimestamptz(value.placedAt!),
 };
 
@@ -1214,8 +1247,12 @@ final class ParcelUpdate extends Updates<ParcelUpdate> {
   ParcelUpdate extra(Object? value) => assign(name: 'extra', value: value);
 
   /// Sets the column `price`.
-  ParcelUpdate price(Decimal? value) =>
-      assign(name: 'price', value: value == null ? null : pgEncodeNumeric(pgLimitDecimal(value, 12, 2, 'price')));
+  ParcelUpdate price(Decimal? value) => assign(
+    name: 'price',
+    value: value == null
+        ? null
+        : pgEncodeNumeric(pgLimitDecimal(value: value, precision: 12, scale: 2, field: 'price')),
+  );
 
   /// Sets the column `placed_at`.
   ParcelUpdate placedAt(DateTime value) => assign(name: 'placed_at', value: pgEncodeTimestamptz(value));
@@ -1321,8 +1358,8 @@ final class ItemDraft {
 }
 
 Map<String, Object?> _$ItemDraftToRow(ItemDraft value) => {
-  'region': pgLimitInt(value.region, 32, 'region'),
-  'number': pgLimitInt(value.number, 32, 'number'),
+  'region': pgLimitInt(value: value.region, bits: 32, field: 'region'),
+  'number': pgLimitInt(value: value.number, bits: 32, field: 'number'),
   'label': value.label,
 };
 
@@ -1887,7 +1924,12 @@ Map<String, Object?> _$OrderDraftToRow(OrderDraft value) => {
   'id': value.id,
   'owner_id': value.ownerId,
   'status': value.status,
-  'total': pgCheckRange(pgLimitInt(value.total, 32, 'total'), 0, null, 'total'),
+  'total': pgCheckRange(
+    value: pgLimitInt(value: value.total, bits: 32, field: 'total'),
+    min: 0,
+    max: null,
+    field: 'total',
+  ),
   'note': value.note,
   'extra': value.extra,
   'api_token': value.apiToken == null ? null : pgEncrypt(value.apiToken!, 'orders.api_token'),
@@ -1936,8 +1978,15 @@ final class OrderUpdate extends Updates<OrderUpdate> {
   OrderUpdate status(String value) => assign(name: 'status', value: value);
 
   /// Sets the column `total`.
-  OrderUpdate total(int value) =>
-      assign(name: 'total', value: pgCheckRange(pgLimitInt(value, 32, 'total'), 0, null, 'total'));
+  OrderUpdate total(int value) => assign(
+    name: 'total',
+    value: pgCheckRange(
+      value: pgLimitInt(value: value, bits: 32, field: 'total'),
+      min: 0,
+      max: null,
+      field: 'total',
+    ),
+  );
 
   /// Adds [by] to the column `total` in the database, `total + by`, which
   /// reads no value first and so loses no change made meanwhile.
@@ -2358,7 +2407,7 @@ Map<String, Object?> _$OrderLineDraftToRow(OrderLineDraft value) => {
   'id': value.id,
   'owner_id': value.ownerId,
   'order_id': value.orderId,
-  'quantity': pgLimitInt(value.quantity, 32, 'quantity'),
+  'quantity': pgLimitInt(value: value.quantity, bits: 32, field: 'quantity'),
 };
 
 /// The typed columns of [OrderLine], on which a `where` writes its conditions.
@@ -2390,7 +2439,10 @@ final class OrderLineUpdate extends Updates<OrderLineUpdate> {
   OrderLineUpdate orderId(OrderId value) => assign(name: 'order_id', value: value);
 
   /// Sets the column `quantity`.
-  OrderLineUpdate quantity(int value) => assign(name: 'quantity', value: pgLimitInt(value, 32, 'quantity'));
+  OrderLineUpdate quantity(int value) => assign(
+    name: 'quantity',
+    value: pgLimitInt(value: value, bits: 32, field: 'quantity'),
+  );
 
   /// Adds [by] to the column `quantity` in the database, `quantity + by`, which
   /// reads no value first and so loses no change made meanwhile.
@@ -4110,8 +4162,10 @@ Map<String, Object?> _$BookingDraftToRow(BookingDraft value) => {
   'id': value.id,
   'starts_at': pgEncodeTimestamptz(value.startsAt),
   'ends_at': pgEncodeTimestamptz(value.endsAt),
-  'code': pgCheckLength(value.code, 2, 8, 'code'),
-  'card_id': value.cardId == null ? null : pgCheckMatches(value.cardId!, r'^card_[a-z0-9]+$', 'cardId'),
+  'code': pgCheckLength(value: value.code, min: 2, max: 8, field: 'code'),
+  'card_id': value.cardId == null
+      ? null
+      : pgCheckMatches(value: value.cardId!, pattern: r'^card_[a-z0-9]+$', field: 'cardId'),
   'transfer_id': value.transferId,
   'room_id': value.roomId,
   'slot': value.slot == null ? null : pgEncodeTimestamptzRange(value.slot!),
@@ -4170,11 +4224,16 @@ final class BookingUpdate extends Updates<BookingUpdate> {
   BookingUpdate endsAt(DateTime value) => assign(name: 'ends_at', value: pgEncodeTimestamptz(value));
 
   /// Sets the column `code`.
-  BookingUpdate code(String value) => assign(name: 'code', value: pgCheckLength(value, 2, 8, 'code'));
+  BookingUpdate code(String value) => assign(
+    name: 'code',
+    value: pgCheckLength(value: value, min: 2, max: 8, field: 'code'),
+  );
 
   /// Sets the column `card_id`.
-  BookingUpdate cardId(String? value) =>
-      assign(name: 'card_id', value: value == null ? null : pgCheckMatches(value, r'^card_[a-z0-9]+$', 'cardId'));
+  BookingUpdate cardId(String? value) => assign(
+    name: 'card_id',
+    value: value == null ? null : pgCheckMatches(value: value, pattern: r'^card_[a-z0-9]+$', field: 'cardId'),
+  );
 
   /// Sets the column `transfer_id`.
   BookingUpdate transferId(String? value) => assign(name: 'transfer_id', value: value);
@@ -4208,7 +4267,7 @@ final bookingTable = TableClient<Booking, BookingId, BookingWhere, BookingUpdate
         sqlType: 'text',
         catalogType: 'text',
         notNull: true,
-        generated: Generated('lower(code)'),
+        generated: Generated(expression: 'lower(code)'),
       ),
       ColumnSchema(
         name: 'card_id',

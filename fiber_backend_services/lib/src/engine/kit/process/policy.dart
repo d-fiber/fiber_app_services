@@ -253,7 +253,7 @@ JobVerdict jobVerdict(
 /// serializableRetry('40001', 1); // between 5 and 25 ms
 /// serializableRetry('23505', 1); // null
 /// ```
-Duration? serializableRetry(String code, int attempt) {
+Duration? serializableRetry({required String code, required int attempt}) {
   final answer = kitCall(
     op: _Op.serializableRetry,
     write: (arguments) => arguments

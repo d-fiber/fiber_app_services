@@ -127,8 +127,8 @@ sealed class Schedule {
   ///
   /// Throws an [ArgumentError] for an empty list, or a time built at run
   /// time outside 00:00 to 23:59.
-  factory Schedule.daily(
-    List<TimeOfDay> times, {
+  factory Schedule.daily({
+    required List<TimeOfDay> times,
     TimeZone zone = TimeZone.utc,
   }) {
     if (times.isEmpty) throw ArgumentError.value(times, 'times', 'is empty');
@@ -143,8 +143,8 @@ sealed class Schedule {
   ///
   /// Throws an [ArgumentError] for a time built at run time outside 00:00
   /// to 23:59.
-  factory Schedule.weekdays(TimeOfDay at, {TimeZone zone = TimeZone.utc}) =>
-      Schedule.weekly(Weekday.workdays, at: at, zone: zone);
+  factory Schedule.weekdays({required TimeOfDay at, TimeZone zone = TimeZone.utc}) =>
+      Schedule.weekly(days: Weekday.workdays, at: at, zone: zone);
 
   /// At [at], on each of [days], on the clocks of [zone].
   ///
@@ -155,8 +155,8 @@ sealed class Schedule {
   ///
   /// Throws an [ArgumentError] for an empty list of days, or a time built
   /// at run time outside 00:00 to 23:59.
-  factory Schedule.weekly(
-    List<Weekday> days, {
+  factory Schedule.weekly({
+    required List<Weekday> days,
     required TimeOfDay at,
     TimeZone zone = TimeZone.utc,
   }) {
@@ -181,8 +181,8 @@ sealed class Schedule {
   ///
   /// Throws an [ArgumentError] for a day or a time built at run time
   /// outside its bounds.
-  factory Schedule.monthly(
-    MonthDay day, {
+  factory Schedule.monthly({
+    required MonthDay day,
     required TimeOfDay at,
     TimeZone zone = TimeZone.utc,
   }) {

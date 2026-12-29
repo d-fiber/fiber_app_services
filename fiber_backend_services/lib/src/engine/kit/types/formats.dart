@@ -73,7 +73,7 @@ String keysetCursor(List<Object?> values) =>
 /// ```dart
 /// keysetValues('WyJhZGEiLDEsdHJ1ZV0=', 3); // [ada, 1, true]
 /// ```
-List<Object?>? keysetValues(String cursor, int count) {
+List<Object?>? keysetValues({required String cursor, required int count}) {
   final values = kitCall(
     op: _Op.cursorDecode,
     write: (arguments) => arguments
@@ -107,7 +107,7 @@ final class RefusalAnswer {
 /// ```dart
 /// refusalAnswer('conflict', 'taken').body; // {"error":{"kind":"conflict","message":"taken"}}
 /// ```
-RefusalAnswer refusalAnswer(String kind, String message, {String? field, Duration? retryAfter}) {
+RefusalAnswer refusalAnswer({required String kind, required String message, String? field, Duration? retryAfter}) {
   final answer = kitCall(
     op: _Op.refusalBody,
     write: (arguments) {
@@ -244,7 +244,7 @@ String _textOf(Object value) {
 
 /// The body of the envelope of the job [id] on [attempt], with [data], the
 /// JSON of its data, as `engine_kit` writes it.
-String envelopeBody(String id, int attempt, String data) => kitCall(
+String envelopeBody({required String id, required int attempt, required String data}) => kitCall(
   op: _Op.envelopeWrite,
   write: (arguments) => arguments
     ..text(id)

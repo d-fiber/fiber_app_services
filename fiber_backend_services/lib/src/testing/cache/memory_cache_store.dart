@@ -84,7 +84,7 @@ final class MemoryCacheStore implements CacheStore {
   }
 
   @override
-  Future<bool> releaseAfter(CacheWrite write, String key, String token) async {
+  Future<bool> releaseAfter({required CacheWrite write, required String key, required String token}) async {
     if (_live(key) != token) return false;
     _entries[write.key] = _Entry(value: write.value, until: Clock.now().add(write.ttl));
     _entries.remove(key);

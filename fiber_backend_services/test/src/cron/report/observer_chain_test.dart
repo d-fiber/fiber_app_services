@@ -76,7 +76,7 @@ void main() {
     await chain.hear(
       TryRetried(
         attempt,
-        Failed(StateError('x'), StackTrace.empty, startedAt: at, endedAt: at),
+        Failed(error: StateError('x'), stackTrace: StackTrace.empty, startedAt: at, endedAt: at),
         at,
       ),
     );

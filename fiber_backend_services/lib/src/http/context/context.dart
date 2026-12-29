@@ -266,6 +266,6 @@ Map<String, String> _queryOf(Request request) {
   try {
     return request.uri.queryParameters;
   } on FormatException {
-    throw const Refusal.invalid('The query is not UTF-8 once decoded.');
+    throw const Refusal.invalid(message: 'The query is not UTF-8 once decoded.');
   }
 }

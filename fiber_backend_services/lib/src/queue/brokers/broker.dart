@@ -66,7 +66,7 @@ abstract interface class Broker {
   Future<void> declare(String queue);
 
   /// Adds [body] to [queue].
-  Future<void> publish(String queue, String body);
+  Future<void> publish({required String queue, required String body});
 
   /// Up to [max] messages of [queue], each hidden from other receivers for
   /// [visibility].
@@ -75,8 +75,8 @@ abstract interface class Broker {
   /// when none came. A message not acknowledged before its [visibility]
   /// runs out is handed out again, with [ReceivedMessage.redeliveries] one
   /// higher.
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
@@ -89,14 +89,14 @@ abstract interface class Broker {
   /// is not handed to a second instance, and a dead instance's job comes
   /// back after one short visibility instead of the whole timeout. It does
   /// not count as a redelivery.
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  );
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  });
 
   /// Removes [message] from [queue] for good.
-  Future<void> acknowledge(String queue, ReceivedMessage message);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message});
 
   /// How many messages [queue] holds, or null when this broker cannot tell
   /// without another service.

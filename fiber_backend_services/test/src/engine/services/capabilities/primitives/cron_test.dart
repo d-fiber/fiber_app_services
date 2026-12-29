@@ -50,7 +50,7 @@ final class _Host implements CronHost {
   DateTime now() => clock;
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async {
+  Future<bool> claim({required String key, required String token, required Duration hold}) async {
     if (refused.contains(key)) throw StateError('store down');
     if (locks.containsKey(key)) return false;
     locks[key] = token;
@@ -58,10 +58,11 @@ final class _Host implements CronHost {
   }
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) async => locks[key] == token;
+  Future<bool> extend({required String key, required String token, required Duration hold}) async =>
+      locks[key] == token;
 
   @override
-  Future<void> release(String key, String token) async {
+  Future<void> release({required String key, required String token}) async {
     if (locks[key] == token) locks.remove(key);
   }
 
@@ -75,7 +76,7 @@ final class _Host implements CronHost {
   }
 
   @override
-  Future<void> work(int run, int cron, DateTime occurrence, int attempt) async {
+  Future<void> work({required int run, required int cron, required DateTime occurrence, required int attempt}) async {
     works.add(cron);
     if (failure case final failure?) throw failure;
   }

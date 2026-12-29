@@ -126,7 +126,7 @@ void main() {
       ..html((code) => '<b>$code</b>')
       ..attach(
         (code) => MailAttachment(
-          utf8.encode('receipt $code'),
+          bytes: utf8.encode('receipt $code'),
           filename: 'receipt-$code.txt',
           contentType: 'text/plain',
         ),
@@ -155,7 +155,7 @@ void main() {
     broker = MemoryBroker();
     await QueueCapability.initializeWith(broker: broker, queues: [SmtpCapability.queue]);
 
-    await broker.publish('mail', altered);
+    await broker.publish(queue: 'mail', body: altered);
     await QueueCapability.drain();
 
     expect(mailer.sent, isEmpty);

@@ -116,7 +116,7 @@ final class MailDeliveryAnswer {
 
   /// The server refused the email with [message], for [recipients], or for
   /// all of them when it names none.
-  const MailDeliveryAnswer.refused(String message, {required List<MailDeliveryAddress> recipients})
+  const MailDeliveryAnswer.refused({required String message, required List<MailDeliveryAddress> recipients})
     : this._(code: 8, text: message, addresses: recipients);
 
   /// The server could not be reached, saying [message].

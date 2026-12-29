@@ -65,7 +65,7 @@ final class _Clip extends Upload<_Note?> {
   void start(UploadStartContext<_Note?> context) {
     startsSeen.add(context.name);
     if (context.name.endsWith('.exe')) {
-      throw const Refusal.invalid('No programs.', field: 'name');
+      throw const Refusal.invalid(message: 'No programs.', field: 'name');
     }
   }
 

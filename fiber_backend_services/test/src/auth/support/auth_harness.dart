@@ -253,13 +253,13 @@ Future<T> asRequest<T>(Future<T> Function() body) => RequestScope.run(
 /// ```
 Future<void> useUnreachableLimiter() async {
   final unreachable = await ValkeyClient.initialize(
-    ValkeyUrl.parse('valkey://127.0.0.1:1?connect_timeout_ms=200'),
+    ValkeyUrl.parse(raw: 'valkey://127.0.0.1:1?connect_timeout_ms=200'),
   );
   addTearDown(unreachable.dispose);
   final blind = ValkeyRateLimiter(unreachable);
   RateLimiter.port = blind.hit;
-  RateLimiter.peekPort = blind.peek;
-  RateLimiter.refundPort = blind.refund;
+  RateLimiter.peekPort = (limit, bucket) => blind.peek(limit: limit, bucket: bucket);
+  RateLimiter.refundPort = (limit, bucket) => blind.refund(limit: limit, bucket: bucket);
 }
 
 /// An email no other test uses.
@@ -280,7 +280,7 @@ Future<String> issuedNonce({required AuthClient role, required DeviceProof devic
 /// await user.mfa.confirmTotp(caller, totpCodeOf(started.secret, clock.now()));
 /// ```
 String totpCodeOf({required String secret, required DateTime at}) =>
-    totpCode(_base32(secret), at.millisecondsSinceEpoch ~/ 30000);
+    totpCode(secret: _base32(secret), step: at.millisecondsSinceEpoch ~/ 30000);
 
 /// The bytes [text] holds in the base32 of RFC 4648, without padding.
 List<int> _base32(String text) {

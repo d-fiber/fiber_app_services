@@ -337,15 +337,16 @@ final class _SchedulerHost implements CronHost {
   DateTime now() => Clock.now();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) =>
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
       CacheStore.current.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) =>
+  Future<bool> extend({required String key, required String token, required Duration hold}) =>
       CacheStore.current.extend(key: key, token: token, hold: hold);
 
   @override
-  Future<void> release(String key, String token) => CacheStore.current.release(key: key, token: token);
+  Future<void> release({required String key, required String token}) =>
+      CacheStore.current.release(key: key, token: token);
 
   @override
   Future<bool> isPaused(int cron) => StateStore.current.isPaused(_scheduler._crons[cron].name);
@@ -354,7 +355,7 @@ final class _SchedulerHost implements CronHost {
   Future<void> hear(CronHeard news) => Scheduler._observer.hear(_news(news));
 
   @override
-  Future<void> work(int run, int cron, DateTime occurrence, int attempt) async {
+  Future<void> work({required int run, required int cron, required DateTime occurrence, required int attempt}) async {
     final client = _scheduler._crons[cron];
     final running = CronRun(
       system: System.trusted('cron:${client.name}'),
@@ -412,8 +413,8 @@ final class _SchedulerHost implements CronHost {
           CronEnd.succeeded => Succeeded(startedAt: startedAt, endedAt: endedAt),
           CronEnd.timedOut => TimedOut(startedAt: startedAt, endedAt: endedAt),
           CronEnd.failed => Failed(
-            heard.error!,
-            heard.stackTrace ?? StackTrace.empty,
+            error: heard.error!,
+            stackTrace: heard.stackTrace ?? StackTrace.empty,
             startedAt: startedAt,
             endedAt: endedAt,
           ),

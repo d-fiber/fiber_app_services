@@ -63,9 +63,9 @@ final class _SlowBroker implements Broker {
   _SlowBroker({required this.inner, required this.pause});
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     await Future<void>.delayed(pause);
-    await inner.publish(queue, body);
+    await inner.publish(queue: queue, body: body);
   }
 
   @override
@@ -79,12 +79,12 @@ final class _RefusingBroker implements Broker {
   _RefusingBroker({required this.inner, this.refuseDead = false});
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     final dead = queue.endsWith(QueueClient.deadSuffix);
     if (body.contains('refused') && (!dead || refuseDead)) {
       throw const FormatException('message refused by the broker');
     }
-    await inner.publish(queue, body);
+    await inner.publish(queue: queue, body: body);
   }
 
   @override

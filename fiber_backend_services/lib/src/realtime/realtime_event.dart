@@ -66,7 +66,7 @@ final class RealtimeEvent {
   /// one protocol. [data] is one JSON value, which the bus checks before it
   /// hands an event over, so no payload adds members of its own to the
   /// frame.
-  late final String frame = eventFrame(topicId, data, id: id);
+  late final String frame = eventFrame(topic: topicId, data: data, id: id);
 
   /// The event of [data] on the topic [topicId], kept by its family under
   /// [id] when it keeps its events.

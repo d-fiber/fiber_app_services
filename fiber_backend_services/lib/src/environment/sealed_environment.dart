@@ -63,8 +63,8 @@ const String sealedFileName = 'environment.sealed.json';
 /// sealedVariables({'SCRIBE_PRIVATE_KEY_PRODUCTION': key});
 /// // {MAIL_FROM: hello@example.com}
 /// ```
-Map<String, String> sealedVariables(
-  Map<String, String> variables, {
+Map<String, String> sealedVariables({
+  required Map<String, String> variables,
   Directory? directory,
 }) {
   final file = File('${(directory ?? Directory.current).path}/$sealedFileName');

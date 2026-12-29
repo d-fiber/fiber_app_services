@@ -122,7 +122,7 @@ final class PendingUploads {
   /// Throws a [Refusal] when the kit refuses them: `invalid` for an empty
   /// file or a name that is not one file, `tooLarge` past [maxFileBytes].
   void checkStart(String name, int size, {required int maxFileBytes}) {
-    if (uploadStartRefusal(name, size, maxFileBytes: maxFileBytes) case final refusal?) {
+    if (uploadStartRefusal(name: name, size: size, maxFileBytes: maxFileBytes) case final refusal?) {
       throw _refusalOf(refusal);
     }
   }
@@ -308,7 +308,7 @@ final class PendingUploads {
   static Refusal _refusalOf(UploadRefusal refusal) => switch (refusal.kind) {
     'tooLarge' => Refusal.tooLarge(refusal.message),
     'conflict' => Refusal.conflict(refusal.message),
-    _ => Refusal.invalid(refusal.message, field: refusal.field),
+    _ => Refusal.invalid(message: refusal.message, field: refusal.field),
   };
 }
 

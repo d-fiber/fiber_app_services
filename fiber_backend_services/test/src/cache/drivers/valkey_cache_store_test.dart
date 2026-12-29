@@ -38,7 +38,7 @@ void main() {
   late ValkeyClient client;
 
   setUp(() async {
-    client = await ValkeyClient.initialize(ValkeyUrl.parse(valkeyTestUrl()));
+    client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: valkeyTestUrl()));
   });
 
   tearDown(() => client.dispose());
@@ -46,14 +46,14 @@ void main() {
   group(
     'ValkeyCacheStore',
     () => cacheStoreConformity(
-      () => ValkeyCacheStore(client: client),
+      create: () => ValkeyCacheStore(client: client),
       elapse: Future<void>.delayed,
     ),
   );
 
   group('ValkeyCacheStore with a prefix', () {
     cacheStoreConformity(
-      () => ValkeyCacheStore(client: client, prefix: 'project-a-'),
+      create: () => ValkeyCacheStore(client: client, prefix: 'project-a-'),
       elapse: Future<void>.delayed,
     );
 

@@ -170,7 +170,7 @@ Map<String, Object?> _$IndexedObjectDraftToRow(IndexedObjectDraft value) => {
   'key': value.key,
   'visibility': value.visibility.name,
   'content_type': value.contentType,
-  'byte_size': pgCheckRange(value.byteSize, 0, null, 'byteSize'),
+  'byte_size': pgCheckRange(value: value.byteSize, min: 0, max: null, field: 'byteSize'),
   'checksum': value.checksum,
   'blur_hash': value.blurHash,
   if (value.updatedAt != null) 'updated_at': pgEncodeTimestamptz(value.updatedAt!),
@@ -224,7 +224,10 @@ final class IndexedObjectUpdate extends Updates<IndexedObjectUpdate> {
   IndexedObjectUpdate contentType(String value) => assign(name: 'content_type', value: value);
 
   /// Sets the column `byte_size`.
-  IndexedObjectUpdate byteSize(int value) => assign(name: 'byte_size', value: pgCheckRange(value, 0, null, 'byteSize'));
+  IndexedObjectUpdate byteSize(int value) => assign(
+    name: 'byte_size',
+    value: pgCheckRange(value: value, min: 0, max: null, field: 'byteSize'),
+  );
 
   /// Adds [by] to the column `byte_size` in the database, `byte_size + by`, which
   /// reads no value first and so loses no change made meanwhile.
@@ -473,8 +476,8 @@ Map<String, Object?> _$PendingUploadDraftToRow(PendingUploadDraft value) => {
   'account': value.account,
   'handle': value.handle,
   'name': value.name,
-  'byte_size': pgCheckRange(value.byteSize, 1, null, 'byteSize'),
-  if (value.received != null) 'received': pgCheckRange(value.received!, 0, null, 'received'),
+  'byte_size': pgCheckRange(value: value.byteSize, min: 1, max: null, field: 'byteSize'),
+  if (value.received != null) 'received': pgCheckRange(value: value.received!, min: 0, max: null, field: 'received'),
   'data': value.data,
   'expires_at': pgEncodeTimestamptz(value.expiresAt),
   if (value.createdAt != null) 'created_at': pgEncodeTimestamptz(value.createdAt!),
@@ -540,14 +543,20 @@ final class PendingUploadUpdate extends Updates<PendingUploadUpdate> {
   PendingUploadUpdate name(String value) => assign(name: 'name', value: value);
 
   /// Sets the column `byte_size`.
-  PendingUploadUpdate byteSize(int value) => assign(name: 'byte_size', value: pgCheckRange(value, 1, null, 'byteSize'));
+  PendingUploadUpdate byteSize(int value) => assign(
+    name: 'byte_size',
+    value: pgCheckRange(value: value, min: 1, max: null, field: 'byteSize'),
+  );
 
   /// Adds [by] to the column `byte_size` in the database, `byte_size + by`, which
   /// reads no value first and so loses no change made meanwhile.
   PendingUploadUpdate incrementByteSize(int by) => increase(name: 'byte_size', delta: by);
 
   /// Sets the column `received`.
-  PendingUploadUpdate received(int value) => assign(name: 'received', value: pgCheckRange(value, 0, null, 'received'));
+  PendingUploadUpdate received(int value) => assign(
+    name: 'received',
+    value: pgCheckRange(value: value, min: 0, max: null, field: 'received'),
+  );
 
   /// Adds [by] to the column `received` in the database, `received + by`, which
   /// reads no value first and so loses no change made meanwhile.

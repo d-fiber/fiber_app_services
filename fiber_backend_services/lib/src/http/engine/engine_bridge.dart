@@ -244,7 +244,8 @@ final class _EngineBody {
       'The body is larger than this route accepts.',
     ),
     engine.EngineBodyError(reason: engine.BodyErrorReason.timedOut) => _late(),
-    engine.EngineBodyError() || engine.EngineClosedError() => const Refusal.invalid('The body did not arrive whole.'),
+    engine.EngineBodyError() ||
+    engine.EngineClosedError() => const Refusal.invalid(message: 'The body did not arrive whole.'),
     _ => error,
   };
 }

@@ -161,7 +161,7 @@ final class AuthMessages {
   Uri? _linkOf({required TokenPurpose purpose, required String secret}) {
     final base = appUrl;
     if (base == null) return null;
-    final link = kit.authLink(purpose.name, basePath: base.path, secret: secret);
+    final link = kit.authLink(purpose: purpose.name, basePath: base.path, secret: secret);
     return link == null ? null : base.replace(path: link.path, fragment: link.fragment);
   }
 }

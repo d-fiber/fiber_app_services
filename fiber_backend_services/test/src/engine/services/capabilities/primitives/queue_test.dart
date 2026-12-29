@@ -73,7 +73,7 @@ void main() {
       final client = await live();
       final prefix = 'engine-test-${DateTime.now().microsecondsSinceEpoch}:';
       final broker = await ValkeyBrokerHandle.initialize(
-        url: ValkeyUrl.parse(valkeyTestUrl),
+        url: ValkeyUrl.parse(raw: valkeyTestUrl),
         prefix: prefix,
         consumer: 'host-1',
       );

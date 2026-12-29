@@ -106,5 +106,5 @@ final class AllowedDomains {
   /// AllowedDomains(const ['fiber.dev']).allows(MailAddress('ada@team.fiber.dev')); // true
   /// AllowedDomains(const ['fiber.dev']).allows(MailAddress('ada@notfiber.dev'));   // false
   /// ```
-  bool allows(MailAddress address) => kit.isAllowedMailDomain(address.domain, domains.toList());
+  bool allows(MailAddress address) => kit.isAllowedMailDomain(domain: address.domain, allowed: domains.toList());
 }

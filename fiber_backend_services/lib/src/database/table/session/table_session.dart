@@ -174,7 +174,7 @@ final class TableSession<
   /// naming the field.
   @internal
   static Refusal refusalOf(ColumnValueError error) =>
-      Refusal.invalid('${error.field} ${error.message}', field: error.field);
+      Refusal.invalid(message: '${error.field} ${error.message}', field: error.field);
 
   /// [value] as JSON, a [DateTime] as an ISO 8601 string in UTC and a
   /// nested [JsonModel] by its own `toJson`.

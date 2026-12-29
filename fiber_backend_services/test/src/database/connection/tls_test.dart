@@ -126,8 +126,9 @@ void main() {
   Future<String> databaseThrough({required String host, String? authority, String sslmode = 'verify-full'}) async {
     final url = _testUrl();
     final address = DatabaseUrl.parse(
-      '${url.scheme}://${url.userInfo}@$host:${relay.port}${url.path}'
-      '?sslmode=$sslmode&connect_timeout_ms=3000',
+      raw:
+          '${url.scheme}://${url.userInfo}@$host:${relay.port}${url.path}'
+          '?sslmode=$sslmode&connect_timeout_ms=3000',
       certificateAuthority: authority,
     );
     final pool = DatabasePool(await address.openPool());

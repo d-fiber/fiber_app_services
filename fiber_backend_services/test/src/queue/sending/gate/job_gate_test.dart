@@ -54,34 +54,35 @@ final class _FlakyBroker implements Broker {
   _FlakyBroker(this.inner);
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     if (failures > 0) {
       failures--;
       throw const FormatException('broker down');
     }
-    await inner.publish(queue, body);
+    await inner.publish(queue: queue, body: body);
   }
 
   @override
   Future<void> declare(String queue) => inner.declare(queue);
 
   @override
-  Future<List<ReceivedMessage>> receive(
-    String queue, {
+  Future<List<ReceivedMessage>> receive({
+    required String queue,
     required int max,
     required Duration visibility,
     required Duration wait,
-  }) => inner.receive(queue, max: max, visibility: visibility, wait: wait);
+  }) => inner.receive(queue: queue, max: max, visibility: visibility, wait: wait);
 
   @override
-  Future<void> extend(
-    String queue,
-    ReceivedMessage message,
-    Duration visibility,
-  ) => inner.extend(queue, message, visibility);
+  Future<void> extend({
+    required String queue,
+    required ReceivedMessage message,
+    required Duration visibility,
+  }) => inner.extend(queue: queue, message: message, visibility: visibility);
 
   @override
-  Future<void> acknowledge(String queue, ReceivedMessage message) => inner.acknowledge(queue, message);
+  Future<void> acknowledge({required String queue, required ReceivedMessage message}) =>
+      inner.acknowledge(queue: queue, message: message);
 
   @override
   Future<int?> waiting(String queue) => inner.waiting(queue);

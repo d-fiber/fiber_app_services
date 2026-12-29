@@ -444,7 +444,11 @@ Map<String, Object?> _$CredentialDraftToRow(CredentialDraft value) => {
   'id': value.id,
   'account_id': value.accountId,
   'role': value.role,
-  'provider': pgCheckMatches(value.provider, r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$', 'provider'),
+  'provider': pgCheckMatches(
+    value: value.provider,
+    pattern: r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$',
+    field: 'provider',
+  ),
   'subject': value.subject,
   'secret': value.secret,
   if (value.updatedAt != null) 'updated_at': pgEncodeTimestamptz(value.updatedAt!),
@@ -494,7 +498,11 @@ final class CredentialUpdate extends Updates<CredentialUpdate> {
   /// Sets the column `provider`.
   CredentialUpdate provider(String value) => assign(
     name: 'provider',
-    value: pgCheckMatches(value, r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$', 'provider'),
+    value: pgCheckMatches(
+      value: value,
+      pattern: r'^(password|google|apple|openid:[a-z][a-z0-9-]{1,31})$',
+      field: 'provider',
+    ),
   );
 
   /// Sets the column `subject`.
@@ -1560,7 +1568,7 @@ Map<String, Object?> _$PendingTokenDraftToRow(PendingTokenDraft value) => {
   'target': value.target,
   'device_key': value.deviceKey,
   'payload': value.payload,
-  if (value.attempts != null) 'attempts': pgLimitInt(value.attempts!, 32, 'attempts'),
+  if (value.attempts != null) 'attempts': pgLimitInt(value: value.attempts!, bits: 32, field: 'attempts'),
   'expires_at': pgEncodeTimestamptz(value.expiresAt),
 };
 
@@ -1637,7 +1645,10 @@ final class PendingTokenUpdate extends Updates<PendingTokenUpdate> {
   PendingTokenUpdate payload(String? value) => assign(name: 'payload', value: value);
 
   /// Sets the column `attempts`.
-  PendingTokenUpdate attempts(int value) => assign(name: 'attempts', value: pgLimitInt(value, 32, 'attempts'));
+  PendingTokenUpdate attempts(int value) => assign(
+    name: 'attempts',
+    value: pgLimitInt(value: value, bits: 32, field: 'attempts'),
+  );
 
   /// Adds [by] to the column `attempts` in the database, `attempts + by`, which
   /// reads no value first and so loses no change made meanwhile.
@@ -2321,7 +2332,7 @@ Map<String, Object?> _$PasskeyDraftToRow(PasskeyDraft value) => {
   'account_id': value.accountId,
   'credential_id': value.credentialId,
   'public_key': value.publicKey,
-  'algorithm': pgLimitInt(value.algorithm, 32, 'algorithm'),
+  'algorithm': pgLimitInt(value: value.algorithm, bits: 32, field: 'algorithm'),
   'sign_count': ?value.signCount,
   'name': value.name,
   'backed_up': ?value.backedUp,
@@ -2389,7 +2400,10 @@ final class PasskeyUpdate extends Updates<PasskeyUpdate> {
   PasskeyUpdate publicKey(String value) => assign(name: 'public_key', value: value);
 
   /// Sets the column `algorithm`.
-  PasskeyUpdate algorithm(int value) => assign(name: 'algorithm', value: pgLimitInt(value, 32, 'algorithm'));
+  PasskeyUpdate algorithm(int value) => assign(
+    name: 'algorithm',
+    value: pgLimitInt(value: value, bits: 32, field: 'algorithm'),
+  );
 
   /// Adds [by] to the column `algorithm` in the database, `algorithm + by`, which
   /// reads no value first and so loses no change made meanwhile.

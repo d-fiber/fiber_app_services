@@ -97,7 +97,7 @@ final class Devices {
   Future<DeviceStanding> standing({required AccountId accountId, required DeviceProof proof}) async {
     final device = await _find(accountId: accountId, key: proof.id);
     final standing = kit.deviceStanding(
-      Clock.now(),
+      now: Clock.now(),
       stored: device == null
           ? null
           : kit.StoredDevice(tokenHash: device.tokenHash ?? '', trustedUntil: device.trustedUntil),

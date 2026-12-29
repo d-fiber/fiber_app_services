@@ -84,7 +84,7 @@ Future<String> _getFromNetwork({required Handler handler, required String path})
 
 void main() {
   final handler = withAlchemy(
-    (_) => Response(body: 'project'),
+    project: (_) => Response(body: 'project'),
     site: _site,
   );
 
@@ -131,7 +131,7 @@ void main() {
       () async {
         for (final site in [null, p.join(_site, 'missing')]) {
           final alone = withAlchemy(
-            (_) => Response(body: 'project'),
+            project: (_) => Response(body: 'project'),
             api: 49152,
             site: site,
           );
@@ -267,7 +267,7 @@ void main() {
 
   group('the reserve of the development server', () {
     final handler = withAlchemy(
-      (_) => RouteTable.routeNotFound,
+      project: (_) => RouteTable.routeNotFound,
       site: _site,
     );
 
@@ -320,7 +320,7 @@ void main() {
         await request.response.close();
       });
       final forwarding = withAlchemy(
-        (_) => Response(body: 'project'),
+        project: (_) => Response(body: 'project'),
         api: api.port,
         site: _site,
       );
@@ -356,7 +356,7 @@ void main() {
       });
       final server = await serve(
         withAlchemy(
-          (_) => Response(body: 'project'),
+          project: (_) => Response(body: 'project'),
           api: api.port,
           site: _site,
         ),
@@ -399,7 +399,7 @@ void main() {
         });
         final server = await serve(
           withAlchemy(
-            (_) => Response(body: 'project'),
+            project: (_) => Response(body: 'project'),
             api: api.port,
             site: _site,
           ),
@@ -439,7 +439,7 @@ void main() {
       final port = closed.port;
       await closed.close();
       final forwarding = withAlchemy(
-        (_) => Response(body: 'project'),
+        project: (_) => Response(body: 'project'),
         api: port,
         site: _site,
       );

@@ -108,7 +108,7 @@ abstract final class Postgres {
     required String? table,
     required String sql,
     required Future<R> Function() statement,
-  }) => DatabaseStatements.measured(table, sql, statement);
+  }) => DatabaseStatements.measured(table: table, sql: sql, statement: statement);
 
   /// Removes the rows past their `expires`, and the changes of the history
   /// past the `keep` of their `audited`, of every table registered with the
@@ -165,7 +165,7 @@ abstract final class Postgres {
     if (!(view.view?.materialized ?? false)) {
       throw StateError('${view.name} is not a materialized view.');
     }
-    final sql = postgresRefreshSql(view.name, isConcurrent: view.primaryKey.isNotEmpty);
+    final sql = postgresRefreshSql(view: view.name, isConcurrent: view.primaryKey.isNotEmpty);
     recordBypass(system: system, table: view.name, sql: sql);
     await execute(sql: sql, parameters: const [], scope: RowScope.system());
   }
@@ -190,7 +190,7 @@ abstract final class Postgres {
   /// [DatabaseStatements.recordBypass] says.
   @internal
   static void recordBypass({required System system, required String? table, required String sql}) =>
-      DatabaseStatements.recordBypass(system, table, sql);
+      DatabaseStatements.recordBypass(system: system, table: table, sql: sql);
 
   /// Runs [sql] with [parameters] under the row-level security [scope], as
   /// [DatabaseStatements.execute] says.
@@ -456,7 +456,7 @@ abstract final class Postgres {
           serializable: true,
         );
       } on PostgresServerError catch (error) {
-        final wait = serializableRetry(error.code, attempt);
+        final wait = serializableRetry(code: error.code, attempt: attempt);
         if (wait == null) rethrow;
         _log.info(
           message: 'serializable transaction run again',
@@ -532,7 +532,7 @@ abstract final class Postgres {
   /// answers its rows, as [DatabaseStatements.internalSql] says.
   @internal
   static Future<List<Row>> internalSql({required String sql, List<Object?> parameters = const []}) =>
-      DatabaseStatements.internalSql(sql, parameters);
+      DatabaseStatements.internalSql(sql: sql, parameters: parameters);
 
   /// Closes the pool, the replica and the direct pool, letting queries in
   /// flight finish.

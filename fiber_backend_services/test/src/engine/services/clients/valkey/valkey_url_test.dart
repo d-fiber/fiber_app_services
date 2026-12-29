@@ -34,8 +34,9 @@ import 'package:test/test.dart';
 void main() => group('ValkeyUrl', () {
   test('reads an address as scribe read it in Dart', () {
     final url = ValkeyUrl.parse(
-      'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
-      '?master=main&sentinel_user=watcher&sentinel_password=watch',
+      raw:
+          'valkey+sentinel://:secret@s1,s2:26380,10.0.0.3/2'
+          '?master=main&sentinel_user=watcher&sentinel_password=watch',
     );
 
     expect(url.topology, ValkeyTopology.sentinel);
@@ -56,7 +57,7 @@ void main() => group('ValkeyUrl', () {
 
   test('refuses an address with what the variable must be', () {
     expect(
-      () => ValkeyUrl.parse('valkey://valkey?pool=0', variable: 'QUEUE_URL'),
+      () => ValkeyUrl.parse(raw: 'valkey://valkey?pool=0', variable: 'QUEUE_URL'),
       throwsA(
         isA<AddressRefusal>()
             .having((r) => r.variable, 'variable', 'QUEUE_URL')
@@ -65,7 +66,7 @@ void main() => group('ValkeyUrl', () {
       ),
     );
     expect(
-      () => ValkeyUrl.parse('http://valkey'),
+      () => ValkeyUrl.parse(raw: 'http://valkey'),
       throwsA(
         isA<AddressRefusal>().having(
           (r) => r.unsupportedScheme,
@@ -75,7 +76,7 @@ void main() => group('ValkeyUrl', () {
       ),
     );
     expect(
-      () => ValkeyUrl.parse('valkey://:secret@cache.example.com'),
+      () => ValkeyUrl.parse(raw: 'valkey://:secret@cache.example.com'),
       throwsA(
         isA<AddressRefusal>().having(
           (r) => r.expected,
@@ -88,7 +89,7 @@ void main() => group('ValkeyUrl', () {
 
   test('divides the pool, derives addresses and keeps the prefix', () {
     final url = ValkeyUrl.parse(
-      'valkey+sentinel://:secret@s1/3?master=main&prefix=staging-&pool=8',
+      raw: 'valkey+sentinel://:secret@s1/3?master=main&prefix=staging-&pool=8',
       sharedBy: 3,
     );
 
@@ -107,7 +108,7 @@ void main() => group('ValkeyUrl', () {
 
   test('trusts only the servers it may follow', () {
     final url = ValkeyUrl.parse(
-      'valkeys+cluster://:secret@node-1.cache.example.com:6379',
+      raw: 'valkeys+cluster://:secret@node-1.cache.example.com:6379',
     );
 
     expect(

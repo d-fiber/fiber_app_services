@@ -161,8 +161,8 @@ final class AdmissionVerify extends AdmissionOutcome {
 ///   rule: rule,
 /// );
 /// ```
-Future<AdmissionOutcome> admit(
-  RateCounter counter, {
+Future<AdmissionOutcome> admit({
+  required RateCounter counter,
   required AdmittedCaller caller,
   required bool identified,
   AdmissionStage stage = AdmissionStage.start,
@@ -195,7 +195,11 @@ Future<AdmissionOutcome> admit(
 /// ```dart
 /// if (await unprovenQuota(counter, UnprovenQuotaStep.block, ip) case AdmissionRefused refused) { ... }
 /// ```
-Future<AdmissionOutcome> unprovenQuota(RateCounter counter, UnprovenQuotaStep step, String? address) async {
+Future<AdmissionOutcome> unprovenQuota({
+  required RateCounter counter,
+  required UnprovenQuotaStep step,
+  required String? address,
+}) async {
   final answer = await ServiceMailbox.call(
     _Op.unproven,
     (arguments) => arguments

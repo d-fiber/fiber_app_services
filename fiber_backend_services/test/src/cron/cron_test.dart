@@ -72,7 +72,7 @@ void main() {
     'refuses a window that is not positive',
     () => expect(
       () => CronClientBuilder('nightly')
-        ..schedule(Schedule.daily(const [TimeOfDay(hour: 3)]))
+        ..schedule(Schedule.daily(times: const [TimeOfDay(hour: 3)]))
         ..run((_) async {})
         ..catchUp(Duration.zero),
       throwsArgumentError,

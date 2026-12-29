@@ -52,8 +52,9 @@ String _server() {
 Future<DatabasePool> _pool({required List<String> hosts, String target = 'any'}) async {
   final url = _testUrl();
   final address = DatabaseUrl.parse(
-    '${url.scheme}://${url.userInfo}@${hosts.join(',')}${url.path}'
-    '?${url.query}&target_session_attrs=$target&connect_timeout_ms=2000',
+    raw:
+        '${url.scheme}://${url.userInfo}@${hosts.join(',')}${url.path}'
+        '?${url.query}&target_session_attrs=$target&connect_timeout_ms=2000',
   );
   return DatabasePool(await address.openPool());
 }

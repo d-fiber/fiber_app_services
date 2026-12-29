@@ -62,7 +62,7 @@ abstract interface class RateLimitDriver {
 
   /// The decision the next call of [bucket] under [limit] would meet,
   /// without counting it.
-  FutureOr<RateDecision> peek(RateLimit limit, String bucket);
+  FutureOr<RateDecision> peek({required RateLimit limit, required String bucket});
 
   /// Gives back one call that [hit] let through on [bucket] under [limit],
   /// once what it counted turned out not to be what the limit bounds.
@@ -71,5 +71,5 @@ abstract interface class RateLimitDriver {
   /// it, so that attempts sent at once are all counted, and gives the call
   /// back when the attempt succeeds. A bucket never counted, or blocked,
   /// is left as it is: a refund never lifts a block.
-  FutureOr<void> refund(RateLimit limit, String bucket);
+  FutureOr<void> refund({required RateLimit limit, required String bucket});
 }

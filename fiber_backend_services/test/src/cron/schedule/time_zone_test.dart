@@ -67,7 +67,7 @@ void main() {
     for (final zone in TimeZone.values) {
       final location = zone == TimeZone.utc ? tz.UTC : tz.getLocation(zone.name);
       final noon = Schedule.monthly(
-        const MonthDay.on(1),
+        day: const MonthDay.on(1),
         at: const TimeOfDay(hour: 12),
         zone: zone,
       );
@@ -88,9 +88,12 @@ void main() {
   test('keeps the POSIX sign of the Etc/GMT zones', () {
     expect(TimeZone.etcGmtPlus5.name, 'Etc/GMT+5');
     expect(
-      Schedule.daily(const [
-        TimeOfDay(hour: 12),
-      ], zone: TimeZone.etcGmtPlus5).next(DateTime.utc(2026)),
+      Schedule.daily(
+        times: const [
+          TimeOfDay(hour: 12),
+        ],
+        zone: TimeZone.etcGmtPlus5,
+      ).next(DateTime.utc(2026)),
       DateTime.utc(2026, 1, 1, 17),
     );
   });

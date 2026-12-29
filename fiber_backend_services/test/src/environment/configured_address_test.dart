@@ -45,11 +45,11 @@ Matcher _invalidVariable(String variable) => throwsA(
 void main() => group('every address refused the one way', () {
   test('Valkey refuses an unknown scheme or a bad pool as configuration', () {
     expect(
-      () => ValkeyUrl.parse('http://cache'),
+      () => ValkeyUrl.parse(raw: 'http://cache'),
       _invalidVariable('VALKEY_URL'),
     );
     expect(
-      () => ValkeyUrl.parse('valkey://cache?pool=0'),
+      () => ValkeyUrl.parse(raw: 'valkey://cache?pool=0'),
       _invalidVariable('VALKEY_URL'),
     );
   });
@@ -72,7 +72,7 @@ void main() => group('every address refused the one way', () {
       'rediss://:secret@203.0.113.7',
     ];
     for (final address in inside) {
-      expect(ValkeyUrl.parse(address).host, isNotEmpty, reason: address);
+      expect(ValkeyUrl.parse(raw: address).host, isNotEmpty, reason: address);
     }
   });
 
@@ -86,7 +86,7 @@ void main() => group('every address refused the one way', () {
     ];
     for (final address in outside) {
       expect(
-        () => ValkeyUrl.parse(address),
+        () => ValkeyUrl.parse(raw: address),
         throwsA(
           isA<ConfigurationError>().having(
             (error) => error.message,
@@ -106,8 +106,8 @@ void main() => group('every address refused the one way', () {
   test('an unknown scheme is refused without quoting it', () {
     const leaked = 'hunter2';
     final refusals = <String, void Function()>{
-      'VALKEY_URL': () => ValkeyUrl.parse('$leaked://cache'),
-      'DATABASE_URL': () => DatabaseUrl.parse('$leaked:x@db/main'),
+      'VALKEY_URL': () => ValkeyUrl.parse(raw: '$leaked://cache'),
+      'DATABASE_URL': () => DatabaseUrl.parse(raw: '$leaked:x@db/main'),
       'BUCKET_URL': () => BucketUrl.parse('$leaked://files'),
       'MAIL_URL': () => MailUrl.parse('$leaked://mail'),
       'QUEUE_URL': () => QueueUrl.parse('$leaked:x@queue'),
@@ -129,13 +129,13 @@ void main() => group('every address refused the one way', () {
 
   test('Postgres reads its credentials and bounds its timeouts', () {
     final url = DatabaseUrl.parse(
-      'postgres://app:p%3Ass@db/main?query_timeout_ms=2000',
+      raw: 'postgres://app:p%3Ass@db/main?query_timeout_ms=2000',
     );
 
     expect(url.user, 'app');
     expect(url.password, 'p:ss');
     expect(
-      () => DatabaseUrl.parse('postgres://db/main?lock_timeout_ms=1'),
+      () => DatabaseUrl.parse(raw: 'postgres://db/main?lock_timeout_ms=1'),
       _invalidVariable('DATABASE_URL'),
     );
   });

@@ -62,7 +62,7 @@ abstract final class _Op {
 
 /// The key of the limiter [name] of [role], [name] being the name of its
 /// entries in the policy table, or null for a name `auth` does not use.
-String? authLimitKey(String name, {required String role}) => kitCall(
+String? authLimitKey({required String name, required String role}) => kitCall(
   op: _Op.limitKey,
   write: (arguments) => arguments
     ..text(name)
@@ -107,7 +107,7 @@ final class AuthLink {
 
 /// The link of [purpose] that carries [secret], under [basePath], the path
 /// of the address of the application, or null for a token sent as a code.
-AuthLink? authLink(String purpose, {required String basePath, required String secret}) {
+AuthLink? authLink({required String purpose, required String basePath, required String secret}) {
   final answer = kitCall(
     op: _Op.link,
     write: (arguments) => arguments

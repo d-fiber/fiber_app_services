@@ -129,7 +129,7 @@ void _answerTodo(EngineRequest request) => request.respond(
 );
 
 void _attachThenEnd(List<Object> start) {
-  EngineWorker.attach(start[0] as int, _answerTodo);
+  EngineWorker.attach(address: start[0] as int, onRequest: _answerTodo);
   Isolate.exit(start[1] as SendPort, true);
 }
 
@@ -144,7 +144,7 @@ final class _WorkerStart {
 
 void _attachWorker(_WorkerStart start) {
   final ready = start.ready;
-  final worker = EngineWorker.attach(start.address, _answerTodo);
+  final worker = EngineWorker.attach(address: start.address, onRequest: _answerTodo);
   final stop = ReceivePort();
   stop.first.then((_) {
     worker.close();

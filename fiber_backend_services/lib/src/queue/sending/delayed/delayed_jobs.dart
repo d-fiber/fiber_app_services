@@ -60,7 +60,7 @@ abstract interface class DelayedJobs {
   static const Duration lease = Duration(seconds: 30);
 
   /// Parks [body] for [queue], to be published after [delay].
-  Future<void> park(String queue, String body, Duration delay);
+  Future<void> park({required String queue, required String body, required Duration delay});
 
   /// Removes the job [id] while it still waits, and answers whether it
   /// did.

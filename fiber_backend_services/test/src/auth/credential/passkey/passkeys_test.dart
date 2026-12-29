@@ -165,7 +165,7 @@ void main() {
     await asRequest(
       () => user.mfa.confirmTotp(
         caller,
-        totpCode(secret, DateTime.now().millisecondsSinceEpoch ~/ 30000),
+        totpCode(secret: secret, step: DateTime.now().millisecondsSinceEpoch ~/ 30000),
       ),
     );
     authenticator.signCount = 1;

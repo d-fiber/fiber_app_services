@@ -194,7 +194,7 @@ enum FileType {
   /// ```dart
   /// FileType.png.matches(Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
   /// ```
-  bool matches(Uint8List bytes) => kit.fileMatches(name, bytes);
+  bool matches(Uint8List bytes) => kit.fileMatches(kind: name, bytes: bytes);
 }
 
 /// The entries the kit declares, in the order of [FileType.values], read

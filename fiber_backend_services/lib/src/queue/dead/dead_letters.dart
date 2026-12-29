@@ -89,7 +89,7 @@ final class DeadLetters<T extends JsonModel> {
     final take = queueDeadTake(max);
     final count = take.count ?? (throw ArgumentError.value(max, 'max', take.refusal));
     final messages = await QueueCapability.broker.receive(
-      _queue.deadLetterName,
+      queue: _queue.deadLetterName,
       max: count,
       visibility: hold,
       wait: Duration.zero,
@@ -265,12 +265,12 @@ final class DeadJob<T extends JsonModel> {
       throw StateError('A dead job of ${_queue.name} cannot be read.');
     }
     final again = Envelope.decode(_message.body).at(1);
-    await QueueCapability.broker.publish(_queue.name, again.encode());
-    await QueueCapability.broker.acknowledge(_queue.deadLetterName, _message);
+    await QueueCapability.broker.publish(queue: _queue.name, body: again.encode());
+    await QueueCapability.broker.acknowledge(queue: _queue.deadLetterName, message: _message);
   }
 
   /// Removes this job from the dead-letter queue for good.
-  Future<void> discard() => QueueCapability.broker.acknowledge(_queue.deadLetterName, _message);
+  Future<void> discard() => QueueCapability.broker.acknowledge(queue: _queue.deadLetterName, message: _message);
 }
 
 /// The identifier and the attempt the envelope of a dead job carries,

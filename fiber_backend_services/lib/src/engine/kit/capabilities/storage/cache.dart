@@ -114,8 +114,8 @@ final class CacheText {
 /// ```dart
 /// cacheServedUntil(expiresAt, now: now, ttl: ttl, generation: 'g', current: 'h'); // null
 /// ```
-DateTime? cacheServedUntil(
-  DateTime expiresAt, {
+DateTime? cacheServedUntil({
+  required DateTime expiresAt,
   required DateTime now,
   required Duration ttl,
   required String generation,

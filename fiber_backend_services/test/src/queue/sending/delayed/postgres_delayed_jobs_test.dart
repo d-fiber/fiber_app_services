@@ -82,7 +82,8 @@ Future<int> _parkedInValkey() async => await Valkey.client.command(['ZCARD', _ke
 
 final class _FailingBroker implements Broker {
   @override
-  Future<void> publish(String queue, String body) async => throw const FormatException('broker down');
+  Future<void> publish({required String queue, required String body}) async =>
+      throw const FormatException('broker down');
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -94,11 +95,11 @@ final class _QueueGoneBroker implements Broker {
   _QueueGoneBroker(this.inner);
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     if (!queue.endsWith(QueueClient.deadSuffix)) {
       throw const FormatException('queue does not exist');
     }
-    await inner.publish(queue, body);
+    await inner.publish(queue: queue, body: body);
   }
 
   @override
@@ -135,7 +136,7 @@ final class _BurstDuringPublish implements Broker {
   _BurstDuringPublish(this.inner);
 
   @override
-  Future<void> publish(String queue, String body) async {
+  Future<void> publish({required String queue, required String body}) async {
     await _debounce(
       delayed: delayed,
       queue: queue,
@@ -143,7 +144,7 @@ final class _BurstDuringPublish implements Broker {
       body: _job('newer'),
       quiet: const Duration(hours: 1),
     );
-    await inner.publish(queue, body);
+    await inner.publish(queue: queue, body: body);
   }
 
   @override
@@ -180,9 +181,9 @@ void main() {
 
     test('publishes a job once it is due, not before', () async {
       await delayed.park(
-        queue,
-        _job('later'),
-        const Duration(milliseconds: 300),
+        queue: queue,
+        body: _job('later'),
+        delay: const Duration(milliseconds: 300),
       );
       expect(await delayed.promote(), 0);
       expect(broker.bodies(queue), isEmpty);
@@ -196,7 +197,7 @@ void main() {
       'publishes a due job once when two instances promote together',
       () async {
         for (var index = 0; index < 150; index++) {
-          await delayed.park(queue, _job('job $index'), Duration.zero);
+          await delayed.park(queue: queue, body: _job('job $index'), delay: Duration.zero);
         }
         final other = await PostgresDelayedJobs.initialize(broker);
         final counts = await Future.wait([delayed.promote(), other.promote()]);
@@ -210,7 +211,7 @@ void main() {
       'keeps a job it failed to publish, hidden until the lease ends',
       () async {
         final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
-        await failing.park(queue, _job('kept'), Duration.zero);
+        await failing.park(queue: queue, body: _job('kept'), delay: Duration.zero);
         expect(await failing.promote(), 0);
         expect(await _waitingIds(), ['kept']);
         expect(await delayed.promote(), 0, reason: 'the lease hides it');
@@ -219,7 +220,7 @@ void main() {
 
     test('waits longer after each failed publish of a job', () async {
       final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
-      await failing.park(queue, _job('kept'), Duration.zero);
+      await failing.park(queue: queue, body: _job('kept'), delay: Duration.zero);
       await failing.promote();
       final [[firstCount, firstWait]] = await _failuresAndWait();
       expect(firstCount, 1);
@@ -237,7 +238,7 @@ void main() {
       () async {
         await broker.declare('$queue${QueueClient.deadSuffix}');
         final gone = await PostgresDelayedJobs.initialize(_QueueGoneBroker(broker));
-        await gone.park(queue, _job('stuck'), Duration.zero);
+        await gone.park(queue: queue, body: _job('stuck'), delay: Duration.zero);
         await _makeDue(failures: PostgresDelayedJobs.maxFailures - 1);
         await gone.promote();
         expect(await _waitingIds(), ['stuck'], reason: 'buried too early');
@@ -253,7 +254,7 @@ void main() {
       'refuses it too',
       () async {
         final failing = await PostgresDelayedJobs.initialize(_FailingBroker());
-        await failing.park(queue, _job('kept'), Duration.zero);
+        await failing.park(queue: queue, body: _job('kept'), delay: Duration.zero);
         await _makeDue(failures: PostgresDelayedJobs.maxFailures);
         await failing.promote();
         final [[count, wait]] = await _failuresAndWait();
@@ -263,8 +264,8 @@ void main() {
     );
 
     test('cancels a waiting job by its identifier, once', () async {
-      await delayed.park(queue, _job('reminder'), const Duration(hours: 1));
-      await delayed.park(queue, _job('other'), const Duration(hours: 1));
+      await delayed.park(queue: queue, body: _job('reminder'), delay: const Duration(hours: 1));
+      await delayed.park(queue: queue, body: _job('other'), delay: const Duration(hours: 1));
       expect(await delayed.cancel('reminder'), isTrue);
       expect(await delayed.cancel('reminder'), isFalse);
       expect(await delayed.cancel('never parked'), isFalse);
@@ -309,7 +310,7 @@ void main() {
       () async {
         await expectLater(
           Postgres.transaction(() async {
-            await delayed.park(queue, _job('rolled back'), Duration.zero);
+            await delayed.park(queue: queue, body: _job('rolled back'), delay: Duration.zero);
             throw const FormatException('roll back');
           }),
           throwsA(isA<FormatException>()),

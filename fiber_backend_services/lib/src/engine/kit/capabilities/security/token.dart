@@ -178,8 +178,8 @@ final class TokenSpendAnswer {
 
   /// The ticket a [TokenSpendFind] read: its [purpose], role, device,
   /// attempts, end and the HMAC of its secret unless not read.
-  const TokenSpendAnswer.found(
-    String purpose, {
+  const TokenSpendAnswer.found({
+    required String purpose,
     required String role,
     required String? deviceKey,
     required int attempts,
@@ -334,8 +334,8 @@ final class TokenSpend {
   /// A guess at the token [id] with its [secret], a code or the secret of
   /// a link, of one of [purposes], of [role] when given, held by
   /// [deviceKey] (null: by no device), keyed with [key], at [now].
-  factory TokenSpend.secret(
-    String id, {
+  factory TokenSpend.secret({
+    required String id,
     required String secret,
     required List<String> purposes,
     required List<int> key,

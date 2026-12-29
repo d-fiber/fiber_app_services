@@ -57,7 +57,7 @@ Future<Map<String, int>> purgeExpiredRows(int batchSize) async {
   for (final schema in Migrations.tables) {
     if (schema.expiry case final expiry?) {
       removed[schema.name] = await _removeInBatches(
-        sql: postgresExpiryPurgeSql(schema.name, expiry.column),
+        sql: postgresExpiryPurgeSql(table: schema.name, column: expiry.column),
         parameters: [expiry.after.inSeconds, batchSize],
         batchSize: batchSize,
       );

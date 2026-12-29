@@ -184,17 +184,17 @@ abstract interface class QueueWorkerHost {
   Future<List<int>> receive(int max, Duration lease, Duration wait, QueueWorkerLine? line);
 
   /// Hides [id] for one more [lease].
-  Future<void> extend(int id, Duration lease, QueueWorkerLine line);
+  Future<void> extend({required int id, required Duration lease, required QueueWorkerLine line});
 
   /// Removes [id] from its queue for good.
-  Future<void> acknowledge(int id, QueueWorkerLine line);
+  Future<void> acknowledge({required int id, required QueueWorkerLine line});
 
   /// Publishes [id] to the dead letters when [isDead], or back to its own
   /// queue at the attempt of this delivery.
-  Future<void> publish(int id, {required bool isDead, required QueueWorkerLine line});
+  Future<void> publish({required int id, required bool isDead, required QueueWorkerLine line});
 
   /// Parks the job of [id] at [attempt] for [delay].
-  Future<void> park(int id, int attempt, Duration delay, QueueWorkerLine line);
+  Future<void> park({required int id, required int attempt, required Duration delay, required QueueWorkerLine line});
 
   /// Writes [line].
   void log(QueueWorkerLine line);
@@ -210,7 +210,7 @@ abstract interface class QueueWorkerHost {
 
   /// How each of [ids] ends after its handler threw [error], or ran past
   /// the timeout, which is a `TimeoutException`.
-  List<QueueSettlement> failed(List<int> ids, Object error, StackTrace stackTrace);
+  List<QueueSettlement> failed({required List<int> ids, required Object error, required StackTrace stackTrace});
 }
 
 /// The worker of one queue in the engine: its loop, its leases and the
@@ -338,19 +338,19 @@ final class QueueWorkerHandle {
       case 1:
         final id = reader.u32();
         final lease = Duration(milliseconds: reader.i64());
-        await _host.extend(id, lease, QueueWorkerLine._read(reader)!);
+        await _host.extend(id: id, lease: lease, line: QueueWorkerLine._read(reader)!);
       case 2:
         final id = reader.u32();
-        await _host.acknowledge(id, QueueWorkerLine._read(reader)!);
+        await _host.acknowledge(id: id, line: QueueWorkerLine._read(reader)!);
       case 3:
         final id = reader.u32();
         final isDead = reader.u8() == 0;
-        await _host.publish(id, isDead: isDead, line: QueueWorkerLine._read(reader)!);
+        await _host.publish(id: id, isDead: isDead, line: QueueWorkerLine._read(reader)!);
       case 4:
         final id = reader.u32();
         final attempt = reader.u32();
         final delay = Duration(milliseconds: reader.i64());
-        await _host.park(id, attempt, delay, QueueWorkerLine._read(reader)!);
+        await _host.park(id: id, attempt: attempt, delay: delay, line: QueueWorkerLine._read(reader)!);
       case 5:
         _host.log(QueueWorkerLine._read(reader)!);
       case 6:
@@ -379,7 +379,7 @@ final class QueueWorkerHandle {
       case 9:
         reader.u64();
         final timedOut = TimeoutException('Future not completed', _timeout);
-        for (final settlement in _host.failed(_ids(reader), timedOut, StackTrace.current)) {
+        for (final settlement in _host.failed(ids: _ids(reader), error: timedOut, stackTrace: StackTrace.current)) {
           settlement._write(answer);
         }
     }
@@ -416,7 +416,7 @@ final class QueueWorkerHandle {
       return null;
     } on Object catch (error, stackTrace) {
       if (task.isCancelled) return null;
-      return _host.failed(ids, error, stackTrace);
+      return _host.failed(ids: ids, error: error, stackTrace: stackTrace);
     } finally {
       isDone = true;
       if (task.isCancelled) ended();

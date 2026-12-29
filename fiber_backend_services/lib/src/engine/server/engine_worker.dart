@@ -75,9 +75,9 @@ final class EngineWorker {
   /// The engine calls this isolate back outside any zone the host set up,
   /// so a failure left to the zone would end the isolate; [onError] is
   /// where the host logs it instead.
-  factory EngineWorker.attach(
-    int address,
-    FutureOr<void> Function(EngineRequest request) onRequest, {
+  factory EngineWorker.attach({
+    required int address,
+    required FutureOr<void> Function(EngineRequest request) onRequest,
     void Function(Object error, StackTrace stackTrace) onError = _writeError,
   }) => EngineWorker._attached(address: address, onRequest: onRequest, onError: onError);
 

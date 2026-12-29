@@ -112,7 +112,7 @@ final class _IdempotencyLedger {
       case IdempotencyUnkeyed():
         return null;
       case IdempotencyInvalid(:final message, :final field):
-        throw Refusal.invalid(message, field: field);
+        throw Refusal.invalid(message: message, field: field);
       case IdempotencyKeyed(:final key):
         return _IdempotencyLedger._(key: key, fingerprint: await _fingerprintOf(context.request));
     }

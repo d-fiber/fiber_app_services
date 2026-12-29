@@ -116,21 +116,21 @@ void main() {
   test('peeks without counting, and refuses a spent allowance', () async {
     final limit = _limit(limit: 2);
     for (var call = 0; call < 5; call++) {
-      expect(await limiter.peek(limit, 'bucket'), isA<Allowed>());
+      expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Allowed>());
     }
     await limiter.hit(limit, 'bucket');
     await limiter.hit(limit, 'bucket');
-    expect(await limiter.peek(limit, 'bucket'), isA<Limited>());
+    expect(await limiter.peek(limit: limit, bucket: 'bucket'), isA<Limited>());
   });
 
   test('gives back one call, never lifting a block', () async {
     final limit = _limit(limit: 2);
     await limiter.hit(limit, 'bucket');
     await limiter.hit(limit, 'bucket');
-    await limiter.refund(limit, 'bucket');
+    await limiter.refund(limit: limit, bucket: 'bucket');
     expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
     expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
-    await limiter.refund(limit, 'bucket');
+    await limiter.refund(limit: limit, bucket: 'bucket');
     expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
   });
 

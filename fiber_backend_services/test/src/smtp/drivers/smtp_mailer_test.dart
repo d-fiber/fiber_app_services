@@ -119,7 +119,7 @@ void main() {
     await (await _mailer(smtpTestUrl())).send(
       _email(subject: subject).withAttachments([
         MailAttachment(
-          Uint8List.fromList(utf8.encode('%PDF-1.7 a receipt')),
+          bytes: Uint8List.fromList(utf8.encode('%PDF-1.7 a receipt')),
           filename: 'facture été.pdf',
           contentType: 'application/pdf',
         ),

@@ -141,7 +141,7 @@ abstract interface class CacheStore {
   ///   token,
   /// );
   /// ```
-  Future<bool> releaseAfter(CacheWrite write, String key, String token);
+  Future<bool> releaseAfter({required CacheWrite write, required String key, required String token});
 }
 
 /// The entry of a [CacheStore] under one key, as [CacheStore.key] selects

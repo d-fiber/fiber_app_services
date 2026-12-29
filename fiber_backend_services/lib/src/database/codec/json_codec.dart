@@ -156,7 +156,7 @@ Duration pgDecodeTime(Object? value) => readPostgresTime(value! as String);
 
 /// [value], a duration since midnight, as a `time` value, with `+00` when
 /// [withTimeZone].
-String pgEncodeTime(Duration value, {bool withTimeZone = false}) {
+String pgEncodeTime({required Duration value, bool withTimeZone = false}) {
   String two(int number) => number.toString().padLeft(2, '0');
   final micros = value.inMicroseconds % Duration.microsecondsPerSecond;
   final text =

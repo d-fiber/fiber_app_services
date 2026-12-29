@@ -64,7 +64,7 @@ Future<void> _publishRaw({required String topic, required String data}) async {
 }
 
 void main() {
-  brokerConformity('PubSubBroker', () => _broker(pubSubTestUrl()));
+  brokerConformity(description: 'PubSubBroker', create: () => _broker(pubSubTestUrl()));
 
   test('names the subscription to create when it does not exist', () async {
     final broker = await _broker(
@@ -89,13 +89,13 @@ void main() {
     final queue = 'poison-${Identifier.next().substring(24)}';
     await broker.declare(queue);
     await _publishRaw(topic: queue, data: base64.encode([0xff, 0xfe, 0xfd]));
-    await broker.publish(queue, 'a good job');
+    await broker.publish(queue: queue, body: 'a good job');
 
     final received = <ReceivedMessage>[];
     for (var round = 0; round < 10 && received.length < 2; round++) {
       received.addAll(
         await broker.receive(
-          queue,
+          queue: queue,
           max: 10,
           visibility: const Duration(seconds: 30),
           wait: const Duration(seconds: 1),

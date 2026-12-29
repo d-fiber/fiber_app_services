@@ -118,9 +118,9 @@ final class UploadRefusal {
 /// uploadStartRefusal('clip.mp4', 10, maxFileBytes: 100); // null
 /// uploadStartRefusal('clip.mp4', 101, maxFileBytes: 100)?.kind; // tooLarge
 /// ```
-UploadRefusal? uploadStartRefusal(
-  String name,
-  int size, {
+UploadRefusal? uploadStartRefusal({
+  required String name,
+  required int size,
   required int maxFileBytes,
 }) {
   final answer = kitCall(
@@ -345,8 +345,8 @@ final class UploadStreamWhole extends UploadStreamWritten {
 
   /// The file [bytes], which carries the signature of its type when
   /// [isOfType].
-  const UploadStreamWhole(
-    this.bytes, {
+  const UploadStreamWhole({
+    required this.bytes,
     required super.sent,
     required this.isOfType,
     required super.checksum,
@@ -364,8 +364,8 @@ final class UploadStreamInParts extends UploadStreamWritten {
   final Uint8List complete;
 
   /// The parts [then] and [complete], after [sent].
-  const UploadStreamInParts(
-    this.complete, {
+  const UploadStreamInParts({
+    required this.complete,
     required super.sent,
     required this.then,
     required super.checksum,
@@ -464,7 +464,7 @@ final class UploadStream {
     if (end == 0) {
       return UploadStreamWhole(
         sent: sent,
-        answer.bytesInPlace(),
+        bytes: answer.bytesInPlace(),
         isOfType: answer.boolean(),
         checksum: checksum,
         stored: stored,
@@ -473,7 +473,7 @@ final class UploadStream {
     final then = _parts(answer);
     return UploadStreamInParts(
       sent: sent,
-      answer.bytesInPlace(),
+      complete: answer.bytesInPlace(),
       then: then.isEmpty ? null : then.first,
       checksum: checksum,
       stored: stored,

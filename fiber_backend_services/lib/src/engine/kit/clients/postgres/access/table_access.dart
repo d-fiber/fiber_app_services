@@ -639,7 +639,7 @@ List<AccessSetting> _readSettings(KitReader answer) => [
 /// final settings = accessSettings(const AccessCaller.outside(), system: true);
 /// // fiber.owner '', fiber.scope 'system', fiber.role ''
 /// ```
-List<AccessSetting> accessSettings(AccessCaller caller, {required bool system}) => _readSettings(
+List<AccessSetting> accessSettings({required AccessCaller caller, required bool system}) => _readSettings(
   kitCall(
     op: _Op.settings,
     write: (arguments) {
@@ -722,7 +722,7 @@ TableExport? tableExport(TableSchema schema) {
 /// ```dart
 /// columnLengthProblem('𝔸𝔹𝔸', 2); // holds at most 2 characters, not 3
 /// ```
-String? columnLengthProblem(String value, int length) => _bound(
+String? columnLengthProblem({required String value, required int length}) => _bound(
   kind: 0,
   write: (arguments) => arguments
     ..text(value)
@@ -730,7 +730,7 @@ String? columnLengthProblem(String value, int length) => _bound(
 );
 
 /// Why [value] does not fit a `numeric([precision], [scale])`, or null.
-String? columnNumericProblem(String value, int precision, int scale) => _bound(
+String? columnNumericProblem({required String value, required int precision, required int scale}) => _bound(
   kind: 1,
   write: (arguments) => arguments
     ..text(value)
@@ -740,7 +740,7 @@ String? columnNumericProblem(String value, int precision, int scale) => _bound(
 
 /// Why [value] does not fit a `bit` of exactly [length] bits when
 /// [exact], or a `bit varying` of at most [length], or null.
-String? columnBitsProblem(String value, int? length, {required bool exact}) => _bound(
+String? columnBitsProblem({required String value, required int? length, required bool exact}) => _bound(
   kind: 2,
   write: (arguments) {
     arguments.text(value);
@@ -756,7 +756,7 @@ String? columnBitsProblem(String value, int? length, {required bool exact}) => _
 );
 
 /// Why [value] does not fit an integer of [bits] bits, or null.
-String? columnIntProblem(int value, int bits) => _bound(
+String? columnIntProblem({required int value, required int bits}) => _bound(
   kind: 3,
   write: (arguments) => arguments
     ..i64(value)
@@ -765,7 +765,7 @@ String? columnIntProblem(int value, int bits) => _bound(
 
 /// Why [value] is not from [min] to [max], or null; each bound is
 /// optional.
-String? columnRangeProblem(num value, num? min, num? max) => _bound(
+String? columnRangeProblem({required num value, required num? min, required num? max}) => _bound(
   kind: 4,
   write: (arguments) {
     _writeNumber(arguments: arguments, value: value);
@@ -781,7 +781,7 @@ String? columnRangeProblem(num value, num? min, num? max) => _bound(
 );
 
 /// Why [value] is not one of [values], or null.
-String? columnOneOfProblem(String value, List<String> values) => _bound(
+String? columnOneOfProblem({required String value, required List<String> values}) => _bound(
   kind: 5,
   write: (arguments) => arguments
     ..text(value)
@@ -792,7 +792,7 @@ String? columnOneOfProblem(String value, List<String> values) => _bound(
 String? columnBlankProblem(String value) => _bound(kind: 6, write: (arguments) => arguments.text(value));
 
 /// Why [value] does not hold [min] to [max] characters, or null.
-String? columnCharactersProblem(String value, int min, int max) => _bound(
+String? columnCharactersProblem({required String value, required int min, required int max}) => _bound(
   kind: 7,
   write: (arguments) => arguments
     ..text(value)

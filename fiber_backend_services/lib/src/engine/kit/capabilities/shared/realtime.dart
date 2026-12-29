@@ -103,7 +103,7 @@ final class PresenceTold {
 /// presenceField('ana', '{"name":"Ana"}', 1761000000000);
 /// // {"key":"ana","state":{"name":"Ana"},"until":1761000000000}
 /// ```
-String presenceField(String key, String state, int until) => kitCall(
+String presenceField({required String key, required String state, required int until}) => kitCall(
   op: _Op.field,
   write: (arguments) => arguments
     ..text(key)
@@ -117,7 +117,7 @@ String presenceField(String key, String state, int until) => kitCall(
 /// ```dart
 /// presenceJoin('r1', 'ana', 'null'); // {"join":{"ref":"r1","key":"ana","state":null}}
 /// ```
-String presenceJoin(String ref, String key, String state) => kitCall(
+String presenceJoin({required String ref, required String key, required String state}) => kitCall(
   op: _Op.join,
   write: (arguments) => arguments
     ..text(ref)
@@ -130,7 +130,7 @@ String presenceJoin(String ref, String key, String state) => kitCall(
 /// ```dart
 /// presenceLeave('r1', 'ana'); // {"leave":{"ref":"r1","key":"ana"}}
 /// ```
-String presenceLeave(String ref, String key) => kitCall(
+String presenceLeave({required String ref, required String key}) => kitCall(
   op: _Op.leave,
   write: (arguments) => arguments
     ..text(ref)

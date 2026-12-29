@@ -78,7 +78,7 @@ final class _Call implements CacheCall {
   Future<String?> get(String key) async => store[key];
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async {
+  Future<bool> claim({required String key, required String token, required Duration hold}) async {
     _check('claim');
     if (store.containsKey(key)) return false;
     store[key] = token;
@@ -86,17 +86,24 @@ final class _Call implements CacheCall {
   }
 
   @override
-  Future<bool> release(String key, String token) async {
+  Future<bool> release({required String key, required String token}) async {
     if (store[key] != token) return false;
     store.remove(key);
     return true;
   }
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) async => store[key] == token;
+  Future<bool> extend({required String key, required String token, required Duration hold}) async =>
+      store[key] == token;
 
   @override
-  Future<bool> releaseAfter(String entryKey, String text, Duration ttl, String key, String token) async {
+  Future<bool> releaseAfter({
+    required String entryKey,
+    required String text,
+    required Duration ttl,
+    required String key,
+    required String token,
+  }) async {
     if (store[key] != token) return false;
     store
       ..[entryKey] = text
@@ -111,7 +118,8 @@ final class _Call implements CacheCall {
   }
 
   @override
-  Future<void> save(Map<String, String> texts, {required List<Duration> lifetimes}) async => store.addAll(texts);
+  Future<void> save({required Map<String, String> texts, required List<Duration> lifetimes}) async =>
+      store.addAll(texts);
 
   @override
   Future<Object> compute() async {

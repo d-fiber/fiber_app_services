@@ -99,8 +99,8 @@ sealed class MailAttachment {
   ///
   /// Throws an [ArgumentError] for a file name a client would read as a
   /// path or a header, and for a media type that is not `type/subtype`.
-  factory MailAttachment(
-    Uint8List bytes, {
+  factory MailAttachment({
+    required Uint8List bytes,
     required String filename,
     required String contentType,
   }) = BytesAttachment;
@@ -124,9 +124,9 @@ sealed class MailAttachment {
   ///
   /// Throws an [ArgumentError] for a file name a client would read as a
   /// path or a header.
-  factory MailAttachment.stored(
-    BucketClient bucket,
-    List<String> arguments, {
+  factory MailAttachment.stored({
+    required BucketClient bucket,
+    required List<String> arguments,
     required String filename,
   }) = _StoredAttachment;
 
@@ -134,7 +134,7 @@ sealed class MailAttachment {
   /// reference of a stored file.
   factory MailAttachment.fromJson(Map<String, Object?> json) => switch (json['data']) {
     final String data => BytesAttachment(
-      base64Decode(data),
+      bytes: base64Decode(data),
       filename: json['filename']! as String,
       contentType: json['content_type']! as String,
     ),

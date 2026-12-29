@@ -288,7 +288,7 @@ final class OneTimeTokens {
     String? deviceKey,
   }) => _judge(
     kit.TokenSpend.secret(
-      id,
+      id: id,
       secret: secret,
       purposes: _names(purposes),
       role: role,
@@ -367,7 +367,7 @@ final class OneTimeTokens {
             answer = token == null
                 ? const kit.TokenSpendAnswer.missing()
                 : kit.TokenSpendAnswer.found(
-                    token.purpose.name,
+                    purpose: token.purpose.name,
                     role: token.role,
                     deviceKey: token.deviceKey,
                     attempts: token.attempts,

@@ -100,7 +100,7 @@ const alchemyPath = '/_alchemy';
 /// // GET http://localhost:8080/_alchemy/ answers the page of alchemy
 /// // GET http://192.168.1.20:8080/_alchemy/ goes to the project
 /// ```
-Handler withAlchemy(Handler project, {int? api, String? site}) {
+Handler withAlchemy({required Handler project, int? api, String? site}) {
   if (site == null || !Directory(site).existsSync()) return project;
   final toApi = mountedAt(
     prefix: '$alchemyPath/api',

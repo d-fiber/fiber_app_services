@@ -76,7 +76,7 @@ const Set<String> _readWhole = {'text', 'csv'};
 /// fileMatches('png', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // false
 /// fileMatches('jpeg', Uint8List.fromList([0xFF, 0xD8, 0xFF])); // true
 /// ```
-bool fileMatches(String kind, Uint8List bytes) {
+bool fileMatches({required String kind, required Uint8List bytes}) {
   final checked = _readWhole.contains(kind) || bytes.length <= _signatureLength
       ? bytes
       : Uint8List.sublistView(bytes, 0, _signatureLength);

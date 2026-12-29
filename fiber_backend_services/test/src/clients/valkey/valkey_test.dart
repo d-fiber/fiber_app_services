@@ -40,7 +40,7 @@ import '../../support/clients.dart';
 String get _valkeyUrl => Platform.environment['VALKEY_TEST_URL'] ?? (throw StateError('VALKEY_TEST_URL is not set'));
 
 ValkeyUrl _onePool() => ValkeyUrl.parse(
-  _valkeyUrl.contains('?') ? '$_valkeyUrl&pool=1' : '$_valkeyUrl?pool=1',
+  raw: _valkeyUrl.contains('?') ? '$_valkeyUrl&pool=1' : '$_valkeyUrl?pool=1',
 );
 
 final class _Gate {
@@ -135,7 +135,7 @@ void main() {
             });
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -184,7 +184,7 @@ void main() {
             );
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -212,7 +212,7 @@ void main() {
             ..listen((_) {});
         });
         final client = await ValkeyClient.initialize(
-          ValkeyUrl.parse('valkey://127.0.0.1:${server.port}?pool=1'),
+          ValkeyUrl.parse(raw: 'valkey://127.0.0.1:${server.port}?pool=1'),
         );
         addTearDown(client.dispose);
 
@@ -236,7 +236,7 @@ void main() {
         final gate = await _Gate.open();
         addTearDown(gate.dispose);
         final subscriber = ValkeySubscriber(
-          url: ValkeyUrl.parse(gate.url),
+          url: ValkeyUrl.parse(raw: gate.url),
           pattern: 'scribe-test:*',
           onMessage: (_, _) {},
         );

@@ -234,7 +234,7 @@ abstract class Subscription extends Endpoint<void> {
   @visibleForTesting
   static Map<String, String> sinceOf(String? text) {
     if (text == null || text.isEmpty) return const {};
-    return readSince(text, limit: maxTopics);
+    return readSince(text: text, limit: maxTopics);
   }
 
   @override
@@ -396,7 +396,7 @@ abstract class Subscription extends Endpoint<void> {
   /// Object? receive(ReceiveContext<int> context) => context.message + 1;
   /// ```
   FutureOr<Object?> receive(covariant ReceiveContext<Object?> context) =>
-      throw const Refusal.invalid('This route takes no message.');
+      throw const Refusal.invalid(message: 'This route takes no message.');
 
   /// The answer to the WebSocket upgrade of [context] refused with
   /// [status] and [message]: a socket that closes at once with
@@ -433,7 +433,7 @@ abstract class Subscription extends Endpoint<void> {
     final held = await presence(SendContext(context: context));
     if (topics.length > maxTopics) {
       throw const Refusal.invalid(
-        'A socket follows at most $maxTopics topics.',
+        message: 'A socket follows at most $maxTopics topics.',
       );
     }
     final hub = topics.isEmpty && held == null ? null : RealtimeBus.current;

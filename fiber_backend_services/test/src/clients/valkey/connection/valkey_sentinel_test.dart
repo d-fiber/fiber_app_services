@@ -63,7 +63,7 @@ String _sentinelUrl({required List<int> ports, String extra = ''}) =>
     '/$_database?master=main&connect_timeout_ms=500$extra';
 
 Future<ValkeyClient> _client(String url) async {
-  final client = await ValkeyClient.initialize(ValkeyUrl.parse(url));
+  final client = await ValkeyClient.initialize(ValkeyUrl.parse(raw: url));
   addTearDown(client.dispose);
   return client;
 }
@@ -285,7 +285,7 @@ void main() => group('a valkey+sentinel:// client', () {
     addTearDown(sentinel.dispose);
     final received = Completer<String>();
     final subscriber = ValkeySubscriber(
-      url: ValkeyUrl.parse(_sentinelUrl(ports: [sentinel.port])),
+      url: ValkeyUrl.parse(raw: _sentinelUrl(ports: [sentinel.port])),
       pattern: 'scribe-test:sentinel:*',
       onMessage: (_, payload) => received.complete(payload),
     );

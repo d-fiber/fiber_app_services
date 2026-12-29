@@ -159,7 +159,7 @@ final class ValkeyTransport implements RealtimeTransport {
     try {
       return await step;
     } on ValkeyException catch (error) {
-      throw Refusal.unavailable('Valkey did not take $what: $error');
+      throw Refusal.unavailable(message: 'Valkey did not take $what: $error');
     }
   }
 
