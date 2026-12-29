@@ -111,11 +111,11 @@ final class ChangeRefused extends AccountChange {
   /// The limits fail closed, so the change is refused with
   /// [ChangeRefusal.tooManyAttempts] all the same; a route answers it 503
   /// with the `Retry-After` of [retryAfter] rather than 429.
-  final bool limiterUnavailable;
+  final bool isLimiterDown;
 
   /// A refusal for [reason], with [retryAfter] when trying again later may
   /// work.
-  const ChangeRefused({required this.reason, this.retryAfter}) : limiterUnavailable = false;
+  const ChangeRefused({required this.reason, this.retryAfter}) : isLimiterDown = false;
 
   /// The refusal of a limit that refused the call with [decision], a
   /// [ChangeRefusal.tooManyAttempts] that keeps its wait and whether the
@@ -123,7 +123,7 @@ final class ChangeRefused extends AccountChange {
   ChangeRefused.limited(Limited decision)
     : reason = ChangeRefusal.tooManyAttempts,
       retryAfter = decision.retryAfter,
-      limiterUnavailable = decision.unavailable;
+      isLimiterDown = decision.isLimiterDown;
 }
 
 /// Why a change is refused.

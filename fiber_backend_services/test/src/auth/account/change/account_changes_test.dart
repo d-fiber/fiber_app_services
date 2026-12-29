@@ -250,7 +250,7 @@ void main() {
         (result as ChangeRefused).reason,
         ChangeRefusal.tooManyAttempts,
       );
-      expect(result.limiterUnavailable, isTrue);
+      expect(result.isLimiterDown, isTrue);
       expect(result.retryAfter, isNotNull);
       expect(sentMails(), isEmpty, reason: 'no code leaves while uncounted');
     },

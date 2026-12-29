@@ -54,7 +54,7 @@ final class Passwords {
   ///
   /// The answer is the same whether the address exists or not, [Allowed]
   /// with nothing to read in it, unless a limiter refuses the request with
-  /// a [Limited]: a route answers it 429, or 503 when [Limited.unavailable]
+  /// a [Limited]: a route answers it 429, or 503 when [Limited.isLimiterDown]
   /// says the limit could not count, with the `Retry-After` of its
   /// [Limited.retryAfter]. No link is sent when the mail cannot send it.
   ///

@@ -195,7 +195,7 @@ void main() {
       expect((result as SignInRefused).reason, SignInRefusal.tooManyAttempts);
       expect(result.retryAfter, isNotNull);
       expect(
-        result.limiterUnavailable,
+        result.isLimiterDown,
         isFalse,
         reason: 'a caller over its limit is answered 429, not 503',
       );
@@ -220,7 +220,7 @@ void main() {
 
       expect((result as SignInRefused).reason, SignInRefusal.tooManyAttempts);
       expect(
-        result.limiterUnavailable,
+        result.isLimiterDown,
         isTrue,
         reason: 'a limit that cannot count is answered 503, not 429',
       );

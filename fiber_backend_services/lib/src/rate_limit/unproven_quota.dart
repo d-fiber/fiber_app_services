@@ -78,7 +78,7 @@ abstract final class UnprovenQuota {
   /// long to wait, or null while it is under its quota, asked without
   /// counting anything.
   ///
-  /// The refusal is [Limited.unavailable] while Valkey cannot count. It
+  /// The refusal is [Limited.isLimiterDown] while Valkey cannot count. It
   /// costs one call to the limiter, so it is asked only where a proof can
   /// fail.
   static Future<Limited?> blockOf(String? ip) => _apply(step: UnprovenQuotaStep.block, ip: ip);
@@ -117,8 +117,8 @@ abstract final class UnprovenQuota {
         step: step,
         address: ip,
       )) {
-        AdmissionRefused(:final unavailable, :final retryAfter) =>
-          unavailable ? Limited.unavailable(retryAfter) : Limited(retryAfter),
+        AdmissionRefused(:final isLimiterDown, :final retryAfter) =>
+          isLimiterDown ? Limited.unavailable(retryAfter) : Limited(retryAfter),
         _ => null,
       };
 }

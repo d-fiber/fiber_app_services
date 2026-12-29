@@ -55,7 +55,7 @@ final class AddressRefusal implements Exception {
   final String expected;
 
   /// Whether the address starts with a scheme no driver reads.
-  final bool unsupportedScheme;
+  final bool isForeignScheme;
 
   /// Whether [variable] is not set while it must be; [expected] is then
   /// empty.
@@ -65,14 +65,14 @@ final class AddressRefusal implements Exception {
   const AddressRefusal({
     required this.variable,
     required this.expected,
-    required this.unsupportedScheme,
+    required this.isForeignScheme,
     this.isMissing = false,
   });
 
   /// The refusal of [variable], which must be set while another setting
   /// needs it, as `DATABASE_DIRECT_URL` behind a pooler in transaction
   /// mode.
-  const AddressRefusal.missing(this.variable) : expected = '', unsupportedScheme = false, isMissing = true;
+  const AddressRefusal.missing(this.variable) : expected = '', isForeignScheme = false, isMissing = true;
 
   /// The refusal an operation answered with [kind], 1 for an address
   /// that is not what it must be, 2 for an unknown scheme and 3 for a
@@ -84,13 +84,13 @@ final class AddressRefusal implements Exception {
       : AddressRefusal(
           variable: answer.text(),
           expected: answer.text(),
-          unsupportedScheme: kind == 2,
+          isForeignScheme: kind == 2,
         );
 
   @override
   String toString() => isMissing
       ? 'AddressRefusal: $variable is required'
-      : unsupportedScheme
+      : isForeignScheme
       ? 'AddressRefusal: $variable must start with $expected'
       : 'AddressRefusal: $variable must be $expected';
 }

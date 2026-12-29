@@ -62,7 +62,7 @@ void main() {
     expect(
       second,
       isA<AdmissionRefused>()
-          .having((refused) => refused.unavailable, 'unavailable', isFalse)
+          .having((refused) => refused.isLimiterDown, 'unavailable', isFalse)
           .having((refused) => refused.retryAfter, 'retryAfter', const Duration(seconds: 90))
           .having((refused) => refused.message, 'message', 'Too many calls; try again later.'),
     );

@@ -34,7 +34,7 @@ const id = ColumnSchema(
   name: 'id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
   isPrimary: true,
 );
 
@@ -42,14 +42,14 @@ const owner = ColumnSchema(
   name: 'owner_id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
 );
 
 const secretNote = ColumnSchema(
   name: 'secret_note',
   sqlType: 'text',
   catalogType: 'text',
-  notNull: false,
+  isRequired: false,
   isSecret: true,
   readers: PolicySchema(
     isWriting: false,
@@ -67,7 +67,7 @@ const notes = TableSchema(
       name: 'price',
       sqlType: 'numeric(10,2)',
       catalogType: 'numeric(10,2)',
-      notNull: false,
+      isRequired: false,
     ),
     secretNote,
   ],
@@ -93,7 +93,7 @@ const comments = TableSchema(
       name: 'note_id',
       sqlType: 'uuid',
       catalogType: 'uuid',
-      notNull: true,
+      isRequired: true,
       references: ForeignKey(
         table: 'notes',
         column: 'id',
@@ -105,7 +105,7 @@ const comments = TableSchema(
       name: 'deleted_at',
       sqlType: 'timestamptz',
       catalogType: 'timestamp with time zone',
-      notNull: false,
+      isRequired: false,
     ),
   ],
   deletedAt: 'deleted_at',

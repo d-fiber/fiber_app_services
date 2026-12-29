@@ -44,7 +44,7 @@ final class SqlStateVerdict {
   final bool isRefused;
 
   /// Whether the database did not answer in time.
-  final bool isUnavailable;
+  final bool isTimedOut;
 
   /// The kind of the refusal, `conflict` say, when it is one.
   final String? kind;
@@ -57,7 +57,7 @@ final class SqlStateVerdict {
 
   const SqlStateVerdict._({
     required this.isRefused,
-    required this.isUnavailable,
+    required this.isTimedOut,
     required this.kind,
     required this.message,
     required this.warning,
@@ -65,7 +65,7 @@ final class SqlStateVerdict {
 
   /// Whether the code is a fault of the program, neither a refusal nor a
   /// silent database.
-  bool get isFault => !isRefused && !isUnavailable;
+  bool get isFault => !isRefused && !isTimedOut;
 }
 
 /// The verdict for the SQLSTATE [code].
@@ -78,13 +78,13 @@ SqlStateVerdict sqlStateVerdict(String code) {
   return switch (answer.u8()) {
     1 => SqlStateVerdict._(
       isRefused: true,
-      isUnavailable: false,
+      isTimedOut: false,
       kind: answer.text(),
       message: answer.text(),
       warning: answer.optionalText(),
     ),
-    2 => const SqlStateVerdict._(isRefused: false, isUnavailable: true, kind: null, message: null, warning: null),
-    _ => const SqlStateVerdict._(isRefused: false, isUnavailable: false, kind: null, message: null, warning: null),
+    2 => const SqlStateVerdict._(isRefused: false, isTimedOut: true, kind: null, message: null, warning: null),
+    _ => const SqlStateVerdict._(isRefused: false, isTimedOut: false, kind: null, message: null, warning: null),
   };
 }
 

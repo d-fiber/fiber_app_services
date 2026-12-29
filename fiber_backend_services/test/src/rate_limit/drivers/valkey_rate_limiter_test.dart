@@ -410,7 +410,7 @@ void main() {
         expect(
           [hit, peek],
           everyElement(
-            isA<Limited>().having((d) => d.unavailable, 'unavailable', true),
+            isA<Limited>().having((d) => d.isLimiterDown, 'unavailable', true),
           ),
           reason: 'a refusal for an outage is not the caller over its limit',
         );

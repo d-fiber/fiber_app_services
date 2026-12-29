@@ -126,7 +126,7 @@ final class ChallengeRequired extends SignInResult {
 ///
 /// A route answers it with the status of its [reason], and a refusal of a
 /// limit with the `Retry-After` of [retryAfter]: 429 for a caller over its
-/// limit, 503 when [limiterUnavailable] says the limit could not count.
+/// limit, 503 when [isLimiterDown] says the limit could not count.
 ///
 /// ```dart
 /// SignInRefused(:final reason, :final retryAfter, :final limiterUnavailable)
@@ -153,11 +153,11 @@ final class SignInRefused extends SignInResult {
   /// attempt is refused with [SignInRefusal.tooManyAttempts], so that an
   /// outage never lets a guesser through. The caller did nothing wrong,
   /// and a route answers it 503 rather than 429.
-  final bool limiterUnavailable;
+  final bool isLimiterDown;
 
   /// A refusal for [reason], with [retryAfter] when trying again later may
   /// work, and [detail] when the ban or the role gave a word.
-  const SignInRefused({required this.reason, this.retryAfter, this.detail}) : limiterUnavailable = false;
+  const SignInRefused({required this.reason, this.retryAfter, this.detail}) : isLimiterDown = false;
 
   /// The refusal of a limit that refused the call with [decision], a
   /// [SignInRefusal.tooManyAttempts] that keeps its wait and whether the
@@ -165,7 +165,7 @@ final class SignInRefused extends SignInResult {
   SignInRefused.limited(Limited decision)
     : reason = SignInRefusal.tooManyAttempts,
       retryAfter = decision.retryAfter,
-      limiterUnavailable = decision.unavailable,
+      isLimiterDown = decision.isLimiterDown,
       detail = null;
 }
 

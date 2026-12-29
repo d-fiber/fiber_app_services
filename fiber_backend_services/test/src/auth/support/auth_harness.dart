@@ -244,7 +244,7 @@ Future<T> asRequest<T>(Future<T> Function() body) => RequestScope.run(
 /// reached, until [closeAuth], as while Valkey is down.
 ///
 /// The limits fail closed, so every call they count is refused as
-/// [Limited.unavailable] with the penalty of its limit, which a test reads
+/// [Limited.isLimiterDown] with the penalty of its limit, which a test reads
 /// in the `limiterUnavailable` of the refusal.
 ///
 /// ```dart

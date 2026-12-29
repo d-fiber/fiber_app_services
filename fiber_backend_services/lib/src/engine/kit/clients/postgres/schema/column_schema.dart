@@ -81,7 +81,7 @@ final class ColumnSchema {
 
   /// Whether the column refuses null, from a field whose Dart type is not
   /// nullable.
-  final bool notNull;
+  final bool isRequired;
 
   /// Whether the column is part of the primary key; a key column is
   /// `NOT NULL` by the key, so [definition] does not write it twice.
@@ -142,7 +142,7 @@ final class ColumnSchema {
     required this.name,
     required this.sqlType,
     required this.catalogType,
-    required this.notNull,
+    required this.isRequired,
     this.isPrimary = false,
     this.isUnique = false,
     this.isIndexed = false,

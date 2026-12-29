@@ -211,7 +211,7 @@ final class ValkeyUrl {
     final refused = answer.text();
     final expected = answer.text();
     answer.end();
-    throw AddressRefusal(variable: refused, expected: expected, unsupportedScheme: outcome == 2);
+    throw AddressRefusal(variable: refused, expected: expected, isForeignScheme: outcome == 2);
   }
 
   /// Whether [scheme] is one of an address of Valkey, `valkey`, `redis`,

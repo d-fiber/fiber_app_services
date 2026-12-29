@@ -172,7 +172,7 @@ void writeColumn(KitWriter arguments, ColumnSchema column) {
     ..text(column.sqlType)
     ..text(column.catalogType);
   for (final isFlag in [
-    column.notNull,
+    column.isRequired,
     column.isPrimary,
     column.isUnique,
     column.isIndexed,

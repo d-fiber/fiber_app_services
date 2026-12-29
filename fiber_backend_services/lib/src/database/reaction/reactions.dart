@@ -362,10 +362,10 @@ abstract final class Reactions {
   /// Forgets every reaction and stops the delivery, for tests.
   @visibleForTesting
   static Future<void> reset() async {
-    final wasInitialized = _initialized != null;
+    final isRestarting = _initialized != null;
     await dispose();
     _state = _ReactionState();
-    if (wasInitialized) await initialize();
+    if (isRestarting) await initialize();
   }
 
   /// The pool, the settings and the threshold of slow statements the

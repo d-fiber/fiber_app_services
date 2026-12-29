@@ -147,7 +147,7 @@ Future<Response?> unprovenReservation(String? ip) => _quota(step: UnprovenQuotaS
 /// or a `503` when the limiter could not count, each with a `Retry-After`
 /// header that says the wait in whole seconds.
 Response _refusalOf(AdmissionRefused refused) {
-  final refusal = refused.unavailable
+  final refusal = refused.isLimiterDown
       ? Refusal.unavailable(message: refused.message, retryAfter: refused.retryAfter)
       : Refusal.tooManyRequests(message: refused.message, retryAfter: refused.retryAfter);
   return Failure(refusal).toResponse();

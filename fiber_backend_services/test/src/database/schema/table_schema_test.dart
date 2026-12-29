@@ -37,20 +37,20 @@ TableSchema _accounts({bool isAudited = true}) => TableSchema(
       name: 'id',
       sqlType: 'uuid',
       catalogType: 'uuid',
-      notNull: true,
+      isRequired: true,
       isPrimary: true,
     ),
     ColumnSchema(
       name: 'email',
       sqlType: 'text',
       catalogType: 'text',
-      notNull: true,
+      isRequired: true,
     ),
     ColumnSchema(
       name: 'password_hash',
       sqlType: 'text',
       catalogType: 'text',
-      notNull: true,
+      isRequired: true,
       isSecret: true,
     ),
   ],
@@ -61,7 +61,7 @@ const _id = ColumnSchema(
   name: 'id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
   isPrimary: true,
 );
 
@@ -69,7 +69,7 @@ const _ownerId = ColumnSchema(
   name: 'owner_id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
 );
 
 const _teamMembers = MembershipSchema(
@@ -88,7 +88,7 @@ TableSchema _expiring(bool isNullable) => TableSchema(
       name: 'deleted_at',
       sqlType: 'timestamptz',
       catalogType: 'timestamp with time zone',
-      notNull: !isNullable,
+      isRequired: !isNullable,
     ),
   ],
   expiry: const ExpirySchema(column: 'deleted_at', after: Duration(days: 30)),
@@ -128,7 +128,7 @@ void main() {
           name: 'id',
           sqlType: 'uuid',
           catalogType: 'uuid',
-          notNull: true,
+          isRequired: true,
           isPrimary: true,
         ),
       ],

@@ -62,14 +62,14 @@ void main() => group('ValkeyUrl', () {
         isA<AddressRefusal>()
             .having((r) => r.variable, 'variable', 'QUEUE_URL')
             .having((r) => r.expected, 'expected', 'a pool from 1 to 64')
-            .having((r) => r.unsupportedScheme, 'unsupportedScheme', isFalse),
+            .having((r) => r.isForeignScheme, 'unsupportedScheme', isFalse),
       ),
     );
     expect(
       () => ValkeyUrl.parse(raw: 'http://valkey'),
       throwsA(
         isA<AddressRefusal>().having(
-          (r) => r.unsupportedScheme,
+          (r) => r.isForeignScheme,
           'unsupportedScheme',
           isTrue,
         ),

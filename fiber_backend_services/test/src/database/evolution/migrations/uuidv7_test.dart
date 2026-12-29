@@ -38,7 +38,7 @@ const ColumnSchema _key = ColumnSchema(
   name: 'id',
   sqlType: 'uuid',
   catalogType: 'uuid',
-  notNull: true,
+  isRequired: true,
   isPrimary: true,
   defaultSql: 'scribe_uuidv7()',
 );
@@ -47,7 +47,7 @@ const ColumnSchema _position = ColumnSchema(
   name: 'position',
   sqlType: 'integer',
   catalogType: 'integer',
-  notNull: true,
+  isRequired: true,
 );
 
 const TableSchema _stamped = TableSchema(name: 'stamped', columns: [_key, _position]);

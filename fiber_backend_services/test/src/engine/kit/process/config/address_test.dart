@@ -34,7 +34,7 @@ import 'package:test/test.dart';
 Matcher _refusal({required String variable, required String expected, bool scheme = false}) => isA<AddressRefusal>()
     .having((r) => r.variable, 'variable', variable)
     .having((r) => r.expected, 'expected', expected)
-    .having((r) => r.unsupportedScheme, 'unsupportedScheme', scheme);
+    .having((r) => r.isForeignScheme, 'unsupportedScheme', scheme);
 
 void main() {
   test('reads a database address as scribe read it in Dart', () {

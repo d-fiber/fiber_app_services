@@ -35,7 +35,7 @@ ColumnSchema _column({required String name, required String type, bool primary =
       name: name,
       sqlType: type,
       catalogType: type,
-      notNull: primary || notNull,
+      isRequired: primary || notNull,
       isPrimary: primary,
     );
 

@@ -47,7 +47,7 @@ final class Allowed extends RateDecision {
 ///
 /// The two refusals ask the caller to wait, but only the first is the
 /// caller's doing: a route answers it `429`, and the second, which
-/// [unavailable] marks, `503`, so a client and a dashboard tell a caller
+/// [isLimiterDown] marks, `503`, so a client and a dashboard tell a caller
 /// that calls too often from a server whose counters are out.
 ///
 /// ```dart
@@ -66,14 +66,14 @@ final class Limited extends RateDecision {
 
   /// Whether the call is refused because the limiter could not count it,
   /// Valkey being out, rather than because it is over its limit.
-  final bool unavailable;
+  final bool isLimiterDown;
 
   /// A decision telling a caller over its limit to come back after
   /// [retryAfter].
-  const Limited(this.retryAfter) : unavailable = false;
+  const Limited(this.retryAfter) : isLimiterDown = false;
 
   /// A decision telling the caller to come back after [retryAfter],
   /// because the limiter could not count the call and its limit fails
   /// closed.
-  const Limited.unavailable(this.retryAfter) : unavailable = true;
+  const Limited.unavailable(this.retryAfter) : isLimiterDown = true;
 }

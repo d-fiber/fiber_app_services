@@ -101,11 +101,11 @@ final class AdmissionPass extends AdmissionOutcome {
 }
 
 /// The call is refused by a counter: `429` with [message], or `503` when
-/// [unavailable], to try again after [retryAfter].
+/// [isLimiterDown], to try again after [retryAfter].
 final class AdmissionRefused extends AdmissionOutcome {
   /// Whether the counter could not count, rather than the caller being
   /// over a limit.
-  final bool unavailable;
+  final bool isLimiterDown;
 
   /// The wait before another try.
   final Duration retryAfter;
@@ -114,7 +114,7 @@ final class AdmissionRefused extends AdmissionOutcome {
   final String message;
 
   /// A refusal.
-  const AdmissionRefused({required this.unavailable, required this.retryAfter, required this.message});
+  const AdmissionRefused({required this.isLimiterDown, required this.retryAfter, required this.message});
 }
 
 /// The caller does not prove the kind its route allows: `401` with
@@ -220,7 +220,7 @@ AdmissionOutcome _outcome({required KitReader answer, required RateCounter count
       _ => null,
     }),
     1 => AdmissionRefused(
-      unavailable: answer.boolean(),
+      isLimiterDown: answer.boolean(),
       retryAfter: Duration(microseconds: answer.i64()),
       message: answer.text(),
     ),

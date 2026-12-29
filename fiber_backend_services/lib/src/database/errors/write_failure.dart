@@ -106,7 +106,7 @@ abstract final class WriteFailure {
       return Written(await ZoneTransaction.guarded(write));
     } on PostgresServerError catch (error) {
       final verdict = sqlStateVerdict(error.code);
-      if (verdict.isUnavailable) return _unavailable(table: table, error: error);
+      if (verdict.isTimedOut) return _unavailable(table: table, error: error);
       if (!verdict.isRefused) rethrow;
       if (verdict.warning case final warning?) {
         _log.warning(
