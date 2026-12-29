@@ -106,6 +106,13 @@ final class Jobs {
   static Future<void>? _disposing;
   static int _generation = 0;
 
+  /// The connection to the wakes of the system still under way, `null` once
+  /// it ended. Out of debug builds the start does not wait for it: its first
+  /// call on the platform channel would wait for the main thread of the
+  /// app, still busy showing the app, and delay the first frame. A plan
+  /// sent later on the same channel reaches the system side after it.
+  static Future<void>? _connecting;
+
   /// The tag of the log entries of the queue.
   ///
   /// ```dart
@@ -162,6 +169,10 @@ final class Jobs {
   /// With [backgroundLibrary], the library of the generated
   /// `fiberBackgroundJobs`, the system runs the background jobs while the
   /// app is in the background or closed, where the platform allows it.
+  /// With [isWaitingForWakes], `true` in a debug build, the start waits for
+  /// the system side and throws a `JobsErrorCode.backgroundNotConfigured`
+  /// when the app misses something for it; otherwise it does not wait, and
+  /// writes that to the logs.
   static Future<void> initializeWith({
     required JobRegistry registry,
     required JobsOptions options,
@@ -169,6 +180,7 @@ final class Jobs {
     bool isPaused = false,
     String? backgroundLibrary,
     WakeDiagnostics diagnostics = const WakeDiagnostics(),
+    bool isWaitingForWakes = kDebugMode,
   }) => _initializing ??= _startAfterDispose(
     registry: registry,
     options: options,
@@ -176,6 +188,7 @@ final class Jobs {
     isPaused: isPaused,
     backgroundLibrary: backgroundLibrary,
     diagnostics: diagnostics,
+    isWaitingForWakes: isWaitingForWakes,
   );
 
   /// [initialize], paused until [resume].
@@ -381,6 +394,10 @@ final class Jobs {
       if (CurrentEngine.value == null) {
         await initializing.catchError((Object _) {});
       }
+      if (_connecting case final connecting?) {
+        _connecting = null;
+        await connecting;
+      }
       final engine = CurrentEngine.value;
       CurrentEngine.value = null;
       if (engine == null) return;
@@ -392,6 +409,17 @@ final class Jobs {
         _disposing = null;
       }
     }
+  }
+
+  /// Writes to the logs what the app misses to run the background jobs
+  /// with the app closed, when [problem] says something.
+  static void _reportUnconnected(JobsException? problem) {
+    if (problem == null) return;
+    JobLog.unavailable(
+      action: 'run the background jobs with the app closed',
+      failure: problem,
+      stackTrace: StackTrace.current,
+    );
   }
 
   /// Starts the engine once the last [dispose] completed. A failed start
@@ -421,6 +449,7 @@ final class Jobs {
     required bool isPaused,
     required String? backgroundLibrary,
     required WakeDiagnostics diagnostics,
+    required bool isWaitingForWakes,
   }) async {
     final generation = _generation;
     await _disposing;
@@ -433,22 +462,20 @@ final class Jobs {
       );
       CurrentEngine.value = engine;
       if (backgroundLibrary != null && registry.types.any((type) => type.isBackground)) {
-        final problem = await _connectWakes(
+        final connecting = _connectWakes(
           wakes: environment.wakes,
           library: backgroundLibrary,
           diagnostics: diagnostics,
         );
-        if (problem != null && kDebugMode) {
-          CurrentEngine.value = null;
-          await engine.dispose();
-          throw problem;
-        }
-        if (problem != null) {
-          JobLog.unavailable(
-            action: 'run the background jobs with the app closed',
-            failure: problem,
-            stackTrace: StackTrace.current,
-          );
+        if (isWaitingForWakes) {
+          final problem = await connecting;
+          if (problem != null) {
+            CurrentEngine.value = null;
+            await engine.dispose();
+            throw problem;
+          }
+        } else {
+          _connecting = connecting.then(_reportUnconnected);
         }
       }
     } on Object {
