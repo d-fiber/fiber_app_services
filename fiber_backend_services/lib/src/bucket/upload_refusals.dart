@@ -59,7 +59,7 @@ abstract final class UploadRefusals {
 
   /// Refuses a [blurHash] on a [type] that is not an image, or one that is
   /// not a blurhash; null when there is none or it is valid.
-  static UploadRejected? ofPreview(FileType type, String? blurHash) {
+  static UploadRejected? ofPreview({required FileType type, required String? blurHash}) {
     if (blurHash == null) return null;
     if (type.family != FileFamily.image) return const UploadRejected('Only an image carries a preview.');
     if (!isValidBlurHash(blurHash)) return const UploadRejected('The preview is not a blurhash.');

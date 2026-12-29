@@ -66,7 +66,7 @@ final class SessionKeys {
   final List<int> refresh;
 
   /// The keys of [current], and of [previous] while it rotates out.
-  SessionKeys(String current, {String? previous})
+  SessionKeys({required String current, String? previous})
     : _tokens = AccessTokenKeys(current, previous: previous),
       refresh = deriveKey(current, 'refresh-token v1') {
     signing = SigningKey._(_tokens);
@@ -74,7 +74,7 @@ final class SessionKeys {
 
   /// The claims of [token] when one of the keys signed it and it has not
   /// expired at [now]; null otherwise.
-  AccessTokenClaims? verify(String token, DateTime now) => _tokens.verify(token, now: now);
+  AccessTokenClaims? verify({required String token, required DateTime now}) => _tokens.verify(token, now: now);
 }
 
 /// The key that signs access tokens, which [SessionKeys.signing] gives.

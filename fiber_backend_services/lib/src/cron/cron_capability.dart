@@ -258,7 +258,7 @@ abstract final class CronCapability {
     _scheduler = await Scheduler.initialize(crons, concurrency: concurrency);
     if (durable) registerTables();
     StateStore.current = durable ? const PostgresStateStore() : const CacheStateStore();
-    _log.info('initialized', fields: {'crons': crons.length, 'durable': durable});
+    _log.info(message: 'initialized', fields: {'crons': crons.length, 'durable': durable});
     _isInitialized.set(true);
   }
 

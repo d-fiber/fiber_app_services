@@ -55,19 +55,19 @@ void main() async {
 
   objectStoreConformity(
     'GcsObjectStore on the emulator',
-    () => GcsObjectStore.initialize(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
+    () => GcsObjectStore.initialize(url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
     overHttp: true,
     takesPartsAgain: false,
   );
 
   partUploadTests(
-    'GcsObjectStore on the emulator',
-    () => GcsObjectStore.initialize(BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
+    name: 'GcsObjectStore on the emulator',
+    initialize: () => GcsObjectStore.initialize(url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl),
   );
 
   test('reads an object only up to the size its caller declared', () async {
     final store = await GcsObjectStore.initialize(
-      BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl,
+      url: BucketUrl.parse(gcsTestUrl()) as GcsBucketUrl,
     );
     final key = 'bounded/${Identifier.next()}';
     addTearDown(() async {

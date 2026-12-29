@@ -75,9 +75,9 @@ EverythingDraft _sample() => EverythingDraft(
   list: const [1, 'two', null],
   document: const Address(street: 'Main', zip: '75001'),
   spot: const PgPoint(1.5, -2),
-  span: const PgRange(1, 10, upperInclusive: true),
-  window: PgRange(DateTime.utc(2026, 10, 1, 9, 0, 0, 500), null),
-  days: PgRange(DateTime.utc(2026, 10), DateTime.utc(2026, 10, 5)),
+  span: const PgRange(lower: 1, upper: 10, upperInclusive: true),
+  window: PgRange(lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500), upper: null),
+  days: PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),
   mood: Mood.busy,
   home: const Address(street: 'Elm'),
   tags: const ['a', 'b'],
@@ -94,8 +94,8 @@ void main() {
     Logger.configure(sink: LogRecorder().call);
     await TestDatabase.initialize();
     Migrations.register('test', [
-      Migration('create_customers', customerTable.schema.createSql),
-      Migration('create_everything', everythingTable.schema.createSql),
+      Migration(name: 'create_customers', sql: customerTable.schema.createSql),
+      Migration(name: 'create_everything', sql: everythingTable.schema.createSql),
     ]);
     await Postgres.migrate();
     await customerTable.insert(const CustomerDraft(id: _owner));
@@ -124,13 +124,13 @@ void main() {
     }
     expect(
       read.span,
-      const PgRange(1, 11),
+      const PgRange(lower: 1, upper: 11),
       reason: 'Postgres keeps a range of integers as [lower,upper)',
     );
-    expect(read.window, PgRange(DateTime.utc(2026, 10, 1, 9, 0, 0, 500), null));
+    expect(read.window, PgRange(lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500), upper: null));
     expect(
       read.days,
-      PgRange(DateTime.utc(2026, 10), DateTime.utc(2026, 10, 5)),
+      PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),
     );
     expect(read.precise.isNaN, isTrue);
     expect(
@@ -180,9 +180,9 @@ void main() {
               ..tags.hasAll(['a', 'b'])
               ..moods.hasAll([Mood.calm])
               ..tags.eq(['a', 'b'])
-              ..span.eq(const PgRange(1, 11))
+              ..span.eq(const PgRange(lower: 1, upper: 11))
               ..days.eq(
-                PgRange(DateTime.utc(2026, 10), DateTime.utc(2026, 10, 5)),
+                PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),
               )
               ..any((o) => o.note.isNull()..name.eq('nobody')),
           )

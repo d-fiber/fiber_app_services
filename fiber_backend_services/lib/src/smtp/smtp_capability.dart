@@ -192,7 +192,7 @@ abstract final class SmtpCapability {
     final sender = _sender(from);
     final seal = JobSeal.fromEnvironment();
     initializeWith(
-      await SmtpMailer.initialize(address),
+      await SmtpMailer.initialize(url: address),
       from: sender,
       allow: allow,
       suppressions: const PostgresSuppressionList(),
@@ -238,7 +238,7 @@ abstract final class SmtpCapability {
       allow: allow,
       suppressions: suppressions,
     );
-    _log.info('initialized', fields: {'from': from.email});
+    _log.info(message: 'initialized', fields: {'from': from.email});
     _isInitialized.set(true);
   }
 

@@ -31,7 +31,7 @@ import 'package:fiber_backend_services/capabilities.dart';
 import 'package:test/test.dart';
 
 void main() {
-  int? dayIn(MonthDay choice, int year, int month) {
+  int? dayIn({required MonthDay choice, required int year, required int month}) {
     final start = DateTime.utc(year, month);
     final fired = Schedule.monthly(
       choice,
@@ -41,35 +41,35 @@ void main() {
   }
 
   test('fires on a fixed day only in the months that have it', () {
-    expect(dayIn(const MonthDay.on(15), 2026, 2), 15);
-    expect(dayIn(const MonthDay.on(30), 2026, 2), isNull);
+    expect(dayIn(choice: const MonthDay.on(15), year: 2026, month: 2), 15);
+    expect(dayIn(choice: const MonthDay.on(30), year: 2026, month: 2), isNull);
   });
 
   test('counts back from the last day', () {
-    expect(dayIn(MonthDay.last, 2026, 11), 30);
-    expect(dayIn(MonthDay.last, 2028, 2), 29);
-    expect(dayIn(const MonthDay.beforeLast(2), 2026, 2), 26);
-    expect(dayIn(const MonthDay.beforeLast(30), 2026, 2), isNull);
+    expect(dayIn(choice: MonthDay.last, year: 2026, month: 11), 30);
+    expect(dayIn(choice: MonthDay.last, year: 2028, month: 2), 29);
+    expect(dayIn(choice: const MonthDay.beforeLast(2), year: 2026, month: 2), 26);
+    expect(dayIn(choice: const MonthDay.beforeLast(30), year: 2026, month: 2), isNull);
   });
 
   test('moves a weekend day to the nearest business day of the month', () {
-    expect(dayIn(const MonthDay.nearestBusinessDay(15), 2026, 11), 16);
-    expect(dayIn(const MonthDay.nearestBusinessDay(14), 2026, 11), 13);
-    expect(dayIn(const MonthDay.nearestBusinessDay(1), 2026, 8), 3);
-    expect(dayIn(const MonthDay.nearestBusinessDay(31), 2026, 5), 29);
-    expect(dayIn(const MonthDay.nearestBusinessDay(30), 2026, 2), isNull);
+    expect(dayIn(choice: const MonthDay.nearestBusinessDay(15), year: 2026, month: 11), 16);
+    expect(dayIn(choice: const MonthDay.nearestBusinessDay(14), year: 2026, month: 11), 13);
+    expect(dayIn(choice: const MonthDay.nearestBusinessDay(1), year: 2026, month: 8), 3);
+    expect(dayIn(choice: const MonthDay.nearestBusinessDay(31), year: 2026, month: 5), 29);
+    expect(dayIn(choice: const MonthDay.nearestBusinessDay(30), year: 2026, month: 2), isNull);
   });
 
   test('finds the last business day', () {
-    expect(dayIn(MonthDay.lastBusinessDay, 2026, 5), 29);
-    expect(dayIn(MonthDay.lastBusinessDay, 2026, 11), 30);
+    expect(dayIn(choice: MonthDay.lastBusinessDay, year: 2026, month: 5), 29);
+    expect(dayIn(choice: MonthDay.lastBusinessDay, year: 2026, month: 11), 30);
   });
 
   test('finds the last and the nth of a weekday', () {
-    expect(dayIn(const MonthDay.lastOf(Weekday.friday), 2026, 11), 27);
-    expect(dayIn(const MonthDay.nth(2, Weekday.friday), 2026, 11), 13);
-    expect(dayIn(const MonthDay.nth(5, Weekday.monday), 2026, 11), 30);
-    expect(dayIn(const MonthDay.nth(5, Weekday.friday), 2026, 11), isNull);
+    expect(dayIn(choice: const MonthDay.lastOf(Weekday.friday), year: 2026, month: 11), 27);
+    expect(dayIn(choice: const MonthDay.nth(2, Weekday.friday), year: 2026, month: 11), 13);
+    expect(dayIn(choice: const MonthDay.nth(5, Weekday.monday), year: 2026, month: 11), 30);
+    expect(dayIn(choice: const MonthDay.nth(5, Weekday.friday), year: 2026, month: 11), isNull);
   });
 
   test('refuses numbers outside their bounds, even built at run time', () {

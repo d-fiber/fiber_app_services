@@ -36,7 +36,7 @@ void main() => group('callsForReload', () {
   test('reloads for a Dart file of the project', () {
     final paths = ['/project/backend/lib/index.dart', '/project/services/lib/todo.dart', '/project/main.dart'];
 
-    final answers = paths.map((path) => callsForReload(path, root: root)).toList();
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
 
     expect(answers, [true, true, true]);
   });
@@ -44,7 +44,7 @@ void main() => group('callsForReload', () {
   test('ignores the output of scribe build in .build and build', () {
     final paths = ['/project/.build/bin/app.dart', '/project/build/bin/app.dart'];
 
-    final answers = paths.map((path) => callsForReload(path, root: root)).toList();
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
 
     expect(answers, [false, false]);
   });
@@ -56,7 +56,7 @@ void main() => group('callsForReload', () {
       '/project/backend/lib/notes.txt',
     ];
 
-    final answers = paths.map((path) => callsForReload(path, root: root)).toList();
+    final answers = paths.map((path) => callsForReload(path: path, root: root)).toList();
 
     expect(answers, [false, false, false]);
   });

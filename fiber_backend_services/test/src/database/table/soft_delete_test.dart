@@ -46,8 +46,8 @@ void main() {
         final team = TeamId(Identifier.next());
         ok(await teamTable.insert(TeamDraft(id: team)));
         Future<TeamMember> join(CustomerId who) => asCaller(
-          account(who),
-          () async => ok(
+          caller: account(who),
+          body: () async => ok(
             await teamMemberTable.insert(
               TeamMemberDraft(
                 id: TeamMemberId(Identifier.next()),
@@ -59,8 +59,8 @@ void main() {
         await join(alice);
         final bobs = await join(bob);
         await asCaller(
-          account(alice),
-          () async => ok(
+          caller: account(alice),
+          body: () async => ok(
             await documentTable.insert(
               DocumentDraft(
                 id: DocumentId(Identifier.next()),
@@ -70,7 +70,7 @@ void main() {
             ),
           ),
         );
-        Future<int> documents(CustomerId who) => asCaller(account(who), () => documentTable.all.count());
+        Future<int> documents(CustomerId who) => asCaller(caller: account(who), body: () => documentTable.all.count());
         expect(await documents(bob), 1);
         ok(
           await teamMemberTable.unscoped(testSystem).where((o) => o.id.eq(bobs.id)).delete(),

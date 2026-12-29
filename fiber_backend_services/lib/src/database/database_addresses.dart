@@ -86,7 +86,7 @@ final class DatabaseAddresses {
       ),
     );
     DatabaseUrl.checkAuthority(certificateAuthority);
-    DatabaseUrl? built(DatabaseAddress? address, String variable) => address == null
+    DatabaseUrl? built({required DatabaseAddress? address, required String variable}) => address == null
         ? null
         : DatabaseUrl.of(
             address,
@@ -95,9 +95,9 @@ final class DatabaseAddresses {
             application: address.application!,
           );
     return DatabaseAddresses._(
-      built(read.main, 'DATABASE_URL')!,
-      direct: built(read.direct, 'DATABASE_DIRECT_URL'),
-      replica: built(read.replica, 'DATABASE_READ_URL'),
+      built(address: read.main, variable: 'DATABASE_URL')!,
+      direct: built(address: read.direct, variable: 'DATABASE_DIRECT_URL'),
+      replica: built(address: read.replica, variable: 'DATABASE_READ_URL'),
     );
   }
 

@@ -74,31 +74,31 @@ final class MemoryTransport implements RealtimeTransport {
   Future<void> get ready => Future.value();
 
   @override
-  Future<void> publish(String topicId, String payload) async =>
+  Future<void> publish({required String topicId, required String payload}) async =>
       scheduleMicrotask(() => _listener.onMessage(topicId, payload, null));
 
   @override
-  Future<String> publishKept(
-    String topicId,
-    String payload, {
+  Future<String> publishKept({
+    required String topicId,
+    required String payload,
     required String family,
     required int keep,
   }) async {
-    final id = _keep(family, RealtimeEvent(topicId, payload), keep);
+    final id = _keep(
+      family: family,
+      event: RealtimeEvent(topicId: topicId, data: payload),
+      keep: keep,
+    );
     scheduleMicrotask(() => _listener.onMessage(topicId, payload, id));
     return id;
   }
 
   @override
-  Future<KeptEvents> keptAfter(
-    String family,
-    String after, {
-    required int limit,
-  }) async {
+  Future<KeptEvents> keptAfter({required String family, required String after, required int limit}) async {
     final places = _places[family];
     final dropped = _dropped[family];
     if (places == null || (dropped != null && RealtimeEvent.compareIds(after, dropped) < 0)) {
-      return const KeptEvents(<RealtimeEvent>[], isComplete: false);
+      return const KeptEvents(events: <RealtimeEvent>[], isComplete: false);
     }
     final kept = _kept[family]!;
     final events = <RealtimeEvent>[];
@@ -106,31 +106,31 @@ final class MemoryTransport implements RealtimeTransport {
       final id = places[index];
       if (RealtimeEvent.compareIds(id, after) <= 0) continue;
       final event = kept[index];
-      if (event == null || events.length == limit) return KeptEvents(events, isComplete: false);
-      events.add(RealtimeEvent(event.topicId, event.data, id: id));
+      if (event == null || events.length == limit) return KeptEvents(events: events, isComplete: false);
+      events.add(RealtimeEvent(topicId: event.topicId, data: event.data, id: id));
     }
-    return KeptEvents(events, isComplete: true);
+    return KeptEvents(events: events, isComplete: true);
   }
 
   @override
-  Future<void> markGap(String family, {required int keep}) async => _keep(family, null, keep);
+  Future<void> markGap(String family, {required int keep}) async => _keep(family: family, event: null, keep: keep);
 
   @override
-  Future<void> publishPresence(String topicId, String payload) async =>
+  Future<void> publishPresence({required String topicId, required String payload}) async =>
       scheduleMicrotask(() => _listener.onPresence(topicId, payload));
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) async => Map.of(_presence[topicId] ?? const {});
 
   @override
-  Future<void> holdPresence(
-    String topicId,
-    Map<String, String> entries, {
+  Future<void> holdPresence({
+    required String topicId,
+    required Map<String, String> entries,
     required Duration keep,
   }) async => _presence.putIfAbsent(topicId, () => {}).addAll(entries);
 
   @override
-  Future<bool> dropPresence(String topicId, String ref) async {
+  Future<bool> dropPresence({required String topicId, required String ref}) async {
     final held = _presence[topicId];
     final dropped = held?.remove(ref) != null;
     if (held != null && held.isEmpty) _presence.remove(topicId);
@@ -139,7 +139,7 @@ final class MemoryTransport implements RealtimeTransport {
 
   /// Keeps [event], or a gap when null, among the last [keep] of [family],
   /// and answers its place.
-  String _keep(String family, RealtimeEvent? event, int keep) {
+  String _keep({required String family, required RealtimeEvent? event, required int keep}) {
     final now = DateTime.now().millisecondsSinceEpoch;
     if (now > _lastMillisecond) {
       _lastMillisecond = now;

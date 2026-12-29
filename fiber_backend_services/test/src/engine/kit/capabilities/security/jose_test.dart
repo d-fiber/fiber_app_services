@@ -50,7 +50,7 @@ String token(Map<String, Object?> claims) {
   return '$message.${base64Url.encode(signature).replaceAll('=', '')}';
 }
 
-IdTokenVerdict verify(String text, ProviderKeys? keys) => verifyIdToken(
+IdTokenVerdict verify({required String text, required ProviderKeys? keys}) => verifyIdToken(
   text,
   nonce: nonce,
   keys: keys,
@@ -86,11 +86,11 @@ void main() {
       'email_verified': true,
     });
     expect(
-      verify(text, null),
+      verify(text: text, keys: null),
       isA<UnknownIdTokenKey>().having((v) => v.keyId, 'keyId', 'k1'),
     );
     expect(
-      verify(text, ProviderKeys.parse(jwks)),
+      verify(text: text, keys: ProviderKeys.parse(jwks)),
       isA<VerifiedIdToken>()
           .having((v) => v.subject, 'subject', 'person')
           .having((v) => v.clientId, 'clientId', 'app')
@@ -102,7 +102,7 @@ void main() {
   test(
     'verifyIdToken refuses an expired token',
     () => expect(
-      verify(token({...claims, 'exp': 900}), ProviderKeys.parse(jwks)),
+      verify(text: token({...claims, 'exp': 900}), keys: ProviderKeys.parse(jwks)),
       isA<RefusedIdToken>(),
     ),
   );

@@ -184,11 +184,8 @@ class TestRequestContext {
   /// ```dart
   /// await VideoUpload().start(TestRequestContext(path: '/videos').uploadStart(null, name: 'clip.mp4', size: 1024));
   /// ```
-  UploadStartContext<T> uploadStart<T>(
-    T data, {
-    required String name,
-    required int size,
-  }) => UploadStartContext(context, body: data, name: name, size: size);
+  UploadStartContext<T> uploadStart<T>({required T data, required String name, required int size}) =>
+      UploadStartContext(context, body: data, name: name, size: size);
 
   /// The context [Upload.call] takes once the file named [name] holding
   /// [bytes] arrived whole, with the data [data], already decoded as the
@@ -200,11 +197,7 @@ class TestRequestContext {
   /// ```dart
   /// final result = await VideoUpload().call(TestRequestContext(path: '/videos').upload(null, name: 'clip.mp4', bytes: clip));
   /// ```
-  UploadContext<T> upload<T>(
-    T data, {
-    required String name,
-    required List<int> bytes,
-  }) => UploadContext(
+  UploadContext<T> upload<T>({required T data, required String name, required List<int> bytes}) => UploadContext(
     context,
     body: data,
     file: ReceivedFile.fromBytes(name, bytes: bytes),

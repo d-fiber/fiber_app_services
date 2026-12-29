@@ -41,11 +41,11 @@ sealed class _Shape<C extends JsonModel, E> {
 
   /// The entries of [rows], JSON rows of [table], in their order, each
   /// relation read past the owner filter with [system] when given.
-  Future<List<E>> build(
-    TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
-    List<Map<String, Object?>> rows,
-    System? system,
-  );
+  Future<List<E>> build({
+    required TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  });
 }
 
 /// The shape of a row with one relation, which an `and` grows by a second.
@@ -55,7 +55,8 @@ sealed class _Shape<C extends JsonModel, E> {
 /// cast lives here once rather than at each `and`.
 extension _OneRelation<C extends JsonModel, X> on _Shape<C, Included1<C, X>> {
   /// This shape with [second] loaded for each row as well.
-  _With2<C, X, Y> withSecond<Y>(RelationLink<dynamic, C, Y> second) => _With2((this as _With1<C, X>).first, second);
+  _With2<C, X, Y> withSecond<Y>(RelationLink<dynamic, C, Y> second) =>
+      _With2(first: (this as _With1<C, X>).first, second: second);
 }
 
 /// The shape of a row with two relations, which an `and` grows by a third.
@@ -67,7 +68,7 @@ extension _TwoRelations<C extends JsonModel, X, Y> on _Shape<C, Included2<C, X, 
   /// This shape with [third] loaded for each row as well.
   _With3<C, X, Y, Z> withThird<Z>(RelationLink<dynamic, C, Z> third) {
     final shape = this as _With2<C, X, Y>;
-    return _With3(shape.first, shape.second, third);
+    return _With3(first: shape.first, second: shape.second, third: third);
   }
 }
 
@@ -77,11 +78,11 @@ final class _Rows<C extends JsonModel> extends _Shape<C, C> {
   const _Rows();
 
   @override
-  Future<List<C>> build(
-    TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async => rows.map((row) => table.read(row)).toList();
+  Future<List<C>> build({
+    required TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  }) async => rows.map((row) => table.read(row)).toList();
 }
 
 /// Each row with what one relation loads for it.
@@ -93,13 +94,13 @@ final class _With1<C extends JsonModel, X> extends _Shape<C, Included1<C, X>> {
   const _With1(this.first);
 
   @override
-  Future<List<Included1<C, X>>> build(
-    TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final x = await first._loadFor(rows, system);
-    return [for (var i = 0; i < rows.length; i++) Included1(table.read(rows[i]), first: x[i])];
+  Future<List<Included1<C, X>>> build({
+    required TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  }) async {
+    final x = await first._loadFor(rows: rows, system: system);
+    return [for (var i = 0; i < rows.length; i++) Included1(row: table.read(rows[i]), first: x[i])];
   }
 }
 
@@ -112,18 +113,18 @@ final class _With2<C extends JsonModel, X, Y> extends _Shape<C, Included2<C, X, 
   final RelationLink<dynamic, C, Y> second;
 
   /// Each row with what [first] and [second] load for it.
-  const _With2(this.first, this.second);
+  const _With2({required this.first, required this.second});
 
   @override
-  Future<List<Included2<C, X, Y>>> build(
-    TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final x = await first._loadFor(rows, system);
-    final y = await second._loadFor(rows, system);
+  Future<List<Included2<C, X, Y>>> build({
+    required TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  }) async {
+    final x = await first._loadFor(rows: rows, system: system);
+    final y = await second._loadFor(rows: rows, system: system);
     return [
-      for (var i = 0; i < rows.length; i++) Included2(table.read(rows[i]), first: x[i], second: y[i]),
+      for (var i = 0; i < rows.length; i++) Included2(row: table.read(rows[i]), first: x[i], second: y[i]),
     ];
   }
 }
@@ -140,19 +141,19 @@ final class _With3<C extends JsonModel, X, Y, Z> extends _Shape<C, Included3<C, 
   final RelationLink<dynamic, C, Z> third;
 
   /// Each row with what [first], [second] and [third] load for it.
-  const _With3(this.first, this.second, this.third);
+  const _With3({required this.first, required this.second, required this.third});
 
   @override
-  Future<List<Included3<C, X, Y, Z>>> build(
-    TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final x = await first._loadFor(rows, system);
-    final y = await second._loadFor(rows, system);
-    final z = await third._loadFor(rows, system);
+  Future<List<Included3<C, X, Y, Z>>> build({
+    required TableClient<C, dynamic, dynamic, dynamic, dynamic> table,
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  }) async {
+    final x = await first._loadFor(rows: rows, system: system);
+    final y = await second._loadFor(rows: rows, system: system);
+    final z = await third._loadFor(rows: rows, system: system);
     return [
-      for (var i = 0; i < rows.length; i++) Included3(table.read(rows[i]), first: x[i], second: y[i], third: z[i]),
+      for (var i = 0; i < rows.length; i++) Included3(row: table.read(rows[i]), first: x[i], second: y[i], third: z[i]),
     ];
   }
 }
@@ -174,7 +175,7 @@ final class Included1<C, X> {
   final X first;
 
   /// The [row] with what the relation loads for it, [first].
-  const Included1(this.row, {required this.first});
+  const Included1({required this.row, required this.first});
 }
 
 /// A row with what the two relations its query includes load for it.
@@ -198,7 +199,7 @@ final class Included2<C, X, Y> {
 
   /// The [row] with what the first relation loads for it, [first], and
   /// what the second loads, [second].
-  const Included2(this.row, {required this.first, required this.second});
+  const Included2({required this.row, required this.first, required this.second});
 }
 
 /// A row with what the three relations its query includes load for it.
@@ -228,5 +229,5 @@ final class Included3<C, X, Y, Z> {
 
   /// The [row] with what the first, second and third relations load for
   /// it.
-  const Included3(this.row, {required this.first, required this.second, required this.third});
+  const Included3({required this.row, required this.first, required this.second, required this.third});
 }

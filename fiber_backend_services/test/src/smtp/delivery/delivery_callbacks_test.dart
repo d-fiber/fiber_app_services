@@ -42,9 +42,9 @@ void main() {
 
   List<_Heard> recordEveryOutcome() {
     final heard = <_Heard>[];
-    SmtpCapability.onSent((event) async => heard.add(_Heard('sent', event: event)));
-    SmtpCapability.onRefused((event) async => heard.add(_Heard('refused', event: event)));
-    SmtpCapability.onFailed((event) async => heard.add(_Heard('failed', event: event)));
+    SmtpCapability.onSent((event) async => heard.add(_Heard(outcome: 'sent', event: event)));
+    SmtpCapability.onRefused((event) async => heard.add(_Heard(outcome: 'refused', event: event)));
+    SmtpCapability.onFailed((event) async => heard.add(_Heard(outcome: 'failed', event: event)));
     return heard;
   }
 
@@ -53,19 +53,19 @@ void main() {
     () async {
       final heard = recordEveryOutcome();
       SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
-      final sent = tagged.render('Ada', to: h.ada);
+      final sent = tagged.render(data: 'Ada', to: h.ada);
       await SmtpCapability.deliver(sent);
       SmtpCapability.initializeWith(
         FailingMailer(const MailRefused('550 [redacted] unknown')),
         from: h.sender,
       );
-      await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
+      await SmtpCapability.deliver(tagged.render(data: 'Ada', to: h.ada));
       SmtpCapability.initializeWith(
         FailingMailer(const MailUnavailable('421 try later')),
         from: h.sender,
       );
       await expectLater(
-        SmtpCapability.deliver(tagged.render('Ada', to: h.ada)),
+        SmtpCapability.deliver(tagged.render(data: 'Ada', to: h.ada)),
         throwsA(isA<MailUnavailable>()),
       );
       expect(heard.map((e) => e.outcome), ['sent', 'refused', 'failed']);
@@ -92,7 +92,7 @@ void main() {
       FailingMailer(const MailRefused('550 unknown')),
       from: h.sender,
     );
-    await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
+    await SmtpCapability.deliver(tagged.render(data: 'Ada', to: h.ada));
     expect(
       order,
       ['refused', 'logged'],
@@ -109,7 +109,7 @@ void main() {
       SmtpCapability.onSent((_) async => order.add(3));
       final mailer = MemoryMailer();
       SmtpCapability.initializeWith(mailer, from: h.sender);
-      final email = tagged.render('Ada', to: h.ada);
+      final email = tagged.render(data: 'Ada', to: h.ada);
       await SmtpCapability.deliver(email);
       expect(order, [1, 3]);
       expect(mailer.sent, hasLength(1));
@@ -125,7 +125,7 @@ void main() {
     final heard = recordEveryOutcome();
     SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
     SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
-    await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
+    await SmtpCapability.deliver(tagged.render(data: 'Ada', to: h.ada));
     expect(heard.map((e) => e.outcome), ['sent']);
   });
 
@@ -133,7 +133,7 @@ void main() {
     final heard = recordEveryOutcome();
     SmtpCapability.reset();
     SmtpCapability.initializeWith(MemoryMailer(), from: h.sender);
-    await SmtpCapability.deliver(tagged.render('Ada', to: h.ada));
+    await SmtpCapability.deliver(tagged.render(data: 'Ada', to: h.ada));
     expect(heard, isEmpty);
   });
 }
@@ -145,5 +145,5 @@ final class _Heard {
   final String outcome;
   final MailEvent event;
 
-  const _Heard(this.outcome, {required this.event});
+  const _Heard({required this.outcome, required this.event});
 }

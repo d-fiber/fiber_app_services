@@ -39,7 +39,10 @@ import '../models/gen/capabilities/database.dart';
 /// The tables of the shop models, with the indexes, the row-level security
 /// and the history the tests read.
 final shopMigrations = [
-  Migration('createorderTable', '''
+  Migration(
+    name: 'createorderTable',
+    sql:
+        '''
 CREATE TABLE customers (id uuid PRIMARY KEY);
 CREATE TABLE orders (
   id uuid PRIMARY KEY,
@@ -85,7 +88,8 @@ ${favoriteNoteTable.schema.createSql}
 ${bookingTable.schema.createSql}
 ${orderTotalTable.schema.createSql}
 ${orderCountTable.schema.createSql}
-'''),
+''',
+  ),
 ];
 
 /// A customer the tests write as.
@@ -95,9 +99,9 @@ final alice = CustomerId(Identifier.next());
 final bob = CustomerId(Identifier.next());
 
 /// Runs [body] in a request whose caller is [caller].
-Future<T> asCaller<T>(Caller caller, Future<T> Function() body) {
+Future<T> asCaller<T>({required Caller caller, required Future<T> Function() body}) {
   final scope = RequestScope(requestId: 'req-${Identifier.next()}')..identify(caller);
-  return RequestScope.run(scope, body);
+  return RequestScope.run(scope: scope, body: body);
 }
 
 /// A signed-in caller of the role `user`, of identifier [id].
@@ -117,7 +121,7 @@ OrderDraft orderDraft({
 );
 
 /// A note of [body] to write, on the order [orderId] when given.
-NoteDraft noteDraft(String body, {OrderId? orderId}) =>
+NoteDraft noteDraft({required String body, OrderId? orderId}) =>
     NoteDraft(id: NoteId(Identifier.next()), body: body, orderId: orderId);
 
 /// The value of [result], which the test expects to succeed.

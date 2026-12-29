@@ -49,7 +49,7 @@ final class SmtpCredentials {
   final String? password;
 
   /// The [user] to authenticate as, with [password].
-  const SmtpCredentials(this.user, {required this.password});
+  const SmtpCredentials({required this.user, required this.password});
 }
 
 /// The address of the SMTP server, read from `MAIL_URL`: a relay of the
@@ -87,7 +87,7 @@ extension type MailUrl._(MailAddress _address) implements MailAddress {
   /// A password without a user, as in `smtp://:secret@host`, is ignored,
   /// since `AUTH PLAIN` needs a user.
   SmtpCredentials? get credentials => switch (_address.user) {
-    final user? => SmtpCredentials(user, password: _address.password),
+    final user? => SmtpCredentials(user: user, password: _address.password),
     null => null,
   };
 

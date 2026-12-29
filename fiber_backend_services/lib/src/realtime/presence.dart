@@ -86,7 +86,7 @@ final class Presence {
   /// Throws an [ArgumentError] when [key] is not letters, digits, `_`, `.`,
   /// `@` and `-`, up to 128 characters, and what [encodeState] throws for
   /// [state].
-  Presence(this.topic, {required this.key, Object? state, this.tracks = false}) : state = encodeState(state) {
+  Presence({required this.topic, required this.key, Object? state, this.tracks = false}) : state = encodeState(state) {
     if (!Topic.isKey(key)) {
       throw ArgumentError.value(
         key,
@@ -124,7 +124,7 @@ sealed class PresenceChange {
   final String key;
 
   /// The change of the socket [ref] under [key].
-  const PresenceChange(this.ref, this.key);
+  const PresenceChange({required this.ref, required this.key});
 }
 
 /// A socket that arrived, or replaced its state.
@@ -133,11 +133,11 @@ final class PresenceJoin extends PresenceChange {
   final String state;
 
   /// The arrival of [ref] under [key] with [state], encoded as JSON.
-  const PresenceJoin(super.ref, super.key, this.state);
+  const PresenceJoin({required this.state, required super.ref, required super.key});
 }
 
 /// A socket that left, closed or gone with its instance.
 final class PresenceLeave extends PresenceChange {
   /// The departure of [ref] under [key].
-  const PresenceLeave(super.ref, super.key);
+  const PresenceLeave({required super.ref, required super.key});
 }

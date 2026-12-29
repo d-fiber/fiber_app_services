@@ -51,7 +51,7 @@ final class CacheWrite {
   final Duration ttl;
 
   /// The write of [value] at [key], living [ttl].
-  const CacheWrite(this.key, {required this.value, required this.ttl});
+  const CacheWrite({required this.key, required this.value, required this.ttl});
 
   @override
   bool operator ==(Object other) => other is CacheWrite && other.key == key && other.value == value && other.ttl == ttl;
@@ -113,15 +113,15 @@ abstract interface class CacheStore {
 
   /// Writes [token] under [key] only if nothing is there, for [hold], and
   /// answers whether it did.
-  Future<bool> claim(String key, String token, Duration hold);
+  Future<bool> claim({required String key, required String token, required Duration hold});
 
   /// Removes [key] only if it still holds [token], and answers whether it
   /// did.
-  Future<bool> release(String key, String token);
+  Future<bool> release({required String key, required String token});
 
   /// Holds [key] for [hold] from now, only if it still holds [token], and
   /// answers whether it did.
-  Future<bool> extend(String key, String token, Duration hold);
+  Future<bool> extend({required String key, required String token, required Duration hold});
 
   /// Writes [write] and removes the lock [key], in one atomic step, only
   /// if [key] still holds [token], and answers whether it did.
@@ -199,7 +199,7 @@ final class CacheWrites {
   final Future<void> Function(List<CacheWrite> entries) _save;
 
   /// The entries `save` writes.
-  CacheWrites({required this._save});
+  CacheWrites(this._save);
 
   /// Writes every entry of [entries], each with its own lifetime, in one
   /// round trip.

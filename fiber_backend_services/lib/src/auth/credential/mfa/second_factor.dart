@@ -53,15 +53,15 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// new device. A recovery code spent sends the notice
 /// `AuthNoticeKind.recoveryCodeUsed`, and a confirmed app
 /// `AuthNoticeKind.mfaEnabled`.
-Future<SignInResult> confirmSecondFactor(
-  AuthClient role,
-  String challenge,
-  String code,
-  DeviceProof device,
-) async => (await runSignIn(
-  role,
-  const kit.SignInEntry.secondFactor(),
-  device,
+Future<SignInResult> confirmSecondFactor({
+  required AuthClient role,
+  required String challenge,
+  required String code,
+  required DeviceProof device,
+}) async => (await runSignIn(
+  role: role,
+  entry: const kit.SignInEntry.secondFactor(),
+  device: device,
   challenge: challenge,
   secret: code,
 ))!;

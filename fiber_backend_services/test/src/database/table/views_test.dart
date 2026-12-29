@@ -41,13 +41,19 @@ void main() {
 
   group('views', () {
     Future<void> orders() async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft()));
-        ok(await orderTable.insert(orderDraft()));
-      });
-      await asCaller(account(bob), () async {
-        ok(await orderTable.insert(orderDraft()));
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft()));
+          ok(await orderTable.insert(orderDraft()));
+        },
+      );
+      await asCaller(
+        caller: account(bob),
+        body: () async {
+          ok(await orderTable.insert(orderDraft()));
+        },
+      );
     }
 
     test(
@@ -55,8 +61,8 @@ void main() {
       () async {
         await orders();
         final mine = await asCaller(
-          account(alice),
-          () => orderTotalTable.all.get(),
+          caller: account(alice),
+          body: () => orderTotalTable.all.get(),
         );
         expect(
           mine.map((row) => [row.ownerId, row.orders]).toList(),
@@ -99,7 +105,7 @@ void main() {
       await orderCountTable.refresh(testSystem);
       expect(await orderCountTable.unscoped(testSystem).all.count(), 2);
       expect(
-        await asCaller(account(alice), () => orderCountTable.all.count()),
+        await asCaller(caller: account(alice), body: () => orderCountTable.all.count()),
         0,
         reason: 'a materialized view holds every owner, and no security',
       );

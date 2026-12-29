@@ -56,7 +56,7 @@ final class ColumnValueError implements Exception {
   final String message;
 
   /// An error on [field], which [message] explains.
-  const ColumnValueError(this.field, this.message);
+  const ColumnValueError({required this.field, required this.message});
 
   @override
   String toString() => 'ColumnValueError: $field $message';
@@ -73,7 +73,7 @@ final class ColumnValueError implements Exception {
 /// pgLimitLength('𝔸𝔹𝔸', 2, 'code'); // throws
 /// ```
 T pgLimitLength<T extends String>(T value, int length, String field) =>
-    _checked(value, field, columnLengthProblem(value, length));
+    _checked(value: value, field: field, problem: columnLengthProblem(value, length));
 
 /// [value], a number of at most [precision] digits with at most [scale]
 /// after the point, for a `numeric(precision, scale)` column.
@@ -86,7 +86,7 @@ T pgLimitNumeric<T extends String>(
   int precision,
   int scale,
   String field,
-) => _checked(value, field, columnNumericProblem(value, precision, scale));
+) => _checked(value: value, field: field, problem: columnNumericProblem(value, precision, scale));
 
 /// [value], for a `numeric` column of [precision] digits, [scale] of them
 /// after the point, checked as [pgLimitNumeric] checks its text.
@@ -112,40 +112,46 @@ T pgLimitBits<T extends String>(
   int? length,
   String field, {
   bool exact = false,
-}) => _checked(value, field, columnBitsProblem(value, length, exact: exact));
+}) => _checked(
+  value: value,
+  field: field,
+  problem: columnBitsProblem(value, length, exact: exact),
+);
 
 /// [value], an integer that fits in [bits] bits, for a `smallint` (16) or
 /// an `integer` (32) column.
 ///
 /// Throws a [ColumnValueError] on [field] otherwise.
-T pgLimitInt<T extends int>(T value, int bits, String field) => _checked(value, field, columnIntProblem(value, bits));
+T pgLimitInt<T extends int>(T value, int bits, String field) =>
+    _checked(value: value, field: field, problem: columnIntProblem(value, bits));
 
 /// [value], checked against the bounds [min] and [max] of the `Check` of
 /// its column before it is sent.
 ///
 /// Throws a [ColumnValueError] naming [field] for a value out of bounds.
 T pgCheckRange<T extends num>(T value, num? min, num? max, String field) =>
-    _checked(value, field, columnRangeProblem(value, min, max));
+    _checked(value: value, field: field, problem: columnRangeProblem(value, min, max));
 
 /// [value], checked to be one of [values], the check `oneOf` of its
 /// column.
 ///
 /// Throws a [ColumnValueError] naming [field] for another value.
 T pgCheckOneOf<T extends String>(T value, List<String> values, String field) =>
-    _checked(value, field, columnOneOfProblem(value, values));
+    _checked(value: value, field: field, problem: columnOneOfProblem(value, values));
 
 /// [value], checked to hold something other than spaces, the
 /// check `notBlank` of its column.
 ///
 /// Throws a [ColumnValueError] naming [field] for a blank text.
-T pgCheckNotBlank<T extends String>(T value, String field) => _checked(value, field, columnBlankProblem(value));
+T pgCheckNotBlank<T extends String>(T value, String field) =>
+    _checked(value: value, field: field, problem: columnBlankProblem(value));
 
 /// [value], checked to hold from [min] to [max] characters, the
 /// check `length` of its column, counted as Postgres counts them.
 ///
 /// Throws a [ColumnValueError] naming [field] for a text out of bounds.
 T pgCheckLength<T extends String>(T value, int min, int max, String field) =>
-    _checked(value, field, columnCharactersProblem(value, min, max));
+    _checked(value: value, field: field, problem: columnCharactersProblem(value, min, max));
 
 /// [value], checked to match [pattern], the check `matches` of its
 /// column; Postgres checks it again with its own reading of the pattern.
@@ -154,7 +160,7 @@ T pgCheckLength<T extends String>(T value, int min, int max, String field) =>
 /// match.
 T pgCheckMatches<T extends String>(T value, String pattern, String field) {
   if (!RegExp(pattern).hasMatch(value)) {
-    throw ColumnValueError(field, 'matches $pattern');
+    throw ColumnValueError(field: field, message: 'matches $pattern');
   }
   return value;
 }
@@ -162,7 +168,7 @@ T pgCheckMatches<T extends String>(T value, String pattern, String field) {
 /// [value], when the kit found no [problem] with it.
 ///
 /// Throws a [ColumnValueError] naming [field] with the [problem] otherwise.
-T _checked<T>(T value, String field, String? problem) {
-  if (problem != null) throw ColumnValueError(field, problem);
+T _checked<T>({required T value, required String field, required String? problem}) {
+  if (problem != null) throw ColumnValueError(field: field, message: problem);
   return value;
 }

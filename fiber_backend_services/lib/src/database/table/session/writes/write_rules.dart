@@ -39,7 +39,7 @@ const Refusal _notYours = Refusal.denied(
 /// [TableSession.maxBatch], the rows of one statement.
 ///
 /// Throws an [ArgumentError] naming the argument [name] past it.
-void _requireBatch(int length, String name) {
+void _requireBatch({required int length, required String name}) {
   if (length <= TableSession.maxBatch) return;
   throw ArgumentError.value(length, name, 'at most ${TableSession.maxBatch}');
 }

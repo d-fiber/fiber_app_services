@@ -54,11 +54,11 @@ const TableSchema _stamped = TableSchema('stamped', [_key, _position]);
 
 const String _moveToVersion7 = 'ALTER TABLE "stamped" ALTER COLUMN "id" SET DEFAULT scribe_uuidv7();';
 
-Future<List<Row>> _sql(String text, [List<Object?> parameters = const []]) =>
+Future<List<Row>> _sql({required String text, List<Object?> parameters = const []}) =>
     Postgres.unscopedSql(_system, text, parameters);
 
 Future<List<String>> _keysByPosition() async => (await _sql(
-  'SELECT id::text AS id FROM stamped ORDER BY position',
+  text: 'SELECT id::text AS id FROM stamped ORDER BY position',
 )).map((row) => row.get(const Column<String>('id'))).toList();
 
 void main() {
@@ -79,7 +79,7 @@ void main() {
     test('gives a row inserted without its key a UUID version 7, in the '
         'order of the inserts', () async {
       Migrations.register('test', [
-        Migration('create_stamped', _stamped.createSql),
+        Migration(name: 'create_stamped', sql: _stamped.createSql),
       ]);
       await Postgres.migrate();
       await Postgres.verify(const [_stamped]);
@@ -87,8 +87,8 @@ void main() {
 
       for (var position = 0; position < 5; position++) {
         await _sql(
-          r'INSERT INTO stamped (position) VALUES ($1::integer)',
-          [position],
+          text: r'INSERT INTO stamped (position) VALUES ($1::integer)',
+          parameters: [position],
         );
         await Future<void>.delayed(const Duration(milliseconds: 3));
       }
@@ -109,8 +109,9 @@ void main() {
       await Postgres.migrate();
 
       final rows = await _sql(
-        'SELECT count(DISTINCT scribe_uuidv7()) AS n '
-        'FROM generate_series(1, 1000)',
+        text:
+            'SELECT count(DISTINCT scribe_uuidv7()) AS n '
+            'FROM generate_series(1, 1000)',
       );
 
       expect(rows.single.get(const Column<int>('n')), 1000);
@@ -118,11 +119,11 @@ void main() {
 
     test('is created again at the next start once dropped', () async {
       await Postgres.migrate();
-      await _sql('DROP FUNCTION scribe_uuidv7()');
+      await _sql(text: 'DROP FUNCTION scribe_uuidv7()');
 
       await Postgres.migrate();
 
-      final rows = await _sql('SELECT scribe_uuidv7()::text AS id');
+      final rows = await _sql(text: 'SELECT scribe_uuidv7()::text AS id');
       expect(
         Identifier.isValid(rows.single.get(const Column<String>('id'))),
         isTrue,
@@ -135,8 +136,9 @@ void main() {
         'that gives the statement moving it to scribe_uuidv7()', () async {
       Migrations.register('test', const [
         Migration(
-          'create_stamped',
-          'CREATE TABLE stamped (id uuid PRIMARY KEY '
+          name: 'create_stamped',
+          sql:
+              'CREATE TABLE stamped (id uuid PRIMARY KEY '
               'DEFAULT gen_random_uuid(), position integer NOT NULL)',
         ),
       ]);
@@ -157,8 +159,9 @@ void main() {
         'scribe_uuidv7()', () async {
       Migrations.register('test', const [
         Migration(
-          'create_stamped',
-          'CREATE TABLE stamped (id uuid PRIMARY KEY, '
+          name: 'create_stamped',
+          sql:
+              'CREATE TABLE stamped (id uuid PRIMARY KEY, '
               'position integer NOT NULL)',
         ),
       ]);

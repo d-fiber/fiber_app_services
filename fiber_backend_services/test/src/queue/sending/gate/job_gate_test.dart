@@ -132,7 +132,8 @@ void main() {
     Migrations.reset();
   });
 
-  QueueClientBuilder<Note> notes(String name) => textQueue(name, (message) async => handled.add(message.data.text));
+  QueueClientBuilder<Note> notes(String name) =>
+      textQueue(name: name, handle: (message) async => handled.add(message.data.text));
 
   test(
     'lets one job per key through, and the key again once it expires',

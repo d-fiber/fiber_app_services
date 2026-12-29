@@ -42,8 +42,8 @@ void main() {
       () async {
         final placed = DateTime.utc(2026, 9, 30, 8, 15);
         final stored = await asCaller(
-          account(alice),
-          () async => ok(
+          caller: account(alice),
+          body: () async => ok(
             await orderTable.insert(
               OrderDraft(
                 id: OrderId(Identifier.next()),
@@ -69,8 +69,8 @@ void main() {
 
     test('a column the JSON leaves out takes its default', () async {
       final stored = await asCaller(
-        account(alice),
-        () async => ok(await orderTable.insert(orderDraft())),
+        caller: account(alice),
+        body: () async => ok(await orderTable.insert(orderDraft())),
       );
       expect(
         DateTime.now().toUtc().difference(stored.createdAt).inMinutes,
@@ -80,38 +80,44 @@ void main() {
 
     test(
       'an update casts a date and filters on one',
-      () => asCaller(account(alice), () async {
-        final mine = ok(await orderTable.insert(orderDraft()));
-        final later = DateTime.utc(2030);
-        ok(
-          await orderTable.where((o) => o.id.eq(mine.id)).update((o) => o.createdAt(later)..note('moved')),
-        );
-        final found = await orderTable.where((o) => o.createdAt.gte(DateTime.utc(2029))).one();
-        expect(found?.createdAt, later);
-        expect(found?.note, 'moved');
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final mine = ok(await orderTable.insert(orderDraft()));
+          final later = DateTime.utc(2030);
+          ok(
+            await orderTable.where((o) => o.id.eq(mine.id)).update((o) => o.createdAt(later)..note('moved')),
+          );
+          final found = await orderTable.where((o) => o.createdAt.gte(DateTime.utc(2029))).one();
+          expect(found?.createdAt, later);
+          expect(found?.note, 'moved');
+        },
+      ),
     );
 
     test(
       'an upsert sets a column back to null',
-      () => asCaller(account(alice), () async {
-        final mine = ok(
-          await orderTable.insert(
-            OrderDraft(
-              id: OrderId(Identifier.next()),
-              status: 'new',
-              total: 1,
-              note: 'x',
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final mine = ok(
+            await orderTable.insert(
+              OrderDraft(
+                id: OrderId(Identifier.next()),
+                status: 'new',
+                total: 1,
+                note: 'x',
+              ),
             ),
-          ),
-        );
-        final replaced = ok(
-          await orderTable.save(
-            OrderDraft(id: mine.id, status: 'new', total: 1),
-          ),
-        );
-        expect(replaced.note, isNull);
-      }),
+          );
+          final replaced = ok(
+            await orderTable.save(
+              OrderDraft(id: mine.id, status: 'new', total: 1),
+            ),
+          );
+          expect(replaced.note, isNull);
+        },
+      ),
     );
 
     test(

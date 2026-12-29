@@ -128,7 +128,7 @@ final class QueueRuntime {
     final byName = <String, QueueClient<JsonModel>>{};
     for (final queue in queues) {
       if (byName.containsKey(queue.name)) {
-        throw DuplicateDeclarationError('queue', queue.name);
+        throw DuplicateDeclarationError(kind: 'queue', name: queue.name);
       }
       queue
         ..requireModel()
@@ -150,7 +150,7 @@ final class QueueRuntime {
         ? await PostgresDelayedJobs.initialize(broker)
         : await ValkeyDelayedJobs.initialize(Valkey.client, broker: broker, keys: keys);
     _log.info(
-      'initialized',
+      message: 'initialized',
       fields: {'queues': queues.length, 'durable': durable},
     );
     final departure = Departure(broker, delayed, keys);

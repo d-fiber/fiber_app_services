@@ -47,7 +47,7 @@ Future<_Fetched> _fetch(Uri address) async {
     final response = await (await client.getUrl(address)).close();
     final body = <int>[];
     await response.forEach(body.addAll);
-    return _Fetched(response.statusCode, body: body);
+    return _Fetched(status: response.statusCode, body: body);
   } finally {
     client.close(force: true);
   }
@@ -90,12 +90,12 @@ void main() {
     final videos = BucketClientBuilder('videos')
       ..private('videos/{id}')
       ..accept(const [FileType.mp4], maxSize: const Size.megabytes(20));
-    final video = patterned(2 * uploadPartBytes + 4321)..setAll(4, 'ftypisom'.codeUnits);
+    final video = patterned(length: 2 * uploadPartBytes + 4321)..setAll(4, 'ftypisom'.codeUnits);
     final id = Identifier.next();
     addTearDown(() => videos.remove([id]));
 
     final result = await videos.uploadStream(
-      Stream.fromIterable([
+      body: Stream.fromIterable([
         for (var start = 0; start < video.length; start += 1 << 20)
           Uint8List.sublistView(
             video,
@@ -103,7 +103,7 @@ void main() {
             start + (1 << 20) > video.length ? video.length : start + (1 << 20),
           ),
       ]),
-      [id],
+      arguments: [id],
       filename: 'holiday.mp4',
       length: video.length,
     );
@@ -118,5 +118,5 @@ final class _Fetched {
   final int status;
   final List<int> body;
 
-  const _Fetched(this.status, {required this.body});
+  const _Fetched({required this.status, required this.body});
 }

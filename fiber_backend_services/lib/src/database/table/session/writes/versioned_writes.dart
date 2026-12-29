@@ -36,8 +36,8 @@ part of '../table_session.dart';
 /// erase what the other wrote. These writes name the version the caller
 /// read, so the second one finds no row and is answered a `conflict`
 /// failure; the generated `updateIfUnchanged` and `deleteIfUnchanged` of a
-/// table call them, through [GeneratedTableClient] and
-/// [GeneratedTableSession], with the version of the row they are given.
+/// table call them, through [GeneratedTableClientExtension] and
+/// [GeneratedTableSessionExtension], with the version of the row they are given.
 base mixin _VersionedWrites<
   T extends JsonModel,
   K extends Object,
@@ -51,12 +51,12 @@ base mixin _VersionedWrites<
   ///
   /// A row changed or deleted since it was read is a `conflict` failure:
   /// the write would erase what another wrote in between.
-  Future<WriteResult<T>> _updateAtVersion(
-    K key,
-    int version,
-    U Function(U o) values,
-  ) async {
-    final result = await _unchanged(key, version).updateReturning(values);
+  Future<WriteResult<T>> _updateAtVersion({
+    required K key,
+    required int version,
+    required U Function(U o) values,
+  }) async {
+    final result = await _unchanged(key: key, version: version).updateReturning(values);
     return switch (result) {
       Written(value: [final row]) => Written(row),
       Written() => const Rejected(_changed),
@@ -67,8 +67,8 @@ base mixin _VersionedWrites<
   /// Deletes the row of key [key], when its version still is [version].
   ///
   /// A row changed or deleted since it was read is a `conflict` failure.
-  Future<WriteResult<void>> _deleteAtVersion(K key, int version) async {
-    final result = await _unchanged(key, version).delete();
+  Future<WriteResult<void>> _deleteAtVersion({required K key, required int version}) async {
+    final result = await _unchanged(key: key, version: version).delete();
     return switch (result) {
       Written(value: 1) => const Written(null),
       Written() => const Rejected(_changed),
@@ -81,8 +81,8 @@ base mixin _VersionedWrites<
   ///
   /// Throws a [TypeError] on a table without a version column, which the
   /// generated code never calls these writes on.
-  FilteredQuery<T, W, U> _unchanged(K key, int version) =>
-      all.whereKeyAndVersion(table.keyValues(key), table.schema.version!, version);
+  FilteredQuery<T, W, U> _unchanged({required K key, required int version}) =>
+      all.whereKeyAndVersion(values: table.keyValues(key), column: table.schema.version!, version: version);
 }
 
 /// The refusal of a write that checks a version, when the row changed or

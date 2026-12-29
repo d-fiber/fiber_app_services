@@ -48,7 +48,7 @@ final class _Called {
   final int status;
   final String body;
 
-  const _Called(this.status, {required this.body});
+  const _Called({required this.status, required this.body});
 
   @override
   bool operator ==(Object other) => other is _Called && other.status == status && other.body == body;
@@ -65,20 +65,17 @@ final class _Asked {
   final String method;
   final Map<String, String> headers;
 
-  const _Asked(this.method, {required this.headers});
+  const _Asked({required this.method, required this.headers});
 }
 
-Future<_Called> _call(
-  Handler handler, {
-  required Map<String, String> headers,
-}) async {
+Future<_Called> _call({required Handler handler, required Map<String, String> headers}) async {
   final server = await serve(handler, address: InternetAddress.loopbackIPv4, port: 0);
   final client = HttpClient();
   try {
     final request = await client.get('127.0.0.1', server.port, '/');
     headers.forEach(request.headers.set);
     final response = await request.close();
-    return _Called(response.statusCode, body: await utf8.decodeStream(response));
+    return _Called(status: response.statusCode, body: await utf8.decodeStream(response));
   } finally {
     client.close(force: true);
     await server.close(force: true);
@@ -100,8 +97,8 @@ void main() {
     test(
       'provides the user of valid credentials',
       () async => expect(
-        await _call(handler, headers: {'Authorization': _basic('ada:p:w')}),
-        const _Called(200, body: 'hello ada'),
+        await _call(handler: handler, headers: {'Authorization': _basic('ada:p:w')}),
+        const _Called(status: 200, body: 'hello ada'),
       ),
     );
 
@@ -115,7 +112,11 @@ void main() {
           {'Authorization': 'Basic %%%'},
           {'Authorization': 'Bearer token'},
         ]) {
-          expect((await _call(handler, headers: headers)).status, 401, reason: '$headers');
+          expect(
+            (await _call(handler: handler, headers: headers)).status,
+            401,
+            reason: '$headers',
+          );
         }
       },
     );
@@ -132,8 +133,8 @@ void main() {
     test(
       'provides the user of a valid token',
       () async => expect(
-        await _call(handler, headers: {'Authorization': 'Bearer good'}),
-        const _Called(200, body: 'hello ada'),
+        await _call(handler: handler, headers: {'Authorization': 'Bearer good'}),
+        const _Called(status: 200, body: 'hello ada'),
       ),
     );
 
@@ -142,17 +143,17 @@ void main() {
       () async {
         expect(
           await _call(
-            handler,
+            handler: handler,
             headers: {
               'Upgrade': 'websocket',
               'Sec-WebSocket-Protocol': 'scribe, bearer.good',
             },
           ),
-          const _Called(200, body: 'hello ada'),
+          const _Called(status: 200, body: 'hello ada'),
         );
         expect(
           (await _call(
-            handler,
+            handler: handler,
             headers: {
               'Sec-WebSocket-Protocol': 'scribe, bearer.good',
             },
@@ -163,19 +164,19 @@ void main() {
     );
 
     test('answers 401 without or with a wrong token', () async {
-      expect((await _call(handler, headers: {})).status, 401);
-      expect((await _call(handler, headers: {'Authorization': 'Bearer bad'})).status, 401);
+      expect((await _call(handler: handler, headers: {})).status, 401);
+      expect((await _call(handler: handler, headers: {'Authorization': 'Bearer bad'})).status, 401);
     });
 
     test('answers 401 with the JSON of an unauthenticated refusal', () async {
-      expect(jsonDecode((await _call(handler, headers: {})).body), {
+      expect(jsonDecode((await _call(handler: handler, headers: {})).body), {
         'error': {
           'kind': 'unauthenticated',
           'message': 'This request carries no credentials that read.',
         },
       });
       expect(
-        jsonDecode((await _call(handler, headers: {'Authorization': 'Bearer bad'})).body),
+        jsonDecode((await _call(handler: handler, headers: {'Authorization': 'Bearer bad'})).body),
         {
           'error': {
             'kind': 'unauthenticated',
@@ -190,7 +191,7 @@ void main() {
 
       expect(
         await _call(
-          public.use(
+          handler: public.use(
             bearerAuthentication<_User>(
               authenticator: (_, _) async => null,
               applies: (_) async => false,
@@ -198,7 +199,7 @@ void main() {
           ),
           headers: {},
         ),
-        const _Called(200, body: 'open'),
+        const _Called(status: 200, body: 'open'),
       );
     });
   });
@@ -213,14 +214,14 @@ void main() {
     test(
       'provides the user of valid cookies, values holding = included',
       () async => expect(
-        await _call(handler, headers: {'Cookie': 'name=ada; session=a=b'}),
-        const _Called(200, body: 'hello ada'),
+        await _call(handler: handler, headers: {'Cookie': 'name=ada; session=a=b'}),
+        const _Called(status: 200, body: 'hello ada'),
       ),
     );
 
     test('answers 401 without or with wrong cookies', () async {
-      expect((await _call(handler, headers: {})).status, 401);
-      expect((await _call(handler, headers: {'Cookie': 'session=x'})).status, 401);
+      expect((await _call(handler: handler, headers: {})).status, 401);
+      expect((await _call(handler: handler, headers: {'Cookie': 'session=x'})).status, 401);
     });
 
     test('refuses a page of another site that changes something', () async {
@@ -237,7 +238,7 @@ void main() {
           },
         ),
       );
-      Future<int> status(String method, {required Map<String, String> headers}) async {
+      Future<int> status({required String method, required Map<String, String> headers}) async {
         final reply = await send(
           guarded,
           method: method,
@@ -249,19 +250,19 @@ void main() {
 
       for (final request in [
         const _Asked(
-          'POST',
+          method: 'POST',
           headers: {'sec-fetch-site': 'cross-site', 'origin': 'https://evil.test'},
         ),
         const _Asked(
-          'DELETE',
+          method: 'DELETE',
           headers: {'sec-fetch-site': 'same-site', 'origin': 'https://x.example.com'},
         ),
-        const _Asked('PUT', headers: {'sec-fetch-site': 'cross-site', 'origin': 'null'}),
-        const _Asked('PATCH', headers: {'sec-fetch-site': 'cross-site'}),
-        const _Asked('POST', headers: {'origin': 'https://evil.test', 'host': 'api.example.com'}),
+        const _Asked(method: 'PUT', headers: {'sec-fetch-site': 'cross-site', 'origin': 'null'}),
+        const _Asked(method: 'PATCH', headers: {'sec-fetch-site': 'cross-site'}),
+        const _Asked(method: 'POST', headers: {'origin': 'https://evil.test', 'host': 'api.example.com'}),
       ]) {
         expect(
-          await status(request.method, headers: request.headers),
+          await status(method: request.method, headers: request.headers),
           403,
           reason: '${request.method} ${request.headers}',
         );
@@ -269,26 +270,26 @@ void main() {
       expect(asked, 0);
 
       for (final request in [
-        const _Asked('POST', headers: {'sec-fetch-site': 'same-origin'}),
-        const _Asked('POST', headers: <String, String>{}),
+        const _Asked(method: 'POST', headers: {'sec-fetch-site': 'same-origin'}),
+        const _Asked(method: 'POST', headers: <String, String>{}),
         const _Asked(
-          'POST',
+          method: 'POST',
           headers: {
             'sec-fetch-site': 'cross-site',
             'origin': 'https://app.example.com',
           },
         ),
         const _Asked(
-          'POST',
+          method: 'POST',
           headers: {'origin': 'https://api.example.com', 'host': 'api.example.com'},
         ),
         const _Asked(
-          'GET',
+          method: 'GET',
           headers: {'sec-fetch-site': 'cross-site', 'origin': 'https://evil.test'},
         ),
       ]) {
         expect(
-          await status(request.method, headers: request.headers),
+          await status(method: request.method, headers: request.headers),
           200,
           reason: '${request.method} ${request.headers}',
         );

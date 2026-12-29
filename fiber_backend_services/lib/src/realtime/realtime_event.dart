@@ -70,7 +70,7 @@ final class RealtimeEvent {
 
   /// The event of [data] on the topic [topicId], kept by its family under
   /// [id] when it keeps its events.
-  RealtimeEvent(this.topicId, this.data, {this.id});
+  RealtimeEvent({required this.topicId, required this.data, this.id});
 
   /// Whether [text] is the place of a kept event, two whole numbers of one
   /// to twenty digits joined by a dash, as Valkey writes the identifier of

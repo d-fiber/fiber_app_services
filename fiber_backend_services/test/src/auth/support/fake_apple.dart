@@ -52,7 +52,7 @@ const String testP256Public =
 
 /// Whether [signature], `r` then `s`, is the ES256 signature of [message]
 /// by [testP256Pem].
-bool verifiesWithTestP256(List<int> message, List<int> signature) {
+bool verifiesWithTestP256({required List<int> message, required List<int> signature}) {
   if (signature.length != 64) return false;
   final curve = ECCurve_secp256r1();
   final point = curve.curve.decodePoint([
@@ -78,7 +78,7 @@ final class AppleCall {
   final Map<String, String> form;
 
   /// The call of [endpoint] with [form].
-  const AppleCall(this.endpoint, {required this.form});
+  const AppleCall({required this.endpoint, required this.form});
 }
 
 /// A local server answering for Apple's `token` and `revoke`.
@@ -131,7 +131,7 @@ final class FakeApple {
       await utf8.decoder.bind(request).join(),
     );
     final endpoint = request.uri.pathSegments.last;
-    calls.add(AppleCall(endpoint, form: form));
+    calls.add(AppleCall(endpoint: endpoint, form: form));
     final response = request.response;
     if (endpoint == 'revoke') {
       response.statusCode = revokeStatus;

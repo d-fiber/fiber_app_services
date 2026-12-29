@@ -42,12 +42,8 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// ```dart
 /// await banAccount(accountId, reason: 'fraud', until: null);
 /// ```
-Future<void> banAccount(
-  AccountId accountId, {
-  required String reason,
-  DateTime? until,
-}) async {
-  final run = ChangeRun(kit.ChangeEntry.banAccount, account: accountId, reason: reason, until: until);
+Future<void> banAccount({required AccountId accountId, required String reason, DateTime? until}) async {
+  final run = ChangeRun(entry: kit.ChangeEntry.banAccount, account: accountId, reason: reason, until: until);
   await run.run();
   final refusal = run.banRefusal;
   if (refusal != null) throw StateError('The ban could not be written: $refusal');

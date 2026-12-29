@@ -36,22 +36,22 @@ String _sqlOf(Condition condition) => compileCondition(condition).sql;
 void main() {
   test('writes each array operator between the column and the list', () {
     expect(
-      _sqlOf(const ArrayComparison('tags', ArrayOperator.overlaps, ['a'])),
+      _sqlOf(const ArrayComparison(column: 'tags', operator: ArrayOperator.overlaps, values: ['a'])),
       r'"tags" && $1',
     );
     expect(
-      _sqlOf(const ArrayComparison('tags', ArrayOperator.contains, ['a'])),
+      _sqlOf(const ArrayComparison(column: 'tags', operator: ArrayOperator.contains, values: ['a'])),
       r'"tags" @> $1',
     );
   });
 
   test('casts the parameter of each json operator to the type it needs', () {
     expect(
-      _sqlOf(const JsonComparison('extra', JsonOperator.hasKey, 'gift')),
+      _sqlOf(const JsonComparison(column: 'extra', operator: JsonOperator.hasKey, value: 'gift')),
       r'"extra" ? $1::text',
     );
     expect(
-      _sqlOf(const JsonComparison('extra', JsonOperator.contains, '{}')),
+      _sqlOf(const JsonComparison(column: 'extra', operator: JsonOperator.contains, value: '{}')),
       r'"extra" @> $1::jsonb',
     );
   });

@@ -84,25 +84,25 @@ final class PostgresStateStore implements StateStore {
 
   @override
   Future<void> started(CronTry attempt, DateTime at) => Postgres.internalSql(
-    _statements.started,
-    [attempt.cron.name, StateStore.startedJson(attempt, at)],
+    sql: _statements.started,
+    parameters: [attempt.cron.name, StateStore.startedJson(attempt, at)],
   );
 
   @override
   Future<void> ended(CronTry attempt, Outcome outcome) {
     final kept = StateStore.endedTexts(attempt, outcome);
-    return Postgres.internalSql(_statements.ended, [attempt.cron.name, kept.json, kept.success]);
+    return Postgres.internalSql(sql: _statements.ended, parameters: [attempt.cron.name, kept.json, kept.success]);
   }
 
   @override
-  Future<void> pause(String name) => Postgres.internalSql(_statements.pause, [name]);
+  Future<void> pause(String name) => Postgres.internalSql(sql: _statements.pause, parameters: [name]);
 
   @override
-  Future<void> resume(String name) => Postgres.internalSql(_statements.resume, [name]);
+  Future<void> resume(String name) => Postgres.internalSql(sql: _statements.resume, parameters: [name]);
 
   @override
   Future<bool> isPaused(String name) async {
-    final rows = await Postgres.internalSql(_statements.isPaused, [name]);
+    final rows = await Postgres.internalSql(sql: _statements.isPaused, parameters: [name]);
     return rows.isNotEmpty && rows.single.get(_paused);
   }
 
@@ -111,7 +111,7 @@ final class PostgresStateStore implements StateStore {
 
   /// What [keys] reads for [names].
   Future<List<StoredState>> _read(List<String> names) async {
-    final rows = await Postgres.internalSql(_statements.read, [jsonEncode(names)]);
+    final rows = await Postgres.internalSql(sql: _statements.read, parameters: [jsonEncode(names)]);
     final byName = {for (final row in rows) row.get(_name): row};
     return StateStore.decodedAll(
       names

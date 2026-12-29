@@ -115,7 +115,7 @@ final class ChangeRefused extends AccountChange {
 
   /// A refusal for [reason], with [retryAfter] when trying again later may
   /// work.
-  const ChangeRefused(this.reason, {this.retryAfter}) : limiterUnavailable = false;
+  const ChangeRefused({required this.reason, this.retryAfter}) : limiterUnavailable = false;
 
   /// The refusal of a limit that refused the call with [decision], a
   /// [ChangeRefusal.tooManyAttempts] that keeps its wait and whether the

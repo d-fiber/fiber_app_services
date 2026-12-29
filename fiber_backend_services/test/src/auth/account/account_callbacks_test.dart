@@ -33,7 +33,7 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final heard = <List<String>>[];
 
   void listen() {
@@ -68,7 +68,7 @@ void main() {
         device: device,
       ),
     ) as SignedIn).session;
-    final trusted = DeviceProof(device.id, token: created.deviceToken);
+    final trusted = DeviceProof(id: device.id, token: created.deviceToken);
     await asRequest(
       () => user.signIn.password(
         email: email,

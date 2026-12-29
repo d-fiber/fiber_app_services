@@ -100,16 +100,19 @@ final class PresenceBoard {
   /// who is on its topic now, this socket included, by reference.
   ///
   /// Throws a `Refusal.unavailable` when Valkey does not take it.
-  Future<Map<String, PresenceJoin>> join(Presence presence, String ref) async {
+  Future<Map<String, PresenceJoin>> join({required Presence presence, required String ref}) async {
     final joined = _board.join(reference: ref, topic: presence.topic.id, key: presence.key, state: presence.state);
     _followHolding();
     final members = await joined;
-    return {for (final member in members) member.reference: PresenceJoin(member.reference, member.key, member.state)};
+    return {
+      for (final member in members)
+        member.reference: PresenceJoin(ref: member.reference, key: member.key, state: member.state),
+    };
   }
 
   /// Replaces the state of the presence of [ref] by [state], encoded as
   /// JSON, and tells it; does nothing for a socket that holds none.
-  Future<void> track(String ref, String state) => _board.track(reference: ref, state: state);
+  Future<void> track({required String ref, required String state}) => _board.track(reference: ref, state: state);
 
   /// Removes the presence of [ref] and tells its departure; does nothing
   /// for a socket that holds none.
@@ -137,21 +140,21 @@ final class PresenceBoard {
   /// Hands the change [payload] that arrived on [topicId] to its
   /// listeners, once it reads as a change of presence; drops and logs one
   /// that does not, which only whoever can publish on Valkey could send.
-  void received(String topicId, String payload) {
+  void received({required String topicId, required String payload}) {
     final listeners = _listeners[topicId];
     if (listeners == null) return;
     final heard = readPresenceHeard(payload);
     if (heard == null) {
       _log.warning(
-        'presence dropped, it is not a change of presence',
+        message: 'presence dropped, it is not a change of presence',
         fields: {'topic': topicId},
       );
       return;
     }
     final state = heard.state;
     final change = state == null
-        ? PresenceLeave(heard.reference, heard.key)
-        : PresenceJoin(heard.reference, heard.key, state);
+        ? PresenceLeave(ref: heard.reference, key: heard.key)
+        : PresenceJoin(ref: heard.reference, key: heard.key, state: state);
     for (final controller in [...listeners]) {
       controller.add(change);
     }
@@ -199,27 +202,27 @@ final class _Host implements PresenceHost {
 
   @override
   Future<void> hold(String topic, Map<String, String> fields, Duration keep) =>
-      _transport.holdPresence(topic, fields, keep: keep);
+      _transport.holdPresence(topicId: topic, entries: fields, keep: keep);
 
   @override
   Future<Map<String, String>> presenceOn(String topic) => _transport.presenceOn(topic);
 
   @override
-  Future<bool> drop(String topic, String reference) => _transport.dropPresence(topic, reference);
+  Future<bool> drop(String topic, String reference) => _transport.dropPresence(topicId: topic, ref: reference);
 
   @override
-  Future<void> publish(String topic, String payload) => _transport.publishPresence(topic, payload);
+  Future<void> publish(String topic, String payload) => _transport.publishPresence(topicId: topic, payload: payload);
 
   @override
   void log(PresenceLine line) {
     final logger = Logger(line.scope);
     switch (line.level) {
       case PresenceLevel.info:
-        logger.info(line.message, fields: line.fields);
+        logger.info(message: line.message, fields: line.fields);
       case PresenceLevel.warning:
-        logger.warning(line.message, fields: line.fields);
+        logger.warning(message: line.message, fields: line.fields);
       case PresenceLevel.error:
-        logger.error(line.message, fields: line.fields);
+        logger.error(message: line.message, fields: line.fields);
     }
   }
 }

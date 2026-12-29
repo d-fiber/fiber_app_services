@@ -42,7 +42,7 @@ final class _Slow extends Get<void> {
 
 final class _Live extends Subscription {
   @override
-  List<Topic> send(SendContext context) => [Topic('live')];
+  List<Topic> send(SendContext context) => [Topic(name: 'live')];
 }
 
 final _raw = webSocketHandler((socket) => socket.messages.listen(socket.send));

@@ -259,12 +259,12 @@ final class _Hands<T extends JsonModel> implements QueueWorkerHost {
       case QueueLineStyle.failure:
         _log.failure(line.message, line.fields, error!, stackTrace!);
       case QueueLineStyle.reason:
-        _log.warning(line.message, fields: {...line.fields, 'reason': '$error'});
+        _log.warning(message: line.message, fields: {...line.fields, 'reason': '$error'});
       case QueueLineStyle.info:
-        _log.info(line.message, fields: line.fields);
+        _log.info(message: line.message, fields: line.fields);
       case QueueLineStyle.error:
         final text = line.error;
-        _log.error(line.message, fields: line.fields, error: text == null ? null : _HostFault(text));
+        _log.error(message: line.message, fields: line.fields, error: text == null ? null : _HostFault(text));
     }
   }
 

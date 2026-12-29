@@ -118,14 +118,14 @@ Future<void> afterShutdown() async {
   stdout.writeln('closed twice');
   release.complete();
   await Future<void>.delayed(const Duration(milliseconds: 100));
-  _refused('metrics', server.metrics);
-  _refused('address', () => server.address);
+  _refused(name: 'metrics', read: server.metrics);
+  _refused(name: 'address', read: () => server.address);
   client.close(force: true);
 }
 
 /// Calls [read] and prints, under [name], whether it gave a value or the
 /// type of what it threw.
-void _refused(String name, Object Function() read) {
+void _refused({required String name, required Object Function() read}) {
   try {
     read();
     stdout.writeln('$name read');

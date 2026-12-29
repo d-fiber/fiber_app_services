@@ -79,8 +79,8 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   /// [credentials] default to the keys of the address, or to the chain of
   /// the container when it has none; [client] gives up after two minutes
   /// by default.
-  static Future<S3ObjectStore> initialize(
-    S3BucketUrl url, {
+  static Future<S3ObjectStore> initialize({
+    required S3BucketUrl url,
     AwsCredentialChain? credentials,
     CloudClient? client,
   }) async {
@@ -107,13 +107,13 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   @override
   bool get signsParts => true;
 
-  Future<void> _write(
-    String key,
-    Uint8List bytes, {
+  Future<void> _write({
+    required String key,
+    required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
     required bool inline,
-  }) => _put(key, bytes, null, visibility, contentType, inline);
+  }) => _put(key: key, bytes: bytes, sha256: null, visibility: visibility, contentType: contentType, inline: inline);
 
   @override
   Future<void> putHashed(
@@ -123,9 +123,9 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     required Visibility visibility,
     required String contentType,
     required bool inline,
-  }) => _put(key, bytes, sha256, visibility, contentType, inline);
+  }) => _put(key: key, bytes: bytes, sha256: sha256, visibility: visibility, contentType: contentType, inline: inline);
 
-  Future<Uint8List?> _read(String key, Visibility visibility) => cloudCall(
+  Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
       key,
       now: Clock.now(),
@@ -133,22 +133,19 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
     ),
   );
 
-  Future<Uint8List?> _readAtMost(
-    String key,
-    Visibility visibility,
-    int maxBytes,
-  ) => cloudCall(
-    () => _store.get(
-      key,
-      now: Clock.now(),
-      private: visibility == Visibility.private,
-      maxBytes: maxBytes,
-    ),
-  );
+  Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) =>
+      cloudCall(
+        () => _store.get(
+          key,
+          now: Clock.now(),
+          private: visibility == Visibility.private,
+          maxBytes: maxBytes,
+        ),
+      );
 
   /// Removes each of [keys], eight at a time, so that a batch removes in a
   /// few round trips; a key already gone is no failure.
-  Future<void> _remove(Iterable<String> keys, Visibility visibility) => cloudCall(
+  Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) => cloudCall(
     () => _store.remove(
       keys.toList(),
       now: Clock.now(),
@@ -190,7 +187,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
       ),
     );
     return ObjectListing(
-      page.objects.map((object) => ListedObject(object.key, object.changed)).toList(),
+      objects: page.objects.map((object) => ListedObject(key: object.key, modified: object.changed)).toList(),
       isComplete: page.isComplete,
     );
   }
@@ -199,7 +196,7 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   Uri publicUrl(String key) => _store.publicUrl(key);
 
   @override
-  Future<Uri> signedUrl(String key, Duration validity) => cloudCall(
+  Future<Uri> signedUrl({required String key, required Duration validity}) => cloudCall(
     () => _store.signedUrl(key, now: Clock.now(), validity: validity),
   );
 
@@ -207,14 +204,14 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
   Future<void> dispose() async => _api.dispose();
 
   /// Stores [bytes] under [key], signed over [sha256] when it is given.
-  Future<void> _put(
-    String key,
-    Uint8List bytes,
-    String? sha256,
-    Visibility visibility,
-    String contentType,
-    bool inline,
-  ) => cloudCall(
+  Future<void> _put({
+    required String key,
+    required Uint8List bytes,
+    required String? sha256,
+    required Visibility visibility,
+    required String contentType,
+    required bool inline,
+  }) => cloudCall(
     () => _store.put(
       key,
       bytes,
@@ -228,14 +225,14 @@ final class S3ObjectStore with ServiceResumable implements CheckedObjectStore, R
 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
-    get: () => _read(key, visibility),
+    get: () => _read(key: key, visibility: visibility),
     save: (bytes, {required contentType, required inline}) =>
-        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
-    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
-    getRange: (start, end) => rangeOf(key, visibility, start, end),
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
+    getRange: (start, end) => rangeOf(key: key, visibility: visibility, start: start, end: end),
   );
 
   @override
   ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
-      ObjectEntries(delete: () => _remove(keys, visibility));
+      ObjectEntries(() => _remove(keys: keys, visibility: visibility));
 }

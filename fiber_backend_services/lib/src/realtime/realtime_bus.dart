@@ -136,7 +136,7 @@ final class RealtimeBus {
     bus._transport = connect(
       TransportListener(
         onMessage: bus._deliver,
-        onPresence: (topicId, payload) => bus.presence.received(topicId, payload),
+        onPresence: (topicId, payload) => bus.presence.received(topicId: topicId, payload: payload),
         onGap: bus._endListeners,
       ),
     );
@@ -231,7 +231,7 @@ final class RealtimeBus {
   /// ```dart
   /// await bus.publish(Topic('todo', '7'), {'id': 7, 'done': true});
   /// ```
-  Future<void> publish(Topic topic, Object? data) => publishEncoded(topic, jsonEncode(data));
+  Future<void> publish(Topic topic, Object? data) => publishEncoded(topic: topic, payload: jsonEncode(data));
 
   /// Sends [payload], a JSON text, to every client following [topic], as
   /// [publish] does, for a caller that sends the same event on several
@@ -244,7 +244,7 @@ final class RealtimeBus {
   /// await bus.publishEncoded(Topic('todos'), '{"done":true}');
   /// ```
   @internal
-  Future<void> publishEncoded(Topic topic, String payload) {
+  Future<void> publishEncoded({required Topic topic, required String payload}) {
     final route = realtimeRoute(payload, isKept: _keeps.containsKey(topic.name));
     if (route.isTooLarge) {
       throw ArgumentError.value(
@@ -256,13 +256,13 @@ final class RealtimeBus {
     final keep = route.keep;
     if (keep != null) {
       return _transport.publishKept(
-        topic.id,
-        payload,
+        topicId: topic.id,
+        payload: payload,
         family: topic.name,
         keep: keep,
       );
     }
-    return _transport.publish(topic.id, payload);
+    return _transport.publish(topicId: topic.id, payload: payload);
   }
 
   /// Makes the family [name] keep its events [keep] long, at most
@@ -273,7 +273,7 @@ final class RealtimeBus {
   /// the realtime of a table declared with `replay:` its own.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static void keepFor(String name, Duration keep) => _keeps[name] = keep;
+  static void keepFor({required String name, required Duration keep}) => _keeps[name] = keep;
 
   /// How long the family [name] keeps its events, or null when it keeps
   /// none.
@@ -289,15 +289,15 @@ final class RealtimeBus {
   /// not answer: the client then reads the state again. A place whose
   /// millisecond does not fit in 64 bits, which a client forged since no
   /// stream writes one, is missed too.
-  Future<KeptEvents> replay(String family, String after) async {
-    const missed = KeptEvents(<RealtimeEvent>[], isComplete: false);
+  Future<KeptEvents> replay({required String family, required String after}) async {
+    const missed = KeptEvents(events: <RealtimeEvent>[], isComplete: false);
     final limit = realtimeReplayLimit(after, keep: _keeps[family], now: DateTime.now());
     if (limit == null) return missed;
     try {
-      return await _transport.keptAfter(family, after, limit: limit);
+      return await _transport.keptAfter(family: family, after: after, limit: limit);
     } on Object catch (error) {
       _log.warning(
-        'events not replayed',
+        message: 'events not replayed',
         fields: {'family': family, 'reason': '$error'},
       );
       return missed;
@@ -323,7 +323,7 @@ final class RealtimeBus {
   /// socket sends what its caller reads of the row now, or nothing.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static void viewWith(String name, TopicView view) => _views[name] = view;
+  static void viewWith({required String name, required TopicView view}) => _views[name] = view;
 
   /// The view of the family of the topic [topicId], such as `todos` for
   /// `todos:7`, or null for a family whose events every follower receives
@@ -463,12 +463,12 @@ final class RealtimeBus {
     if (listeners == null) return;
     if (!isRealtimeEvent(payload)) {
       _log.warning(
-        'event dropped, its payload is not JSON',
+        message: 'event dropped, its payload is not JSON',
         fields: {'topic': topicId},
       );
       return;
     }
-    final event = RealtimeEvent(topicId, payload, id: id);
+    final event = RealtimeEvent(topicId: topicId, data: payload, id: id);
     for (final controller in [...listeners]) {
       controller.add(event);
     }

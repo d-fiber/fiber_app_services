@@ -131,13 +131,13 @@ final class ValkeyBroker implements Broker {
     );
     if (receipt.isRegrouped) {
       _log.warning(
-        'consumer group lost, created again',
+        message: 'consumer group lost, created again',
         fields: {'queue': queue},
       );
     }
     if (receipt.dropped > 0) {
       _log.warning(
-        'stream entries without a body, dropped',
+        message: 'stream entries without a body, dropped',
         fields: {'queue': queue, 'count': receipt.dropped},
       );
     }

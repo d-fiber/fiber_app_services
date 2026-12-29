@@ -63,7 +63,7 @@ final class MemoryBroker implements Broker {
   Future<void> declare(String queue) async => _queues.putIfAbsent(queue, () => []);
 
   @override
-  Future<void> publish(String queue, String body) async => _list(queue).add(_Message(_next++, body));
+  Future<void> publish(String queue, String body) async => _list(queue).add(_Message(id: _next++, body: body));
 
   @override
   Future<List<ReceivedMessage>> receive(
@@ -128,7 +128,7 @@ final class _Message {
   DateTime hiddenUntil = DateTime.utc(0);
 
   /// The message [id] carrying [body], never delivered.
-  _Message(this.id, this.body);
+  _Message({required this.id, required this.body});
 
   /// Hands this message out, hidden until [until], counting the delivery.
   ReceivedMessage deliver(DateTime until) {

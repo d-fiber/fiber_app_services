@@ -153,8 +153,8 @@ final class AuthSettings {
   /// and the key must read as a key on P-256. Throws a
   /// [ConfigurationError] that never quotes a value.
   factory AuthSettings.from(Environment environment) {
-    final session = _secret(environment, 'SESSION_SECRET');
-    final token = _secret(environment, 'TOKEN_SECRET');
+    final session = _secret(environment: environment, name: 'SESSION_SECRET');
+    final token = _secret(environment: environment, name: 'TOKEN_SECRET');
     if (session == token) {
       throw ConfigurationError.invalid(
         'TOKEN_SECRET',
@@ -163,7 +163,7 @@ final class AuthSettings {
     }
     final previous = environment.get<String?>('SESSION_SECRET_PREVIOUS') == null
         ? null
-        : _secret(environment, 'SESSION_SECRET_PREVIOUS');
+        : _secret(environment: environment, name: 'SESSION_SECRET_PREVIOUS');
     if (previous == session || previous == token) {
       throw ConfigurationError.invalid(
         'SESSION_SECRET_PREVIOUS',
@@ -206,14 +206,14 @@ final class AuthSettings {
     final given = openIdProviders[name];
     final environment = _environment;
     if (given != null || environment == null) return given;
-    return OpenIdSettings.fromEnvironment(environment, name);
+    return OpenIdSettings.fromEnvironment(environment: environment, name: name);
   }
 
   /// The secret [name] of [environment].
   ///
   /// Throws a [ConfigurationError] naming it when it is missing or shorter
   /// than 32 characters.
-  static String _secret(Environment environment, String name) {
+  static String _secret({required Environment environment, required String name}) {
     final value = environment.get<String>(name);
     if (!kit.isAcceptableSecret(value)) {
       throw ConfigurationError.invalid(

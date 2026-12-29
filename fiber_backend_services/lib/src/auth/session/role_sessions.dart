@@ -68,8 +68,8 @@ final class RoleSessions {
   /// the identifier its caller sent cannot close someone else's, and an
   /// identifier that is not one scribe writes answers false. Its access
   /// tokens stop being accepted within ten seconds on every instance.
-  Future<bool> revoke(AccountId accountId, SessionId sessionId) async =>
-      await _ofRole(accountId) && await AuthCapability.runtime.sessions.revokeOf(accountId, sessionId);
+  Future<bool> revoke({required AccountId accountId, required SessionId sessionId}) async =>
+      await _ofRole(accountId) && await AuthCapability.runtime.sessions.revokeOf(accountId: accountId, id: sessionId);
 
   /// Whether [accountId] names an account of this role.
   ///

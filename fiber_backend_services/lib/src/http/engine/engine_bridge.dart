@@ -374,7 +374,7 @@ Future<void> _answerOnEngine(
   if (body._taken) {
     final kept = response._keptText;
     if (kept == null) {
-      _serveLog.error('a response body was read before it was sent');
+      _serveLog.error(message: 'a response body was read before it was sent');
       return _answerOnEngine(exchange, response: _internalError());
     }
     exchange.respond(

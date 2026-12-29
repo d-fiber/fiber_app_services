@@ -46,9 +46,9 @@ final class Note extends JsonModel {
 }
 
 /// A queue of notes, run by [handle].
-QueueClientBuilder<Note> textQueue(
-  String name,
-  Future<void> Function(QueueMessage<Note> message) handle, {
+QueueClientBuilder<Note> textQueue({
+  required String name,
+  required Future<void> Function(QueueMessage<Note> message) handle,
   int maxRetries = 2,
   Duration processingTimeout = const Duration(seconds: 5),
 }) => QueueClientBuilder<Note>(name)

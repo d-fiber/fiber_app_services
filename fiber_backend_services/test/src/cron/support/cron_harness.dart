@@ -60,7 +60,7 @@ final class CronHarness {
   /// survivor.tick();
   /// await harness.eventually(() => runs == 2);
   /// ```
-  Future<void> eventually(bool Function() isMet, {Duration within = const Duration(seconds: 5)}) async {
+  Future<void> eventually({required bool Function() isMet, Duration within = const Duration(seconds: 5)}) async {
     final stopwatch = Stopwatch()..start();
     while (!isMet()) {
       if (stopwatch.elapsed > within) fail('not met within $within');
@@ -80,21 +80,23 @@ final class CountingCacheStore implements CacheStore {
 
   Future<List<String?>> _readKeys(List<String> keys) => _store.keys(keys).get();
 
-  Future<void> _write(String key, String value, Duration ttl) => _store.key(key).save(value, ttl: ttl);
+  Future<void> _write({required String key, required String value, required Duration ttl}) =>
+      _store.key(key).save(value, ttl: ttl);
 
   Future<void> _writeEntries(List<CacheWrite> entries) => _store.all.save(entries);
 
   Future<void> _remove(List<String> keys) => _store.keys(keys).delete();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => _store.claim(key, token, hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _store.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => _store.release(key, token);
+  Future<bool> release({required String key, required String token}) => _store.release(key: key, token: token);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) async {
-    final isHeld = await _store.extend(key, token, hold);
+  Future<bool> extend({required String key, required String token, required Duration hold}) async {
+    final isHeld = await _store.extend(key: key, token: token, hold: hold);
     extended++;
     return isHeld;
   }
@@ -105,7 +107,7 @@ final class CountingCacheStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
@@ -115,7 +117,7 @@ final class CountingCacheStore implements CacheStore {
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 /// A [CronHarness] set up before each test of the calling file, and put
@@ -141,9 +143,9 @@ CronHarness useCronHarness() {
 }
 
 /// A cron named [name] that runs [work] every minute, waited for [timeout].
-CronClientBuilder everyMinute(
-  String name,
-  Future<void> Function() work, {
+CronClientBuilder everyMinute({
+  required String name,
+  required Future<void> Function() work,
   Duration timeout = const Duration(minutes: 10),
 }) => CronClientBuilder(name)
   ..schedule(Schedule.every(const Duration(minutes: 1)))

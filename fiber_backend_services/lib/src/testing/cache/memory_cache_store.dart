@@ -51,42 +51,42 @@ final class MemoryCacheStore implements CacheStore {
 
   Future<List<String?>> _readKeys(List<String> keys) async => keys.map(_live).toList();
 
-  Future<void> _write(String key, String value, Duration ttl) async =>
-      _entries[key] = _Entry(value, until: Clock.now().add(ttl));
+  Future<void> _write({required String key, required String value, required Duration ttl}) async =>
+      _entries[key] = _Entry(value: value, until: Clock.now().add(ttl));
 
   Future<void> _writeEntries(List<CacheWrite> entries) async {
     for (final entry in entries) {
-      await _write(entry.key, entry.value, entry.ttl);
+      await _write(key: entry.key, value: entry.value, ttl: entry.ttl);
     }
   }
 
   Future<void> _remove(List<String> keys) async => keys.forEach(_entries.remove);
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async {
+  Future<bool> claim({required String key, required String token, required Duration hold}) async {
     if (_live(key) != null) return false;
-    await _write(key, token, hold);
+    await _write(key: key, value: token, ttl: hold);
     return true;
   }
 
   @override
-  Future<bool> release(String key, String token) async {
+  Future<bool> release({required String key, required String token}) async {
     if (_live(key) != token) return false;
     _entries.remove(key);
     return true;
   }
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) async {
+  Future<bool> extend({required String key, required String token, required Duration hold}) async {
     if (_live(key) != token) return false;
-    await _write(key, token, hold);
+    await _write(key: key, value: token, ttl: hold);
     return true;
   }
 
   @override
   Future<bool> releaseAfter(CacheWrite write, String key, String token) async {
     if (_live(key) != token) return false;
-    _entries[write.key] = _Entry(write.value, until: Clock.now().add(write.ttl));
+    _entries[write.key] = _Entry(value: write.value, until: Clock.now().add(write.ttl));
     _entries.remove(key);
     return true;
   }
@@ -106,7 +106,7 @@ final class MemoryCacheStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
@@ -116,7 +116,7 @@ final class MemoryCacheStore implements CacheStore {
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 /// The value of a key of a [MemoryCacheStore], and when it expires.
@@ -128,5 +128,5 @@ final class _Entry {
   final DateTime until;
 
   /// The [value], live until [until].
-  const _Entry(this.value, {required this.until});
+  const _Entry({required this.value, required this.until});
 }

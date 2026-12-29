@@ -37,7 +37,7 @@ part of 'query.dart';
 /// a group, have no meaning on them. A type of its own keeps only the read.
 ///
 /// `include` on any step of a query gives one, `and` extends it
-/// ([IncludedQueryAnd], [IncludedQueryAndMore]) up to three relations, and
+/// ([IncludedQueryAndExtension], [IncludedQueryAndMoreExtension]) up to three relations, and
 /// [get] reads it. The condition, order, limit and lock of the query apply
 /// to its rows; each relation keeps its own `where`.
 ///
@@ -78,7 +78,7 @@ final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
     final rows = (await _query._rows()).map((row) => row.toColumnMap()['row']! as Map<String, Object?>).toList();
     if (rows.isEmpty) return const [];
     final session = _query._session;
-    return _shape.build(session.table, rows, session.system);
+    return _shape.build(table: session.table, rows: rows, system: session.system);
   }
 }
 
@@ -88,7 +88,7 @@ final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
 /// read with the same rows.
 ///
 /// It is available once a query includes one relation. Its entries become
-/// an [Included2], and [IncludedQueryAndMore] adds a third.
+/// an [Included2], and [IncludedQueryAndMoreExtension] adds a third.
 ///
 /// `and` follows `include` in the chain.
 ///
@@ -99,7 +99,8 @@ final class IncludedQuery<T extends JsonModel, W extends Where<W>, E> {
 ///     .get();
 /// final customer = rows.first.second; // Customer?
 /// ```
-extension IncludedQueryAnd<T extends JsonModel, W extends Where<W>, X> on IncludedQuery<T, W, Included1<T, X>> {
+extension IncludedQueryAndExtension<T extends JsonModel, W extends Where<W>, X>
+    on IncludedQuery<T, W, Included1<T, X>> {
   /// This query, each row read with what [link] loads for it as well:
   /// an [Included2].
   IncludedQuery<T, W, Included2<T, X, Y>> and<Y>(
@@ -129,7 +130,7 @@ extension IncludedQueryAnd<T extends JsonModel, W extends Where<W>, X> on Includ
 ///     .get();
 /// final lineCount = rows.first.third;
 /// ```
-extension IncludedQueryAndMore<T extends JsonModel, W extends Where<W>, X, Y>
+extension IncludedQueryAndMoreExtension<T extends JsonModel, W extends Where<W>, X, Y>
     on IncludedQuery<T, W, Included2<T, X, Y>> {
   /// This query, each row read with what [link] loads for it as well:
   /// an [Included3].

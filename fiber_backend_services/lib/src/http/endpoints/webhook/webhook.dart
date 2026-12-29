@@ -150,7 +150,7 @@ abstract class Webhook<T> extends _BodyEndpoint<T> {
       await ledger.settle(status, rememberFor: rememberFor);
     } on ValkeyException catch (error, stackTrace) {
       _webhookLog.error(
-        'a webhook delivery was handled but could not be marked',
+        message: 'a webhook delivery was handled but could not be marked',
         fields: {
           'delivery': ledger.key,
           'handling_minutes': handlingFor.inMinutes,

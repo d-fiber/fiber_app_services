@@ -122,7 +122,7 @@ final class QueueOutbox {
       throw StateError('The outbox is written inside a transaction.');
     }
     final statement = QueueStatement.writeOutbox(queue, jobs.map((job) => job.departing).toList(), delay: delay);
-    await Postgres.internalSql(statement.sql, statement.parameters);
+    await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
     _written = true;
   }
 
@@ -137,7 +137,7 @@ final class QueueOutbox {
   /// would make every cancel of its queue fail.
   Future<bool> cancel(String queue, String id) async {
     final statement = QueueStatement.cancelOutbox(queue, id);
-    final rows = await Postgres.internalSql(statement.sql, statement.parameters);
+    final rows = await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
     return rows.isNotEmpty;
   }
 

@@ -55,7 +55,7 @@ final class AppleGrant {
   final String refreshToken;
 
   /// The grant of [refreshToken] for the person [subject].
-  const AppleGrant(this.subject, this.refreshToken);
+  const AppleGrant({required this.subject, required this.refreshToken});
 }
 
 /// The calls a server makes to Apple about a person's tokens, trading the
@@ -99,14 +99,14 @@ final class AppleTokens {
 
   /// The calls signed with [signing], sent under [base], Apple's own by
   /// default, through [client], with tokens sealed under [tokenSecret].
-  static Future<AppleTokens> initialize(
-    AppleSigning signing, {
+  static Future<AppleTokens> initialize({
+    required AppleSigning signing,
     required String tokenSecret,
     Uri? base,
     CloudClient? client,
   }) async => AppleTokens._(
     signing,
-    SealedBox(tokenSecret, 'apple refresh v1'),
+    SealedBox(secret: tokenSecret, purpose: 'apple refresh v1'),
     base ?? Uri.https('appleid.apple.com', '/auth/'),
     client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)),
   );
@@ -118,18 +118,17 @@ final class AppleTokens {
   /// [redirectUri] is the address the sign-in on the web named, which
   /// Apple asks again; an app on a device names none. Throws a
   /// [CloudUnavailable] when Apple does not answer or cannot serve now.
-  Future<AppleGrant?> exchange(
-    String code, {
-    required String clientId,
-    String? redirectUri,
-  }) async {
-    final response = await _post('token', {
-      'client_id': clientId,
-      'client_secret': clientSecret(clientId),
-      'code': code,
-      'grant_type': 'authorization_code',
-      'redirect_uri': ?redirectUri,
-    });
+  Future<AppleGrant?> exchange({required String code, required String clientId, String? redirectUri}) async {
+    final response = await _post(
+      name: 'token',
+      fields: {
+        'client_id': clientId,
+        'client_secret': clientSecret(clientId),
+        'code': code,
+        'grant_type': 'authorization_code',
+        'redirect_uri': ?redirectUri,
+      },
+    );
     if (response.status == 400) return null;
     response.ensureSuccess('Apple token');
     if (response.json case {
@@ -137,7 +136,7 @@ final class AppleTokens {
       'id_token': final String idToken,
     }) {
       final subject = appleGrantSubject(idToken, clientId: clientId);
-      return subject == null ? null : AppleGrant(subject, refreshToken);
+      return subject == null ? null : AppleGrant(subject: subject, refreshToken: refreshToken);
     }
     return null;
   }
@@ -153,17 +152,20 @@ final class AppleTokens {
   /// the token, for someone to revoke by hand.
   Future<bool> revoke(String clientId, String refreshToken) async {
     try {
-      final response = await _post('revoke', {
-        'client_id': clientId,
-        'client_secret': clientSecret(clientId),
-        'token': refreshToken,
-        'token_type_hint': 'refresh_token',
-      });
+      final response = await _post(
+        name: 'revoke',
+        fields: {
+          'client_id': clientId,
+          'client_secret': clientSecret(clientId),
+          'token': refreshToken,
+          'token_type_hint': 'refresh_token',
+        },
+      );
       response.ensureSuccess('Apple revoke');
       return true;
     } on CloudException catch (failure) {
       _log.warning(
-        'Apple revocation failed',
+        message: 'Apple revocation failed',
         fields: {'client': clientId, 'reason': failure.message},
       );
       return false;
@@ -172,11 +174,11 @@ final class AppleTokens {
 
   /// [grant], issued to [clientId], sealed for the credential of
   /// [accountId].
-  String seal(AccountId accountId, String clientId, AppleGrant grant) => _box.seal(
-    utf8.encode(
+  String seal({required AccountId accountId, required String clientId, required AppleGrant grant}) => _box.seal(
+    plain: utf8.encode(
       jsonEncode({'client': clientId, 'token': grant.refreshToken}),
     ),
-    accountId,
+    context: accountId,
   );
 
   /// Revokes the refresh token [sealed] holds for [accountId], as [revoke]
@@ -185,8 +187,8 @@ final class AppleTokens {
   /// A [sealed] that does not open for [accountId], altered, of another
   /// account or sealed under another `TOKEN_SECRET`, answers false with a
   /// warning naming the account.
-  Future<bool> revokeSealed(AccountId accountId, String sealed) async {
-    final opened = _box.open(sealed, accountId);
+  Future<bool> revokeSealed({required AccountId accountId, required String sealed}) async {
+    final opened = _box.open(sealed: sealed, context: accountId);
     final grant = opened == null ? null : jsonDecode(utf8.decode(opened));
     if (grant case {
       'client': final String clientId,
@@ -195,7 +197,7 @@ final class AppleTokens {
       return revoke(clientId, refreshToken);
     }
     _log.warning(
-      'Apple token does not open',
+      message: 'Apple token does not open',
       fields: {'account': accountId},
     );
     return false;
@@ -216,7 +218,7 @@ final class AppleTokens {
   void dispose() => _client.dispose();
 
   /// Posts [fields] as a form to the endpoint [name].
-  Future<CloudResponse> _post(String name, Map<String, String> fields) => _client.send(
+  Future<CloudResponse> _post({required String name, required Map<String, String> fields}) => _client.send(
     'POST',
     _base.resolve(name),
     headers: const {'content-type': 'application/x-www-form-urlencoded'},

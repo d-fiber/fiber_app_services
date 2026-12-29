@@ -44,11 +44,11 @@ Future<WriteResult<IndexedObject>> indexObject(IndexedObjectDraft object) => ind
 ///
 /// `startsWith` escapes `%`, `_` and `\`, so `user_1/` never lists
 /// `userX1/`.
-Future<Page<IndexedObject>> objectsUnder(String prefix, PageRequest request) =>
+Future<Page<IndexedObject>> objectsUnder({required String prefix, required PageRequest request}) =>
     indexedObjectTable.where((o) => o.key.startsWith(prefix)).order((o) => o.key).page(request);
 
 /// Up to [count] objects whose key starts with [prefix], for a removal.
-Future<List<IndexedObject>> firstObjectsUnder(String prefix, int count) =>
+Future<List<IndexedObject>> firstObjectsUnder({required String prefix, required int count}) =>
     indexedObjectTable.where((o) => o.key.startsWith(prefix)).order((o) => o.key).limit(count).get();
 
 /// Removes the rows of [keys] from the index.

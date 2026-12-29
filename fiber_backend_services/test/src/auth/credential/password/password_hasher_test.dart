@@ -35,8 +35,8 @@ void main() {
 
   test('checks a password against its own hash only', () async {
     final hash = await hasher.hash('correct horse battery');
-    expect(await hasher.verify('correct horse battery', hash), isTrue);
-    expect(await hasher.verify('correct horse batterz', hash), isFalse);
+    expect(await hasher.verify(password: 'correct horse battery', encoded: hash), isTrue);
+    expect(await hasher.verify(password: 'correct horse batterz', encoded: hash), isFalse);
   });
 
   test(
@@ -60,7 +60,7 @@ void main() {
       r'$argon2i$v=19$m=256,t=1,p=1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaGhhc2g',
     ]) {
       expect(
-        await hasher.verify('anything', encoded),
+        await hasher.verify(password: 'anything', encoded: encoded),
         isFalse,
         reason: encoded,
       );

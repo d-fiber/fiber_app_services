@@ -207,13 +207,13 @@ final class JobJudge<T extends JsonModel> {
       if (line.severity == 'error') {
         final isFailure = jobCase is kit.JobFailedCase;
         _log.error(
-          line.message,
+          message: line.message,
           fields: isFailure ? (Map.of(logged)..remove('reason')) : logged,
           error: error,
           stackTrace: stackTrace,
         );
       } else {
-        _log.warning(line.message, fields: logged);
+        _log.warning(message: line.message, fields: logged);
       }
     }
     return _Ended(settlement, isHoldingQueue: verdict.isHoldingQueue);
@@ -232,7 +232,7 @@ final class JobJudge<T extends JsonModel> {
       return _retry.chosenAfter(error, attempt);
     } on Object catch (failure, stackTrace) {
       _log.error(
-        'retry wait failed, the doubled wait is kept',
+        message: 'retry wait failed, the doubled wait is kept',
         fields: {'queue': queue.name, 'attempt': attempt},
         error: failure,
         stackTrace: stackTrace,

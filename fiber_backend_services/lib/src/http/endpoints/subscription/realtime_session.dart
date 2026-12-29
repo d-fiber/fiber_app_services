@@ -216,7 +216,7 @@ final class _RealtimeSession {
       }
     });
     try {
-      final members = await hub.presence.join(presence, _ref);
+      final members = await hub.presence.join(presence: presence, ref: _ref);
       if (!_isLive) return;
       _sendText(
         presenceStateFrame(topicId, [
@@ -234,7 +234,7 @@ final class _RealtimeSession {
       }
     } on Object catch (error) {
       _sessionLog.warning(
-        'presence not held, socket closed',
+        message: 'presence not held, socket closed',
         fields: {'topic': topicId, 'reason': '$error'},
       );
       _close(Subscription.goingAwayCode, reason: 'going away');
@@ -262,10 +262,10 @@ final class _RealtimeSession {
       }
       unawaited(
         hub.presence
-            .track(_ref, encoded)
+            .track(ref: _ref, state: encoded)
             .catchError(
               (Object error) => _sessionLog.warning(
-                'presence not tracked',
+                message: 'presence not tracked',
                 fields: {'reason': '$error'},
               ),
             ),
@@ -292,7 +292,7 @@ final class _RealtimeSession {
   }) async {
     final last = <String, String>{};
     for (final MapEntry(key: family, value: after) in since.entries) {
-      final kept = await hub.replay(family, after);
+      final kept = await hub.replay(family: family, after: after);
       if (!_isLive) return last;
       if (!kept.isComplete) {
         _sendText(gapFrame(family));
@@ -346,7 +346,7 @@ final class _RealtimeSession {
             }
           } on Object catch (error) {
             _sessionLog.warning(
-              'event not shown, socket closed',
+              message: 'event not shown, socket closed',
               fields: {'topic': event.topicId, 'reason': '$error'},
             );
             _close(Subscription.goingAwayCode, reason: 'going away');
@@ -411,7 +411,7 @@ final class _RealtimeSession {
             .leave(_ref)
             .catchError(
               (Object error) => _sessionLog.warning(
-                'presence not left, it lapses',
+                message: 'presence not left, it lapses',
                 fields: {'reason': '$error'},
               ),
             ),

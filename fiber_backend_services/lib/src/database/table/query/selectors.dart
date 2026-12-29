@@ -56,14 +56,14 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
   /// Every row of `session`, written through the functions of the session:
   /// `insert`, `save`, `update`, `insertMissing` and `import`.
   @internal
-  AllRows(
-    TableSession<T, K, W, U, D> session, {
+  AllRows({
+    required TableSession<T, K, W, U, D> session,
     required this._insert,
     required this._save,
     required this._update,
     required this._insertMissing,
     required this._import,
-  }) : super._(_QueryState(session));
+  }) : super._(_QueryState(session: session));
 
   /// Writes [values] as new rows in one statement, all or none, and answers
   /// the rows as stored.
@@ -141,7 +141,7 @@ final class AllRows<T extends JsonModel, K extends Object, W extends Where<W>, U
   ///
   /// Throws an [ArgumentError] for a [batchSize] out of 1 to
   /// [TableSession.maxBatch].
-  Future<WriteResult<int>> import(Iterable<D> values, {int batchSize = TableSession.maxBatch}) =>
+  Future<WriteResult<int>> import({required Iterable<D> values, int batchSize = TableSession.maxBatch}) =>
       _import(values, batchSize);
 }
 
@@ -261,7 +261,12 @@ final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Update
   /// Throws an [ArgumentError] past `Field.maxInValues` values.
   AmongQuery<T, W, U> among(Iterable<V> values) {
     final condition = _field.isIn(values).conditions.single;
-    return AmongQuery._(_all._state.copyWith(condition: _and(_all._condition, [condition])), _field.name);
+    return AmongQuery._(
+      _all._state.copyWith(
+        condition: _and(current: _all._condition, added: [condition]),
+      ),
+      _field.name,
+    );
   }
 
   /// The one row whose column holds [value], for a column declared
@@ -269,7 +274,11 @@ final class ColumnRows<T extends JsonModel, W extends Where<W>, U extends Update
   UniqueQuery<T, W, U, D> unique(V value) {
     final condition = _field.eq(value).conditions.single;
     return UniqueQuery(
-      FilteredQuery._(_all._state.copyWith(condition: _and(_all._condition, [condition]))),
+      FilteredQuery._(
+        _all._state.copyWith(
+          condition: _and(current: _all._condition, added: [condition]),
+        ),
+      ),
       key: value,
       save: (draft) => _save(_field.name, draft),
     );

@@ -425,13 +425,13 @@ void logEngineRecord(engine.LogRecord record) {
       key: key == 'query' && value is String ? Redaction.redactText(value) : value,
   };
   Logger(record.logger.isEmpty ? 'http' : record.logger).log(
-    switch (record.level) {
+    level: switch (record.level) {
       engine.LogLevel.debug => LogLevel.debug,
       engine.LogLevel.info => LogLevel.info,
       engine.LogLevel.warning => LogLevel.warning,
       engine.LogLevel.error => LogLevel.error,
     },
-    record.message,
+    message: record.message,
     fields: fields,
   );
 }

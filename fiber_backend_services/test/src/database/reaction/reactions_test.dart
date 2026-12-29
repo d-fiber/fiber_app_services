@@ -42,12 +42,15 @@ const String _first = '01a0f000-0000-7000-8000-000000000001';
 const System _system = System.trusted('tests');
 
 final List<Migration> _tables = [
-  Migration('create_parcels', parcelTable.schema.createSql),
-  const Migration('create_items', '''
+  Migration(name: 'create_parcels', sql: parcelTable.schema.createSql),
+  const Migration(
+    name: 'create_items',
+    sql: '''
 CREATE TABLE items (region integer NOT NULL, number integer NOT NULL, label text, PRIMARY KEY (region, number))
   PARTITION BY RANGE (region);
 CREATE TABLE items_low PARTITION OF items FOR VALUES FROM (0) TO (100);
-'''),
+''',
+  ),
 ];
 
 void main() {
@@ -74,20 +77,21 @@ void main() {
     ..onUpdated(seen.add)
     ..onDeleted(seen.add);
 
-  Future<List<Row>> sql(String text, [List<Object?> values = const []]) => Postgres.unscopedSql(_system, text, values);
+  Future<List<Row>> sql({required String text, List<Object?> values = const []}) =>
+      Postgres.unscopedSql(_system, text, values);
 
   Future<int> outbox() async => (await sql(
-    'SELECT count(*)::int AS n FROM __trigger_outbox__',
+    text: 'SELECT count(*)::int AS n FROM __trigger_outbox__',
   )).single.get(const Column<int>('n'));
 
   Future<void> deliverAll() async {
     while (await Reactions.deliver() > 0) {}
   }
 
-  Future<void> makeDue() => sql('UPDATE __trigger_outbox__ SET next_attempt_at = now()');
+  Future<void> makeDue() => sql(text: 'UPDATE __trigger_outbox__ SET next_attempt_at = now()');
 
   Future<void> forgetDeclarations() => sql(
-    "UPDATE __trigger_declared__ SET seen_at = now() - interval '2 days'",
+    text: "UPDATE __trigger_declared__ SET seen_at = now() - interval '2 days'",
   );
 
   Future<void> reinstall(void Function() declare) async {
@@ -97,12 +101,13 @@ void main() {
   }
 
   Future<void> followParcels() => sql(
-    "SELECT setval('__follow_parcels__', "
-    'extract(epoch FROM clock_timestamp())::bigint + 60)',
+    text:
+        "SELECT setval('__follow_parcels__', "
+        'extract(epoch FROM clock_timestamp())::bigint + 60)',
   );
 
   Future<bool> followSequenceExists() async => (await sql(
-    "SELECT to_regclass('__follow_parcels__') IS NOT NULL AS found",
+    text: "SELECT to_regclass('__follow_parcels__') IS NOT NULL AS found",
   )).single.get(const Column<bool>('found'));
 
   test(
@@ -111,10 +116,10 @@ void main() {
       everything();
       await Postgres.migrate();
       await sql(
-        "INSERT INTO parcels (id, status, notes) VALUES ('$_first', 'new', 'n')",
+        text: "INSERT INTO parcels (id, status, notes) VALUES ('$_first', 'new', 'n')",
       );
-      await sql("UPDATE parcels SET status = 'paid'");
-      await sql('DELETE FROM parcels');
+      await sql(text: "UPDATE parcels SET status = 'paid'");
+      await sql(text: 'DELETE FROM parcels');
       await deliverAll();
       final [created, updated, deleted] = seen;
       expect((created as CreatedRow<Parcel>).row.status, 'new');
@@ -140,7 +145,7 @@ void main() {
     parcelTable.onCreated(seen.add);
     await Postgres.migrate();
     await sql(
-      "INSERT INTO parcels (id, status, price) VALUES ('$_first', 'new', 1234567890.12)",
+      text: "INSERT INTO parcels (id, status, price) VALUES ('$_first', 'new', 1234567890.12)",
     );
     await deliverAll();
     expect(
@@ -153,8 +158,8 @@ void main() {
   test('records nothing for an operation without a reaction', () async {
     parcelTable.onUpdated(seen.add);
     await Postgres.migrate();
-    await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-    await sql('DELETE FROM parcels');
+    await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+    await sql(text: 'DELETE FROM parcels');
     expect(await outbox(), 0);
   });
 
@@ -164,12 +169,12 @@ void main() {
       parcelTable.onUpdated(seen.add);
       await Postgres.migrate();
       await sql(
-        '''INSERT INTO parcels (id, status, extra) VALUES ('$_first', 'new', '{"a": 1}')''',
+        text: '''INSERT INTO parcels (id, status, extra) VALUES ('$_first', 'new', '{"a": 1}')''',
       );
-      await sql("UPDATE parcels SET status = 'new'");
-      await sql('''UPDATE parcels SET extra = '{"a": 1}'::json''');
+      await sql(text: "UPDATE parcels SET status = 'new'");
+      await sql(text: '''UPDATE parcels SET extra = '{"a": 1}'::json''');
       expect(await outbox(), 0);
-      await sql('''UPDATE parcels SET extra = '{"a": 2}'::json''');
+      await sql(text: '''UPDATE parcels SET extra = '{"a": 2}'::json''');
       expect(await outbox(), 1);
     },
   );
@@ -180,11 +185,12 @@ void main() {
       parcelTable.onUpdated(seen.add);
       await Postgres.migrate();
       await sql(
-        'INSERT INTO parcels (id, status, notes, extra) '
-        "VALUES ('$_first', 'new', 'n', '{\"a\": [1]}')",
+        text:
+            'INSERT INTO parcels (id, status, notes, extra) '
+            "VALUES ('$_first', 'new', 'n', '{\"a\": [1]}')",
       );
       await sql(
-        "UPDATE parcels SET status = 'paid', extra = '{\"a\": [1]}'::json",
+        text: "UPDATE parcels SET status = 'paid', extra = '{\"a\": [1]}'::json",
       );
       await deliverAll();
       final change = seen.single as UpdatedRow<Parcel>;
@@ -212,7 +218,7 @@ void main() {
     await expectLater(
       Postgres.transaction(() async {
         await sql(
-          "INSERT INTO parcels (id, status) VALUES ('$_first', 'ghost')",
+          text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'ghost')",
         );
         throw StateError('abort');
       }),
@@ -225,8 +231,8 @@ void main() {
     everything();
     await Postgres.migrate();
     await sql(
-      r'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), $1 || g FROM generate_series(1, 500) g',
-      ['n'],
+      text: r'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), $1 || g FROM generate_series(1, 500) g',
+      values: ['n'],
     );
     while ((await Future.wait([
       for (var delivery = 0; delivery < 4; delivery++) Reactions.deliver(),
@@ -239,8 +245,8 @@ void main() {
     everything();
     await Postgres.migrate();
     await sql(
-      "INSERT INTO parcels (id, status, notes) VALUES ('$_first', 'new', \$1)",
-      ['x' * (300 * 1024)],
+      text: "INSERT INTO parcels (id, status, notes) VALUES ('$_first', 'new', \$1)",
+      values: ['x' * (300 * 1024)],
     );
     await deliverAll();
     expect(
@@ -252,7 +258,7 @@ void main() {
   test('names a partitioned table by its parent', () async {
     itemTable.onCreated(seen.add);
     await Postgres.migrate();
-    await sql("INSERT INTO items VALUES (3, 7, 'seven')");
+    await sql(text: "INSERT INTO items VALUES (3, 7, 'seven')");
     await deliverAll();
     expect((seen.single as CreatedRow<Item>).row.label, 'seven');
   });
@@ -266,7 +272,7 @@ void main() {
         if (runs == 1) throw StateError('first run fails');
       });
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       expect(await Reactions.deliver(), 1);
       expect(runs, 1);
       expect(await outbox(), 1);
@@ -295,7 +301,7 @@ void main() {
         seen.add(change);
       });
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       for (var attempt = 0; attempt < Reactions.maxAttempts; attempt++) {
         await makeDue();
         expect(await Reactions.deliver(), 1, reason: 'attempt ${attempt + 1}');
@@ -305,7 +311,7 @@ void main() {
       final backlog = await Postgres.changeBacklog();
       expect(backlog.waiting, 0);
       expect(backlog.failed, 1);
-      final error = await sql('SELECT last_error FROM __trigger_outbox__');
+      final error = await sql(text: 'SELECT last_error FROM __trigger_outbox__');
       expect(
         error.single.get(const Column<String>('last_error')),
         contains('broken reaction'),
@@ -327,13 +333,13 @@ void main() {
     () async {
       everything();
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       await sql(
-        "UPDATE __trigger_outbox__ SET claimed_until = now() + interval '1 minute'",
+        text: "UPDATE __trigger_outbox__ SET claimed_until = now() + interval '1 minute'",
       );
       expect(await Reactions.deliver(), 0);
       await sql(
-        "UPDATE __trigger_outbox__ SET claimed_until = now() - interval '1 second'",
+        text: "UPDATE __trigger_outbox__ SET claimed_until = now() - interval '1 second'",
       );
       expect(await Reactions.deliver(), 1);
       expect(seen, hasLength(1));
@@ -360,7 +366,7 @@ void main() {
       parcelTable.onCreated((_) => throw StateError('down'));
       log.clear();
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       log.clear();
       for (var turn = 0; turn < 3; turn++) {
         await Reactions.deliver();
@@ -374,7 +380,7 @@ void main() {
         isEmpty,
         reason: 'a delivery, a failed reaction and the backlog serve no caller',
       );
-      await sql('UPDATE __trigger_outbox__ SET failed_at = now()');
+      await sql(text: 'UPDATE __trigger_outbox__ SET failed_at = now()');
       log.clear();
       expect(await Postgres.retryFailedChanges(_system), 1);
       final bypasses = [
@@ -405,16 +411,16 @@ void main() {
     () async {
       everything();
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       await reinstall(() => parcelTable.onDeleted(seen.add));
-      await sql("UPDATE parcels SET status = 'paid'");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
       expect(
         await outbox(),
         2,
         reason: 'an instance of an older release starts during a deployment',
       );
       await reinstall(() {});
-      await sql("UPDATE parcels SET status = 'sent'");
+      await sql(text: "UPDATE parcels SET status = 'sent'");
       expect(await outbox(), 3, reason: 'an instance that declares nothing');
     },
   );
@@ -424,15 +430,16 @@ void main() {
     () async {
       everything();
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       await forgetDeclarations();
       await reinstall(() {});
-      await sql("UPDATE parcels SET status = 'paid'");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
       expect(await outbox(), 0);
       final left = await sql(
-        "SELECT (SELECT count(*) FROM pg_trigger WHERE tgrelid = 'parcels'::regclass "
-        'AND NOT tgisinternal)::int + (SELECT count(*) FROM pg_proc WHERE proname LIKE '
-        r"'\_\_trigger\_%' AND pronamespace = current_schema()::regnamespace)::int AS n",
+        text:
+            "SELECT (SELECT count(*) FROM pg_trigger WHERE tgrelid = 'parcels'::regclass "
+            'AND NOT tgisinternal)::int + (SELECT count(*) FROM pg_proc WHERE proname LIKE '
+            r"'\_\_trigger\_%' AND pronamespace = current_schema()::regnamespace)::int AS n",
       );
       expect(left.single.get(const Column<int>('n')), 0);
     },
@@ -441,11 +448,11 @@ void main() {
   test('deletes the changes of an operation no longer reacted to', () async {
     everything();
     await Postgres.migrate();
-    await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-    await sql('DELETE FROM parcels');
+    await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+    await sql(text: 'DELETE FROM parcels');
     await forgetDeclarations();
     await reinstall(() => parcelTable.onDeleted(seen.add));
-    final left = await sql('SELECT operation FROM __trigger_outbox__');
+    final left = await sql(text: 'SELECT operation FROM __trigger_outbox__');
     expect(left.map((row) => row.get(const Column<String>('operation'))), [
       'DELETE',
     ]);
@@ -457,8 +464,9 @@ void main() {
       everything();
       await Postgres.migrate();
       await sql(
-        'INSERT INTO __trigger_outbox__ (table_name, operation, new_row) '
-        '''VALUES ('items', 'INSERT', '{"label": "x"}')''',
+        text:
+            'INSERT INTO __trigger_outbox__ (table_name, operation, new_row) '
+            '''VALUES ('items', 'INSERT', '{"label": "x"}')''',
       );
       expect(await Reactions.deliver(), 0);
       expect((await Postgres.changeBacklog()).waiting, 1);
@@ -475,11 +483,11 @@ void main() {
         "AND NOT t.tgisinternal) || '/' || (SELECT string_agg(p.xmin::text, ',' ORDER BY p.oid) "
         'FROM pg_proc p WHERE p.pronamespace = current_schema()::regnamespace) AS state';
     final before = (await sql(
-      catalog,
+      text: catalog,
     )).single.get(const Column<String>('state'));
     await Reactions.install();
     final after = (await sql(
-      catalog,
+      text: catalog,
     )).single.get(const Column<String>('state'));
     expect(after, before);
   });
@@ -487,9 +495,9 @@ void main() {
   test('puts back a Postgres trigger someone disabled', () async {
     everything();
     await Postgres.migrate();
-    await sql('ALTER TABLE parcels DISABLE TRIGGER __trigger_row__');
+    await sql(text: 'ALTER TABLE parcels DISABLE TRIGGER __trigger_row__');
     await Reactions.install();
-    await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+    await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
     expect(await outbox(), 1);
   });
 
@@ -501,9 +509,10 @@ void main() {
     itemTable.onCreated(seen.add);
     await Future.wait([for (var i = 0; i < 4; i++) Reactions.install()]);
     final followed = await sql(
-      'SELECT c.relname::text AS name FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid '
-      'WHERE c.relnamespace = current_schema()::regnamespace AND NOT t.tgisinternal '
-      'AND t.tgparentid = 0',
+      text:
+          'SELECT c.relname::text AS name FROM pg_trigger t JOIN pg_class c ON c.oid = t.tgrelid '
+          'WHERE c.relnamespace = current_schema()::regnamespace AND NOT t.tgisinternal '
+          'AND t.tgparentid = 0',
     );
     expect(followed.map((row) => row.get(const Column<String>('name'))), [
       'items',
@@ -534,7 +543,7 @@ void main() {
       expect(empty.oldest, null);
       expect(empty.failed, 0);
       await sql(
-        'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), g::text FROM generate_series(1, 3) g',
+        text: 'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), g::text FROM generate_series(1, 3) g',
       );
       final backlog = await Postgres.changeBacklog();
       expect(backlog.waiting, 3);
@@ -547,7 +556,7 @@ void main() {
     everything();
     await Postgres.migrate();
     await sql(
-      'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), g::text FROM generate_series(1, 150) g',
+      text: 'INSERT INTO parcels (id, status) SELECT gen_random_uuid(), g::text FROM generate_series(1, 150) g',
     );
     final clock = Stopwatch()..start();
     Postgres.start();
@@ -608,9 +617,9 @@ void main() {
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
       await followParcels();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-      await sql("UPDATE parcels SET status = 'paid'");
-      await sql('DELETE FROM parcels');
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
+      await sql(text: 'DELETE FROM parcels');
       await deliverAll();
       expect(seen, hasLength(1), reason: 'the reaction is to inserts alone');
       expect(followed.map((change) => change.runtimeType.toString()), [
@@ -629,10 +638,10 @@ void main() {
       followedParcels((_) => throw StateError('follower down'));
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
       await deliverAll();
       final [row] = await sql(
-        'SELECT attempts, last_error FROM __trigger_outbox__',
+        text: 'SELECT attempts, last_error FROM __trigger_outbox__',
       );
       expect(row.get(const Column<int>('attempts')), 1);
       expect(row.get(const Column<String>('last_error')), contains('follower'));
@@ -650,9 +659,9 @@ void main() {
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
       await followParcels();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-      await sql("UPDATE parcels SET status = 'paid'");
-      await sql('DELETE FROM parcels');
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
+      await sql(text: 'DELETE FROM parcels');
       await deliverAll();
       expect(followed, hasLength(3));
       expect(await outbox(), 0, reason: 'a followed change is told once');
@@ -727,12 +736,12 @@ void main() {
       followedParcels(followed.add);
       parcelTable.onCreated(seen.add);
       await Postgres.migrate();
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-      await sql("UPDATE parcels SET status = 'paid'");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
       expect(await outbox(), 1, reason: 'the update is not followed yet');
       await followParcels();
-      await sql("UPDATE parcels SET status = 'sent'");
-      await sql('DELETE FROM parcels');
+      await sql(text: "UPDATE parcels SET status = 'sent'");
+      await sql(text: 'DELETE FROM parcels');
       await deliverAll();
       expect(followed.map((change) => change.runtimeType.toString()), [
         'CreatedRow<Parcel>',
@@ -750,8 +759,8 @@ void main() {
     expect(await followSequenceExists(), isTrue);
     await reinstall(everything);
     expect(await followSequenceExists(), isFalse);
-    await sql("UPDATE parcels SET status = 'paid'");
-    await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+    await sql(text: "UPDATE parcels SET status = 'paid'");
+    await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
     expect(await outbox(), 1, reason: 'every operation has a reaction');
   });
 
@@ -761,12 +770,13 @@ void main() {
       followedParcels((_) {});
       await Postgres.migrate();
       await sql(
-        'UPDATE __trigger_declared__ SET reacted_at = now() '
-        "WHERE table_name = 'parcels' AND operation = 'UPDATE'",
+        text:
+            'UPDATE __trigger_declared__ SET reacted_at = now() '
+            "WHERE table_name = 'parcels' AND operation = 'UPDATE'",
       );
       await reinstall(() => followedParcels((_) {}));
-      await sql("INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
-      await sql("UPDATE parcels SET status = 'paid'");
+      await sql(text: "INSERT INTO parcels (id, status) VALUES ('$_first', 'new')");
+      await sql(text: "UPDATE parcels SET status = 'paid'");
       expect(
         await outbox(),
         1,

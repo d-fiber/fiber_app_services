@@ -50,7 +50,7 @@ PasskeyDomain passkeyDomainOf(
       (appUrl == null || appUrl.host.isEmpty ? null : appUrl.host);
   switch (kit.passkeyRpId(rpId)) {
     case kit.PasskeyRpId.none:
-      return const PasskeyDomain(null, origins: {});
+      return const PasskeyDomain(rpId: null, origins: {});
     case kit.PasskeyRpId.invalid:
       throw ConfigurationError.invalid(
         'PASSKEY_RP_ID',
@@ -75,7 +75,7 @@ PasskeyDomain passkeyDomainOf(
       'https origins on PASSKEY_RP_ID or under it',
     );
   }
-  return PasskeyDomain(rpId, origins: origins);
+  return PasskeyDomain(rpId: rpId, origins: origins);
 }
 
 /// The domain the passkeys of a project belong to, and the origins of the
@@ -88,5 +88,5 @@ final class PasskeyDomain {
   final Set<String> origins;
 
   /// The passkeys of [rpId], used from [origins].
-  const PasskeyDomain(this.rpId, {required this.origins});
+  const PasskeyDomain({required this.rpId, required this.origins});
 }

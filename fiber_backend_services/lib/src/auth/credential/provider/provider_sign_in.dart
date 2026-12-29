@@ -64,7 +64,7 @@ import 'package:fiber_backend_services/src/types/values/identifier.dart';
 Future<SignInResult> providerNonceOf(
   AuthClient role,
   DeviceProof device,
-) async => (await runSignIn(role, const kit.SignInEntry.nonce(), device))!;
+) async => (await runSignIn(role: role, entry: const kit.SignInEntry.nonce(), device: device))!;
 
 /// Signs in to [role] with the identity token [provider] gave the client
 /// for the sign-in of [nonce], the nonce [providerNonceOf] issued to
@@ -111,13 +111,13 @@ Future<SignInResult> providerNonceOf(
 /// ```dart
 /// final result = await signInWithProvider(role, IdentityProvider.apple, idToken, nonce, device, const {}, code: code);
 /// ```
-Future<SignInResult> signInWithProvider(
-  AuthClient role,
-  IdentityProvider? provider,
-  String idToken,
-  String nonce,
-  DeviceProof device,
-  Map<String, Object?> fields, {
+Future<SignInResult> signInWithProvider({
+  required AuthClient role,
+  required IdentityProvider? provider,
+  required String idToken,
+  required String nonce,
+  required DeviceProof device,
+  required Map<String, Object?> fields,
   String? code,
   String? redirectUri,
 }) async {
@@ -126,9 +126,9 @@ Future<SignInResult> signInWithProvider(
     _ => null,
   };
   final way = _Presented(
-    role,
-    provider,
-    device,
+    role: role,
+    provider: provider,
+    device: device,
     idToken: idToken,
     nonce: nonce,
     apple: apple,
@@ -137,9 +137,9 @@ Future<SignInResult> signInWithProvider(
     fields: fields,
   );
   return (await runSignIn(
-    role,
-    kit.SignInEntry.provider(isApple: apple != null, hasCode: code != null && code.isNotEmpty),
-    device,
+    role: role,
+    entry: kit.SignInEntry.provider(isApple: apple != null, hasCode: code != null && code.isNotEmpty),
+    device: device,
     way: way,
   ))!;
 }
@@ -195,10 +195,10 @@ final class _Presented implements ProviderWay {
   late SignInResult created;
 
   /// The sign-in to [role] through [provider] from [device].
-  _Presented(
-    this.role,
-    this.provider,
-    this.device, {
+  _Presented({
+    required this.role,
+    required this.provider,
+    required this.device,
     required this.idToken,
     required this.nonce,
     required this.apple,
@@ -215,7 +215,7 @@ final class _Presented implements ProviderWay {
     final found = provider;
     final verifier = found == null ? null : await AuthCapability.runtime.verifier(found);
     try {
-      identity = await verifier?.verify(idToken, nonce: nonce);
+      identity = await verifier?.verify(token: idToken, nonce: nonce);
     } on CloudUnavailable {
       return const kit.SignInAnswer.unavailable();
     }
@@ -236,7 +236,7 @@ final class _Presented implements ProviderWay {
   Future<kit.SignInAnswer> spendNonce() async => kit.SignInAnswer.whether(
     isTrue:
         await AuthCapability.runtime.tokens.spendChallenge(
-          nonce,
+          challenge: nonce,
           role: role.name,
           purpose: TokenPurpose.providerNonce,
           deviceKey: device.id,
@@ -247,7 +247,7 @@ final class _Presented implements ProviderWay {
   @override
   Future<kit.SignInAnswer> exchange() async {
     try {
-      grant = await apple!.exchange(code!, clientId: _held.clientId, redirectUri: redirectUri);
+      grant = await apple!.exchange(code: code!, clientId: _held.clientId, redirectUri: redirectUri);
     } on CloudUnavailable {
       return const kit.SignInAnswer.unavailable();
     }
@@ -255,7 +255,7 @@ final class _Presented implements ProviderWay {
   }
 
   @override
-  Future<kit.SignInAnswer> linked(String method, {required String subject}) async {
+  Future<kit.SignInAnswer> linked({required String method, required String subject}) async {
     credential = await credentialTable
         .where(
           (o) => o
@@ -318,12 +318,12 @@ final class _Presented implements ProviderWay {
     final account = fresh!;
     final method = _held.provider.name;
     created = await createAccount(
-      role,
-      account,
-      NewCredential(method, subject: _held.subject, secret: _sealFor(account.id)),
-      device,
-      fields,
-      method,
+      role: role,
+      account: account,
+      credential: NewCredential(provider: method, subject: _held.subject, secret: _sealFor(account.id)),
+      device: device,
+      fields: fields,
+      method: method,
     );
     return kit.SignInAnswer.whether(isTrue: created is SignInRefused);
   }
@@ -342,6 +342,8 @@ final class _Presented implements ProviderWay {
   String? _sealFor(AccountId accountId) {
     final apple = this.apple;
     final grant = this.grant;
-    return apple == null || grant == null ? null : apple.seal(accountId, _held.clientId, grant);
+    return apple == null || grant == null
+        ? null
+        : apple.seal(accountId: accountId, clientId: _held.clientId, grant: grant);
   }
 }

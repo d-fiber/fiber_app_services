@@ -121,7 +121,7 @@ final class JobSeal {
   ///
   /// [purpose] is the associated data, so a job copied from the queue of
   /// the SMS into that of the mail does not open.
-  String seal(String plain, String purpose) => _cipher.seal(plain, purpose);
+  String seal({required String plain, required String purpose}) => _cipher.seal(plain, purpose);
 
   /// The text [sealed] holds for [purpose].
   ///
@@ -144,7 +144,7 @@ final class JobSeal {
   /// seal.sealJson({'to': '+33612345678'}, 'sms'); // {'sealed': 'k1.AbC...'}
   /// ```
   Map<String, Object?> sealJson(Map<String, Object?> json, String purpose) => {
-    'sealed': seal(jsonEncode(json), purpose),
+    'sealed': seal(plain: jsonEncode(json), purpose: purpose),
   };
 
   /// The JSON [sealed], written by [sealJson] for [purpose], holds.

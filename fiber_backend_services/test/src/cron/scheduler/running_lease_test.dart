@@ -43,11 +43,14 @@ void main() {
       final started = Completer<void>();
       final release = Completer<void>();
       var runs = 0;
-      final cron = everyMinute('long-sweep', () async {
-        runs++;
-        started.complete();
-        await release.future;
-      });
+      final cron = everyMinute(
+        name: 'long-sweep',
+        work: () async {
+          runs++;
+          started.complete();
+          await release.future;
+        },
+      );
       final first = await Scheduler.initialize([cron]);
       final second = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
@@ -73,9 +76,9 @@ void main() {
       final release = Completer<void>();
       var runs = 0;
       final cron = everyMinute(
-        'long-export',
+        name: 'long-export',
         timeout: const Duration(hours: 1),
-        () async {
+        work: () async {
           runs++;
           started.complete();
           await release.future;
@@ -88,7 +91,7 @@ void main() {
       await started.future;
       harness.clock.advance(const Duration(seconds: 90));
       first.tick();
-      await harness.eventually(() => harness.store.extended == 1);
+      await harness.eventually(isMet: () => harness.store.extended == 1);
       harness.clock.advance(const Duration(seconds: 90));
       second.tick();
       await second.settled();
@@ -108,9 +111,9 @@ void main() {
       final release = Completer<void>();
       var runs = 0;
       final cron = everyMinute(
-        'overrun-export',
+        name: 'overrun-export',
         timeout: const Duration(milliseconds: 50),
-        () async {
+        work: () async {
           runs++;
           if (runs == 1) await release.future;
         },
@@ -126,7 +129,7 @@ void main() {
       );
       harness.clock.advance(const Duration(seconds: 90));
       first.tick();
-      await harness.eventually(() => harness.store.extended == 1);
+      await harness.eventually(isMet: () => harness.store.extended == 1);
       harness.clock.advance(const Duration(seconds: 90));
       second.tick();
       await second.settled();
@@ -140,7 +143,7 @@ void main() {
         contains('previous occurrence still running elsewhere, skipped'),
       );
       release.complete();
-      await harness.eventually(() => harness.messages.contains('cron work ended after its timeout'));
+      await harness.eventually(isMet: () => harness.messages.contains('cron work ended after its timeout'));
       final late = harness.log.entries.singleWhere(
         (e) => e['message'] == 'cron work ended after its timeout',
       );
@@ -160,9 +163,9 @@ void main() {
       final never = Completer<void>();
       var runs = 0;
       final cron = everyMinute(
-        'orphaned',
+        name: 'orphaned',
         timeout: const Duration(hours: 1),
-        () async {
+        work: () async {
           runs++;
           if (!started.isCompleted) started.complete();
           await never.future;
@@ -175,7 +178,7 @@ void main() {
       await started.future;
       harness.clock.advance(const Duration(minutes: 2, seconds: 1));
       survivor.tick();
-      await harness.eventually(() => runs == 2);
+      await harness.eventually(isMet: () => runs == 2);
       expect(runs, 2);
     },
   );

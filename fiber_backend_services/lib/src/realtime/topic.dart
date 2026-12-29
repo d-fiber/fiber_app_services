@@ -65,7 +65,7 @@ base class Topic {
   /// Throws an [ArgumentError] when [name] is not lower-case letters,
   /// digits and dashes, up to 64 characters, or [key] is not letters,
   /// digits, `_`, `.`, `@` and `-`, up to 128 characters.
-  Topic(this.name, [this.key]) {
+  Topic({required this.name, this.key}) {
     checkName(name);
     final key = this.key;
     if (key != null && !_key.hasMatch(key)) {

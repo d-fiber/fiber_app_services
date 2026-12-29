@@ -287,7 +287,7 @@ abstract class Upload<T> extends Endpoint<T> {
         await uploads.finish(upload);
       } on Object catch (error) {
         _uploadLog.warning(
-          'finished upload not removed',
+          message: 'finished upload not removed',
           fields: {'upload': upload.id, 'error': '$error'},
         );
       }

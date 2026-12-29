@@ -45,7 +45,7 @@ void main() {
     'runs an occurrence once when two instances reach it together',
     () async {
       var runs = 0;
-      final cron = everyMinute('cleanup', () async => runs++);
+      final cron = everyMinute(name: 'cleanup', work: () async => runs++);
       final first = await Scheduler.initialize([cron]);
       final second = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
@@ -58,7 +58,7 @@ void main() {
 
   test('does not run an occurrence again on a slower instance', () async {
     var runs = 0;
-    final cron = everyMinute('report', () async => runs++);
+    final cron = everyMinute(name: 'report', work: () async => runs++);
     final fast = await Scheduler.initialize([cron]);
     final slow = await Scheduler.initialize([cron]);
     harness.clock.advance(const Duration(seconds: 30));
@@ -77,14 +77,14 @@ void main() {
 
   test('runs nothing before the first occurrence', () async {
     var runs = 0;
-    final scheduler = await Scheduler.initialize([everyMinute('early', () async => runs++)]);
+    final scheduler = await Scheduler.initialize([everyMinute(name: 'early', work: () async => runs++)]);
     expect(scheduler.tick(), 0);
     expect(runs, 0);
   });
 
   test('skips the occurrences missed while nothing ran', () async {
     var runs = 0;
-    final scheduler = await Scheduler.initialize([everyMinute('sleepy', () async => runs++)]);
+    final scheduler = await Scheduler.initialize([everyMinute(name: 'sleepy', work: () async => runs++)]);
     harness.clock.advance(const Duration(minutes: 3));
     scheduler.tick();
     await scheduler.settled();
@@ -96,7 +96,7 @@ void main() {
     'starts the current occurrence after falling behind, not a stale one',
     () async {
       var runs = 0;
-      final cron = everyMinute('catch-up', () async => runs++);
+      final cron = everyMinute(name: 'catch-up', work: () async => runs++);
       final first = await Scheduler.initialize([cron]);
       final behind = await Scheduler.initialize([cron]);
       harness.clock.advance(const Duration(seconds: 30));
@@ -111,7 +111,7 @@ void main() {
 
   test('stops its loop without waiting for the next occurrence', () async {
     Clock.reset();
-    final scheduler = await Scheduler.initialize([everyMinute('idle', () async {})])
+    final scheduler = await Scheduler.initialize([everyMinute(name: 'idle', work: () async {})])
       ..start();
     final stopwatch = Stopwatch()..start();
     await scheduler.stop();
@@ -123,10 +123,13 @@ void main() {
     () async {
       var runs = 0;
       final scheduler = await Scheduler.initialize([
-        everyMinute('fragile', () async {
-          runs++;
-          if (runs == 1) throw StateError('broken');
-        }),
+        everyMinute(
+          name: 'fragile',
+          work: () async {
+            runs++;
+            if (runs == 1) throw StateError('broken');
+          },
+        ),
       ]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
@@ -147,7 +150,7 @@ void main() {
     () async {
       CacheStore.use(LocklessStore());
       var runs = 0;
-      final scheduler = await Scheduler.initialize([everyMinute('unlucky', () async => runs++)]);
+      final scheduler = await Scheduler.initialize([everyMinute(name: 'unlucky', work: () async => runs++)]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
       await scheduler.settled();
@@ -165,7 +168,7 @@ void main() {
     () async {
       CacheStore.use(LocklessStore(clientClosed));
       var runs = 0;
-      final scheduler = await Scheduler.initialize([everyMinute('closed', () async => runs++)]);
+      final scheduler = await Scheduler.initialize([everyMinute(name: 'closed', work: () async => runs++)]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
       await scheduler.settled();
@@ -183,7 +186,7 @@ void main() {
     () async {
       CacheStore.use(PauselessStore());
       var runs = 0;
-      final scheduler = await Scheduler.initialize([everyMinute('unread', () async => runs++)]);
+      final scheduler = await Scheduler.initialize([everyMinute(name: 'unread', work: () async => runs++)]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
       await scheduler.settled();
@@ -202,7 +205,7 @@ void main() {
       CacheStore.use(UnreleasableStore(clientClosed));
       var runs = 0;
       final scheduler = await Scheduler.initialize([
-        everyMinute('sticky', () async => runs++),
+        everyMinute(name: 'sticky', work: () async => runs++),
       ]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
@@ -298,12 +301,12 @@ void main() {
   });
 
   group('jitter', () {
-    CronClient spread(String name, List<DateTime> starts) => CronClientBuilder(name)
+    CronClient spread({required String name, required List<DateTime> starts}) => CronClientBuilder(name)
       ..schedule(Schedule.every(const Duration(hours: 1)))
       ..run((_) async => starts.add(Clock.now()))
       ..jitter(const Duration(minutes: 10));
 
-    Future<void> walk(List<Scheduler> schedulers, Duration span) async {
+    Future<void> walk({required List<Scheduler> schedulers, required Duration span}) async {
       for (var elapsed = Duration.zero; elapsed < span; elapsed += const Duration(seconds: 5)) {
         for (final scheduler in schedulers) {
           scheduler.tick();
@@ -317,13 +320,13 @@ void main() {
       'starts each occurrence once, within its jitter, on every instance alike',
       () async {
         final starts = <DateTime>[];
-        final cron = spread('hourly-report', starts);
+        final cron = spread(name: 'hourly-report', starts: starts);
         final instances = [
           await Scheduler.initialize([cron]),
           await Scheduler.initialize([cron]),
         ];
         harness.clock.advance(const Duration(minutes: 59, seconds: 30));
-        await walk(instances, const Duration(minutes: 11));
+        await walk(schedulers: instances, span: const Duration(minutes: 11));
         expect(starts, hasLength(1));
         expect(
           starts.single.difference(DateTime.utc(2026, 10, 1, 10)),
@@ -353,10 +356,10 @@ void main() {
     test('starts crons sharing an instant apart', () async {
       final starts = <DateTime>[];
       final scheduler = await Scheduler.initialize(
-        ['alpha', 'bravo', 'charlie', 'delta', 'echo'].map((name) => spread(name, starts)).toList(),
+        ['alpha', 'bravo', 'charlie', 'delta', 'echo'].map((name) => spread(name: name, starts: starts)).toList(),
       );
       harness.clock.advance(const Duration(minutes: 59, seconds: 30));
-      await walk([scheduler], const Duration(minutes: 11));
+      await walk(schedulers: [scheduler], span: const Duration(minutes: 11));
       expect(starts, hasLength(5));
       expect(starts.toSet().length, greaterThan(1));
     });
@@ -374,7 +377,7 @@ void main() {
           ..jitter(const Duration(hours: 1)),
       ]);
       harness.clock.advance(const Duration(seconds: 30));
-      await walk([scheduler], const Duration(minutes: 5));
+      await walk(schedulers: [scheduler], span: const Duration(minutes: 5));
       expect(starts.length, inInclusiveRange(4, 5));
     });
   });
@@ -384,7 +387,7 @@ void main() {
       'skips the occurrences of a paused cron on every instance until resumed',
       () async {
         var runs = 0;
-        final cron = everyMinute('pausable', () async => runs++);
+        final cron = everyMinute(name: 'pausable', work: () async => runs++);
         final first = await Scheduler.initialize([cron]);
         final second = await Scheduler.initialize([cron]);
         await first.pause(cron);
@@ -409,7 +412,7 @@ void main() {
     test(
       'reads the pause of an occurrence on the instance that won it only',
       () async {
-        final cron = everyMinute('paused-fleet', () async {});
+        final cron = everyMinute(name: 'paused-fleet', work: () async {});
         final first = await Scheduler.initialize([cron]);
         final second = await Scheduler.initialize([cron]);
         await first.pause(cron);
@@ -472,10 +475,13 @@ void main() {
       () async {
         final started = Completer<void>();
         final release = Completer<void>();
-        final cron = everyMinute('exclusive', () async {
-          if (!started.isCompleted) started.complete();
-          await release.future;
-        });
+        final cron = everyMinute(
+          name: 'exclusive',
+          work: () async {
+            if (!started.isCompleted) started.complete();
+            await release.future;
+          },
+        );
         final busy = await Scheduler.initialize([cron]);
         final idle = await Scheduler.initialize([cron]);
         harness.clock.advance(const Duration(seconds: 30));
@@ -488,15 +494,15 @@ void main() {
     );
 
     test('refuses a cron it was not given', () async {
-      final scheduler = await Scheduler.initialize([everyMinute('known', () async {})]);
-      final stray = everyMinute('stray', () async {});
+      final scheduler = await Scheduler.initialize([everyMinute(name: 'known', work: () async {})]);
+      final stray = everyMinute(name: 'stray', work: () async {});
       expect(() => scheduler.pause(stray), throwsArgumentError);
       expect(() => scheduler.resume(stray), throwsArgumentError);
       expect(() => scheduler.trigger(stray), throwsArgumentError);
     });
 
     test('finds a cron by its name, or nothing', () async {
-      final known = everyMinute('known', () async {});
+      final known = everyMinute(name: 'known', work: () async {});
       final scheduler = await Scheduler.initialize([known]);
       expect(scheduler.key('known').get(), same(known));
       expect(scheduler.key('unknown').get(), isNull);
@@ -517,8 +523,8 @@ void main() {
     'refuses two crons under one name',
     () => expectLater(
       () => Scheduler.initialize([
-        everyMinute('twin', () async {}),
-        everyMinute('twin', () async {}),
+        everyMinute(name: 'twin', work: () async {}),
+        everyMinute(name: 'twin', work: () async {}),
       ]),
       throwsA(isA<DuplicateDeclarationError>()),
     ),

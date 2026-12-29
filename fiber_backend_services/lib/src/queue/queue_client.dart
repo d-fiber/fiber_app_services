@@ -127,8 +127,8 @@ final class QueueClient<T extends JsonModel> {
   /// The guard that refuses a setting given twice, or after
   /// `QueueCapability.initialize` read this queue.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'queue',
-    name,
+    kind: 'queue',
+    name: name,
     sealed: 'is already open',
     until: 'QueueCapability.initialize',
   );
@@ -366,7 +366,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   /// already, and a [StateError] once it is open or after [batchSize],
   /// which only a batched handler reads.
   void handle(Future<void> Function(QueueMessage<T> message) handle) {
-    _seal.check('handler', _handler);
+    _seal.check(setting: 'handler', current: _handler);
     if (_batchSize != null) {
       throw StateError('The queue $name has a batch size: use handleBatch.');
     }
@@ -393,7 +393,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   void handleBatch(
     Future<void> Function(List<QueueMessage<T>> messages) handleBatch,
   ) {
-    _seal.check('handler', _handler);
+    _seal.check(setting: 'handler', current: _handler);
     _handler = BatchHandler(handleBatch);
   }
 
@@ -403,7 +403,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///
   /// Throws an [ArgumentError] for a negative [times].
   void retries(int times) {
-    _seal.check('retries', _retries);
+    _seal.check(setting: 'retries', current: _retries);
     if (times < 0) throw ArgumentError.value(times, 'times', 'is negative');
     _retries = times;
   }
@@ -413,7 +413,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///
   /// Throws an [ArgumentError] for fewer than one.
   void concurrency(int handlers) {
-    _seal.check('concurrency', _concurrency);
+    _seal.check(setting: 'concurrency', current: _concurrency);
     if (handlers < 1) {
       throw ArgumentError.value(handlers, 'handlers', 'must be 1 or more');
     }
@@ -427,7 +427,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   /// [StateError] for a queue whose handler, given by [handle], runs its
   /// jobs one by one.
   void batchSize(int size) {
-    _seal.check('batch size', _batchSize);
+    _seal.check(setting: 'batch size', current: _batchSize);
     if (_handler != null && _handler!.resized(size) == null) {
       throw StateError('The queue $name runs its jobs one by one.');
     }
@@ -449,7 +449,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   /// [ArgumentError] for a limit that is not positive or longer than
   /// [QueueClient.maxProcessingTimeout].
   void timeout(Duration limit) {
-    _seal.check('timeout', _timeout);
+    _seal.check(setting: 'timeout', current: _timeout);
     if (limit <= Duration.zero || limit > QueueClient.maxProcessingTimeout) {
       throw ArgumentError.value(
         limit,
@@ -466,7 +466,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   /// Throws an [ArgumentError] for a wait that is not positive, or a [max]
   /// shorter than [first].
   void backoff(Duration first, {required Duration max}) {
-    _seal.check('backoff', _backoff);
+    _seal.check(setting: 'backoff', current: _backoff);
     if (first <= Duration.zero || max < first) {
       throw ArgumentError(
         'first must be positive, and max at least first',
@@ -491,7 +491,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///       });
   /// ```
   void retryWhen(RetryWait wait) {
-    _seal.check('retry wait', _retryWait);
+    _seal.check(setting: 'retry wait', current: _retryWait);
     _retryWait = wait;
   }
 
@@ -510,7 +510,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///
   /// Throws an [ArgumentError] for a [within] that is not positive.
   void unique(String Function(T job) key, {required Duration within}) {
-    _seal.check('gate', _gate);
+    _seal.check(setting: 'gate', current: _gate);
     if (within <= Duration.zero) {
       throw ArgumentError.value(within, 'within', 'must be positive');
     }
@@ -532,7 +532,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
   ///
   /// Throws an [ArgumentError] for a [quiet] that is not positive.
   void debounce(String Function(T job) key, {required Duration quiet}) {
-    _seal.check('gate', _gate);
+    _seal.check(setting: 'gate', current: _gate);
     if (quiet <= Duration.zero) {
       throw ArgumentError.value(quiet, 'quiet', 'must be positive');
     }
@@ -562,7 +562,7 @@ final class QueueClientBuilder<T extends JsonModel> extends QueueClient<T> {
     required Duration per,
     String Function(T job)? by,
   }) {
-    _seal.check('rate limit', _rateLimit);
+    _seal.check(setting: 'rate limit', current: _rateLimit);
     if (jobs < 1 || per <= Duration.zero) {
       throw ArgumentError('jobs must be 1 or more, and per positive');
     }

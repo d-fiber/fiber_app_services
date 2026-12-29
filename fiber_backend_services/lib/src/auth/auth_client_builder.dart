@@ -91,7 +91,7 @@ final class AuthClientBuilder extends AuthClient {
   void onSignUp(
     Future<void> Function(Account account, Map<String, Object?> fields) write,
   ) {
-    _seal.check('sign-up', _onSignUp);
+    _seal.check(setting: 'sign-up', current: _onSignUp);
     _onSignUp = write;
   }
 
@@ -104,7 +104,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] for a second condition, and a
   /// [StateError] once `auth` is initialized.
   void admits(Future<Admission> Function(Account account) condition) {
-    _seal.check('admission', _admits);
+    _seal.check(setting: 'admission', current: _admits);
     _admits = condition;
   }
 
@@ -118,7 +118,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void trustNewDevices() {
-    _seal.check('device trust', _trustsNewDevices ? true : null);
+    _seal.check(setting: 'device trust', current: _trustsNewDevices ? true : null);
     _trustsNewDevices = true;
   }
 
@@ -140,7 +140,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void requireVerifiedEmail() {
-    _seal.check('email verification', _verifiesEmailFirst ? true : null);
+    _seal.check(setting: 'email verification', current: _verifiesEmailFirst ? true : null);
     _verifiesEmailFirst = true;
   }
 
@@ -171,7 +171,7 @@ final class AuthClientBuilder extends AuthClient {
     SmtpClient<AuthMail>? reauthenticationCode,
     SmtpClient<AuthMail>? emailChangeCode,
   }) {
-    _seal.check('emails', _emails.isEmpty ? null : _emails);
+    _seal.check(setting: 'emails', current: _emails.isEmpty ? null : _emails);
     _emails.addAll({
       TokenPurpose.signIn: ?signInCode,
       TokenPurpose.passwordReset: ?passwordReset,
@@ -205,8 +205,8 @@ final class AuthClientBuilder extends AuthClient {
       throw ArgumentError.value(prefix, 'prefix', 'must be + and digits');
     }
     _seal.check(
-      'phone prefix $prefix',
-      _phonePrefixes.contains(prefix) ? 1 : null,
+      setting: 'phone prefix $prefix',
+      current: _phonePrefixes.contains(prefix) ? 1 : null,
     );
     _phonePrefixes.add(prefix);
   }
@@ -226,7 +226,7 @@ final class AuthClientBuilder extends AuthClient {
     if (limit < 1 || limit > 100000) {
       throw ArgumentError.value(limit, 'limit', 'must be 1 to 100000');
     }
-    _seal.check('SMS per hour', _smsPerHour);
+    _seal.check(setting: 'SMS per hour', current: _smsPerHour);
     _smsPerHour = limit;
   }
 
@@ -244,7 +244,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void smsText(String Function(AuthSms sms) text) {
-    _seal.check('SMS text', _smsText);
+    _seal.check(setting: 'SMS text', current: _smsText);
     _smsText = text;
   }
 
@@ -271,7 +271,7 @@ final class AuthClientBuilder extends AuthClient {
     SmtpClient<AuthNotice>? newDevice,
     SmtpClient<AuthNotice>? passwordChanged,
   }) {
-    _seal.check('notices', _notices.isEmpty ? null : _notices);
+    _seal.check(setting: 'notices', current: _notices.isEmpty ? null : _notices);
     _notices.addAll({
       AuthNoticeKind.accountExists: ?accountExists,
       AuthNoticeKind.emailChanged: ?emailChanged,
@@ -293,7 +293,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void rejectBreachedPasswords() {
-    _seal.check('leaked passwords', _rejectsBreached ? true : null);
+    _seal.check(setting: 'leaked passwords', current: _rejectsBreached ? true : null);
     _rejectsBreached = true;
   }
 
@@ -311,7 +311,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once `auth` is initialized.
   void requireMfa() {
-    _seal.check('second factor', _requiresMfa ? true : null);
+    _seal.check(setting: 'second factor', current: _requiresMfa ? true : null);
     _requiresMfa = true;
   }
 
@@ -334,7 +334,7 @@ final class AuthClientBuilder extends AuthClient {
         'must be 1 to 64 characters, no colon',
       );
     }
-    _seal.check('authenticator issuer', _totpIssuer);
+    _seal.check(setting: 'authenticator issuer', current: _totpIssuer);
     _totpIssuer = issuer;
   }
 
@@ -366,7 +366,7 @@ final class AuthClientBuilder extends AuthClient {
   /// [StateError] once `auth` is initialized.
   void openId(String name) {
     AuthClient._name.check(name);
-    _seal.check('OpenID provider $name', _openIds.contains(name) ? 1 : null);
+    _seal.check(setting: 'OpenID provider $name', current: _openIds.contains(name) ? 1 : null);
     _openIds.add(name);
   }
 
@@ -385,7 +385,7 @@ final class AuthClientBuilder extends AuthClient {
   /// Throws a [DuplicateDeclarationError] for a kind muted twice, and a
   /// [StateError] once `auth` is initialized.
   void muteNotice(AuthNoticeKind kind) {
-    _seal.check('muted ${kind.name}', _muted.contains(kind) ? kind : null);
+    _seal.check(setting: 'muted ${kind.name}', current: _muted.contains(kind) ? kind : null);
     _muted.add(kind);
   }
 }

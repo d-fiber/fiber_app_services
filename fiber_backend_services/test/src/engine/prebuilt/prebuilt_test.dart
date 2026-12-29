@@ -46,7 +46,7 @@ void main() {
     addTearDown(() => prebuilt.delete(recursive: true));
   });
 
-  void carry(String target, {String? sum, List<int>? bytes}) {
+  void carry({required String target, String? sum, List<int>? bytes}) {
     final folder = Directory('${prebuilt.path}/$target')..createSync();
     File('${folder.path}/$name').writeAsBytesSync(bytes ?? library);
     File('${folder.path}/manifest.json').writeAsStringSync(
@@ -91,7 +91,7 @@ void main() {
 
   group('prebuiltLibrary', () {
     test('hands the library of a target whose SHA-256 matches its manifest', () {
-      carry('linux-x64');
+      carry(target: 'linux-x64');
 
       final found = prebuiltLibrary(prebuilt, target: 'linux-x64');
 
@@ -99,7 +99,7 @@ void main() {
     });
 
     test('refuses a library whose bytes do not match its manifest, naming both sums', () {
-      carry('linux-x64', bytes: utf8.encode('changed by hand'));
+      carry(target: 'linux-x64', bytes: utf8.encode('changed by hand'));
 
       expect(
         () => prebuiltLibrary(prebuilt, target: 'linux-x64'),
@@ -114,14 +114,14 @@ void main() {
     });
 
     test('refuses a manifest whose SHA-256 is another', () {
-      carry('linux-x64', sum: '0' * 64);
+      carry(target: 'linux-x64', sum: '0' * 64);
 
       expect(() => prebuiltLibrary(prebuilt, target: 'linux-x64'), throwsA(isA<PrebuiltError>()));
     });
 
     test('refuses a target the package does not carry, naming those it carries', () {
-      carry('linux-x64');
-      carry('macos-arm64');
+      carry(target: 'linux-x64');
+      carry(target: 'macos-arm64');
 
       expect(
         () => prebuiltLibrary(prebuilt, target: 'linux-riscv64'),

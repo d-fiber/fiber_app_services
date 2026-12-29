@@ -76,8 +76,8 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   ///
   /// [account] gives the token of the container, unless the address names
   /// an emulator; [client] gives up after two minutes by default.
-  static Future<GcsObjectStore> initialize(
-    GcsBucketUrl url, {
+  static Future<GcsObjectStore> initialize({
+    required GcsBucketUrl url,
     GoogleServiceAccount? account,
     CloudClient? client,
   }) async {
@@ -99,9 +99,9 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
 
   /// Stores [bytes] under [key], its metadata and its bytes in one
   /// multipart call.
-  Future<void> _write(
-    String key,
-    Uint8List bytes, {
+  Future<void> _write({
+    required String key,
+    required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
     required bool inline,
@@ -126,9 +126,9 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     required Visibility visibility,
     required String contentType,
     required bool inline,
-  }) => _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline);
+  }) => _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline);
 
-  Future<Uint8List?> _read(String key, Visibility visibility) => cloudCall(
+  Future<Uint8List?> _read({required String key, required Visibility visibility}) => cloudCall(
     () => _store.get(
       key,
       now: Clock.now(),
@@ -136,22 +136,19 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
     ),
   );
 
-  Future<Uint8List?> _readAtMost(
-    String key,
-    Visibility visibility,
-    int maxBytes,
-  ) => cloudCall(
-    () => _store.get(
-      key,
-      now: Clock.now(),
-      private: visibility == Visibility.private,
-      maxBytes: maxBytes,
-    ),
-  );
+  Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) =>
+      cloudCall(
+        () => _store.get(
+          key,
+          now: Clock.now(),
+          private: visibility == Visibility.private,
+          maxBytes: maxBytes,
+        ),
+      );
 
   /// Removes each of [keys], one after the other; a key already gone is
   /// no failure.
-  Future<void> _remove(Iterable<String> keys, Visibility visibility) => cloudCall(
+  Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) => cloudCall(
     () => _store.remove(
       keys.toList(),
       now: Clock.now(),
@@ -193,7 +190,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
       ),
     );
     return ObjectListing(
-      page.objects.map((object) => ListedObject(object.key, object.changed)).toList(),
+      objects: page.objects.map((object) => ListedObject(key: object.key, modified: object.changed)).toList(),
       isComplete: page.isComplete,
     );
   }
@@ -205,7 +202,7 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
   /// [validity], signed by the account through IAM, or the plain download
   /// address against an emulator.
   @override
-  Future<Uri> signedUrl(String key, Duration validity) => cloudCall(
+  Future<Uri> signedUrl({required String key, required Duration validity}) => cloudCall(
     () => _store.signedUrl(key, now: Clock.now(), validity: validity),
   );
 
@@ -214,14 +211,14 @@ final class GcsObjectStore with ServiceResumable implements CheckedObjectStore, 
 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
-    get: () => _read(key, visibility),
+    get: () => _read(key: key, visibility: visibility),
     save: (bytes, {required contentType, required inline}) =>
-        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
-    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
-    getRange: (start, end) => rangeOf(key, visibility, start, end),
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
+    getRange: (start, end) => rangeOf(key: key, visibility: visibility, start: start, end: end),
   );
 
   @override
   ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
-      ObjectEntries(delete: () => _remove(keys, visibility));
+      ObjectEntries(() => _remove(keys: keys, visibility: visibility));
 }

@@ -49,7 +49,8 @@ void main() {
   setUp(() async => provider = await FakeProvider.start());
   tearDown(() => provider.dispose());
 
-  String basic(String user, String secret) => 'Basic ${base64.encode(utf8.encode('$user:$secret'))}';
+  String basic({required String user, required String secret}) =>
+      'Basic ${base64.encode(utf8.encode('$user:$secret'))}';
 
   group('Twilio', () {
     Future<TwilioSender> sender() => TwilioSender.initialize(
@@ -82,10 +83,10 @@ void main() {
     });
 
     test('posts the message as a form, signed in with the key', () async {
-      provider.answers['/2010-04-01/Accounts/AC1/Messages.json'] = const ProviderAnswer(201, body: '{}');
+      provider.answers['/2010-04-01/Accounts/AC1/Messages.json'] = const ProviderAnswer(status: 201, body: '{}');
       await (await sender()).send(message);
       final request = provider.received.single;
-      expect(request.headers['authorization'], basic('SK1', 'key-secret'));
+      expect(request.headers['authorization'], basic(user: 'SK1', secret: 'key-secret'));
       expect(request.form, {
         'To': '+33612345678',
         'Body': 'Your code is 123456',
@@ -95,12 +96,12 @@ void main() {
 
     test('tries a 429 again, and refuses a 400 for good', () async {
       const path = '/2010-04-01/Accounts/AC1/Messages.json';
-      provider.answers[path] = const ProviderAnswer(429, body: '{"code":20429}');
+      provider.answers[path] = const ProviderAnswer(status: 429, body: '{"code":20429}');
       await expectLater(
         (await sender()).send(message),
         throwsA(isA<CloudUnavailable>()),
       );
-      provider.answers[path] = const ProviderAnswer(400, body: '{"code":21211}');
+      provider.answers[path] = const ProviderAnswer(status: 400, body: '{"code":21211}');
       await expectLater((await sender()).send(message), throwsA(isA<CloudRefusal>()));
     });
   });
@@ -110,7 +111,7 @@ void main() {
       'publishes to the number as a transactional message, signed',
       () async {
         final sender = await SnsSender.initialize(
-          await AwsApi.initialize(
+          api: await AwsApi.initialize(
             region: 'eu-west-3',
             service: 'sns',
             credentials: await AwsCredentialChain.initialize(
@@ -147,11 +148,11 @@ void main() {
 
     test('tries a throttled 400 again', () async {
       provider.answers['/'] = const ProviderAnswer(
-        400,
+        status: 400,
         body: '<ErrorResponse><Error><Code>Throttling</Code></Error></ErrorResponse>',
       );
       final sender = await SnsSender.initialize(
-        await AwsApi.initialize(
+        api: await AwsApi.initialize(
           region: 'eu-west-3',
           service: 'sns',
           credentials: await AwsCredentialChain.initialize(
@@ -179,10 +180,10 @@ void main() {
     test(
       'posts the number without its plus, and unicode when needed',
       () async {
-        provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"0"}]}');
+        provider.answers['/sms/json'] = const ProviderAnswer(status: 200, body: '{"messages":[{"status":"0"}]}');
         await (await sender()).send(SmsMessage(to: '+33612345678', text: 'Code : é'));
         final request = provider.received.single;
-        expect(request.headers['authorization'], basic('key', 'secret'));
+        expect(request.headers['authorization'], basic(user: 'key', secret: 'secret'));
         expect(request.form, {
           'from': 'Scribe',
           'to': '33612345678',
@@ -193,12 +194,12 @@ void main() {
     );
 
     test('reads the status of the message in a 200', () async {
-      provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"1"}]}');
+      provider.answers['/sms/json'] = const ProviderAnswer(status: 200, body: '{"messages":[{"status":"1"}]}');
       await expectLater(
         (await sender()).send(message),
         throwsA(isA<CloudUnavailable>()),
       );
-      provider.answers['/sms/json'] = const ProviderAnswer(200, body: '{"messages":[{"status":"7"}]}');
+      provider.answers['/sms/json'] = const ProviderAnswer(status: 200, body: '{"messages":[{"status":"7"}]}');
       await expectLater((await sender()).send(message), throwsA(isA<CloudRefusal>()));
     });
   });
@@ -206,7 +207,7 @@ void main() {
   group(
     'Brevo',
     () => test('posts a transactional message with the key in a header', () async {
-      provider.answers['/v3/transactionalSMS/send'] = const ProviderAnswer(201, body: '{}');
+      provider.answers['/v3/transactionalSMS/send'] = const ProviderAnswer(status: 201, body: '{}');
       await (await BrevoSender.initialize(
         key: 'xkeysib-1',
         sender: 'Scribe',
@@ -225,9 +226,9 @@ void main() {
 
   group('OVHcloud', () {
     test('signs the job with the secret, on the time of the server', () async {
-      provider.answers['/1.0/auth/time'] = const ProviderAnswer(200, body: '1791677479');
+      provider.answers['/1.0/auth/time'] = const ProviderAnswer(status: 200, body: '1791677479');
       provider.answers['/1.0/sms/sms-ab1-1/jobs'] = const ProviderAnswer(
-        200,
+        status: 200,
         body: '{"ids":[1],"invalidReceivers":[]}',
       );
       await (await OvhSender.initialize(
@@ -256,9 +257,9 @@ void main() {
     test(
       'refuses a number OVHcloud lists as invalid, though it answers 200',
       () async {
-        provider.answers['/1.0/auth/time'] = const ProviderAnswer(200, body: '1791677479');
+        provider.answers['/1.0/auth/time'] = const ProviderAnswer(status: 200, body: '1791677479');
         provider.answers['/1.0/sms/sms-ab1-1/jobs'] = const ProviderAnswer(
-          200,
+          status: 200,
           body: '{"ids":[],"invalidReceivers":["+33612345678"]}',
         );
         final sender = await OvhSender.initialize(

@@ -88,8 +88,8 @@ final List<Caller?> signUpCallers = [];
 /// account must not be created. With [verifiedEmail], a sign-up by password
 /// proves its address before the account exists. [phonePrefixes] are the
 /// numbers the role signs in by SMS, [smsPerHour] its hourly budget.
-AuthClient testRole(
-  String name, {
+AuthClient testRole({
+  required String name,
   bool failSignUp = false,
   bool verifiedEmail = false,
   Admission admission = const Admitted(),
@@ -159,8 +159,8 @@ Future<void> breakMail() async {
   SmtpCapability.reset();
   _outbox = null;
   SmtpCapability.initializeWith(
-    await SmtpMailer.initialize(MailUrl.parse('smtp://127.0.0.1:1'), timeout: const Duration(seconds: 1)),
-    from: MailAddress('accounts@example.com'),
+    await SmtpMailer.initialize(url: MailUrl.parse('smtp://127.0.0.1:1'), timeout: const Duration(seconds: 1)),
+    from: MailAddress(email: 'accounts@example.com'),
   );
 }
 
@@ -189,7 +189,7 @@ List<AuthMail> sentMails() => [
 /// await asRequest(() => user.passwords.requestReset(email));
 /// final link = (await mailsOf(TokenPurpose.passwordReset)).last.secret;
 /// ```
-Future<List<AuthMail>> mailsOf(TokenPurpose purpose, {int count = 1}) async {
+Future<List<AuthMail>> mailsOf({required TokenPurpose purpose, int count = 1}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 5));
   while (true) {
     final mails = [
@@ -203,7 +203,7 @@ Future<List<AuthMail>> mailsOf(TokenPurpose purpose, {int count = 1}) async {
 
 /// The secret of the last reset link sent, once it is.
 Future<String> lastResetLink({int count = 1}) async =>
-    (await mailsOf(TokenPurpose.passwordReset, count: count)).last.secret;
+    (await mailsOf(purpose: TokenPurpose.passwordReset, count: count)).last.secret;
 
 /// The notices `auth` sent with scribe's templates since [openAuth].
 List<AuthNotice> sentNotices() => [
@@ -231,13 +231,13 @@ final Random _random = Random();
 
 /// Runs [body] as a request from an address no other test uses.
 Future<T> asRequest<T>(Future<T> Function() body) => RequestScope.run(
-  RequestScope(
+  scope: RequestScope(
     requestId: Identifier.next(),
     ip:
         '10.${_random.nextInt(256)}.${_random.nextInt(256)}.'
         '${_random.nextInt(256)}',
   ),
-  body,
+  body: body,
 );
 
 /// Makes every limit of `auth` count through a Valkey that cannot be
@@ -266,11 +266,11 @@ Future<void> useUnreachableLimiter() async {
 String freshEmail() => 'person-${Identifier.next().substring(24)}@example.com';
 
 /// A device no other test uses, with [token] when given.
-DeviceProof freshDevice({String? token}) => DeviceProof('device-${Identifier.next().substring(24)}', token: token);
+DeviceProof freshDevice({String? token}) => DeviceProof(id: 'device-${Identifier.next().substring(24)}', token: token);
 
 /// The nonce [role] issues to [device] for a sign-in through a provider,
 /// asked from an address no other test uses.
-Future<String> issuedNonce(AuthClient role, DeviceProof device) async =>
+Future<String> issuedNonce({required AuthClient role, required DeviceProof device}) async =>
     (await asRequest(() => role.signIn.nonce(device: device)) as NonceIssued).nonce;
 
 /// The code an authenticator app shows at [at] for [secret], the base32
@@ -279,7 +279,8 @@ Future<String> issuedNonce(AuthClient role, DeviceProof device) async =>
 /// ```dart
 /// await user.mfa.confirmTotp(caller, totpCodeOf(started.secret, clock.now()));
 /// ```
-String totpCodeOf(String secret, DateTime at) => totpCode(_base32(secret), at.millisecondsSinceEpoch ~/ 30000);
+String totpCodeOf({required String secret, required DateTime at}) =>
+    totpCode(_base32(secret), at.millisecondsSinceEpoch ~/ 30000);
 
 /// The bytes [text] holds in the base32 of RFC 4648, without padding.
 List<int> _base32(String text) {

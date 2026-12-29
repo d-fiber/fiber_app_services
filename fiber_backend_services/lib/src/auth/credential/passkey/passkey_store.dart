@@ -54,11 +54,7 @@ final class PasskeyStore {
   /// Keeps the passkey [checked] for [accountId], named [name], and
   /// answers it, or null when its credential is already registered or the
   /// account holds [perAccount] passkeys.
-  Future<Passkey?> add(
-    AccountId accountId,
-    kit.NewPasskey checked, {
-    String? name,
-  }) async {
+  Future<Passkey?> add({required AccountId accountId, required kit.NewPasskey checked, String? name}) async {
     if ((await account(accountId).get()).length >= perAccount) return null;
     final written = await passkeyTable.insert(
       PasskeyDraft(
@@ -91,7 +87,7 @@ final class PasskeyStore {
   /// passkeys sign zero every time, and are not counted. The new count is
   /// written in the same statement that compares it, so two uses at once
   /// cannot both pass with one count.
-  Future<bool> used(PasskeyId id, {required int signCount, required bool isCounted}) async {
+  Future<bool> used({required PasskeyId id, required int signCount, required bool isCounted}) async {
     final written = await passkeyTable
         .where((o) {
           o.id.eq(id);

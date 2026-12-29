@@ -81,7 +81,7 @@ final class PageRequest {
         field: 'offset',
       );
     }
-    checkPageSize(size, maxSize);
+    checkPageSize(size: size, maxSize: maxSize);
     return PageRequest._(offset, size);
   }
 
@@ -96,8 +96,8 @@ final class PageRequest {
     int maxOffset = defaultMaxOffset,
   }) {
     return PageRequest(
-      offset: readQueryNumber(query, 'offset', 0),
-      size: readQueryNumber(query, 'size', defaultSize),
+      offset: readQueryNumber(query: query, name: 'offset', fallback: 0),
+      size: readQueryNumber(query: query, name: 'size', fallback: defaultSize),
       maxSize: maxSize,
       maxOffset: maxOffset,
     );

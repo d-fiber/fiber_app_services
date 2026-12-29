@@ -65,7 +65,7 @@ void main() {
   tearDown(Logger.reset);
 
   test('writes one JSON object per line by default', () {
-    const Logger('test:log').info('hello', fields: {'count': 2});
+    const Logger('test:log').info(message: 'hello', fields: {'count': 2});
 
     final entry = jsonDecode(lines.single) as Map<String, Object?>;
     expect(entry['severity'], 'INFO');
@@ -81,7 +81,7 @@ void main() {
       Logger.configure(format: format);
 
       const Logger('test:log').warning(
-        'call failed',
+        message: 'call failed',
         fields: {
           'url': Uri.parse('postgres://app:hunter2@db/x'),
           'targets': {const _Target()},
@@ -98,7 +98,7 @@ void main() {
       expect(line, contains('page=2'), reason: '$format');
     }
     Logger.configure(format: LogFormat.json);
-    const Logger('test:log').info('kept', fields: {'count': 2, 'ok': true});
+    const Logger('test:log').info(message: 'kept', fields: {'count': 2, 'ok': true});
     final entry = jsonDecode(lines.last) as Map<String, Object?>;
     expect(entry['count'], 2);
     expect(entry['ok'], true);
@@ -112,7 +112,7 @@ void main() {
         Logger.configure(format: format);
 
         const Logger('test:log').error(
-          'job failed',
+          message: 'job failed',
           fields: {
             'value': const _Unprintable(),
             'nested': {
@@ -134,7 +134,7 @@ void main() {
   test('writes text lines when LOG_FORMAT is text, in any case', () {
     Logger.configureFrom(Environment({'LOG_FORMAT': 'Text'}));
 
-    const Logger('test:log').warning('slow', fields: {'ms': 40});
+    const Logger('test:log').warning(message: 'slow', fields: {'ms': 40});
 
     expect(lines.single, 'WARNING [test:log] slow ms=40');
   });
@@ -143,8 +143,8 @@ void main() {
     Logger.configureFrom(Environment({'LOG_LEVEL': 'WARNING'}));
 
     const Logger('test:log')
-      ..info('quiet')
-      ..error('loud');
+      ..info(message: 'quiet')
+      ..error(message: 'loud');
 
     expect(lines, hasLength(1));
     expect(lines.single, contains('loud'));

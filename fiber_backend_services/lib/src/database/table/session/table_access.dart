@@ -68,7 +68,7 @@ abstract base class _TableAccess<
   );
 
   /// The access of [table], past the owner filter when [system] is given.
-  _TableAccess(this.table, this.system);
+  _TableAccess({required this.table, required this.system});
 
   /// Every row this session lets the caller reach.
   AllRows<T, K, W, U, D> get all;
@@ -143,40 +143,37 @@ abstract base class _TableAccess<
   }) {
     if (statement.holdsNul) throw _nulText;
     final run = table.access.run(caller, system: system != null, scoped: false, sql: statement.text);
-    return _execute(statement.text, statement.parameters, run, fromReplica: fromReplica);
+    return _execute(sql: statement.text, parameters: statement.parameters, run: run, fromReplica: fromReplica);
   }
 
   /// Runs [compiled], a statement the kit wrote whole, as [execute] runs
   /// one: refused when a value holds NUL, counted, timed, and under the
   /// settings the kit decided.
   @internal
-  Future<PostgresAnswer> executeCompiled(
-    QueryCompiled compiled, {
-    bool fromReplica = false,
-  }) {
+  Future<PostgresAnswer> executeCompiled({required QueryCompiled compiled, bool fromReplica = false}) {
     if (SqlStatement.anyHoldsNul(compiled.parameters)) throw _nulText;
-    return _execute(compiled.sql, compiled.parameters, compiled.run, fromReplica: fromReplica);
+    return _execute(sql: compiled.sql, parameters: compiled.parameters, run: compiled.run, fromReplica: fromReplica);
   }
 
   /// Runs [sql] with [parameters] as [run] says, counted and timed.
-  Future<PostgresAnswer> _execute(
-    String sql,
-    List<Object?> parameters,
-    AccessRun run, {
+  Future<PostgresAnswer> _execute({
+    required String sql,
+    required List<Object?> parameters,
+    required AccessRun run,
     required bool fromReplica,
   }) async {
     try {
       final result = await Postgres.measured(
-        table.schema.name,
-        sql,
-        () => _run(sql, parameters, run, fromReplica: fromReplica),
+        table: table.schema.name,
+        sql: sql,
+        statement: () => _run(sql: sql, parameters: parameters, run: run, fromReplica: fromReplica),
       );
       if (!run.isRead) Reactions.written(table.schema.name);
       return result;
     } on PostgresServerError catch (error) {
       if (!table.access.isUnreadable(reads: run.isRead, code: error.code)) rethrow;
       _log.warning(
-        'read refused for a value its column cannot read',
+        message: 'read refused for a value its column cannot read',
         fields: {'table': table.schema.name, 'code': error.code},
       );
       throw unreadableValueRefusal;
@@ -193,27 +190,27 @@ abstract base class _TableAccess<
   /// of `fiber.owner` and whether `fiber.scope` is `system` as the actor of
   /// the change; plain, it would name nobody, or whoever the transaction
   /// last ran a statement for.
-  Future<PostgresAnswer> _run(
-    String sql,
-    List<Object?> parameters,
-    AccessRun run, {
+  Future<PostgresAnswer> _run({
+    required String sql,
+    required List<Object?> parameters,
+    required AccessRun run,
     required bool fromReplica,
   }) {
     final settings = run.settings;
     if (settings == null) {
       return Postgres.plain(
-        sql,
-        parameters,
+        sql: sql,
+        parameters: parameters,
         fromReplica: fromReplica,
       );
     }
     final past = system;
     if (run.isBypass && past != null) {
-      Postgres.recordBypass(past, table.schema.name, sql);
+      Postgres.recordBypass(system: past, table: table.schema.name, sql: sql);
     }
     return Postgres.execute(
-      sql,
-      parameters,
+      sql: sql,
+      parameters: parameters,
       fromReplica: fromReplica,
       scope: RowScope.of(settings),
     );
@@ -264,10 +261,10 @@ abstract base class _TableAccess<
   /// Runs the statement of a write on keys or rows, [written], with the
   /// values [values] it names, and answers what [answer] reads of its
   /// result.
-  Future<WriteResult<R>> _runWritten<R>(
-    AccessWritten written,
-    List<Object?> values,
-    R Function(PostgresAnswer result) answer, {
+  Future<WriteResult<R>> _runWritten<R>({
+    required AccessWritten written,
+    required List<Object?> values,
+    required R Function(PostgresAnswer result) answer,
     String returning = '',
   }) async {
     switch (decided(written)) {
@@ -275,7 +272,7 @@ abstract base class _TableAccess<
         return Rejected(refusal);
       case Written(value: final decided):
         final statement = SqlStatement();
-        writeTemplate(statement, decided!.head, values);
+        writeTemplate(statement: statement, template: decided!.head, values: values);
         statement.write(returning);
         return WriteFailure.capture(table.schema.name, () async => answer(await execute(statement)));
     }

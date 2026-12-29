@@ -80,7 +80,7 @@ const _teamMembers = MembershipSchema(
   memberType: 'uuid',
 );
 
-TableSchema _expiring({required bool nullable}) => TableSchema(
+TableSchema _expiring(bool nullable) => TableSchema(
   'teams',
   [
     _id,
@@ -180,14 +180,14 @@ void main() {
 
   test('indexes the expiry column only where it is set', () {
     expect(
-      _expiring(nullable: true).createSql,
+      _expiring(true).createSql,
       contains(
         'CREATE INDEX "teams_deleted_at" ON "teams" ("deleted_at") '
         'WHERE "deleted_at" IS NOT NULL;',
       ),
     );
     expect(
-      _expiring(nullable: false).createSql,
+      _expiring(false).createSql,
       contains('CREATE INDEX "teams_deleted_at" ON "teams" ("deleted_at");'),
     );
   });

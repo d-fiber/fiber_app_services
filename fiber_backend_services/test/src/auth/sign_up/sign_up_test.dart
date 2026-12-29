@@ -34,10 +34,10 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
-  final admin = testRole('admin');
-  final failing = testRole('failing', failSignUp: true);
-  final verified = testRole('verified', verifiedEmail: true);
+  final user = testRole(name: 'user');
+  final admin = testRole(name: 'admin');
+  final failing = testRole(name: 'failing', failSignUp: true);
+  final verified = testRole(name: 'verified', verifiedEmail: true);
 
   setUp(() => openAuth([user, admin, failing, verified]));
   tearDown(closeAuth);
@@ -262,9 +262,9 @@ void main() {
   });
 
   group('in a role that requires a verified email', () {
-    Future<SignInResult> signUp(
-      String email,
-      DeviceProof device, {
+    Future<SignInResult> signUp({
+      required String email,
+      required DeviceProof device,
       String password = 'a good password',
       Map<String, Object?> fields = const {'first_name': 'Ada'},
     }) => asRequest(
@@ -281,7 +281,7 @@ void main() {
       () async {
         final email = freshEmail();
         final device = freshDevice();
-        final pending = await signUp(email, device);
+        final pending = await signUp(email: email, device: device);
         expect(pending, isA<ChallengeRequired>());
         expect(
           await accountTable.where((o) => o.role.eq('verified')..email.eq(email)).one(),
@@ -309,7 +309,7 @@ void main() {
               email: email,
               password: 'a good password',
               device: DeviceProof(
-                device.id,
+                id: device.id,
                 token: created.session.deviceToken,
               ),
             ),
@@ -322,7 +322,7 @@ void main() {
     test('answers a taken address the same, and tells its owner', () async {
       final email = freshEmail();
       final device = freshDevice();
-      final pending = await signUp(email, device) as ChallengeRequired;
+      final pending = await signUp(email: email, device: device) as ChallengeRequired;
       await asRequest(
         () => verified.signIn.confirm(
           challenge: pending.challenge,
@@ -331,7 +331,7 @@ void main() {
         ),
       );
       forgetSentMails();
-      final again = await signUp(email, freshDevice(), password: 'another one');
+      final again = await signUp(email: email, device: freshDevice(), password: 'another one');
       expect(again, isA<ChallengeRequired>());
       expect(sentMails(), isEmpty, reason: 'no code goes to a taken address');
       expect(sentNotices().map((n) => [n.kind, n.email]), [
@@ -351,8 +351,8 @@ void main() {
 
     test('refuses fields that JSON cannot keep until the code', () async {
       final result = await signUp(
-        freshEmail(),
-        freshDevice(),
+        email: freshEmail(),
+        device: freshDevice(),
         fields: {'when': DateTime.now()},
       );
       expect((result as SignInRefused).reason, SignInRefusal.invalidInput);

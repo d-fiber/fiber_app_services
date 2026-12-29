@@ -55,7 +55,7 @@ abstract interface class ProviderWay {
 
   /// Reads the credential of [method] that names [subject], answering the
   /// account it links.
-  Future<kit.SignInAnswer> linked(String method, {required String subject});
+  Future<kit.SignInAnswer> linked({required String method, required String subject});
 
   /// Seals the grant again in the credential just read for [account].
   Future<void> reseal(Account account);

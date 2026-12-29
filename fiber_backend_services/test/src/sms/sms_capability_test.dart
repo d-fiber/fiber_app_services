@@ -66,7 +66,8 @@ final class _SilentSender implements SmsSender {
 final class _BrokenStore implements CacheStore {
   Future<String?> _read(String key) async => throw StateError('store at +33612345678 broken');
 
-  Future<void> _write(String key, String value, Duration ttl) async => throw StateError('store at +33612345678 gone');
+  Future<void> _write({required String key, required String value, required Duration ttl}) async =>
+      throw StateError('store at +33612345678 gone');
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError('${invocation.memberName}');
@@ -74,7 +75,7 @@ final class _BrokenStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 }
 
@@ -124,9 +125,9 @@ void main() {
   test('refuses a national number, an empty text and a long one', () async {
     SmsCapability.fake();
     for (final each in [
-      const _Refused('06 12 34 56 78', text: 'Hello'),
-      const _Refused('+33612345678', text: ''),
-      _Refused('+33612345678', text: 'x' * 641),
+      const _Refused(to: '06 12 34 56 78', text: 'Hello'),
+      const _Refused(to: '+33612345678', text: ''),
+      _Refused(to: '+33612345678', text: 'x' * 641),
     ]) {
       final to = each.to;
       final text = each.text;
@@ -152,7 +153,7 @@ void main() {
     final message = SmsMessage(to: '+33612345678', text: 'Hello');
     await SmsCapability.deliver(message);
     expect(sender.sent, [message]);
-    SmsCapability.initializeWith(_Sender(const CloudRefusal(400, 'unreachable')));
+    SmsCapability.initializeWith(_Sender(const CloudRefusal(status: 400, message: 'unreachable')));
     await SmsCapability.deliver(message);
   });
 
@@ -161,7 +162,7 @@ void main() {
     Logger.configure(sink: lines.add);
     addTearDown(Logger.reset);
     SmsCapability.initializeWith(
-      _Sender(const CloudRefusal(400, "The 'To' number +33612345678 is wrong")),
+      _Sender(const CloudRefusal(status: 400, message: "The 'To' number +33612345678 is wrong")),
     );
     await SmsCapability.deliver(SmsMessage(to: '+33612345678', text: 'Hi'));
     expect(lines.join(), isNot(contains('612345678')));
@@ -172,7 +173,7 @@ void main() {
     // Arrange
     final store = MemoryCacheStore();
     CacheStore.use(store);
-    SmsCapability.initializeWith(_Sender(const CloudRefusal(400, 'unreachable')));
+    SmsCapability.initializeWith(_Sender(const CloudRefusal(status: 400, message: 'unreachable')));
     final message = SmsMessage(to: '+33612345678', text: 'Hello');
 
     // Act
@@ -331,5 +332,5 @@ final class _Refused {
   final String to;
   final String text;
 
-  const _Refused(this.to, {required this.text});
+  const _Refused({required this.to, required this.text});
 }

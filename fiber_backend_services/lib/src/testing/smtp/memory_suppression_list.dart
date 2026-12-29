@@ -48,7 +48,7 @@ final class MemorySuppressionList implements SuppressionList {
   };
 
   @override
-  Future<void> suppress(MailAddress address, String reason) async =>
+  Future<void> suppress({required MailAddress address, required String reason}) async =>
       reasons.putIfAbsent(fingerprint(address), () => reason);
 
   @override

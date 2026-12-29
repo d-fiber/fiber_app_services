@@ -76,12 +76,7 @@ final class Reply {
 
   /// The reply with [status], [headers] and [body], and the [cookies] its
   /// `Set-Cookie` headers set, one per header.
-  const Reply(
-    this.status, {
-    required this.headers,
-    required this.body,
-    this.cookies = const [],
-  });
+  const Reply({required this.status, required this.headers, required this.body, this.cookies = const []});
 }
 
 /// Serves [handler] on a free loopback port, sends it one [method] request
@@ -127,7 +122,7 @@ Future<Reply> send(
       (name, values) => received[name] = values.join(','),
     );
     return Reply(
-      response.statusCode,
+      status: response.statusCode,
       headers: received,
       body: text,
       cookies: response.headers[HttpHeaders.setCookieHeader] ?? const [],

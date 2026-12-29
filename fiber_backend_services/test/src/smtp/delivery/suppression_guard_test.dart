@@ -38,13 +38,13 @@ void main() {
 
   test('holds back an address refused for good, until it is lifted', () async {
     final suppressions = MemorySuppressionList();
-    final eve = MailAddress('eve@example.com');
+    final eve = MailAddress(email: 'eve@example.com');
     SmtpCapability.initializeWith(
       FailingMailer(MailRefused('550 [redacted] unknown', recipients: [eve])),
       from: h.sender,
       suppressions: suppressions,
     );
-    await SmtpCapability.deliver(h.hello.render('Eve', to: eve));
+    await SmtpCapability.deliver(h.hello.render(data: 'Eve', to: eve));
     expect(suppressions.reasons.values, ['550 [redacted] unknown']);
     final mailer = MemoryMailer();
     SmtpCapability.initializeWith(
@@ -52,10 +52,10 @@ void main() {
       from: h.sender,
       suppressions: suppressions,
     );
-    await SmtpCapability.deliver(h.hello.render('Eve', to: eve));
+    await SmtpCapability.deliver(h.hello.render(data: 'Eve', to: eve));
     expect(mailer.sent, isEmpty);
     await SmtpCapability.unsuppress(eve);
-    await SmtpCapability.deliver(h.hello.render('Eve', to: eve));
+    await SmtpCapability.deliver(h.hello.render(data: 'Eve', to: eve));
     expect(mailer.sent, hasLength(1));
   });
 
@@ -66,12 +66,12 @@ void main() {
       from: h.sender,
       suppressions: suppressions,
     );
-    await SmtpCapability.deliver(h.hello.render('Ada', to: h.ada));
+    await SmtpCapability.deliver(h.hello.render(data: 'Ada', to: h.ada));
     expect(suppressions.reasons, isEmpty);
   });
 
   group('over SMTP, a recipient refused', () {
-    final eve = MailAddress('eve@example.com');
+    final eve = MailAddress(email: 'eve@example.com');
     late FakeSmtpServer server;
     late MemorySuppressionList suppressions;
 
@@ -81,7 +81,7 @@ void main() {
       );
       addTearDown(server.dispose);
       suppressions = MemorySuppressionList();
-      final mailer = await SmtpMailer.initialize(MailUrl.parse(server.url));
+      final mailer = await SmtpMailer.initialize(url: MailUrl.parse(server.url));
       addTearDown(mailer.dispose);
       SmtpCapability.initializeWith(
         mailer,
@@ -95,7 +95,7 @@ void main() {
       () async {
         await refuseEve('550 5.1.1 <eve@example.com> unknown\r\n');
         await SmtpCapability.deliver(
-          h.hello.render('All', to: eve, cc: [h.ada]),
+          h.hello.render(data: 'All', to: eve, cc: [h.ada]),
         );
         expect(
           server.received.where((line) => line.startsWith('RCPT')),
@@ -116,7 +116,7 @@ void main() {
       () async {
         await refuseEve('554 5.7.1 Relay access denied\r\n');
         await expectLater(
-          SmtpCapability.deliver(h.hello.render('All', to: eve, cc: [h.ada])),
+          SmtpCapability.deliver(h.hello.render(data: 'All', to: eve, cc: [h.ada])),
           throwsA(isA<MailUnavailable>()),
         );
         expect(server.messages, isEmpty);
@@ -127,7 +127,7 @@ void main() {
     test('without an enhanced code suppresses no one', () async {
       await refuseEve('550 no such user here\r\n');
       await expectLater(
-        SmtpCapability.deliver(h.hello.render('Eve', to: eve)),
+        SmtpCapability.deliver(h.hello.render(data: 'Eve', to: eve)),
         throwsA(isA<MailUnavailable>()),
       );
       expect(suppressions.reasons, isEmpty);

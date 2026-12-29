@@ -53,7 +53,7 @@ final class _Posted extends Post<void> {
       Ok('${context.request.params['id']} ${await context.request.body()}');
 }
 
-Middleware _counting(List<String> calls, {required String name}) =>
+Middleware _counting({required List<String> calls, required String name}) =>
     (handler) => (context) {
       calls.add(name);
       return handler(context);
@@ -143,14 +143,14 @@ void main() {
           endpoints: _echo('user'),
           folder: '/users',
           middleware: [
-            _counting(calls, name: 'global'),
-            _counting(calls, name: 'users'),
+            _counting(calls: calls, name: 'global'),
+            _counting(calls: calls, name: 'users'),
           ],
         ),
         ScribeRoute(
           '/',
           endpoints: _echo('root'),
-          middleware: [_counting(calls, name: 'global')],
+          middleware: [_counting(calls: calls, name: 'global')],
         ),
       ]);
 
@@ -166,7 +166,7 @@ void main() {
           '/users/<id>',
           endpoints: _echo('user'),
           folder: '/users',
-          middleware: [_counting(calls, name: 'users')],
+          middleware: [_counting(calls: calls, name: 'users')],
         ),
       ]);
 

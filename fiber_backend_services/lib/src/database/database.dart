@@ -104,8 +104,11 @@ abstract final class Postgres {
   /// Runs [statement], the SQL [sql] on [table] or raw when null, and
   /// accounts for its time, as [DatabaseStatements.measured] says.
   @internal
-  static Future<R> measured<R>(String? table, String sql, Future<R> Function() statement) =>
-      DatabaseStatements.measured(table, sql, statement);
+  static Future<R> measured<R>({
+    required String? table,
+    required String sql,
+    required Future<R> Function() statement,
+  }) => DatabaseStatements.measured(table, sql, statement);
 
   /// Removes the rows past their `expires`, and the changes of the history
   /// past the `keep` of their `audited`, of every table registered with the
@@ -127,11 +130,8 @@ abstract final class Postgres {
   ///   ..schedule(Schedule.every(const Duration(hours: 1)))
   ///   ..run((run) => DatabaseCapability.purgeExpired(run.system));
   /// ```
-  static Future<Map<String, int>> purgeExpired(
-    System system, {
-    int batchSize = 1000,
-  }) async {
-    recordBypass(system, null, 'DELETE purgeExpired');
+  static Future<Map<String, int>> purgeExpired({required System system, int batchSize = 1000}) async {
+    recordBypass(system: system, table: null, sql: 'DELETE purgeExpired');
     return purgeExpiredRows(batchSize);
   }
 
@@ -142,11 +142,11 @@ abstract final class Postgres {
   /// is close after the last `ANALYZE`, which autovacuum runs on its own.
   /// It counts the rows of every owner, so it is read past the owner
   /// filter, proved by [system]; -1 before the table was ever analyzed.
-  static Future<int> estimatedRows(System system, TableSchema schema) async {
-    recordBypass(system, schema.name, 'SELECT reltuples');
+  static Future<int> estimatedRows({required System system, required TableSchema schema}) async {
+    recordBypass(system: system, table: schema.name, sql: 'SELECT reltuples');
     final answer = await plain(
-      postgresEstimatedRowsSql,
-      [SqlIdentifier.quote(schema.name)],
+      sql: postgresEstimatedRowsSql,
+      parameters: [SqlIdentifier.quote(schema.name)],
       types: const [PostgresTypes.text],
     );
     return answer.single[0]! as int;
@@ -161,13 +161,13 @@ abstract final class Postgres {
   /// since the view holds the rows of every owner.
   ///
   /// Throws a [StateError] when [view] is not a materialized view.
-  static Future<void> refresh(System system, TableSchema view) async {
+  static Future<void> refresh({required System system, required TableSchema view}) async {
     if (!(view.view?.materialized ?? false)) {
       throw StateError('${view.name} is not a materialized view.');
     }
     final sql = postgresRefreshSql(view.name, isConcurrent: view.primaryKey.isNotEmpty);
-    recordBypass(system, view.name, sql);
-    await execute(sql, const [], scope: RowScope.system());
+    recordBypass(system: system, table: view.name, sql: sql);
+    await execute(sql: sql, parameters: const [], scope: RowScope.system());
   }
 
   /// The last [limit] changes of the row of [table] whose key is [key],
@@ -175,29 +175,29 @@ abstract final class Postgres {
   ///
   /// The history holds the changes of every owner, so it is read past the
   /// owner filter, proved by [system], and journaled as a bypass.
-  static Future<List<AuditEntry>> history(
-    System system,
-    String table,
-    Object key, {
+  static Future<List<AuditEntry>> history({
+    required System system,
+    required String table,
+    required Object key,
     int limit = 1000,
   }) async {
-    recordBypass(system, table, 'SELECT history');
-    return readHistory(table, key, limit);
+    recordBypass(system: system, table: table, sql: 'SELECT history');
+    return readHistory(table: table, key: key, limit: limit);
   }
 
   /// Writes to the journal that [system] stepped past the owner filter, on
   /// [table] or through raw SQL when null, as
   /// [DatabaseStatements.recordBypass] says.
   @internal
-  static void recordBypass(System system, String? table, String sql) =>
+  static void recordBypass({required System system, required String? table, required String sql}) =>
       DatabaseStatements.recordBypass(system, table, sql);
 
   /// Runs [sql] with [parameters] under the row-level security [scope], as
   /// [DatabaseStatements.execute] says.
   @internal
-  static Future<PostgresAnswer> execute(
-    String sql,
-    List<Object?> parameters, {
+  static Future<PostgresAnswer> execute({
+    required String sql,
+    required List<Object?> parameters,
     required RowScope scope,
     List<int> types = const [],
     bool fromReplica = false,
@@ -214,9 +214,9 @@ abstract final class Postgres {
   /// Runs [sql] with [parameters] on a table that belongs to no one, as
   /// [DatabaseStatements.plain] says.
   @internal
-  static Future<PostgresAnswer> plain(
-    String sql,
-    List<Object?> parameters, {
+  static Future<PostgresAnswer> plain({
+    required String sql,
+    required List<Object?> parameters,
     List<int> types = const [],
     bool fromReplica = false,
   }) => DatabaseStatements.plain(sql, parameters, types: types, fromReplica: fromReplica);
@@ -282,7 +282,7 @@ abstract final class Postgres {
       sharedBy: sharedBy,
     );
     final pools = await DatabasePools.initialize(
-      addresses.main,
+      address: addresses.main,
       direct: addresses.direct,
       replica: addresses.replica,
     );
@@ -291,7 +291,7 @@ abstract final class Postgres {
     await Reactions.initialize();
     _isInitialized.set(true);
     _log.info(
-      'initialized',
+      message: 'initialized',
       fields: {
         'host': addresses.main.hosts,
         'database': addresses.main.database,
@@ -303,8 +303,7 @@ abstract final class Postgres {
   /// The session a read runs on, as [DatabaseStatements.readSession] says.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static DatabaseSession readSession({required bool fromReplica}) =>
-      DatabaseStatements.readSession(fromReplica: fromReplica);
+  static DatabaseSession readSession(bool fromReplica) => DatabaseStatements.readSession(fromReplica: fromReplica);
 
   /// Creates the tables of scribe, those of the driver itself, `database`
   /// and `trigger`, then those of each capability that registered its own,
@@ -344,7 +343,7 @@ abstract final class Postgres {
   /// await Postgres.retryFailedChanges(run.system);
   /// ```
   static Future<int> retryFailedChanges(System system) {
-    recordBypass(system, '__trigger_outbox__', 'UPDATE retryFailedChanges');
+    recordBypass(system: system, table: '__trigger_outbox__', sql: 'UPDATE retryFailedChanges');
     return Reactions.retryFailed();
   }
 
@@ -369,8 +368,8 @@ abstract final class Postgres {
   /// It reads, and changes nothing; `MigrationDraft` turns its answer into
   /// the text of the next migration.
   static Future<List<String>> differences(List<TableSchema> schemas) async => (await differencesOf(
-    InitializedPools.require().sessionPool,
-    schemas,
+    pool: InitializedPools.require().sessionPool,
+    schemas: schemas,
   )).map((difference) => '$difference').toList();
 
   /// Whether the current zone runs inside [transaction].
@@ -460,7 +459,7 @@ abstract final class Postgres {
         final wait = serializableRetry(error.code, attempt);
         if (wait == null) rethrow;
         _log.info(
-          'serializable transaction run again',
+          message: 'serializable transaction run again',
           fields: {'attempt': attempt, 'code': error.code},
         );
         await Future<void>.delayed(wait);
@@ -483,11 +482,8 @@ abstract final class Postgres {
   /// person it is about receives it. The tables of a package that hold an
   /// account without an owner column, the credentials of `auth`, are the
   /// package's to export.
-  static Stream<ExportedRow> exportOwner(
-    System system,
-    String ownerId,
-  ) async* {
-    recordBypass(system, null, 'SELECT exportOwner');
+  static Stream<ExportedRow> exportOwner({required System system, required String ownerId}) async* {
+    recordBypass(system: system, table: null, sql: 'SELECT exportOwner');
     yield* exportOwnerRows(ownerId);
   }
 
@@ -516,13 +512,13 @@ abstract final class Postgres {
     String sql, [
     List<Object?> parameters = const [],
   ]) async {
-    recordBypass(system, null, sql);
+    recordBypass(system: system, table: null, sql: sql);
     final result = await measured(
-      null,
-      sql,
-      () => execute(
-        sql,
-        parameters,
+      table: null,
+      sql: sql,
+      statement: () => execute(
+        sql: sql,
+        parameters: parameters,
         scope: RowScope.system(),
         trusted: false,
       ),
@@ -535,10 +531,8 @@ abstract final class Postgres {
   /// that have no row-level security, without journaling a bypass, and
   /// answers its rows, as [DatabaseStatements.internalSql] says.
   @internal
-  static Future<List<Row>> internalSql(
-    String sql, [
-    List<Object?> parameters = const [],
-  ]) => DatabaseStatements.internalSql(sql, parameters);
+  static Future<List<Row>> internalSql({required String sql, List<Object?> parameters = const []}) =>
+      DatabaseStatements.internalSql(sql, parameters);
 
   /// Closes the pool, the replica and the direct pool, letting queries in
   /// flight finish.

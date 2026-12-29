@@ -44,7 +44,7 @@ void main() {
     test(
       'refuses a text holding NUL in a condition, naming no value',
       () async {
-        ok(await noteTable.insert(noteDraft('plain')));
+        ok(await noteTable.insert(noteDraft(body: 'plain')));
         final invalidWithoutValue = isA<Refusal>()
             .having((refusal) => refusal.kind, 'kind', RefusalKind.invalid)
             .having(
@@ -85,18 +85,21 @@ void main() {
           throwsA(invalidWithoutValue),
           reason: 'a find on a table without row-level security',
         );
-        await asCaller(account(alice), () async {
-          await expectLater(
-            orderTable.key(const OrderId('not-a-uuid')).get(),
-            throwsA(invalidWithoutValue),
-            reason: 'a find under row-level security',
-          );
-          await expectLater(
-            orderTable.where((o) => o.id.isIn([const OrderId('not-a-uuid')])).count(),
-            throwsA(invalidWithoutValue),
-            reason: 'a count on a list of keys',
-          );
-        });
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            await expectLater(
+              orderTable.key(const OrderId('not-a-uuid')).get(),
+              throwsA(invalidWithoutValue),
+              reason: 'a find under row-level security',
+            );
+            await expectLater(
+              orderTable.where((o) => o.id.isIn([const OrderId('not-a-uuid')])).count(),
+              throwsA(invalidWithoutValue),
+              reason: 'a count on a list of keys',
+            );
+          },
+        );
         expect(
           await noteTable.key(NoteId(Identifier.next())).get(),
           isNull,
@@ -107,38 +110,41 @@ void main() {
 
     test(
       'finds a jsonb value by a key it has, or a value it holds',
-      () => asCaller(account(alice), () async {
-        ok(
-          await orderTable.insert(
-            OrderDraft(
-              id: OrderId(Identifier.next()),
-              status: 'gift',
-              total: 1,
-              extra: const {
-                'gift': true,
-                'tags': ['red', 'small'],
-              },
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(
+            await orderTable.insert(
+              OrderDraft(
+                id: OrderId(Identifier.next()),
+                status: 'gift',
+                total: 1,
+                extra: const {
+                  'gift': true,
+                  'tags': ['red', 'small'],
+                },
+              ),
             ),
-          ),
-        );
-        ok(await orderTable.insert(orderDraft(status: 'plain')));
-        Future<List<String>> statuses(Filter<OrderWhere> filter) async =>
-            (await orderTable.where(filter).get()).map((order) => order.status).toList();
-        expect(await statuses((o) => o.extra.hasKey('gift')), ['gift']);
-        expect(
-          await statuses(
-            (o) => o.extra.includes({
-              'tags': ['small'],
-            }),
-          ),
-          ['gift'],
-        );
-        expect(
-          await statuses((o) => o.extra.includes({'gift': false})),
-          isEmpty,
-        );
-        expect(await statuses((o) => o.extra.isNull()), ['plain']);
-      }),
+          );
+          ok(await orderTable.insert(orderDraft(status: 'plain')));
+          Future<List<String>> statuses(Filter<OrderWhere> filter) async =>
+              (await orderTable.where(filter).get()).map((order) => order.status).toList();
+          expect(await statuses((o) => o.extra.hasKey('gift')), ['gift']);
+          expect(
+            await statuses(
+              (o) => o.extra.includes({
+                'tags': ['small'],
+              }),
+            ),
+            ['gift'],
+          );
+          expect(
+            await statuses((o) => o.extra.includes({'gift': false})),
+            isEmpty,
+          );
+          expect(await statuses((o) => o.extra.isNull()), ['plain']);
+        },
+      ),
     );
 
     test(
@@ -146,9 +152,9 @@ void main() {
       () async {
         ok(
           await noteTable.all.insert([
-            noteDraft('Buy MILK'),
-            noteDraft('milk_shake 100%'),
-            noteDraft('bread'),
+            noteDraft(body: 'Buy MILK'),
+            noteDraft(body: 'milk_shake 100%'),
+            noteDraft(body: 'bread'),
           ]),
         );
         Future<List<String>> bodies(Filter<NoteWhere> filter) async =>
@@ -170,7 +176,7 @@ void main() {
     test('reads every row in batches, each by its own statement', () async {
       ok(
         await noteTable.all.insert([
-          for (var i = 0; i < 7; i++) noteDraft('n$i'),
+          for (var i = 0; i < 7; i++) noteDraft(body: 'n$i'),
         ]),
       );
       final batches = await noteTable.all.inBatches(3).toList();
@@ -197,57 +203,60 @@ void main() {
       'reads every row once by cursor, while rows are added before it',
       () async {
         final seen = <String>[];
-        await asCaller(account(alice), () async {
-          for (final total in [5, 3, 3, 1, 4]) {
-            ok(await orderTable.insert(orderDraft(total: total)));
-          }
-          final query = orderTable.all.order((o) => o.total, descending: true);
-          var page = await query.pageAfter(CursorRequest(size: 2));
-          seen.addAll(page.items.map((order) => '${order.total}'));
-          ok(await orderTable.insert(orderDraft(total: 9)));
-          while (page.next != null) {
-            page = await query.pageAfter(
-              CursorRequest(size: 2, after: page.next),
-            );
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            for (final total in [5, 3, 3, 1, 4]) {
+              ok(await orderTable.insert(orderDraft(total: total)));
+            }
+            final query = orderTable.all.order((o) => o.total, descending: true);
+            var page = await query.pageAfter(CursorRequest(size: 2));
             seen.addAll(page.items.map((order) => '${order.total}'));
-          }
-          expect(
-            () => orderTable.all
-                .order((o) => o.note)
-                .pageAfter(
-                  CursorRequest(size: 2),
-                ),
-            throwsArgumentError,
-            reason: 'a column that accepts null has no place in a cursor',
-          );
-          await expectLater(
-            query.pageAfter(CursorRequest(size: 2, after: 'forged')),
-            throwsA(isA<Refusal>()),
-          );
-          for (final values in [
-            ['five', 'not a key'],
-            [5, 'not a key'],
-            [1e300, Identifier.next()],
-            [true, Identifier.next()],
-          ]) {
-            await expectLater(
-              query.pageAfter(
-                CursorRequest(
-                  size: 2,
-                  after: base64Url.encode(utf8.encode(jsonEncode(values))),
-                ),
-              ),
-              throwsA(
-                isA<Refusal>().having(
-                  (r) => r.kind,
-                  'kind',
-                  RefusalKind.invalid,
-                ),
-              ),
-              reason: 'a cursor holding $values is not one of ours',
+            ok(await orderTable.insert(orderDraft(total: 9)));
+            while (page.next != null) {
+              page = await query.pageAfter(
+                CursorRequest(size: 2, after: page.next),
+              );
+              seen.addAll(page.items.map((order) => '${order.total}'));
+            }
+            expect(
+              () => orderTable.all
+                  .order((o) => o.note)
+                  .pageAfter(
+                    CursorRequest(size: 2),
+                  ),
+              throwsArgumentError,
+              reason: 'a column that accepts null has no place in a cursor',
             );
-          }
-        });
+            await expectLater(
+              query.pageAfter(CursorRequest(size: 2, after: 'forged')),
+              throwsA(isA<Refusal>()),
+            );
+            for (final values in [
+              ['five', 'not a key'],
+              [5, 'not a key'],
+              [1e300, Identifier.next()],
+              [true, Identifier.next()],
+            ]) {
+              await expectLater(
+                query.pageAfter(
+                  CursorRequest(
+                    size: 2,
+                    after: base64Url.encode(utf8.encode(jsonEncode(values))),
+                  ),
+                ),
+                throwsA(
+                  isA<Refusal>().having(
+                    (r) => r.kind,
+                    'kind',
+                    RefusalKind.invalid,
+                  ),
+                ),
+                reason: 'a cursor holding $values is not one of ours',
+              );
+            }
+          },
+        );
         expect(
           seen,
           ['5', '4', '3', '3', '1'],
@@ -259,20 +268,23 @@ void main() {
     test(
       'includes the rows that reference each row, under their own owner filter',
       () async {
-        final inserted = await asCaller(account(alice), () async {
-          final first = ok(await orderTable.insert(orderDraft(total: 1)));
-          final second = ok(await orderTable.insert(orderDraft(total: 2)));
-          ok(
-            await orderLineTable.insert(
-              OrderLineDraft(
-                id: OrderLineId(Identifier.next()),
-                orderId: first.id,
-                quantity: 3,
+        final inserted = await asCaller(
+          caller: account(alice),
+          body: () async {
+            final first = ok(await orderTable.insert(orderDraft(total: 1)));
+            final second = ok(await orderTable.insert(orderDraft(total: 2)));
+            ok(
+              await orderLineTable.insert(
+                OrderLineDraft(
+                  id: OrderLineId(Identifier.next()),
+                  orderId: first.id,
+                  quantity: 3,
+                ),
               ),
-            ),
-          );
-          return [first, second];
-        });
+            );
+            return [first, second];
+          },
+        );
         final first = inserted.first;
         final second = inserted.last;
         ok(
@@ -287,10 +299,10 @@ void main() {
                 ),
               ),
         );
-        ok(await noteTable.insert(noteDraft('gift', orderId: first.id)));
+        ok(await noteTable.insert(noteDraft(body: 'gift', orderId: first.id)));
         final orders = await asCaller(
-          account(alice),
-          () => orderTable.all.order((o) => o.total).include((o) => o.orderLines).get(),
+          caller: account(alice),
+          body: () => orderTable.all.order((o) => o.total).include((o) => o.orderLines).get(),
         );
         expect(
           orders.map((entry) => entry.row.id).toList(),
@@ -304,8 +316,9 @@ void main() {
         );
         expect(orders.last.first, isEmpty);
         final large = await asCaller(
-          account(alice),
-          () => orderTable.all.order((o) => o.total).include((o) => o.orderLines.where((l) => l.quantity.gt(5))).get(),
+          caller: account(alice),
+          body: () =>
+              orderTable.all.order((o) => o.total).include((o) => o.orderLines.where((l) => l.quantity.gt(5))).get(),
         );
         expect(
           large.first.first,
@@ -314,8 +327,8 @@ void main() {
         );
         expect(large, hasLength(2), reason: 'the orders all stay');
         final nested = await asCaller(
-          account(alice),
-          () => orderTable
+          caller: account(alice),
+          body: () => orderTable
               .where((o) => o.id.eq(first.id))
               .include((o) => o.orderLines.include((l) => l.order))
               .and((o) => o.notes)
@@ -328,8 +341,8 @@ void main() {
         expect(line.first?.id, first.id);
         expect(order.second.map((note) => note.body).toList(), ['gift']);
         final bobs = await asCaller(
-          account(bob),
-          () => orderLineTable.all.include((l) => l.order).get(),
+          caller: account(bob),
+          body: () => orderLineTable.all.include((l) => l.order).get(),
         );
         final bobLine = bobs.single;
         expect(bobLine.row.quantity, 99);
@@ -343,107 +356,119 @@ void main() {
 
     test(
       'includes three levels deep and three relations side by side',
-      () => asCaller(account(alice), () async {
-        final order = ok(await orderTable.insert(orderDraft()));
-        ok(
-          await orderLineTable.insert(
-            OrderLineDraft(
-              id: OrderLineId(Identifier.next()),
-              orderId: order.id,
-              quantity: 1,
-            ),
-          ),
-        );
-        ok(await noteTable.insert(noteDraft('deep', orderId: order.id)));
-        final rows = await orderTable.all
-            .include(
-              (o) => o.orderLines.include(
-                (l) => l.order.include((o) => o.notes),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final order = ok(await orderTable.insert(orderDraft()));
+          ok(
+            await orderLineTable.insert(
+              OrderLineDraft(
+                id: OrderLineId(Identifier.next()),
+                orderId: order.id,
+                quantity: 1,
               ),
-            )
-            .and((o) => o.notes)
-            .and((o) => o.orderLines)
-            .get();
-        final row = rows.single;
-        final deepNotes = row.first.single.first!.first;
-        expect(deepNotes.single.body, 'deep');
-        expect(row.second.single.body, 'deep');
-        expect(row.third.length, 1);
-      }),
+            ),
+          );
+          ok(await noteTable.insert(noteDraft(body: 'deep', orderId: order.id)));
+          final rows = await orderTable.all
+              .include(
+                (o) => o.orderLines.include(
+                  (l) => l.order.include((o) => o.notes),
+                ),
+              )
+              .and((o) => o.notes)
+              .and((o) => o.orderLines)
+              .get();
+          final row = rows.single;
+          final deepNotes = row.first.single.first!.first;
+          expect(deepNotes.single.body, 'deep');
+          expect(row.second.single.body, 'deep');
+          expect(row.third.length, 1);
+        },
+      ),
     );
 
     test(
       'includes three relations side by side inside a relation',
-      () => asCaller(account(alice), () async {
-        final order = ok(await orderTable.insert(orderDraft()));
-        ok(
-          await orderLineTable.insert(
-            OrderLineDraft(
-              id: OrderLineId(Identifier.next()),
-              orderId: order.id,
-              quantity: 4,
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final order = ok(await orderTable.insert(orderDraft()));
+          ok(
+            await orderLineTable.insert(
+              OrderLineDraft(
+                id: OrderLineId(Identifier.next()),
+                orderId: order.id,
+                quantity: 4,
+              ),
             ),
-          ),
-        );
-        ok(await noteTable.insert(noteDraft('side', orderId: order.id)));
-        final orders = await orderTable.all
-            .include(
-              (o) => o.orderLines.include((l) => l.order).and((l) => l.owner).and((l) => l.order),
-            )
-            .get();
-        final line = orders.single.first.single;
-        expect(line.row.quantity, 4);
-        expect(line.first?.id, order.id);
-        expect(line.second?.id, alice);
-        expect(line.third?.id, order.id);
-        final linesWithOrder = await orderLineTable.all
-            .include(
-              (l) => l.order.include((o) => o.notes).and((o) => o.orderLines).and((o) => o.orderLines.count),
-            )
-            .get();
-        final included = linesWithOrder.single.first!;
-        expect(included.row.id, order.id);
-        expect(included.first.single.body, 'side');
-        expect(included.second.length, 1);
-        expect(included.third, 1);
-      }),
+          );
+          ok(await noteTable.insert(noteDraft(body: 'side', orderId: order.id)));
+          final orders = await orderTable.all
+              .include(
+                (o) => o.orderLines.include((l) => l.order).and((l) => l.owner).and((l) => l.order),
+              )
+              .get();
+          final line = orders.single.first.single;
+          expect(line.row.quantity, 4);
+          expect(line.first?.id, order.id);
+          expect(line.second?.id, alice);
+          expect(line.third?.id, order.id);
+          final linesWithOrder = await orderLineTable.all
+              .include(
+                (l) => l.order.include((o) => o.notes).and((o) => o.orderLines).and((o) => o.orderLines.count),
+              )
+              .get();
+          final included = linesWithOrder.single.first!;
+          expect(included.row.id, order.id);
+          expect(included.first.single.body, 'side');
+          expect(included.second.length, 1);
+          expect(included.third, 1);
+        },
+      ),
     );
 
     test(
       'selects typed values per row, under the order and the limit',
-      () => asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 30)));
-        ok(await orderTable.insert(orderDraft(status: 'paid', total: 10)));
-        ok(await orderTable.insert(orderDraft(status: 'paid', total: 20)));
-        final rows = await orderTable.all
-            .order((o) => o.total)
-            .limit(2)
-            .select(
-              (r) => _StatusTotal(r.value((o) => o.status), total: r.value((o) => o.total)),
-            );
-        expect(rows, const [
-          _StatusTotal('paid', total: 10),
-          _StatusTotal('paid', total: 20),
-        ]);
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 30)));
+          ok(await orderTable.insert(orderDraft(status: 'paid', total: 10)));
+          ok(await orderTable.insert(orderDraft(status: 'paid', total: 20)));
+          final rows = await orderTable.all
+              .order((o) => o.total)
+              .limit(2)
+              .select(
+                (r) => _StatusTotal(status: r.value((o) => o.status), total: r.value((o) => o.total)),
+              );
+          expect(rows, const [
+            _StatusTotal(status: 'paid', total: 10),
+            _StatusTotal(status: 'paid', total: 20),
+          ]);
+        },
+      ),
     );
 
     test(
       'selects aggregates of every row the caller reaches, in one entry',
       () async {
-        await asCaller(account(alice), () async {
-          ok(await orderTable.insert(orderDraft(total: 30)));
-          ok(await orderTable.insert(orderDraft(total: 10)));
-        });
         await asCaller(
-          account(bob),
-          () async => ok(await orderTable.insert(orderDraft(total: 500))),
+          caller: account(alice),
+          body: () async {
+            ok(await orderTable.insert(orderDraft(total: 30)));
+            ok(await orderTable.insert(orderDraft(total: 10)));
+          },
+        );
+        await asCaller(
+          caller: account(bob),
+          body: () async => ok(await orderTable.insert(orderDraft(total: 500))),
         );
         final summary = await asCaller(
-          account(alice),
-          () => orderTable.all.select(
+          caller: account(alice),
+          body: () => orderTable.all.select(
             (r) => _Summary(
-              r.count(),
+              orders: r.count(),
               total: r.sum((o) => o.total),
               mean: r.avg((o) => o.total),
               least: r.min((o) => o.total),
@@ -460,19 +485,22 @@ void main() {
     );
 
     test('groups by one column then another, each group typed', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 1)));
-        ok(await orderTable.insert(orderDraft(total: 2)));
-        ok(await orderTable.insert(orderDraft(status: 'paid', total: 5)));
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 1)));
+          ok(await orderTable.insert(orderDraft(total: 2)));
+          ok(await orderTable.insert(orderDraft(status: 'paid', total: 5)));
+        },
+      );
       final groups = await asCaller(
-        account(alice),
-        () => orderTable.all
+        caller: account(alice),
+        body: () => orderTable.all
             .groupBy((o) => o.status)
             .groupBy((o) => o.ownerId)
             .select(
               (g) => _Group(
-                g.value((o) => o.status),
+                status: g.value((o) => o.status),
                 owner: g.value((o) => o.ownerId),
                 orders: g.count(),
                 total: g.sum((o) => o.total),
@@ -486,8 +514,8 @@ void main() {
       expect(groups.map((group) => group.owner).toSet(), {alice});
       expect(
         await asCaller(
-          account(bob),
-          () => orderTable.all.groupBy((o) => o.status).select((g) => g.count()),
+          caller: account(bob),
+          body: () => orderTable.all.groupBy((o) => o.status).select((g) => g.count()),
         ),
         isEmpty,
         reason: "bob reaches none of alice's rows",
@@ -517,57 +545,66 @@ void main() {
 
     test(
       'refuses a select that mixes a value per row with an aggregate',
-      () => asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft()));
-        await expectLater(
-          orderTable.all.select((r) => [r.value((o) => o.status), r.count()]),
-          throwsStateError,
-        );
-        await expectLater(
-          orderTable.all.groupBy((o) => o.status).select((g) => g.value((o) => o.total)),
-          throwsStateError,
-        );
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft()));
+          await expectLater(
+            orderTable.all.select((r) => [r.value((o) => o.status), r.count()]),
+            throwsStateError,
+          );
+          await expectLater(
+            orderTable.all.groupBy((o) => o.status).select((g) => g.value((o) => o.total)),
+            throwsStateError,
+          );
+        },
+      ),
     );
 
     test('counts, finds and sums the rows a caller reaches', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft()));
-        ok(await orderTable.insert(orderDraft(status: 'paid', total: 250)));
-      });
       await asCaller(
-        account(bob),
-        () async => ok(await orderTable.insert(orderDraft(total: 999))),
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft()));
+          ok(await orderTable.insert(orderDraft(status: 'paid', total: 250)));
+        },
       );
-      await asCaller(account(alice), () async {
-        expect(await orderTable.all.count(), 2, reason: "bob's row is out");
-        expect(await orderTable.all.sum((o) => o.total), 350);
-        expect(await orderTable.where((o) => o.status.eq('paid')).count(), 1);
-        expect(
-          await orderTable.where((o) => o.status.eq('paid')).exists(),
-          isTrue,
-        );
-        expect(
-          await orderTable.where((o) => o.status.eq('lost')).exists(),
-          isFalse,
-        );
-        expect(
-          await orderTable.where((o) => o.status.eq('lost')).sum((o) => o.total),
-          0,
-        );
-        expect(
-          await orderTable.all.order((o) => o.total).limit(1).count(),
-          2,
-          reason: 'a limit changes what get reads, not how many match',
-        );
-      });
+      await asCaller(
+        caller: account(bob),
+        body: () async => ok(await orderTable.insert(orderDraft(total: 999))),
+      );
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          expect(await orderTable.all.count(), 2, reason: "bob's row is out");
+          expect(await orderTable.all.sum((o) => o.total), 350);
+          expect(await orderTable.where((o) => o.status.eq('paid')).count(), 1);
+          expect(
+            await orderTable.where((o) => o.status.eq('paid')).exists(),
+            isTrue,
+          );
+          expect(
+            await orderTable.where((o) => o.status.eq('lost')).exists(),
+            isFalse,
+          );
+          expect(
+            await orderTable.where((o) => o.status.eq('lost')).sum((o) => o.total),
+            0,
+          );
+          expect(
+            await orderTable.all.order((o) => o.total).limit(1).count(),
+            2,
+            reason: 'a limit changes what get reads, not how many match',
+          );
+        },
+      );
     });
 
     test('a read without limit refuses more than the bound', () async {
       for (var batch = 0; batch < 2; batch++) {
         ok(
           await noteTable.all.insert([
-            for (var i = 0; i < 501; i++) noteDraft('note-$batch-$i'),
+            for (var i = 0; i < 501; i++) noteDraft(body: 'note-$batch-$i'),
           ]),
         );
       }
@@ -578,9 +615,9 @@ void main() {
     test('a page says whether another follows', () async {
       ok(
         await noteTable.all.insert([
-          noteDraft('c'),
-          noteDraft('a'),
-          noteDraft('b'),
+          noteDraft(body: 'c'),
+          noteDraft(body: 'a'),
+          noteDraft(body: 'b'),
         ]),
       );
       final request = PageRequest(offset: 0, size: 2);
@@ -592,8 +629,8 @@ void main() {
     test('one refuses two matching rows', () async {
       ok(
         await noteTable.all.insert([
-          noteDraft('prefix-1'),
-          noteDraft('prefix-2'),
+          noteDraft(body: 'prefix-1'),
+          noteDraft(body: 'prefix-2'),
         ]),
       );
       await expectLater(
@@ -604,14 +641,17 @@ void main() {
 
     test(
       'orders by a column, newest first',
-      () => asCaller(account(alice), () async {
-        for (final status in ['first', 'second']) {
-          ok(await orderTable.insert(orderDraft(status: status)));
-          await Future<void>.delayed(const Duration(milliseconds: 5));
-        }
-        final rows = await orderTable.all.order((o) => o.createdAt, descending: true).get();
-        expect(rows.map((r) => r.status), ['second', 'first']);
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          for (final status in ['first', 'second']) {
+            ok(await orderTable.insert(orderDraft(status: status)));
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+          final rows = await orderTable.all.order((o) => o.createdAt, descending: true).get();
+          expect(rows.map((r) => r.status), ['second', 'first']);
+        },
+      ),
     );
   });
 
@@ -620,25 +660,28 @@ void main() {
     () => test(
       'writes a sample draft as it is, a value given replacing its sample',
       () async {
-        await asCaller(account(alice), () async {
-          final order = ok(await orderTable.insert(OrderDraft.sample()));
-          expect(order.ownerId, alice);
-          expect(order.total, 0);
-          expect(order.status, 'sample');
-          final paid = ok(
-            await orderTable.insert(
-              OrderDraft.sample(status: 'paid', total: 5),
-            ),
-          );
-          expect(paid.status, 'paid');
-          expect(paid.total, 5);
-          final line = ok(
-            await orderLineTable.insert(
-              OrderLineDraft.sample(orderId: order.id),
-            ),
-          );
-          expect(line.orderId, order.id, reason: 'a reference is given');
-        });
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            final order = ok(await orderTable.insert(OrderDraft.sample()));
+            expect(order.ownerId, alice);
+            expect(order.total, 0);
+            expect(order.status, 'sample');
+            final paid = ok(
+              await orderTable.insert(
+                OrderDraft.sample(status: 'paid', total: 5),
+              ),
+            );
+            expect(paid.status, 'paid');
+            expect(paid.total, 5);
+            final line = ok(
+              await orderLineTable.insert(
+                OrderLineDraft.sample(orderId: order.id),
+              ),
+            );
+            expect(line.orderId, order.id, reason: 'a reference is given');
+          },
+        );
         expect(
           await bookingTable.insert(BookingDraft.sample(cardId: 'card_1')),
           isA<Rejected<Booking>>(),
@@ -663,7 +706,7 @@ final class _StatusTotal {
   final String status;
   final int total;
 
-  const _StatusTotal(this.status, {required this.total});
+  const _StatusTotal({required this.status, required this.total});
 
   @override
   bool operator ==(Object other) => other is _StatusTotal && other.status == status && other.total == total;
@@ -683,7 +726,13 @@ final class _Summary {
   final int? least;
   final DateTime? latest;
 
-  const _Summary(this.orders, {required this.total, required this.mean, required this.least, required this.latest});
+  const _Summary({
+    required this.orders,
+    required this.total,
+    required this.mean,
+    required this.least,
+    required this.latest,
+  });
 }
 
 /// The orders of one status and one owner, counted and summed.
@@ -693,5 +742,5 @@ final class _Group {
   final int orders;
   final int total;
 
-  const _Group(this.status, {required this.owner, required this.orders, required this.total});
+  const _Group({required this.status, required this.owner, required this.orders, required this.total});
 }

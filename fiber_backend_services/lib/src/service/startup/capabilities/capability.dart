@@ -111,8 +111,8 @@ final class CapabilitySetup {
 
   /// What a server of [isolates] isolates is initialized with, reading
   /// [environment], with the [queues] and the [crons] of the project.
-  CapabilitySetup(
-    this.environment, {
+  CapabilitySetup({
+    required this.environment,
     required this.isolates,
     List<QueueClient<JsonModel>> queues = const [],
     List<CronClient> crons = const [],

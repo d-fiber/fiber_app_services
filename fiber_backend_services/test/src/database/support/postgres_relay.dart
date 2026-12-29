@@ -116,9 +116,9 @@ final class PostgresRelay {
   /// as across a network where a round trip takes that long: a client
   /// that waits for each answer before it sends the next statement pays
   /// [delay] per statement, one that sends them together pays it once.
-  static Future<PostgresRelay> start(
-    String host,
-    int port, {
+  static Future<PostgresRelay> start({
+    required String host,
+    required int port,
     bool readOnly = false,
     Duration delay = Duration.zero,
   }) async => PostgresRelay._(
@@ -132,36 +132,30 @@ final class PostgresRelay {
   /// Starts a relay to the Postgres at [host] and [port], listening on the
   /// Unix socket `.s.PGSQL.5432` in [directory], where libpq looks for the
   /// socket of a server on the default port.
-  static Future<PostgresRelay> onSocket(
-    String directory,
-    String host,
-    int port,
-  ) async => PostgresRelay._(
-    await ServerSocket.bind(
-      InternetAddress(
-        '$directory/.s.PGSQL.5432',
-        type: InternetAddressType.unix,
-      ),
-      0,
-    ),
-    host,
-    port,
-  );
+  static Future<PostgresRelay> onSocket({required String directory, required String host, required int port}) async =>
+      PostgresRelay._(
+        await ServerSocket.bind(
+          InternetAddress(
+            '$directory/.s.PGSQL.5432',
+            type: InternetAddressType.unix,
+          ),
+          0,
+        ),
+        host,
+        port,
+      );
 
   /// Starts a relay to the Postgres at [host] and [port], listening on a
   /// free port of the loopback address, that answers the request for TLS
   /// of each client and ends its TLS with the certificate of [tls], then
   /// relays the session in clear to the upstream server.
-  static Future<PostgresRelay> withTls(
-    String host,
-    int port,
-    SecurityContext tls,
-  ) async => PostgresRelay._(
-    await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
-    host,
-    port,
-    tls: tls,
-  );
+  static Future<PostgresRelay> withTls({required String host, required int port, required SecurityContext tls}) async =>
+      PostgresRelay._(
+        await ServerSocket.bind(InternetAddress.loopbackIPv4, 0),
+        host,
+        port,
+        tls: tls,
+      );
 
   /// How many connections the relay has accepted.
   int get accepted => _accepted;

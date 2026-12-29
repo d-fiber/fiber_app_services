@@ -108,7 +108,7 @@ final class CapabilityMigrations {
       isCron: cron,
     );
     for (final tables in order) {
-      registerCapabilityTables(tables, app: app);
+      registerCapabilityTables(tables: tables, app: app);
     }
   }
 }
@@ -120,7 +120,7 @@ final class CapabilityMigrations {
 /// registerCapabilityTables(SetupTables.cron);
 /// ```
 @internal
-void registerCapabilityTables(SetupTables tables, {void Function()? app}) => switch (tables) {
+void registerCapabilityTables({required SetupTables tables, void Function()? app}) => switch (tables) {
   SetupTables.mail => SmtpCapability.registerTables(),
   SetupTables.bucket => BucketCapability.registerTables(),
   SetupTables.auth => AuthCapability.registerTables(),

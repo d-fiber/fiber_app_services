@@ -44,20 +44,20 @@ final class _BrokenStore implements CacheStore {
 
   Future<List<String?>> _readKeys(List<String> keys) async => _fail();
 
-  Future<void> _write(String key, String value, Duration ttl) async => _fail();
+  Future<void> _write({required String key, required String value, required Duration ttl}) async => _fail();
 
   Future<void> _writeEntries(List<CacheWrite> entries) async => _fail();
 
   Future<void> _remove(List<String> keys) async => _fail();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async => _fail();
+  Future<bool> claim({required String key, required String token, required Duration hold}) async => _fail();
 
   @override
-  Future<bool> release(String key, String token) async => _fail();
+  Future<bool> release({required String key, required String token}) async => _fail();
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) async => _fail();
+  Future<bool> extend({required String key, required String token, required Duration hold}) async => _fail();
 
   @override
   Future<bool> releaseAfter(
@@ -69,7 +69,7 @@ final class _BrokenStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
@@ -79,7 +79,7 @@ final class _BrokenStore implements CacheStore {
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 final class _ExtensionCounter implements CacheStore {
@@ -89,26 +89,28 @@ final class _ExtensionCounter implements CacheStore {
   _ExtensionCounter(this.inner);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) {
+  Future<bool> extend({required String key, required String token, required Duration hold}) {
     extensions++;
-    return inner.extend(key, token, hold);
+    return inner.extend(key: key, token: token, hold: hold);
   }
 
   Future<String?> _read(String key) => inner.key(key).get();
 
   Future<List<String?>> _readKeys(List<String> keys) => inner.keys(keys).get();
 
-  Future<void> _write(String key, String value, Duration ttl) => inner.key(key).save(value, ttl: ttl);
+  Future<void> _write({required String key, required String value, required Duration ttl}) =>
+      inner.key(key).save(value, ttl: ttl);
 
   Future<void> _writeEntries(List<CacheWrite> entries) => inner.all.save(entries);
 
   Future<void> _remove(List<String> keys) => inner.keys(keys).delete();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => inner.claim(key, token, hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      inner.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => inner.release(key, token);
+  Future<bool> release({required String key, required String token}) => inner.release(key: key, token: token);
 
   @override
   Future<bool> releaseAfter(
@@ -120,7 +122,7 @@ final class _ExtensionCounter implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
@@ -130,12 +132,12 @@ final class _ExtensionCounter implements CacheStore {
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 const double _betaThatMissesOnceInAMillionRuns = 1000000000;
 
-Future<void> _storeEnvelopeUnderK(CacheStore store, String envelope) async {
+Future<void> _storeEnvelopeUnderK({required CacheStore store, required String envelope}) async {
   await store.key('g:test:counter').save('generation-1', ttl: const Duration(days: 1));
   await store.key('c:{test:counter/k}').save(envelope, ttl: const Duration(days: 1));
 }
@@ -164,7 +166,7 @@ final class _Count extends JsonModel {
 /// What [read] answers once it answers [expected], or after two seconds of
 /// asking, since a value the engine writes lands a few turns of the event
 /// loop after its computation answered.
-Future<Object?> _eventually(Future<Object?> Function() read, Object expected) async {
+Future<Object?> _eventually({required Future<Object?> Function() read, required Object expected}) async {
   final deadline = DateTime.now().add(const Duration(seconds: 2));
   var value = await read();
   while (value != expected && DateTime.now().isBefore(deadline)) {
@@ -310,9 +312,9 @@ void main() {
         final cache = _counter();
         expect(
           await store.claim(
-            'l:{test:counter/k}',
-            'other',
-            CacheCapability.lockHold,
+            key: 'l:{test:counter/k}',
+            token: 'other',
+            hold: CacheCapability.lockHold,
           ),
           isTrue,
         );
@@ -340,15 +342,15 @@ void main() {
         final cache = _counter();
         expect(
           await store.claim(
-            'l:{test:counter/j}',
-            'other',
-            CacheCapability.lockHold,
+            key: 'l:{test:counter/j}',
+            token: 'other',
+            hold: CacheCapability.lockHold,
           ),
           isTrue,
         );
         Timer(
           const Duration(milliseconds: 300),
-          () => store.release('l:{test:counter/j}', 'other'),
+          () => store.release(key: 'l:{test:counter/j}', token: 'other'),
         );
         final stopwatch = Stopwatch()..start();
         expect(
@@ -488,8 +490,9 @@ void main() {
     test('an entry its model cannot read is a miss, logged', () async {
       final cache = _counter();
       await _storeEnvelopeUnderK(
-        store,
-        '{"v":{"count":5},"e":${clock.now().add(const Duration(seconds: 30)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
+        store: store,
+        envelope:
+            '{"v":{"count":5},"e":${clock.now().add(const Duration(seconds: 30)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
       );
 
       expect(await cache.key('k').get(), isNull);
@@ -562,7 +565,7 @@ void main() {
         const _Count(1),
       );
       await refreshed.future;
-      expect(await _eventually(() => cache.key('k').get(), const _Count(2)), const _Count(2));
+      expect(await _eventually(read: () => cache.key('k').get(), expected: const _Count(2)), const _Count(2));
     });
 
     test(
@@ -570,8 +573,9 @@ void main() {
       () async {
         final cache = _counter();
         await _storeEnvelopeUnderK(
-          store,
-          '{"v":{"n":5},"e":${clock.now().subtract(const Duration(seconds: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
+          store: store,
+          envelope:
+              '{"v":{"n":5},"e":${clock.now().subtract(const Duration(seconds: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
         );
         expect(
           await cache.key('k').get(),
@@ -584,8 +588,9 @@ void main() {
     test('an entry claiming more life than allowed is brought back', () async {
       final cache = _counter(ttl: const Duration(seconds: 10));
       await _storeEnvelopeUnderK(
-        store,
-        '{"v":{"n":5},"e":${clock.now().add(const Duration(days: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
+        store: store,
+        envelope:
+            '{"v":{"n":5},"e":${clock.now().add(const Duration(days: 1)).millisecondsSinceEpoch},"c":0,"g":"generation-1"}',
       );
       expect(await cache.key('k').get(), const _Count(5));
       clock.advance(const Duration(seconds: 11));
@@ -596,11 +601,11 @@ void main() {
       final cache = _counter();
       final expires = clock.now().add(const Duration(seconds: 30)).millisecondsSinceEpoch;
       await _storeEnvelopeUnderK(
-        store,
-        '{"v":{"n":5},"e":$expires,"c":0,"g":"generation-0"}',
+        store: store,
+        envelope: '{"v":{"n":5},"e":$expires,"c":0,"g":"generation-0"}',
       );
       expect(await cache.key('k').get(), isNull);
-      await _storeEnvelopeUnderK(store, '{"v":{"n":5},"e":$expires,"c":0}');
+      await _storeEnvelopeUnderK(store: store, envelope: '{"v":{"n":5},"e":$expires,"c":0}');
       expect(
         await cache.key('k').get(),
         isNull,
@@ -682,8 +687,8 @@ void main() {
 
   group('DistributedLock', () {
     test('is held by one holder until released or expired', () async {
-      final first = DistributedLock('job', hold: const Duration(seconds: 5));
-      final second = DistributedLock('job', hold: const Duration(seconds: 5));
+      final first = DistributedLock(key: 'job', hold: const Duration(seconds: 5));
+      final second = DistributedLock(key: 'job', hold: const Duration(seconds: 5));
       expect(await first.claim(), isTrue);
       expect(await second.claim(), isFalse);
       expect(await second.release(), isFalse);
@@ -694,18 +699,18 @@ void main() {
 
     test('writes a value and frees the lock while held, and writes nothing '
         'once lost', () async {
-      final lock = DistributedLock('lock:x', hold: const Duration(seconds: 5));
-      final other = DistributedLock('lock:x', hold: const Duration(seconds: 5));
+      final lock = DistributedLock(key: 'lock:x', hold: const Duration(seconds: 5));
+      final other = DistributedLock(key: 'lock:x', hold: const Duration(seconds: 5));
       expect(await lock.claim(), isTrue);
 
       expect(
-        await lock.releaseAfter(const CacheWrite('x', value: 'value', ttl: Duration(minutes: 1))),
+        await lock.releaseAfter(const CacheWrite(key: 'x', value: 'value', ttl: Duration(minutes: 1))),
         isTrue,
       );
       expect(await store.key('x').get(), 'value');
       expect(await other.claim(), isTrue, reason: 'the lock was not freed');
       expect(
-        await lock.releaseAfter(const CacheWrite('x', value: 'later', ttl: Duration(minutes: 1))),
+        await lock.releaseAfter(const CacheWrite(key: 'x', value: 'later', ttl: Duration(minutes: 1))),
         isFalse,
       );
       expect(await store.key('x').get(), 'value');

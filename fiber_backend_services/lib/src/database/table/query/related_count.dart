@@ -59,18 +59,15 @@ final class RelatedCount<PW extends Where<PW>, P extends JsonModel, C extends Js
   const RelatedCount._(this._rows);
 
   @override
-  Future<List<int>> _loadFor(
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final keys = _valuesIn(rows, _rows._local);
+  Future<List<int>> _loadFor({required List<Map<String, Object?>> rows, required System? system}) async {
+    final keys = _valuesIn(rows: rows, column: _rows._local);
     if (keys.isEmpty) return rows.map((_) => 0).toList();
     final counts = await _rows._table
         .sessionFor(system)
         .all
         ._amongCounts(
-          _rows._remote,
-          keys,
+          column: _rows._remote,
+          values: keys,
           also: _rows._condition,
         );
     return rows.map((row) => counts[row[_rows._local]] ?? 0).toList();

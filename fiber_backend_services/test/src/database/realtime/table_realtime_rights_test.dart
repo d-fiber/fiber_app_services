@@ -51,7 +51,7 @@ void main() {
 
   Future<TableRealtime<Order, OrderWhere>> byOwner() async {
     final realtime = TableRealtime<Order, OrderWhere>(
-      'orders',
+      name: 'orders',
       table: 'orders',
       key: 'owner_id',
       primaryKey: const ['id'],
@@ -67,9 +67,9 @@ void main() {
     return realtime;
   }
 
-  RealtimeEvent change(int number, String kind, Order order) => RealtimeEvent(
-    'orders:${order.ownerId}',
-    jsonEncode({
+  RealtimeEvent change({required int number, required String kind, required Order order}) => RealtimeEvent(
+    topicId: 'orders:${order.ownerId}',
+    data: jsonEncode({
       'change': number,
       'kind': kind,
       'primaryKey': {'id': order.id},
@@ -79,7 +79,8 @@ void main() {
   Map<String, Object?>? decoded(RealtimeEvent? event) =>
       event == null ? null : jsonDecode(event.data) as Map<String, Object?>;
 
-  Future<Order> aliceOrder() async => ok(await asCaller(account(alice), () => orderTable.insert(orderDraft())));
+  Future<Order> aliceOrder() async =>
+      ok(await asCaller(caller: account(alice), body: () => orderTable.insert(orderDraft())));
 
   test(
     'shows the row to the caller who reads it, and left to one who does not',
@@ -87,7 +88,7 @@ void main() {
       final order = await aliceOrder();
       final realtime = await byOwner();
       final topic = realtime.topic(alice);
-      final updated = change(5, 'updated', order);
+      final updated = change(number: 5, kind: 'updated', order: order);
 
       final seen = decoded(await realtime.view(updated, account(alice), topic));
       final hidden = decoded(await realtime.view(updated, account(bob), topic));
@@ -100,7 +101,7 @@ void main() {
       });
       expect(
         await realtime.view(
-          change(6, 'created', order),
+          change(number: 6, kind: 'created', order: order),
           account(bob),
           topic,
         ),
@@ -109,7 +110,7 @@ void main() {
       );
       expect(
         decoded(
-          await realtime.view(change(7, 'deleted', order), account(bob), topic),
+          await realtime.view(change(number: 7, kind: 'deleted', order: order), account(bob), topic),
         ),
         {
           'change': 7,
@@ -131,7 +132,7 @@ void main() {
         [bob, order.id],
       );
       final realtime = await byOwner();
-      final updated = change(8, 'updated', order);
+      final updated = change(number: 8, kind: 'updated', order: order);
 
       final before = decoded(
         await realtime.view(updated, account(alice), realtime.topic(alice)),
@@ -152,7 +153,7 @@ void main() {
       final order = await aliceOrder();
       final realtime = await byOwner();
       final topic = realtime.topic(alice);
-      final updated = change(5, 'updated', order);
+      final updated = change(number: 5, kind: 'updated', order: order);
 
       final shown = await Future.wait([
         realtime.view(updated, account(alice), topic),
@@ -167,7 +168,7 @@ void main() {
 
   test('drops and logs an event that is not a change of the table', () async {
     final realtime = await byOwner();
-    final forged = RealtimeEvent('orders:$alice', '{"kind":"updated"}');
+    final forged = RealtimeEvent(topicId: 'orders:$alice', data: '{"kind":"updated"}');
 
     expect(
       await realtime.view(forged, account(alice), realtime.topic(alice)),

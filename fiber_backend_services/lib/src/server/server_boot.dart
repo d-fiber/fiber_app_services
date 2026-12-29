@@ -194,8 +194,8 @@ final class ServerBoot {
   /// environment that changed needs a new table: [running] is closed and an
   /// engine started on the same port, which it can bind at once since the
   /// engine sets `SO_REUSEADDR`.
-  Future<HttpServer> reload(
-    HttpServer? running, {
+  Future<HttpServer> reload({
+    required HttpServer? running,
     required InternetAddress address,
     required int port,
     int? alchemyApi,
@@ -256,14 +256,11 @@ final class ServerBoot {
   /// Attaches this isolate, one of a production server other than the
   /// first, to the engine the first started, whose native address is
   /// [engineAddress], serving the same table on [address] and [port].
-  EngineHttpServer attach(
-    int engineAddress, {
-    required InternetAddress address,
-    required int port,
-  }) => attachEngine(
-    engineAddress,
-    address: address,
-    port: port,
-    dispatch: EngineTable.of(this, development: false).dispatch,
-  );
+  EngineHttpServer attach({required int engineAddress, required InternetAddress address, required int port}) =>
+      attachEngine(
+        engineAddress,
+        address: address,
+        port: port,
+        dispatch: EngineTable.of(this, development: false).dispatch,
+      );
 }

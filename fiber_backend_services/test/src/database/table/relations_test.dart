@@ -41,28 +41,31 @@ void main() {
 
   group('conditions on relations', () {
     test('keeps the rows that have, or lack, related rows', () async {
-      final inserted = await asCaller(account(alice), () async {
-        final a = ok(await orderTable.insert(orderDraft(total: 1)));
-        final b = ok(
-          await orderTable.insert(orderDraft(total: 2, status: 'paid')),
-        );
-        final c = ok(await orderTable.insert(orderDraft(total: 3)));
-        ok(
-          await orderLineTable.all.insert([
-            OrderLineDraft(
-              id: OrderLineId(Identifier.next()),
-              orderId: a.id,
-              quantity: 3,
-            ),
-            OrderLineDraft(
-              id: OrderLineId(Identifier.next()),
-              orderId: b.id,
-              quantity: 9,
-            ),
-          ]),
-        );
-        return [a, b, c];
-      });
+      final inserted = await asCaller(
+        caller: account(alice),
+        body: () async {
+          final a = ok(await orderTable.insert(orderDraft(total: 1)));
+          final b = ok(
+            await orderTable.insert(orderDraft(total: 2, status: 'paid')),
+          );
+          final c = ok(await orderTable.insert(orderDraft(total: 3)));
+          ok(
+            await orderLineTable.all.insert([
+              OrderLineDraft(
+                id: OrderLineId(Identifier.next()),
+                orderId: a.id,
+                quantity: 3,
+              ),
+              OrderLineDraft(
+                id: OrderLineId(Identifier.next()),
+                orderId: b.id,
+                quantity: 9,
+              ),
+            ]),
+          );
+          return [a, b, c];
+        },
+      );
       final a = inserted[0];
       final b = inserted[1];
       final c = inserted[2];
@@ -79,8 +82,9 @@ void main() {
             ),
       );
       Future<List<int>> totals(Filter<OrderWhere> filter) => asCaller(
-        account(alice),
-        () async => (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList(),
+        caller: account(alice),
+        body: () async =>
+            (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList(),
       );
       expect(
         await totals((o) => o.orderLines.some((l) => l.quantity.gt(5))),
@@ -94,8 +98,8 @@ void main() {
         [1, 3],
       );
       final counted = await asCaller(
-        account(alice),
-        () => orderTable.all
+        caller: account(alice),
+        body: () => orderTable.all
             .order((o) => o.total)
             .include((o) => o.orderLines.count)
             .and((o) => o.orderLines.where((l) => l.quantity.gt(5)).count)
@@ -107,8 +111,8 @@ void main() {
         reason: "bob's line on order 1 is not alice's to count",
       );
       final paidLines = await asCaller(
-        account(alice),
-        () => orderLineTable.where((l) => l.order.matches((o) => o.status.eq('paid'))).get(),
+        caller: account(alice),
+        body: () => orderLineTable.where((l) => l.order.matches((o) => o.status.eq('paid'))).get(),
       );
       expect(paidLines.map((line) => line.orderId).toList(), [b.id]);
       expect(
@@ -120,13 +124,19 @@ void main() {
     });
 
     test('keeps the groups whose aggregates meet a having', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 1)));
-        ok(await orderTable.insert(orderDraft(total: 5, status: 'paid')));
-      });
-      await asCaller(account(bob), () async {
-        ok(await orderTable.insert(orderDraft(total: 3)));
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 1)));
+          ok(await orderTable.insert(orderDraft(total: 5, status: 'paid')));
+        },
+      );
+      await asCaller(
+        caller: account(bob),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 3)));
+        },
+      );
       final grouped = orderTable.unscoped(testSystem).all.groupBy((o) => o.ownerId);
       Future<List<String>> read(
         GroupedQuery<Order, OrderWhere, OrderUpdate> groups,
@@ -149,11 +159,14 @@ void main() {
     });
 
     test('groups rows by the month of a time', () async {
-      await asCaller(account(alice), () async {
-        for (final total in [1, 2, 3]) {
-          ok(await orderTable.insert(orderDraft(total: total)));
-        }
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          for (final total in [1, 2, 3]) {
+            ok(await orderTable.insert(orderDraft(total: total)));
+          }
+        },
+      );
       await Postgres.unscopedSql(
         testSystem,
         "UPDATE orders SET created_at = timestamptz '2026-01-15 10:00Z' "
@@ -167,7 +180,7 @@ void main() {
       final months = await orderTable
           .unscoped(testSystem)
           .all
-          .groupByTime((o) => o.createdAt, TimeUnit.month)
+          .groupByTime(column: (o) => o.createdAt, unit: TimeUnit.month)
           .select(
             (g) => '${g.time((o) => o.createdAt, TimeUnit.month).toIso8601String()} ${g.count()}',
           );
@@ -181,31 +194,37 @@ void main() {
       'explains the plan of a query, and estimates the rows of a table',
       () async {
         final plan = await asCaller(
-          account(alice),
-          () => orderTable.where((o) => o.status.eq('paid')).explain(),
+          caller: account(alice),
+          body: () => orderTable.where((o) => o.status.eq('paid')).explain(),
         );
         expect(plan, contains('orders'));
         expect(plan, contains('Limit'));
         await Postgres.unscopedSql(testSystem, 'ANALYZE orders');
         expect(
-          await Postgres.estimatedRows(testSystem, orderTable.schema),
+          await Postgres.estimatedRows(system: testSystem, schema: orderTable.schema),
           greaterThanOrEqualTo(0),
         );
       },
     );
 
     test('keeps the first row of each owner with distinctOn', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 1)));
-        ok(await orderTable.insert(orderDraft(total: 5)));
-      });
-      await asCaller(account(bob), () async {
-        ok(await orderTable.insert(orderDraft(total: 3)));
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 1)));
+          ok(await orderTable.insert(orderDraft(total: 5)));
+        },
+      );
+      await asCaller(
+        caller: account(bob),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 3)));
+        },
+      );
       final all = orderTable.unscoped(testSystem).all;
       final top = await all
           .order((o) => o.ownerId)
-          .order((o) => o.total, descending: true)
+          .order(column: (o) => o.total, descending: true)
           .distinctOn((o) => o.ownerId)
           .get();
       expect(
@@ -225,58 +244,64 @@ void main() {
 
     test(
       'places the nulls of an order, and samples rows at random',
-      () => asCaller(account(alice), () async {
-        for (final MapEntry(key: total, value: note) in {
-          1: 'b',
-          2: null,
-          3: 'a',
-        }.entries) {
-          final order = ok(await orderTable.insert(orderDraft(total: total)));
-          if (note != null) {
-            ok(
-              await orderTable.where((o) => o.id.eq(order.id)).update((o) => o.note(note)),
-            );
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          for (final MapEntry(key: total, value: note) in {
+            1: 'b',
+            2: null,
+            3: 'a',
+          }.entries) {
+            final order = ok(await orderTable.insert(orderDraft(total: total)));
+            if (note != null) {
+              ok(
+                await orderTable.where((o) => o.id.eq(order.id)).update((o) => o.note(note)),
+              );
+            }
           }
-        }
-        Future<List<int>> totals(Nulls nulls) async =>
-            (await orderTable.all.order((o) => o.note, nulls: nulls).get()).map((order) => order.total).toList();
-        expect(await totals(Nulls.first), [2, 3, 1]);
-        expect(await totals(Nulls.last), [3, 1, 2]);
-        final picks = await orderTable.all.sample(2);
-        expect(picks.map((order) => order.id).toSet(), hasLength(2));
-        expect(
-          await orderTable.where((o) => o.total.gt(2)).sample(5),
-          hasLength(1),
-          reason: 'a sample stays within the rows of the query',
-        );
-        expect(() => orderTable.all.sample(0), throwsArgumentError);
-      }),
+          Future<List<int>> totals(Nulls nulls) async =>
+              (await orderTable.all.order((o) => o.note, nulls: nulls).get()).map((order) => order.total).toList();
+          expect(await totals(Nulls.first), [2, 3, 1]);
+          expect(await totals(Nulls.last), [3, 1, 2]);
+          final picks = await orderTable.all.sample(2);
+          expect(picks.map((order) => order.id).toSet(), hasLength(2));
+          expect(
+            await orderTable.where((o) => o.total.gt(2)).sample(5),
+            hasLength(1),
+            reason: 'a sample stays within the rows of the query',
+          );
+          expect(() => orderTable.all.sample(0), throwsArgumentError);
+        },
+      ),
     );
 
     test('refuses a condition, and compares two columns of a row', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 1)));
-        ok(await orderTable.insert(orderDraft(total: 2, status: 'paid')));
-        final noted = ok(await orderTable.insert(orderDraft(total: 3)));
-        ok(
-          await orderTable.where((o) => o.id.eq(noted.id)).update((o) => o.note('gift')),
-        );
-        Future<List<int>> totals(Filter<OrderWhere> filter) async =>
-            (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList();
-        expect(await totals((o) => o.not((o) => o.status.eq('paid'))), [1, 3]);
-        expect(
-          await totals((o) => o.not((o) => o.note.eq('gift'))),
-          [1, 2],
-          reason: 'a null note is not gift, so the row is kept',
-        );
-        expect(
-          await totals(
-            (o) => o.not((o) => o.status.eq('new')..total.gt(2)),
-          ),
-          [1, 2],
-          reason: 'not both new and above 2',
-        );
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 1)));
+          ok(await orderTable.insert(orderDraft(total: 2, status: 'paid')));
+          final noted = ok(await orderTable.insert(orderDraft(total: 3)));
+          ok(
+            await orderTable.where((o) => o.id.eq(noted.id)).update((o) => o.note('gift')),
+          );
+          Future<List<int>> totals(Filter<OrderWhere> filter) async =>
+              (await orderTable.where(filter).order((o) => o.total).get()).map((order) => order.total).toList();
+          expect(await totals((o) => o.not((o) => o.status.eq('paid'))), [1, 3]);
+          expect(
+            await totals((o) => o.not((o) => o.note.eq('gift'))),
+            [1, 2],
+            reason: 'a null note is not gift, so the row is kept',
+          );
+          expect(
+            await totals(
+              (o) => o.not((o) => o.status.eq('new')..total.gt(2)),
+            ),
+            [1, 2],
+            reason: 'not both new and above 2',
+          );
+        },
+      );
       final start = DateTime.utc(2026, 10, 3, 9);
       ok(
         await bookingTable.insert(
@@ -306,21 +331,24 @@ void main() {
     test(
       'filters the related rows of a guarded table from an open one',
       () async {
-        await asCaller(account(bob), () async {
-          final article = ok(
-            await articleTable.insert(
-              ArticleDraft(id: ArticleId(Identifier.next()), title: 'b'),
-            ),
-          );
-          ok(
-            await favoriteTable.insert(
-              FavoriteDraft(articleId: article.id, label: 'b'),
-            ),
-          );
-        });
+        await asCaller(
+          caller: account(bob),
+          body: () async {
+            final article = ok(
+              await articleTable.insert(
+                ArticleDraft(id: ArticleId(Identifier.next()), title: 'b'),
+              ),
+            );
+            ok(
+              await favoriteTable.insert(
+                FavoriteDraft(articleId: article.id, label: 'b'),
+              ),
+            );
+          },
+        );
         final customers = await asCaller(
-          account(alice),
-          () => customerTable.where((o) => o.favorites.some()).count(),
+          caller: account(alice),
+          body: () => customerTable.where((o) => o.favorites.some()).count(),
         );
         expect(
           customers,
@@ -338,7 +366,7 @@ void main() {
   group(
     'reference to a unique column',
     () => test('references a row by a unique column, and reads it back', () async {
-      ok(await noteTable.insert(noteDraft('gift')));
+      ok(await noteTable.insert(noteDraft(body: 'gift')));
       NoteTagDraft tag(String body) => NoteTagDraft(
         id: NoteTagId(Identifier.next()),
         noteBody: body,
@@ -361,95 +389,107 @@ void main() {
 
   group('key of several columns', () {
     test('finds, writes and pages rows by a key of two columns', () async {
-      await asCaller(account(alice), () async {
-        final articles = [
-          for (final title in ['a', 'b', 'c'])
-            ok(
-              await articleTable.insert(
-                ArticleDraft(id: ArticleId(Identifier.next()), title: title),
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          final articles = [
+            for (final title in ['a', 'b', 'c'])
+              ok(
+                await articleTable.insert(
+                  ArticleDraft(id: ArticleId(Identifier.next()), title: title),
+                ),
+              ),
+          ];
+          ok(
+            await favoriteTable.all.insert(
+              articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
+            ),
+          );
+          final first = articles.first.id;
+          final found = await favoriteTable.key(FavoriteKey(alice, articleId: first)).get();
+          expect(found?.label, 'a');
+          expect(await favoriteTable.key(FavoriteKey(bob, articleId: first)).get(), isNull);
+          expect(
+            refusalKind(
+              await favoriteTable.insert(
+                FavoriteDraft(articleId: first, label: 'again'),
               ),
             ),
-        ];
-        ok(
-          await favoriteTable.all.insert(
-            articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
-          ),
-        );
-        final first = articles.first.id;
-        final found = await favoriteTable.key(FavoriteKey(alice, articleId: first)).get();
-        expect(found?.label, 'a');
-        expect(await favoriteTable.key(FavoriteKey(bob, articleId: first)).get(), isNull);
-        expect(
-          refusalKind(
-            await favoriteTable.insert(
-              FavoriteDraft(articleId: first, label: 'again'),
+            RefusalKind.conflict,
+            reason: 'the pair is the key',
+          );
+          final replaced = ok(
+            await favoriteTable.save(
+              FavoriteDraft(articleId: first, label: 'replaced'),
             ),
-          ),
-          RefusalKind.conflict,
-          reason: 'the pair is the key',
-        );
-        final replaced = ok(
-          await favoriteTable.save(
-            FavoriteDraft(articleId: first, label: 'replaced'),
-          ),
-        );
-        expect(replaced.label, 'replaced');
-        expect(replaced.version, 2);
-        expect(
-          ok(
-            await favoriteTable.all.update([
-              KeyedUpdate(FavoriteKey(alice, articleId: articles[1].id), values: (o) => o.label('B')),
-              KeyedUpdate(FavoriteKey(alice, articleId: articles[2].id), values: (o) => o.label('C')),
-            ]),
-          ),
-          2,
-        );
-        final stale = (await favoriteTable.key(FavoriteKey(alice, articleId: first)).get())!;
-        ok(await favoriteTable.updateIfUnchanged(stale, (o) => o.label('1')));
-        expect(
-          refusalKind(
-            await favoriteTable.updateIfUnchanged(stale, (o) => o.label('2')),
-          ),
-          RefusalKind.conflict,
-        );
-        final firstPage = await favoriteTable.all.order((o) => o.label).pageAfter(CursorRequest(size: 2));
-        final secondPage = await favoriteTable.all
-            .order((o) => o.label)
-            .pageAfter(CursorRequest(size: 2, after: firstPage.next));
-        expect(
-          [...firstPage.items, ...secondPage.items].map((row) => row.label).toList(),
-          ['1', 'B', 'C'],
-        );
-      });
+          );
+          expect(replaced.label, 'replaced');
+          expect(replaced.version, 2);
+          expect(
+            ok(
+              await favoriteTable.all.update([
+                KeyedUpdate(
+                  key: FavoriteKey(alice, articleId: articles[1].id),
+                  values: (o) => o.label('B'),
+                ),
+                KeyedUpdate(
+                  key: FavoriteKey(alice, articleId: articles[2].id),
+                  values: (o) => o.label('C'),
+                ),
+              ]),
+            ),
+            2,
+          );
+          final stale = (await favoriteTable.key(FavoriteKey(alice, articleId: first)).get())!;
+          ok(await favoriteTable.updateIfUnchanged(stale, (o) => o.label('1')));
+          expect(
+            refusalKind(
+              await favoriteTable.updateIfUnchanged(stale, (o) => o.label('2')),
+            ),
+            RefusalKind.conflict,
+          );
+          final firstPage = await favoriteTable.all.order((o) => o.label).pageAfter(CursorRequest(size: 2));
+          final secondPage = await favoriteTable.all
+              .order((o) => o.label)
+              .pageAfter(CursorRequest(size: 2, after: firstPage.next));
+          expect(
+            [...firstPage.items, ...secondPage.items].map((row) => row.label).toList(),
+            ['1', 'B', 'C'],
+          );
+        },
+      );
       await Postgres.verify([favoriteTable.schema]);
     });
 
     test('reads the rows of another table through a join table', () async {
-      await asCaller(account(alice), () async {
-        final articles = [
-          for (final title in ['first', 'second'])
-            ok(
-              await articleTable.insert(
-                ArticleDraft(id: ArticleId(Identifier.next()), title: title),
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          final articles = [
+            for (final title in ['first', 'second'])
+              ok(
+                await articleTable.insert(
+                  ArticleDraft(id: ArticleId(Identifier.next()), title: title),
+                ),
               ),
+          ];
+          ok(
+            await favoriteTable.all.insert(
+              articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
             ),
-        ];
-        ok(
-          await favoriteTable.all.insert(
-            articles.map((article) => FavoriteDraft(articleId: article.id, label: article.title)).toList(),
-          ),
-        );
-        final rows = await customerTable
-            .where((o) => o.id.eq(alice))
-            .include((o) => o.favorites.through((f) => f.article))
-            .get();
-        final customer = rows.single;
-        expect(customer.row.id, alice);
-        expect(customer.first.map((a) => a.title).toList()..sort(), ['first', 'second']);
-      });
+          );
+          final rows = await customerTable
+              .where((o) => o.id.eq(alice))
+              .include((o) => o.favorites.through((f) => f.article))
+              .get();
+          final customer = rows.single;
+          expect(customer.row.id, alice);
+          expect(customer.first.map((a) => a.title).toList()..sort(), ['first', 'second']);
+        },
+      );
       final bobs = await asCaller(
-        account(bob),
-        () => customerTable.all.include((o) => o.favorites.through((f) => f.article)).get(),
+        caller: account(bob),
+        body: () => customerTable.all.include((o) => o.favorites.through((f) => f.article)).get(),
       );
       expect(
         [for (final customer in bobs) ...customer.first],
@@ -459,33 +499,36 @@ void main() {
     });
 
     test('keeps a row to a pair that exists, and goes with it', () async {
-      await asCaller(account(alice), () async {
-        final article = ok(
-          await articleTable.insert(
-            ArticleDraft(id: ArticleId(Identifier.next()), title: 't'),
-          ),
-        );
-        FavoriteNoteDraft note() => FavoriteNoteDraft(
-          id: FavoriteNoteId(Identifier.next()),
-          articleId: article.id,
-          body: 'later',
-        );
-        expect(
-          refusalKind(await favoriteNoteTable.insert(note())),
-          RefusalKind.conflict,
-          reason: 'alice has not favorited the article yet',
-        );
-        ok(
-          await favoriteTable.insert(
-            FavoriteDraft(articleId: article.id, label: 'x'),
-          ),
-        );
-        ok(await favoriteNoteTable.insert(note()));
-        ok(
-          await favoriteTable.where((o) => o.articleId.eq(article.id)).delete(),
-        );
-        expect(await favoriteNoteTable.all.count(), 0);
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          final article = ok(
+            await articleTable.insert(
+              ArticleDraft(id: ArticleId(Identifier.next()), title: 't'),
+            ),
+          );
+          FavoriteNoteDraft note() => FavoriteNoteDraft(
+            id: FavoriteNoteId(Identifier.next()),
+            articleId: article.id,
+            body: 'later',
+          );
+          expect(
+            refusalKind(await favoriteNoteTable.insert(note())),
+            RefusalKind.conflict,
+            reason: 'alice has not favorited the article yet',
+          );
+          ok(
+            await favoriteTable.insert(
+              FavoriteDraft(articleId: article.id, label: 'x'),
+            ),
+          );
+          ok(await favoriteNoteTable.insert(note()));
+          ok(
+            await favoriteTable.where((o) => o.articleId.eq(article.id)).delete(),
+          );
+          expect(await favoriteNoteTable.all.count(), 0);
+        },
+      );
       await Postgres.verify([favoriteNoteTable.schema]);
       await Postgres.unscopedSql(
         testSystem,

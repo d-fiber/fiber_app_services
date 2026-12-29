@@ -42,9 +42,9 @@ final Random _random = Random();
 
 String _freshAddress() => '172.${16 + _random.nextInt(16)}.${_random.nextInt(256)}.${_random.nextInt(256)}';
 
-Future<T> _from<T>(String ip, Future<T> Function() body) => RequestScope.run(
-  RequestScope(requestId: Identifier.next(), ip: ip),
-  body,
+Future<T> _from<T>({required String ip, required Future<T> Function() body}) => RequestScope.run(
+  scope: RequestScope(requestId: Identifier.next(), ip: ip),
+  body: body,
 );
 
 int _wrongCredentials(Iterable<Object> results) => results
@@ -58,7 +58,7 @@ int _wrongCredentials(Iterable<Object> results) => results
     .length;
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   late FixedClock clock;
 
   setUp(() async {
@@ -82,8 +82,8 @@ void main() {
       ),
     ) as SignedIn).session;
     return _SignedUp(
-      email,
-      device: DeviceProof(device.id, token: session.deviceToken),
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
       caller: AuthenticatedCaller(
         id: session.accountId,
         role: 'user',
@@ -141,7 +141,7 @@ void main() {
         reason: 'sign-in $attempt with the right password',
       );
       device = DeviceProof(
-        device.id,
+        id: device.id,
         token: (result as SignedIn).session.deviceToken,
       );
     }
@@ -172,7 +172,7 @@ void main() {
     final results = await Future.wait([
       for (var attempt = 0; attempt < 15; attempt++)
         asRequest(
-          () => user.reauthenticate.password(caller, 'a wrong password'),
+          () => user.reauthenticate.password(caller: caller, password: 'a wrong password'),
         ),
     ]);
     expect(_wrongCredentials(results), lessThanOrEqualTo(5));
@@ -186,16 +186,16 @@ void main() {
     final results = [
       for (final caller in callers) ...[
         await _from(
-          ip,
-          () => user.passwords.change(
+          ip: ip,
+          body: () => user.passwords.change(
             caller,
             current: 'a wrong password',
             next: 'another good password',
           ),
         ),
         await _from(
-          ip,
-          () => user.reauthenticate.password(caller, 'a wrong password'),
+          ip: ip,
+          body: () => user.reauthenticate.password(caller: caller, password: 'a wrong password'),
         ),
       ],
     ];
@@ -230,7 +230,7 @@ void main() {
     await asRequest(
       () => user.mfa.confirmTotp(
         caller,
-        totpCodeOf(started.secret, clock.now()),
+        totpCodeOf(secret: started.secret, at: clock.now()),
       ),
     );
     final pending = await asRequest(
@@ -260,5 +260,5 @@ final class _SignedUp {
   final DeviceProof device;
   final AuthenticatedCaller caller;
 
-  const _SignedUp(this.email, {required this.device, required this.caller});
+  const _SignedUp({required this.email, required this.device, required this.caller});
 }

@@ -139,7 +139,7 @@ final class _HotReload {
   }
 
   /// Whether [event] changed a Dart file outside the ignored folders.
-  bool _callsForReload(WatchEvent event) => callsForReload(event.path, root: Directory.current.path);
+  bool _callsForReload(WatchEvent event) => callsForReload(path: event.path, root: Directory.current.path);
 
   /// Reloads once the changes have settled, or once more after the reload
   /// under way.
@@ -215,7 +215,7 @@ final class _HotReload {
 /// callsForReload('/app/.build/bin/app.dart', root: '/app'); // false
 /// ```
 @internal
-bool callsForReload(String path, {required String root}) {
+bool callsForReload({required String path, required String root}) {
   if (p.extension(path) != '.dart') return false;
   final relative = p.relative(path, from: root);
   return !p.split(relative).any(_ignoredFolders.contains);

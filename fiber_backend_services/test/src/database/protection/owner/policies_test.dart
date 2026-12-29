@@ -41,25 +41,28 @@ void main() {
   useShopDatabase();
 
   group('policies', () {
-    AuthenticatedCaller role(String id, String role) => AuthenticatedCaller(id: id, role: role);
+    AuthenticatedCaller role({required String id, required String role}) => AuthenticatedCaller(id: id, role: role);
 
-    Future<_Written> write() => asCaller(account(alice), () async {
-      final draft = ok(
-        await articleTable.insert(
-          ArticleDraft(id: ArticleId(Identifier.next()), title: 'draft'),
-        ),
-      );
-      final public = ok(
-        await articleTable.insert(
-          ArticleDraft(
-            id: ArticleId(Identifier.next()),
-            title: 'public',
-            published: true,
+    Future<_Written> write() => asCaller(
+      caller: account(alice),
+      body: () async {
+        final draft = ok(
+          await articleTable.insert(
+            ArticleDraft(id: ArticleId(Identifier.next()), title: 'draft'),
           ),
-        ),
-      );
-      return _Written(draft, public: public);
-    });
+        );
+        final public = ok(
+          await articleTable.insert(
+            ArticleDraft(
+              id: ArticleId(Identifier.next()),
+              title: 'public',
+              published: true,
+            ),
+          ),
+        );
+        return _Written(draft: draft, public: public);
+      },
+    );
 
     test(
       'lets anyone read the rows a read policy grants, and no more',
@@ -68,22 +71,23 @@ void main() {
         final draft = made.draft;
         final public = made.public;
         Future<List<String>> titles(Caller caller) => asCaller(
-          caller,
-          () async => (await articleTable.all.order((o) => o.title).get()).map((article) => article.title).toList(),
+          caller: caller,
+          body: () async =>
+              (await articleTable.all.order((o) => o.title).get()).map((article) => article.title).toList(),
         );
         expect(await titles(account(alice)), ['draft', 'public']);
         expect(await titles(account(bob)), ['public']);
         expect(await titles(Caller.anonymous), ['public']);
         expect(
           await asCaller(
-            account(bob),
-            () => articleTable.where((o) => o.id.eq(draft.id)).count(),
+            caller: account(bob),
+            body: () => articleTable.where((o) => o.id.eq(draft.id)).count(),
           ),
           0,
         );
         final edit = await asCaller(
-          account(bob),
-          () => articleTable.where((o) => o.id.eq(public.id)).update((o) => o.title('taken')),
+          caller: account(bob),
+          body: () => articleTable.where((o) => o.id.eq(public.id)).update((o) => o.title('taken')),
         );
         expect(
           edit,
@@ -92,8 +96,8 @@ void main() {
         );
         expect(
           await asCaller(
-            account(bob),
-            () => articleTable.insert(
+            caller: account(bob),
+            body: () => articleTable.insert(
               ArticleDraft(
                 id: ArticleId(Identifier.next()),
                 ownerId: alice,
@@ -114,11 +118,11 @@ void main() {
         await articleTable.unscoped(testSystem).where((o) => o.id.eq(public.id)).update((o) => o.note('internal')),
       );
       Future<String?> noteAs(Caller caller) => asCaller(
-        caller,
-        () async => (await articleTable.where((o) => o.id.eq(public.id)).one())!.note,
+        caller: caller,
+        body: () async => (await articleTable.where((o) => o.id.eq(public.id)).one())!.note,
       );
       expect(await noteAs(account(alice)), 'internal', reason: 'the owner');
-      expect(await noteAs(role(bob, 'editor')), 'internal');
+      expect(await noteAs(role(id: bob, role: 'editor')), 'internal');
       expect(await noteAs(account(bob)), isNull);
       expect(await noteAs(Caller.anonymous), isNull);
       expect(
@@ -126,8 +130,8 @@ void main() {
         'internal',
       );
       final returned = await asCaller(
-        account(bob),
-        () => articleTable.insert(
+        caller: account(bob),
+        body: () => articleTable.insert(
           ArticleDraft(
             id: ArticleId(Identifier.next()),
             title: 'mine',
@@ -141,31 +145,34 @@ void main() {
     test(
       'finds an encrypted column by its blind index, and keeps it unique',
       () async {
-        await asCaller(account(alice), () async {
-          ArticleDraft draft(String code) => ArticleDraft(
-            id: ArticleId(Identifier.next()),
-            title: code,
-            code: code,
-          );
-          final first = ok(await articleTable.insert(draft('A-1')));
-          expect(first.code, 'A-1');
-          final found = await articleTable.where((o) => o.code.eq('A-1')).one();
-          expect(found?.id, first.id);
-          expect(await articleTable.where((o) => o.code.eq('a-1')).count(), 0);
-          expect(
-            refusalKind(await articleTable.insert(draft('A-1'))),
-            RefusalKind.conflict,
-            reason: 'the index keeps the encrypted column unique',
-          );
-          ok(
-            await articleTable.where((o) => o.id.eq(first.id)).update((o) => o.code('B-2')),
-          );
-          expect(await articleTable.where((o) => o.code.eq('A-1')).count(), 0);
-          expect(
-            await articleTable.where((o) => o.code.isIn(['B-2', 'C-3'])).count(),
-            1,
-          );
-        });
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            ArticleDraft draft(String code) => ArticleDraft(
+              id: ArticleId(Identifier.next()),
+              title: code,
+              code: code,
+            );
+            final first = ok(await articleTable.insert(draft('A-1')));
+            expect(first.code, 'A-1');
+            final found = await articleTable.where((o) => o.code.eq('A-1')).one();
+            expect(found?.id, first.id);
+            expect(await articleTable.where((o) => o.code.eq('a-1')).count(), 0);
+            expect(
+              refusalKind(await articleTable.insert(draft('A-1'))),
+              RefusalKind.conflict,
+              reason: 'the index keeps the encrypted column unique',
+            );
+            ok(
+              await articleTable.where((o) => o.id.eq(first.id)).update((o) => o.code('B-2')),
+            );
+            expect(await articleTable.where((o) => o.code.eq('A-1')).count(), 0);
+            expect(
+              await articleTable.where((o) => o.code.isIn(['B-2', 'C-3'])).count(),
+              1,
+            );
+          },
+        );
         final stored = await Postgres.unscopedSql(
           testSystem,
           'SELECT code, code_hash FROM articles WHERE code IS NOT NULL',
@@ -182,20 +189,20 @@ void main() {
     test('lets a role write every row a write policy grants', () async {
       final made = await write();
       final draft = made.draft;
-      final editor = role(bob, 'editor');
+      final editor = role(id: bob, role: 'editor');
       expect(
         ok(
           await asCaller(
-            editor,
-            () => articleTable.where((o) => o.id.eq(draft.id)).update((o) => o.title('edited')),
+            caller: editor,
+            body: () => articleTable.where((o) => o.id.eq(draft.id)).update((o) => o.title('edited')),
           ),
         ),
         1,
       );
       final forAlice = ok(
         await asCaller(
-          editor,
-          () => articleTable.insert(
+          caller: editor,
+          body: () => articleTable.insert(
             ArticleDraft(
               id: ArticleId(Identifier.next()),
               ownerId: alice,
@@ -206,7 +213,7 @@ void main() {
       );
       expect(forAlice.ownerId, alice);
       expect(
-        await asCaller(editor, () => articleTable.all.count()),
+        await asCaller(caller: editor, body: () => articleTable.all.count()),
         3,
         reason: 'a write grant reads the rows it writes',
       );
@@ -221,24 +228,24 @@ void main() {
         );
         expect(
           await asCaller(
-            account(alice),
-            () => announcementTable.insert(notice),
+            caller: account(alice),
+            body: () => announcementTable.insert(notice),
           ),
           isA<Rejected<Announcement>>(),
           reason: 'a signed-in caller only reads',
         );
         ok(
           await asCaller(
-            role(bob, 'admin'),
-            () => announcementTable.insert(notice),
+            caller: role(id: bob, role: 'admin'),
+            body: () => announcementTable.insert(notice),
           ),
         );
         expect(
-          await asCaller(account(alice), () => announcementTable.all.count()),
+          await asCaller(caller: account(alice), body: () => announcementTable.all.count()),
           1,
         );
         expect(
-          await asCaller(Caller.anonymous, () => announcementTable.all.count()),
+          await asCaller(caller: Caller.anonymous, body: () => announcementTable.all.count()),
           0,
         );
         expect(
@@ -255,8 +262,8 @@ void main() {
         await write();
         Future<int> countAs(RowScope scope) async {
           final rows = await Postgres.execute(
-            'SELECT count(*)::int FROM articles',
-            const [],
+            sql: 'SELECT count(*)::int FROM articles',
+            parameters: const [],
             scope: scope,
           );
           return rows.single[0]! as int;
@@ -274,13 +281,13 @@ void main() {
       () async {
         final plan = await Postgres.transaction(() async {
           await Postgres.execute(
-            'SET LOCAL enable_seqscan = off',
-            const [],
+            sql: 'SET LOCAL enable_seqscan = off',
+            parameters: const [],
             scope: RowScope.owner(alice),
           );
           final rows = await Postgres.execute(
-            'EXPLAIN SELECT * FROM documents',
-            const [],
+            sql: 'EXPLAIN SELECT * FROM documents',
+            parameters: const [],
             scope: RowScope.owner(alice),
           );
           return rows.map((row) => row[0]! as String).toList().join('\n');
@@ -368,5 +375,5 @@ final class _Written {
   final Article draft;
   final Article public;
 
-  const _Written(this.draft, {required this.public});
+  const _Written({required this.draft, required this.public});
 }

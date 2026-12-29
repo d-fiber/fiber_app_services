@@ -80,8 +80,8 @@ final class CacheStateStore implements StateStore {
     final keys = CronKeys(attempt.cron.name);
     final kept = StateStore.endedTexts(attempt, outcome);
     return CacheStore.current.all.save([
-      CacheWrite(keys.lastTry, value: kept.json, ttl: keep),
-      if (kept.success case final success?) CacheWrite(keys.lastSuccess, value: success, ttl: keep),
+      CacheWrite(key: keys.lastTry, value: kept.json, ttl: keep),
+      if (kept.success case final success?) CacheWrite(key: keys.lastSuccess, value: success, ttl: keep),
     ]);
   }
 

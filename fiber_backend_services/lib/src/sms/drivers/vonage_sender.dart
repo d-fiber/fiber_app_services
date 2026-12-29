@@ -56,7 +56,7 @@ final class VonageSender implements SmsSender {
   /// The driver in Rust that writes, sends and reads each call.
   final SmsDriverHandle _driver;
 
-  VonageSender._(this._client, this._driver, {required this.from});
+  VonageSender._({required this._client, required this._driver, required this.from});
 
   /// A sender signing in with [key] and [secret], sending from [from], a
   /// number or a name, at [base].
@@ -75,7 +75,7 @@ final class VonageSender implements SmsSender {
       secret: secret,
       from: from,
     );
-    return VonageSender._(cloud, driver, from: from);
+    return VonageSender._(client: cloud, driver: driver, from: from);
   }
 
   @override

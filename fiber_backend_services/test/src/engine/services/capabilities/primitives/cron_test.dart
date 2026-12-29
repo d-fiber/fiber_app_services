@@ -87,10 +87,10 @@ final class _Host implements CronHost {
   void log(CronLine line) => messages.add(line.message);
 }
 
-Future<CronHandle> _initialize(_Host host, List<CronDeclared> crons) =>
+Future<CronHandle> _initialize({required _Host host, required List<CronDeclared> crons}) =>
     CronHandle.initialize(host, concurrency: 20, now: host.clock, crons: crons);
 
-CronDeclared _everyMinute(String name, {int retries = 0}) => CronDeclared(
+CronDeclared _everyMinute({required String name, int retries = 0}) => CronDeclared(
   name: name,
   schedule: CronSchedule.every(const Duration(minutes: 1)).handle,
   timeout: const Duration(minutes: 1),
@@ -105,7 +105,11 @@ void main() {
       host,
       concurrency: 20,
       now: _nine,
-      crons: [_everyMinute('a'), _everyMinute('b'), _everyMinute('a')],
+      crons: [
+        _everyMinute(name: 'a'),
+        _everyMinute(name: 'b'),
+        _everyMinute(name: 'a'),
+      ],
     );
 
     await expectLater(
@@ -123,7 +127,12 @@ void main() {
     const unscheduled = CronDeclared(name: 'none', schedule: null, timeout: Duration(minutes: 1));
 
     final none = CronHandle.initialize(host, concurrency: 20, now: _nine, crons: const [unscheduled]);
-    final closed = CronHandle.initialize(host, concurrency: 0, now: _nine, crons: [_everyMinute('a')]);
+    final closed = CronHandle.initialize(
+      host,
+      concurrency: 0,
+      now: _nine,
+      crons: [_everyMinute(name: 'a')],
+    );
 
     await expectLater(
       none,
@@ -137,7 +146,10 @@ void main() {
 
   test('runs a due occurrence once, tells its observers and gives its lock back', () async {
     final host = _Host(_nine.add(const Duration(seconds: 30)));
-    final handle = await _initialize(host, [_everyMinute('cleanup')]);
+    final handle = await _initialize(
+      host: host,
+      crons: [_everyMinute(name: 'cleanup')],
+    );
     addTearDown(handle.dispose);
 
     final started = handle.tick(_nine.add(const Duration(minutes: 1)));
@@ -151,7 +163,10 @@ void main() {
 
   test('keeps the error of the work, which its observers hear, and plans a retry', () async {
     final host = _Host(_nine.add(const Duration(seconds: 30)))..failure = StateError('flaky');
-    final handle = await _initialize(host, [_everyMinute('flaky', retries: 2)]);
+    final handle = await _initialize(
+      host: host,
+      crons: [_everyMinute(name: 'flaky', retries: 2)],
+    );
     addTearDown(handle.dispose);
 
     handle.tick(_nine.add(const Duration(minutes: 1)));
@@ -164,7 +179,10 @@ void main() {
 
   test('skips an occurrence whose lock the store refused, with the error of the store', () async {
     final host = _Host(_nine.add(const Duration(seconds: 30)));
-    final handle = await _initialize(host, [_everyMinute('down')]);
+    final handle = await _initialize(
+      host: host,
+      crons: [_everyMinute(name: 'down')],
+    );
     addTearDown(handle.dispose);
     host.refused.add('cron:lock:down:${_nine.add(const Duration(minutes: 1)).millisecondsSinceEpoch}');
 
@@ -177,7 +195,10 @@ void main() {
 
   test('triggers a cron now and answers whether its work ran', () async {
     final host = _Host(_nine);
-    final handle = await _initialize(host, [_everyMinute('manual')]);
+    final handle = await _initialize(
+      host: host,
+      crons: [_everyMinute(name: 'manual')],
+    );
     addTearDown(handle.dispose);
 
     final ran = await handle.trigger(0, _nine);
@@ -188,7 +209,13 @@ void main() {
 
   test('gives the next occurrence planned for each cron, until a tick, and whether it is overdue', () async {
     final host = _Host(_nine);
-    final handle = await _initialize(host, [_everyMinute('a'), _everyMinute('b')]);
+    final handle = await _initialize(
+      host: host,
+      crons: [
+        _everyMinute(name: 'a'),
+        _everyMinute(name: 'b'),
+      ],
+    );
     addTearDown(handle.dispose);
 
     final views = handle.view(_nine.add(const Duration(minutes: 5)), [
@@ -202,7 +229,10 @@ void main() {
 
   test('stops its loop and lets go of it', () async {
     final host = _Host(_nine);
-    final handle = (await _initialize(host, [_everyMinute('loop')]))..start();
+    final handle = (await _initialize(
+      host: host,
+      crons: [_everyMinute(name: 'loop')],
+    ))..start();
 
     await handle.stop(const Duration(seconds: 1));
     handle.dispose();

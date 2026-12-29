@@ -68,8 +68,8 @@ final class SnsSender implements SmsSender {
   /// A sender through the signed API it is given, SNS in [region], naming
   /// itself [senderId] and sending from [origination] when given, at
   /// [base].
-  static Future<SnsSender> initialize(
-    AwsApi api, {
+  static Future<SnsSender> initialize({
+    required AwsApi api,
     required String region,
     String? senderId,
     String? origination,

@@ -62,10 +62,10 @@ void main() {
   tearDown(() => server.shutdown(grace: const Duration(seconds: 1)));
 
   test('the engine answers the probes itself, without Dart', () async {
-    final live = await send(server, 'GET', '/_health/live');
-    final refused = await send(server, 'POST', '/_health/live');
-    final missing = await send(server, 'GET', '/_health/deep');
-    final ready = await send(server, 'GET', '/_health/ready');
+    final live = await send(server: server, method: 'GET', path: '/_health/live');
+    final refused = await send(server: server, method: 'POST', path: '/_health/live');
+    final missing = await send(server: server, method: 'GET', path: '/_health/deep');
+    final ready = await send(server: server, method: 'GET', path: '/_health/ready');
 
     expect(live.status, 200);
     expect(live.body, '{"status":"live"}');
@@ -78,10 +78,20 @@ void main() {
   });
 
   test('the engine answers the metrics to the bearer of the token only', () async {
-    await send(server, 'GET', '/');
+    await send(server: server, method: 'GET', path: '/');
 
-    final page = await send(server, 'GET', '/_metrics', headers: {'authorization': 'Bearer $_token'});
-    final stranger = await send(server, 'GET', '/_metrics', headers: {'authorization': 'Bearer nope'});
+    final page = await send(
+      server: server,
+      method: 'GET',
+      path: '/_metrics',
+      headers: {'authorization': 'Bearer $_token'},
+    );
+    final stranger = await send(
+      server: server,
+      method: 'GET',
+      path: '/_metrics',
+      headers: {'authorization': 'Bearer nope'},
+    );
 
     expect(page.status, 200);
     expect(page.headers['content-type'], 'text/plain; version=0.0.4');

@@ -93,7 +93,7 @@ final class BreachedPasswords {
       ))..ensureSuccess('Pwned Passwords');
     } on CloudException catch (failure) {
       _log.warning(
-        'leaked password check skipped',
+        message: 'leaked password check skipped',
         fields: {'reason': failure.message},
       );
       return false;

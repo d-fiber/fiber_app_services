@@ -30,7 +30,7 @@
 import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:test/test.dart';
 
-Matcher _refusedOn(String field, String reason) => throwsA(
+Matcher _refusedOn({required String field, required String reason}) => throwsA(
   isA<Object>().having(
     (error) => '$error',
     'message',
@@ -43,7 +43,7 @@ void main() {
     expect(pgLimitLength('émoji 🙂', 7, 'name'), 'émoji 🙂');
     expect(
       () => pgLimitLength('abcd', 3, 'code'),
-      _refusedOn('code', 'at most 3 characters, not 4'),
+      _refusedOn(field: 'code', reason: 'at most 3 characters, not 4'),
     );
   });
 
@@ -53,16 +53,16 @@ void main() {
     }
     expect(
       () => pgLimitNumeric('123.4', 4, 2, 'price'),
-      _refusedOn('price', 'at most 2 digits before the point'),
+      _refusedOn(field: 'price', reason: 'at most 2 digits before the point'),
     );
     expect(
       () => pgLimitNumeric('1.234', 4, 2, 'price'),
-      _refusedOn('price', 'at most 2 digits after the point'),
+      _refusedOn(field: 'price', reason: 'at most 2 digits after the point'),
     );
     for (final value in ['', '.', '1e3', '1,5', 'twelve']) {
       expect(
         () => pgLimitNumeric(value, 4, 2, 'price'),
-        _refusedOn('price', 'is not a number'),
+        _refusedOn(field: 'price', reason: 'is not a number'),
         reason: value,
       );
     }
@@ -74,25 +74,25 @@ void main() {
     expect(pgLimitBits('10', null, 'bits'), '10');
     expect(
       () => pgLimitBits('10', 4, 'bits', exact: true),
-      _refusedOn('bits', 'exactly 4 bits'),
+      _refusedOn(field: 'bits', reason: 'exactly 4 bits'),
     );
     expect(
       () => pgLimitBits('10101', 4, 'bits'),
-      _refusedOn('bits', 'at most 4 bits'),
+      _refusedOn(field: 'bits', reason: 'at most 4 bits'),
     );
     expect(
       () => pgLimitBits('102', null, 'bits'),
-      _refusedOn('bits', '0 and 1'),
+      _refusedOn(field: 'bits', reason: '0 and 1'),
     );
   });
 
   test('keeps an integer to its column', () {
     expect(pgLimitInt(32767, 16, 'small'), 32767);
     expect(pgLimitInt(-32768, 16, 'small'), -32768);
-    expect(() => pgLimitInt(32768, 16, 'small'), _refusedOn('small', '32767'));
+    expect(() => pgLimitInt(32768, 16, 'small'), _refusedOn(field: 'small', reason: '32767'));
     expect(
       () => pgLimitInt(1 << 31, 32, 'count'),
-      _refusedOn('count', '2147483647'),
+      _refusedOn(field: 'count', reason: '2147483647'),
     );
   });
 
@@ -100,20 +100,20 @@ void main() {
     expect(pgCheckRange(5, 0, 10, 'total'), 5);
     expect(
       () => pgCheckRange(-1, 0, null, 'total'),
-      _refusedOn('total', 'is at least 0'),
+      _refusedOn(field: 'total', reason: 'is at least 0'),
     );
     expect(
       () => pgCheckRange(11, null, 10, 'total'),
-      _refusedOn('total', 'is at most 10'),
+      _refusedOn(field: 'total', reason: 'is at most 10'),
     );
     expect(pgCheckOneOf('card', ['card', 'cash'], 'method'), 'card');
     expect(
       () => pgCheckOneOf('gold', ['card', 'cash'], 'method'),
-      _refusedOn('method', 'is one of card, cash'),
+      _refusedOn(field: 'method', reason: 'is one of card, cash'),
     );
     expect(
       () => pgCheckNotBlank('  ', 'name'),
-      _refusedOn('name', 'is not blank'),
+      _refusedOn(field: 'name', reason: 'is not blank'),
     );
     expect(
       pgCheckLength('héllo', 2, 5, 'code'),
@@ -122,12 +122,12 @@ void main() {
     );
     expect(
       () => pgCheckLength('a', 2, 5, 'code'),
-      _refusedOn('code', 'holds 2 to 5 characters'),
+      _refusedOn(field: 'code', reason: 'holds 2 to 5 characters'),
     );
     expect(pgCheckMatches('card_1', r'^card_[0-9]+$', 'cardId'), 'card_1');
     expect(
       () => pgCheckMatches('visa', r'^card_[0-9]+$', 'cardId'),
-      _refusedOn('cardId', r'matches ^card_[0-9]+$'),
+      _refusedOn(field: 'cardId', reason: r'matches ^card_[0-9]+$'),
     );
   });
 }

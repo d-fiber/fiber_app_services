@@ -119,9 +119,9 @@ void _record(
     'duration_ms': entry.durationMs,
   };
   if (entry.isFailure) {
-    _accessLog.error(entry.message, fields: fields, error: error, stackTrace: stackTrace);
+    _accessLog.error(message: entry.message, fields: fields, error: error, stackTrace: stackTrace);
   } else {
-    _accessLog.info(entry.message, fields: fields);
+    _accessLog.info(message: entry.message, fields: fields);
   }
 }
 

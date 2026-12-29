@@ -122,7 +122,7 @@ final class CallbackObserver implements CronObserver {
       await attempt.cron.failed(failure);
     } on Object catch (error, stackTrace) {
       _log.error(
-        'failure reaction failed',
+        message: 'failure reaction failed',
         fields: attempt.fields,
         error: error,
         stackTrace: stackTrace,

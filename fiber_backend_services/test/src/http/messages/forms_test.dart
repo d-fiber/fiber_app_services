@@ -36,7 +36,7 @@ final _uri = Uri.parse('http://localhost/upload');
 
 const _boundary = 'scribeboundary';
 
-Request _multipart(String body, {String? contentType}) => Request.post(
+Request _multipart({required String body, String? contentType}) => Request.post(
   _uri,
   headers: {
     'content-type': contentType ?? 'multipart/form-data; boundary=$_boundary',
@@ -60,7 +60,7 @@ PNG
 
 void main() => group('formData', () {
   test('parses the fields and files of a multipart body', () async {
-    final form = await _multipart(_fieldAndFile).formData();
+    final form = await _multipart(body: _fieldAndFile).formData();
 
     expect(form.fields, {'title': 'A pen'});
     final photo = form.files['photo']!;
@@ -70,7 +70,7 @@ void main() => group('formData', () {
   });
 
   test('streams an uploaded file with openRead', () async {
-    final form = await _multipart(_fieldAndFile).formData();
+    final form = await _multipart(body: _fieldAndFile).formData();
 
     final bytes = await form.files['photo']!.openRead().expand((b) => b).toList();
 
@@ -78,49 +78,61 @@ void main() => group('formData', () {
   });
 
   test('gives a file without content type the type text/plain', () async {
-    final form = await _multipart('''
+    final form = await _multipart(
+      body:
+          '''
 --$_boundary
 Content-Disposition: form-data; name="notes"; filename="a.txt"
 
 text
 --$_boundary--
-''').formData();
+''',
+    ).formData();
 
     expect(form.files['notes']!.contentType.mimeType, 'text/plain');
     expect(form.files['notes'].toString(), contains('name: a.txt'));
   });
 
   test('refuses a part without a name', () async {
-    final request = _multipart('''
+    final request = _multipart(
+      body:
+          '''
 --$_boundary
 Content-Disposition: form-data; filename="a.txt"
 
 text
 --$_boundary--
-''');
+''',
+    );
 
     await expectLater(request.formData(), throwsFormatException);
   });
 
   test('refuses a body that ends before its closing boundary', () async {
-    final request = _multipart('''
+    final request = _multipart(
+      body:
+          '''
 --$_boundary
 Content-Disposition: form-data; name="title"
 
 A pen
-''');
+''',
+    );
 
     await expectLater(request.formData(), throwsFormatException);
   });
 
   test('refuses a text field over the bound of the kit with a 413', () async {
-    final request = _multipart('''
+    final request = _multipart(
+      body:
+          '''
 --$_boundary
 Content-Disposition: form-data; name="notes"
 
 ${'x' * (1024 * 1024 + 1)}
 --$_boundary--
-''');
+''',
+    );
 
     await expectLater(
       request.formData(),
@@ -136,7 +148,7 @@ ${'x' * (1024 * 1024 + 1)}
 
   test('refuses a multipart content type without a boundary', () async {
     final request = _multipart(
-      _fieldAndFile,
+      body: _fieldAndFile,
       contentType: 'multipart/form-data',
     );
 

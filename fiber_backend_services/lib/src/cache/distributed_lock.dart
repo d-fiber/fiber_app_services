@@ -56,13 +56,13 @@ final class DistributedLock {
   final String _token;
 
   /// A lock under [key], held for [hold] once claimed.
-  DistributedLock(this.key, {required this.hold}) : _token = Identifier.next();
+  DistributedLock({required this.key, required this.hold}) : _token = Identifier.next();
 
   /// Takes the lock, and answers whether it was free.
-  Future<bool> claim() => CacheStore.current.claim(key, _token, hold);
+  Future<bool> claim() => CacheStore.current.claim(key: key, token: _token, hold: hold);
 
   /// Gives the lock back, and answers whether this holder still had it.
-  Future<bool> release() => CacheStore.current.release(key, _token);
+  Future<bool> release() => CacheStore.current.release(key: key, token: _token);
 
   /// Writes [write] to the cache store and gives the lock back, in one
   /// atomic step, only if this holder still has the lock, and answers
@@ -87,5 +87,5 @@ final class DistributedLock {
   /// A holder whose work outlives [hold] extends it while it works, so a
   /// short [hold] frees the lock soon after a holder dies without freeing
   /// it under one that is still working.
-  Future<bool> extend() => CacheStore.current.extend(key, _token, hold);
+  Future<bool> extend() => CacheStore.current.extend(key: key, token: _token, hold: hold);
 }

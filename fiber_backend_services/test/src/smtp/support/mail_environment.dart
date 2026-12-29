@@ -32,7 +32,7 @@ import 'dart:io';
 
 /// The value of the test variable [name], or a failure that says how to
 /// start what it points at.
-String testUrl(String name, String example) {
+String testUrl({required String name, required String example}) {
   final url = Platform.environment[name];
   if (url == null || url.isEmpty) {
     throw StateError(
@@ -45,10 +45,10 @@ String testUrl(String name, String example) {
 }
 
 /// The SMTP side of the Mailpit of the dev stack.
-String smtpTestUrl() => testUrl('SMTP_TEST_URL', 'smtp://tester:secret@localhost:59425');
+String smtpTestUrl() => testUrl(name: 'SMTP_TEST_URL', example: 'smtp://tester:secret@localhost:59425');
 
 /// The API of the Mailpit of the dev stack.
-Uri mailpitApi() => Uri.parse(testUrl('MAILPIT_TEST_URL', 'http://127.0.0.1:59426'));
+Uri mailpitApi() => Uri.parse(testUrl(name: 'MAILPIT_TEST_URL', example: 'http://127.0.0.1:59426'));
 
 /// The message [id] as Mailpit stored it, read through its API: the
 /// lines Mailpit adds on top, `Bcc` with the envelope recipients no header
@@ -70,7 +70,7 @@ Future<String> receivedSource(String id) async {
 Future<Map<String, Object?>> receivedWithSubject(String subject) async {
   final client = HttpClient();
   try {
-    Future<Object?> get(String path, [Map<String, String>? query]) async {
+    Future<Object?> get({required String path, Map<String, String>? query}) async {
       final response = await (await client.getUrl(
         mailpitApi().replace(path: path, queryParameters: query),
       )).close();
@@ -78,11 +78,12 @@ Future<Map<String, Object?>> receivedWithSubject(String subject) async {
     }
 
     for (var attempt = 0; attempt < 20; attempt++) {
-      final found = (await get('/api/v1/search', {'query': 'subject:"$subject"'}))! as Map<String, Object?>;
+      final found =
+          (await get(path: '/api/v1/search', query: {'query': 'subject:"$subject"'}))! as Map<String, Object?>;
       final messages = found['messages'] as List<Object?>? ?? const [];
       if (messages.isNotEmpty) {
         final id = (messages.first! as Map<String, Object?>)['ID'];
-        return (await get('/api/v1/message/$id'))! as Map<String, Object?>;
+        return (await get(path: '/api/v1/message/$id'))! as Map<String, Object?>;
       }
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }

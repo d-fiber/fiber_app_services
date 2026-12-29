@@ -105,7 +105,7 @@ final class Delivery {
       isSuppressed: _suppressions != null,
     );
     try {
-      await _run(delivery, email.from == null ? email.sentBy(_from) : email, recipients);
+      await _run(delivery: delivery, email: email.from == null ? email.sentBy(_from) : email, recipients: recipients);
     } finally {
       delivery.close();
     }
@@ -113,7 +113,11 @@ final class Delivery {
 
   /// Runs the steps of [delivery] for [email], sent to [recipients] by
   /// their position.
-  Future<void> _run(kit.MailDelivery delivery, Email email, List<MailAddress> recipients) async {
+  Future<void> _run({
+    required kit.MailDelivery delivery,
+    required Email email,
+    required List<MailAddress> recipients,
+  }) async {
     var answer = const kit.MailDeliveryAnswer.nothing();
     var sending = email;
     MailRefused? refusal;
@@ -162,7 +166,7 @@ final class Delivery {
           answer = await _attempt(() => CacheStore.current.key(key).save('1', ttl: lifetime));
         case kit.MailDeliverySuppress(:final refused, :final reason):
           final address = refusal!.recipients[refused];
-          answer = await _attempt(() => _suppressions!.suppress(address, reason));
+          answer = await _attempt(() => _suppressions!.suppress(address: address, reason: reason));
         case kit.MailDeliveryTell(:final outcome, recipients: final positions, :final reason):
           await _callbacks.tell(outcome, email: only(positions), reason: reason);
           answer = const kit.MailDeliveryAnswer.nothing();
@@ -207,9 +211,9 @@ Future<kit.MailDeliveryAnswer> _attempt(Future<void> Function() write) async {
 
 /// Writes [line] to the log of mail.
 void _write(kit.MailDeliveryLog line) => switch (line.level) {
-  kit.MailDeliveryLevel.info => _log.info(line.message, fields: line.fields),
-  kit.MailDeliveryLevel.warning => _log.warning(line.message, fields: line.fields),
-  kit.MailDeliveryLevel.error => _log.error(line.message, fields: line.fields),
+  kit.MailDeliveryLevel.info => _log.info(message: line.message, fields: line.fields),
+  kit.MailDeliveryLevel.warning => _log.warning(message: line.message, fields: line.fields),
+  kit.MailDeliveryLevel.error => _log.error(message: line.message, fields: line.fields),
 };
 
 /// [address] as the engine names a recipient.

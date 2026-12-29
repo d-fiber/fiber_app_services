@@ -78,7 +78,7 @@ final class SignIn {
     required String email,
     required String password,
     required DeviceProof device,
-  }) => signInWithPassword(role, email, password, device);
+  }) => signInWithPassword(role: role, email: email, password: password, device: device);
 
   /// Sends a code to [email] that signs in from [device] without a
   /// password, or creates the account with [fields] when no account of the
@@ -107,7 +107,7 @@ final class SignIn {
     required String email,
     required DeviceProof device,
     Map<String, Object?> fields = const {},
-  }) => sendCode(role, Contact.email, email, device, fields);
+  }) => sendCode(role: role, contact: Contact.email, raw: email, device: device, fields: fields);
 
   /// Sends a code by SMS to [phone] that signs in from [device], or creates
   /// the account with [fields] when no account of the role holds the
@@ -131,7 +131,7 @@ final class SignIn {
     required String phone,
     required DeviceProof device,
     Map<String, Object?> fields = const {},
-  }) => sendCode(role, Contact.phone, phone, device, fields);
+  }) => sendCode(role: role, contact: Contact.phone, raw: phone, device: device, fields: fields);
 
   /// Confirms the [challenge] with the [code] sent by email or by SMS,
   /// from the same [device] it was sent for: the code of a new device or of
@@ -148,7 +148,7 @@ final class SignIn {
     required String challenge,
     required String code,
     required DeviceProof device,
-  }) => confirmCode(role, challenge, code, device);
+  }) => confirmCode(role: role, challenge: challenge, code: code, device: device);
 
   /// Gives the second factor [code] for the [challenge] of an [MfaRequired]
   /// or an [MfaEnrollmentRequired], from the same [device], and opens the
@@ -170,7 +170,7 @@ final class SignIn {
     required String challenge,
     required String code,
     required DeviceProof device,
-  }) => confirmSecondFactor(role, challenge, code, device);
+  }) => confirmSecondFactor(role: role, challenge: challenge, code: code, device: device);
 
   /// The options a passkey needs to sign in from [device], with a challenge
   /// of five minutes, or a refusal when the caller tries too often.
@@ -201,7 +201,7 @@ final class SignIn {
   Future<SignInResult> passkey({
     required Map<String, Object?> credential,
     required DeviceProof device,
-  }) => signInWithPasskey(role, credential, device);
+  }) => signInWithPasskey(role: role, credential: credential, device: device);
 
   /// A nonce for one sign-in through Google, Apple or an OpenID Connect
   /// provider from [device] ([NonceIssued]), or a refusal when the caller
@@ -240,12 +240,12 @@ final class SignIn {
     required DeviceProof device,
     Map<String, Object?> fields = const {},
   }) => signInWithProvider(
-    role,
-    IdentityProvider.google,
-    idToken,
-    nonce,
-    device,
-    fields,
+    role: role,
+    provider: IdentityProvider.google,
+    idToken: idToken,
+    nonce: nonce,
+    device: device,
+    fields: fields,
   );
 
   /// Signs in with the identity token the OpenID Connect provider the role
@@ -272,19 +272,19 @@ final class SignIn {
   ///   device: device,
   /// );
   /// ```
-  Future<SignInResult> openId(
-    String provider,
-    String idToken, {
+  Future<SignInResult> openId({
+    required String provider,
+    required String idToken,
     required String nonce,
     required DeviceProof device,
     Map<String, Object?> fields = const {},
   }) => signInWithProvider(
-    role,
-    AuthCapability.runtime.openIdProvider(role, provider),
-    idToken,
-    nonce,
-    device,
-    fields,
+    role: role,
+    provider: AuthCapability.runtime.openIdProvider(role: role, name: provider),
+    idToken: idToken,
+    nonce: nonce,
+    device: device,
+    fields: fields,
   );
 
   /// Signs in with the identity token Apple gave the client for [nonce],
@@ -311,20 +311,20 @@ final class SignIn {
   ///   device: device,
   /// );
   /// ```
-  Future<SignInResult> apple(
-    String idToken, {
+  Future<SignInResult> apple({
+    required String idToken,
     required String nonce,
     required DeviceProof device,
     String? code,
     String? redirectUri,
     Map<String, Object?> fields = const {},
   }) => signInWithProvider(
-    role,
-    IdentityProvider.apple,
-    idToken,
-    nonce,
-    device,
-    fields,
+    role: role,
+    provider: IdentityProvider.apple,
+    idToken: idToken,
+    nonce: nonce,
+    device: device,
+    fields: fields,
     code: code,
     redirectUri: redirectUri,
   );

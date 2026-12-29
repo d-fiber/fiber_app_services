@@ -259,8 +259,8 @@ void main() {
   test('runs a pushed job and acknowledges it', () async {
     final seen = <QueueMessage<Note>>[];
     final queue = textQueue(
-      'welcome-emails',
-      (message) async => seen.add(message),
+      name: 'welcome-emails',
+      handle: (message) async => seen.add(message),
     );
     await open([queue]);
     await queue.push(const Note('hello'));
@@ -274,10 +274,13 @@ void main() {
     'tries a failed job again at the next attempt, keeping its identifier',
     () async {
       final attempts = <QueueMessage<Note>>[];
-      final queue = textQueue('flaky-jobs', (message) async {
-        attempts.add(message);
-        if (message.attempt < 3) throw StateError('not yet');
-      });
+      final queue = textQueue(
+        name: 'flaky-jobs',
+        handle: (message) async {
+          attempts.add(message);
+          if (message.attempt < 3) throw StateError('not yet');
+        },
+      );
       await open([queue]);
       await queue.push(const Note('job'));
       await drainUntil(() => attempts.length == 3);
@@ -290,10 +293,14 @@ void main() {
 
   test('moves a job out of attempts to the dead-letter queue', () async {
     var runs = 0;
-    final queue = textQueue('doomed-jobs', (_) async {
-      runs++;
-      throw StateError('always');
-    }, maxRetries: 1);
+    final queue = textQueue(
+      name: 'doomed-jobs',
+      handle: (_) async {
+        runs++;
+        throw StateError('always');
+      },
+      maxRetries: 1,
+    );
     await open([queue]);
     await queue.push(const Note('job'));
     await drainUntil(() => broker.bodies('doomed-jobs-dead').isNotEmpty);
@@ -309,7 +316,7 @@ void main() {
     'moves a message it cannot read to the dead-letter queue at once',
     () async {
       var runs = 0;
-      final queue = textQueue('strict-jobs', (_) async => runs++);
+      final queue = textQueue(name: 'strict-jobs', handle: (_) async => runs++);
       await open([queue]);
       await broker.publish('strict-jobs', 'not an envelope');
       await QueueCapability.drain();
@@ -320,12 +327,16 @@ void main() {
 
   test('counts a handler that runs past its timeout as a failure', () async {
     final attempts = <int>[];
-    final queue = textQueue('slow-jobs', (message) async {
-      attempts.add(message.attempt);
-      if (message.attempt == 1) {
-        await Future<void>.delayed(const Duration(seconds: 2));
-      }
-    }, processingTimeout: const Duration(milliseconds: 100));
+    final queue = textQueue(
+      name: 'slow-jobs',
+      handle: (message) async {
+        attempts.add(message.attempt);
+        if (message.attempt == 1) {
+          await Future<void>.delayed(const Duration(seconds: 2));
+        }
+      },
+      processingTimeout: const Duration(milliseconds: 100),
+    );
     await open([queue]);
     await queue.push(const Note('job'));
     await drainUntil(() => attempts.length == 2);
@@ -336,8 +347,8 @@ void main() {
     final release = Completer<void>();
     final started = <String>[];
     final queue = textQueue(
-      'overrun-jobs',
-      (message) async {
+      name: 'overrun-jobs',
+      handle: (message) async {
         started.add(message.data.text);
         if (message.data.text == 'slow') await release.future;
       },
@@ -364,8 +375,8 @@ void main() {
     () async {
       final attempts = <int>[];
       final queue = textQueue(
-        'orphan-jobs',
-        (message) async => attempts.add(message.attempt),
+        name: 'orphan-jobs',
+        handle: (message) async => attempts.add(message.attempt),
       );
       await open([queue]);
       await queue.push(const Note('job'));
@@ -413,8 +424,8 @@ void main() {
   test('holds a delayed job until it is due', () async {
     final seen = <String>[];
     final queue = textQueue(
-      'reminders',
-      (message) async => seen.add(message.data.text),
+      name: 'reminders',
+      handle: (message) async => seen.add(message.data.text),
     );
     await open([queue]);
     await queue.push(
@@ -459,10 +470,13 @@ void main() {
     'moves a discarded job to the dead-letter queue without a retry',
     () async {
       var runs = 0;
-      final queue = textQueue('declined-charges', (_) async {
-        runs++;
-        throw const JobDiscarded('card declined');
-      });
+      final queue = textQueue(
+        name: 'declined-charges',
+        handle: (_) async {
+          runs++;
+          throw const JobDiscarded('card declined');
+        },
+      );
       await open([queue]);
       await queue.push(const Note('charge'));
       await drainUntil(() => broker.bodies('declined-charges-dead').isNotEmpty);
@@ -526,12 +540,16 @@ void main() {
 
   test('runs a snoozed job again at the same attempt', () async {
     final attempts = <int>[];
-    final queue = textQueue('throttled-calls', (message) async {
-      attempts.add(message.attempt);
-      if (attempts.length < 3) {
-        throw JobSnoozed(const Duration(milliseconds: 1));
-      }
-    }, maxRetries: 0);
+    final queue = textQueue(
+      name: 'throttled-calls',
+      handle: (message) async {
+        attempts.add(message.attempt);
+        if (attempts.length < 3) {
+          throw JobSnoozed(const Duration(milliseconds: 1));
+        }
+      },
+      maxRetries: 0,
+    );
     await open([queue]);
     await queue.push(const Note('call'));
     await drainUntil(() => attempts.length == 3);
@@ -580,8 +598,8 @@ void main() {
       final runs = <QueueMessage<Note>>[];
       final losing = _AckLosingBroker(broker);
       final queue = textQueue(
-        'unacknowledged-jobs',
-        (message) async => runs.add(message),
+        name: 'unacknowledged-jobs',
+        handle: (message) async => runs.add(message),
       );
       await QueueCapability.initializeWith(losing, queues: [queue]);
       await Postgres.migrate();
@@ -613,10 +631,14 @@ void main() {
       final impatient = _ImpatientBroker(broker);
       final release = Completer<void>();
       final runs = <int>[];
-      final queue = textQueue('stopped-jobs', (message) async {
-        runs.add(message.attempt);
-        if (runs.length == 1) await release.future;
-      }, processingTimeout: const Duration(minutes: 1));
+      final queue = textQueue(
+        name: 'stopped-jobs',
+        handle: (message) async {
+          runs.add(message.attempt);
+          if (runs.length == 1) await release.future;
+        },
+        processingTimeout: const Duration(minutes: 1),
+      );
       await QueueCapability.initializeWith(impatient, queues: [queue]);
       await Postgres.migrate();
       final worker =
@@ -654,7 +676,7 @@ void main() {
   test('keeps a job hidden from other instances while it runs', () async {
     const lease = Duration(milliseconds: 300);
     final release = Completer<void>();
-    final queue = textQueue('long-jobs', (_) => release.future);
+    final queue = textQueue(name: 'long-jobs', handle: (_) => release.future);
     await open([queue]);
     final worker = await Worker.initialize<Note>(
       queue,
@@ -837,8 +859,8 @@ void main() {
     'refuses two queues under one name',
     () => expect(
       () => open([
-        textQueue('twin-jobs', (_) async {}),
-        textQueue('twin-jobs', (_) async {}),
+        textQueue(name: 'twin-jobs', handle: (_) async {}),
+        textQueue(name: 'twin-jobs', handle: (_) async {}),
       ]),
       throwsA(isA<DuplicateDeclarationError>()),
     ),
@@ -859,7 +881,7 @@ void main() {
     Logger.configure(sink: log.call);
     addTearDown(Logger.reset);
     final closed = _ClosedBroker(broker);
-    final queue = textQueue('closed-jobs', (_) async {});
+    final queue = textQueue(name: 'closed-jobs', handle: (_) async {});
     await QueueCapability.initializeWith(closed, queues: [queue]);
     await Postgres.migrate();
     final worker = await Worker.initialize<Note>(
@@ -882,7 +904,7 @@ void main() {
   test('hands back a message received while stopping with the deliveries it had', () async {
     final gated = _GatedBroker(broker);
     var runs = 0;
-    final queue = textQueue('handed-jobs', (_) async => runs++);
+    final queue = textQueue(name: 'handed-jobs', handle: (_) async => runs++);
     await QueueCapability.initializeWith(gated, queues: [queue]);
     await Postgres.migrate();
     await broker.publish('handed-jobs', const Envelope(id: 'job-1', data: {'text': 'x'}, attempt: 1).encode());

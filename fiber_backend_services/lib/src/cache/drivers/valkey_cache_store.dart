@@ -95,7 +95,7 @@ final class ValkeyCacheStore implements CacheStore {
     return replies.cast<String?>();
   }
 
-  Future<void> _write(String key, String value, Duration ttl) =>
+  Future<void> _write({required String key, required String value, required Duration ttl}) =>
       _client.command(['SET', _named(key), value, 'EX', ttl.wholeSeconds]);
 
   Future<void> _writeEntries(List<CacheWrite> entries) => _client.pipeline(
@@ -118,7 +118,8 @@ final class ValkeyCacheStore implements CacheStore {
   }
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => _locks.claim(key, token, hold: hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _locks.claim(key, token, hold: hold);
 
   /// Takes the lock at [key] for [hold] under [token] when it is free, and
   /// answers true as well when [token] already holds it, without changing
@@ -135,18 +136,20 @@ final class ValkeyCacheStore implements CacheStore {
   /// await store.claimOrKeep('q:unique:reminders:42', jobId, hold); // true
   /// await store.claimOrKeep('q:unique:reminders:42', otherId, hold); // false
   /// ```
-  Future<bool> claimOrKeep(String key, String token, Duration hold) => _locks.claimOrKeep(key, token, hold: hold);
+  Future<bool> claimOrKeep({required String key, required String token, required Duration hold}) =>
+      _locks.claimOrKeep(key, token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => _locks.release(key, token);
+  Future<bool> release({required String key, required String token}) => _locks.release(key, token);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) => _locks.extend(key, token, hold: hold);
+  Future<bool> extend({required String key, required String token, required Duration hold}) =>
+      _locks.extend(key, token, hold: hold);
 
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
@@ -156,5 +159,5 @@ final class ValkeyCacheStore implements CacheStore {
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }

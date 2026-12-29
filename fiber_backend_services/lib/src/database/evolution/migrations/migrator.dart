@@ -150,11 +150,11 @@ final class Migrator {
   /// Writes [event] to the log of the migrations.
   static void _logged(PostgresMigrationEvent event) => switch (event) {
     PostgresMigrationApplying(:final owner, :final version, :final name) => _log.info(
-      'applying migration',
+      message: 'applying migration',
       fields: {'owner': owner, 'version': version, 'name': name},
     ),
     PostgresIndexDropped(:final index) => _log.warning(
-      'dropping an index a failed build left invalid',
+      message: 'dropping an index a failed build left invalid',
       fields: {'index': index},
     ),
   };

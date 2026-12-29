@@ -57,7 +57,8 @@ final class FailingMailer implements Mailer {
 final class BrokenCacheStore implements CacheStore {
   Future<String?> _read(String key) async => throw const FormatException('store down');
 
-  Future<void> _write(String key, String value, Duration ttl) async => throw const FormatException('store down');
+  Future<void> _write({required String key, required String value, required Duration ttl}) async =>
+      throw const FormatException('store down');
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -65,7 +66,7 @@ final class BrokenCacheStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 }
 
@@ -75,10 +76,10 @@ final class DeliveryHarness {
   late LogRecorder log;
 
   /// The default sender of the mail.
-  final MailAddress sender = MailAddress('no-reply@fiber.dev');
+  final MailAddress sender = MailAddress(email: 'no-reply@fiber.dev');
 
   /// The address the tests mostly send to.
-  final MailAddress ada = MailAddress('ada@example.com');
+  final MailAddress ada = MailAddress(email: 'ada@example.com');
 
   /// A template that greets a name.
   final SmtpClient<String> hello = SmtpClientBuilder<String>('hello')

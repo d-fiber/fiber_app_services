@@ -51,10 +51,10 @@ final class _Parts implements PartUpload {
   final String contentType;
   final BytesBuilder sent = BytesBuilder();
 
-  _Parts(this.store, this.key, this.visibility, this.contentType);
+  _Parts({required this.store, required this.key, required this.visibility, required this.contentType});
 
   @override
-  Future<void> send(Uint8List part, {required String sha256}) async {
+  Future<void> send({required Uint8List part, required String sha256}) async {
     expect(sha256, crypto.sha256.convert(part).toString());
     store.parts.add(part.length);
     sent.add(part);
@@ -62,7 +62,7 @@ final class _Parts implements PartUpload {
 
   @override
   Future<void> complete(Uint8List part, {required String sha256}) async {
-    await send(part, sha256: sha256);
+    await send(part: part, sha256: sha256);
     store.completed++;
     await store.memory.key(key, visibility: visibility).save(sent.takeBytes(), contentType: contentType, inline: true);
   }
@@ -95,7 +95,7 @@ final class _CheckedStore implements CheckedObjectStore {
     required bool inline,
   }) async {
     opened++;
-    return _Parts(this, key, visibility, contentType);
+    return _Parts(store: this, key: key, visibility: visibility, contentType: contentType);
   }
 
   @override
@@ -111,48 +111,46 @@ final class _CheckedStore implements CheckedObjectStore {
     return memory.key(key, visibility: visibility).save(bytes, contentType: contentType, inline: inline);
   }
 
-  Future<Uint8List?> _readAtMost(
-    String key,
-    Visibility visibility,
-    int maxBytes,
-  ) async {
+  Future<Uint8List?> _readAtMost({required String key, required Visibility visibility, required int maxBytes}) async {
     limits.add(maxBytes);
     return memory.key(key, visibility: visibility).get();
   }
 
-  Future<Uint8List?> _read(String key, Visibility visibility) => memory.key(key, visibility: visibility).get();
+  Future<Uint8List?> _read({required String key, required Visibility visibility}) =>
+      memory.key(key, visibility: visibility).get();
 
-  Future<void> _write(
-    String key,
-    Uint8List bytes, {
+  Future<void> _write({
+    required String key,
+    required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
     required bool inline,
   }) => throw StateError('a leaf wrote without the hash it computed');
 
-  Future<void> _remove(Iterable<String> keys, Visibility visibility) =>
+  Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) =>
       memory.keys(keys, visibility: visibility).delete();
 
   @override
   Uri publicUrl(String key) => memory.publicUrl(key);
 
   @override
-  Future<Uri> signedUrl(String key, Duration validity) => memory.signedUrl(key, validity);
+  Future<Uri> signedUrl({required String key, required Duration validity}) =>
+      memory.signedUrl(key: key, validity: validity);
 
   @override
   Future<void> dispose() => memory.dispose();
 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
-    get: () => _read(key, visibility),
+    get: () => _read(key: key, visibility: visibility),
     save: (bytes, {required contentType, required inline}) =>
-        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
-    getAtMost: (maxBytes) => _readAtMost(key, visibility, maxBytes),
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getAtMost: (maxBytes) => _readAtMost(key: key, visibility: visibility, maxBytes: maxBytes),
   );
 
   @override
   ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
-      ObjectEntries(delete: () => _remove(keys, visibility));
+      ObjectEntries(() => _remove(keys: keys, visibility: visibility));
 }
 
 BucketClientBuilder _avatars(String template) => BucketClientBuilder('avatars')
@@ -167,18 +165,24 @@ BucketClientBuilder _videos() => BucketClientBuilder('videos')
   ..accept(const [FileType.mp4], maxSize: const Size.megabytes(20));
 
 Uint8List _mp4(int length) {
-  final ftyp = _box(ascii.encode('ftyp'), [
-    ...ascii.encode('isom'),
-    0,
-    0,
-    2,
-    0,
-  ]);
-  final mdat = _box(ascii.encode('mdat'), patterned(length - ftyp.length - 8));
+  final ftyp = _box(
+    type: ascii.encode('ftyp'),
+    body: [
+      ...ascii.encode('isom'),
+      0,
+      0,
+      2,
+      0,
+    ],
+  );
+  final mdat = _box(
+    type: ascii.encode('mdat'),
+    body: patterned(length: length - ftyp.length - 8),
+  );
   return Uint8List.fromList([...ftyp, ...mdat]);
 }
 
-Uint8List _box(List<int> type, List<int> body) {
+Uint8List _box({required List<int> type, required List<int> body}) {
   final size = 8 + body.length;
   return Uint8List.fromList([
     size >> 24 & 0xFF,
@@ -197,42 +201,58 @@ List<int> _be32(int value) => [
   value & 0xFF,
 ];
 
-Uint8List _fullBox(String type, List<int> body) => _box(ascii.encode(type), [0, 0, 0, 0, ...body]);
+Uint8List _fullBox({required String type, required List<int> body}) =>
+    _box(type: ascii.encode(type), body: [0, 0, 0, 0, ...body]);
 
 Uint8List _actionCamera(List<int> place) {
-  final ftyp = _box(ascii.encode('ftyp'), ascii.encode('mp41\x00\x00\x00\x00'));
+  final ftyp = _box(type: ascii.encode('ftyp'), body: ascii.encode('mp41\x00\x00\x00\x00'));
   final frames = ascii.encode('frames of the video');
-  final mdat = _box(ascii.encode('mdat'), [...frames, ...place, ...frames]);
+  final mdat = _box(type: ascii.encode('mdat'), body: [...frames, ...place, ...frames]);
   final sampleAt = ftyp.length + 8 + frames.length;
-  final stbl = _box(ascii.encode('stbl'), [
-    ..._fullBox('stsd', [
-      ..._be32(1),
-      ..._box(ascii.encode('gpmd'), List.filled(8, 0)),
-    ]),
-    ..._fullBox('stsz', [..._be32(0), ..._be32(1), ..._be32(place.length)]),
-    ..._fullBox('stsc', [..._be32(1), ..._be32(1), ..._be32(1), ..._be32(1)]),
-    ..._fullBox('stco', [..._be32(1), ..._be32(sampleAt)]),
-  ]);
-  final hdlr = _fullBox('hdlr', [
-    0,
-    0,
-    0,
-    0,
-    ...ascii.encode('meta'),
-    ...List.filled(12, 0),
-  ]);
+  final stbl = _box(
+    type: ascii.encode('stbl'),
+    body: [
+      ..._fullBox(
+        type: 'stsd',
+        body: [
+          ..._be32(1),
+          ..._box(type: ascii.encode('gpmd'), body: List.filled(8, 0)),
+        ],
+      ),
+      ..._fullBox(type: 'stsz', body: [..._be32(0), ..._be32(1), ..._be32(place.length)]),
+      ..._fullBox(type: 'stsc', body: [..._be32(1), ..._be32(1), ..._be32(1), ..._be32(1)]),
+      ..._fullBox(type: 'stco', body: [..._be32(1), ..._be32(sampleAt)]),
+    ],
+  );
+  final hdlr = _fullBox(
+    type: 'hdlr',
+    body: [
+      0,
+      0,
+      0,
+      0,
+      ...ascii.encode('meta'),
+      ...List.filled(12, 0),
+    ],
+  );
   final trak = _box(
-    ascii.encode('trak'),
-    _box(ascii.encode('mdia'), [...hdlr, ..._box(ascii.encode('minf'), stbl)]),
+    type: ascii.encode('trak'),
+    body: _box(
+      type: ascii.encode('mdia'),
+      body: [
+        ...hdlr,
+        ..._box(type: ascii.encode('minf'), body: stbl),
+      ],
+    ),
   );
   return Uint8List.fromList([
     ...ftyp,
     ...mdat,
-    ..._box(ascii.encode('moov'), trak),
+    ..._box(type: ascii.encode('moov'), body: trak),
   ]);
 }
 
-bool _contains(List<int> haystack, List<int> needle) {
+bool _contains({required List<int> haystack, required List<int> needle}) {
   for (var at = 0; at + needle.length <= haystack.length; at++) {
     var found = true;
     for (var index = 0; index < needle.length && found; index++) {
@@ -265,7 +285,7 @@ void main() {
     await TestDatabase.initialize();
     store = MemoryObjectStore();
     await BucketCapability.initializeWith(
-      store,
+      store: store,
       publicBase: Uri.parse('https://files.example.com'),
     );
     await Postgres.migrate();
@@ -336,7 +356,7 @@ void main() {
     Migrations.reset();
     final checked = _CheckedStore();
     await BucketCapability.initializeWith(
-      checked,
+      store: checked,
       publicBase: Uri.parse('https://files.example.com'),
     );
     final avatars = _avatars('users/{userId}/avatar');
@@ -352,7 +372,7 @@ void main() {
     final photo = Uint8List.fromList([
       0xFF,
       0xD8,
-      ...jpegBlock(0xE1, [...ascii.encode('Exif'), 0, 0, ...cameraTiff()]),
+      ...jpegBlock(marker: 0xE1, payload: [...ascii.encode('Exif'), 0, 0, ...cameraTiff()]),
       ...jpegFrame,
     ]);
     final avatars = BucketClientBuilder('avatars')
@@ -422,16 +442,19 @@ void main() {
       await avatars.upload(_png, ['userX1'], filename: 'a.png');
       await avatars.upload(_png, ['user_12'], filename: 'a.png');
       final page = await avatars.list(
-        const [],
-        PageRequest(offset: 0, size: 10),
+        arguments: const [],
+        request: PageRequest(offset: 0, size: 10),
       );
       expect(page.items, hasLength(3));
       final contracts = _contracts('contracts/{userId}/{documentId}');
       await contracts.upload(_pdf, ['user_1', 'd1'], filename: 'c.pdf');
       await contracts.upload(_pdf, ['user_12', 'd1'], filename: 'c.pdf');
-      final mine = await contracts.list([
-        'user_1',
-      ], PageRequest(offset: 0, size: 10));
+      final mine = await contracts.list(
+        arguments: [
+          'user_1',
+        ],
+        request: PageRequest(offset: 0, size: 10),
+      );
       expect(mine.items.map((o) => o.key).toList(), ['contracts/user_1/d1']);
       expect(mine.items.single.url, isNull);
     },
@@ -451,7 +474,7 @@ void main() {
   test('refuses a folder of as many arguments as a file', () async {
     final contracts = _contracts('contracts/{userId}/{documentId}');
     expect(
-      () => contracts.list(['7', 'd1'], PageRequest(offset: 0, size: 10)),
+      () => contracts.list(arguments: ['7', 'd1'], request: PageRequest(offset: 0, size: 10)),
       throwsArgumentError,
     );
   });
@@ -521,15 +544,15 @@ void main() {
       await BucketCapability.reset();
       Migrations.reset();
       checked = _CheckedStore();
-      await BucketCapability.initializeWith(checked);
+      await BucketCapability.initializeWith(store: checked);
     });
 
     test('writes a stream larger than a part in parts, hashed whole', () async {
       final video = _mp4(2 * uploadPartBytes + 1234);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v1'],
+        body: _chunked(video),
+        arguments: ['v1'],
         filename: 'holiday.mp4',
         length: video.length,
       );
@@ -547,8 +570,8 @@ void main() {
       final video = _mp4(2 * uploadPartBytes);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v2'],
+        body: _chunked(video),
+        arguments: ['v2'],
         filename: 'holiday.mp4',
       );
 
@@ -561,8 +584,8 @@ void main() {
       final video = _mp4(1000);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v3'],
+        body: _chunked(video),
+        arguments: ['v3'],
         filename: 'clip.mp4',
       );
 
@@ -575,8 +598,8 @@ void main() {
       final video = _mp4(3 * uploadPartBytes);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v4'],
+        body: _chunked(video),
+        arguments: ['v4'],
         filename: 'long.mp4',
       );
 
@@ -588,8 +611,8 @@ void main() {
 
     test('refuses an announced size over the limit before reading', () async {
       final result = await _videos().uploadStream(
-        Stream.error(StateError('the body was read')),
-        ['v5'],
+        body: Stream.error(StateError('the body was read')),
+        arguments: ['v5'],
         filename: 'long.mp4',
         length: 21 * 1024 * 1024,
       );
@@ -600,11 +623,11 @@ void main() {
     test(
       'refuses a first part of another type before opening an upload',
       () async {
-        final notVideo = patterned(uploadPartBytes + 10);
+        final notVideo = patterned(length: uploadPartBytes + 10);
 
         final result = await _videos().uploadStream(
-          _chunked(notVideo),
-          ['v6'],
+          body: _chunked(notVideo),
+          arguments: ['v6'],
           filename: 'fake.mp4',
         );
 
@@ -617,8 +640,8 @@ void main() {
       final video = _mp4(2 * uploadPartBytes + 1234);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v7'],
+        body: _chunked(video),
+        arguments: ['v7'],
         filename: 'cut.mp4',
         length: video.length + 1,
       );
@@ -636,7 +659,7 @@ void main() {
       }
 
       await expectLater(
-        _videos().uploadStream(failing(), ['v8'], filename: 'cut.mp4'),
+        _videos().uploadStream(body: failing(), arguments: ['v8'], filename: 'cut.mp4'),
         throwsFormatException,
       );
       expect(checked.aborted, 1);
@@ -647,19 +670,19 @@ void main() {
         'untouched', () async {
       final place = ascii.encode('+48.8566+002.3522/');
       final location = _box(
-        [0xA9, ...ascii.encode('xyz')],
-        [0, 18, 0, 0, ...place],
+        type: [0xA9, ...ascii.encode('xyz')],
+        body: [0, 18, 0, 0, ...place],
       );
       final moov = _box(
-        ascii.encode('moov'),
-        _box(ascii.encode('udta'), location),
+        type: ascii.encode('moov'),
+        body: _box(type: ascii.encode('udta'), body: location),
       );
       final head = _mp4(2 * uploadPartBytes + 100);
       final video = Uint8List.fromList([...head, ...moov]);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v10'],
+        body: _chunked(video),
+        arguments: ['v10'],
         filename: 'holiday.mp4',
         length: video.length,
       );
@@ -667,7 +690,11 @@ void main() {
       final object = (result as Stored).object;
       final stored = (await checked.memory.key('videos/v10', visibility: Visibility.private).get())!;
       expect(stored.length, video.length, reason: 'cleaned in place');
-      expect(_contains(stored, place), isFalse, reason: 'the place is gone');
+      expect(
+        _contains(haystack: stored, needle: place),
+        isFalse,
+        reason: 'the place is gone',
+      );
       expect(stored.sublist(0, head.length), head, reason: 'samples untouched');
       expect(object.checksum, crypto.sha256.convert(stored).toString());
       expect(object.byteSize, stored.length);
@@ -685,14 +712,14 @@ void main() {
       final stored = (await checked.memory.key('videos/g1', visibility: Visibility.private).get())!;
       expect(whole, isA<Stored>());
       expect(
-        _contains(stored, place),
+        _contains(haystack: stored, needle: place),
         isFalse,
         reason: 'the GPS sample is zeroed',
       );
 
       final streamed = await _videos().uploadStream(
-        _chunked(video),
-        ['g2'],
+        body: _chunked(video),
+        arguments: ['g2'],
         filename: 'gopro.mp4',
       );
       expect(
@@ -711,8 +738,8 @@ void main() {
       () async {
         final place = ascii.encode('+48.8566+002.3522/');
         final moov = _box(
-          ascii.encode('moov'),
-          _box(ascii.encode('udta'), place),
+          type: ascii.encode('moov'),
+          body: _box(type: ascii.encode('udta'), body: place),
         );
         final video = Uint8List.fromList([..._mp4(1000), ...moov]);
         final originals = BucketClientBuilder('originals')
@@ -721,8 +748,8 @@ void main() {
           ..keepMetadata();
 
         final result = await originals.uploadStream(
-          _chunked(video),
-          ['o1'],
+          body: _chunked(video),
+          arguments: ['o1'],
           filename: 'raw.mp4',
         );
 
@@ -738,7 +765,7 @@ void main() {
       final photo = Uint8List.fromList([
         0xFF,
         0xD8,
-        ...jpegBlock(0xE1, [...ascii.encode('Exif'), 0, 0, ...cameraTiff()]),
+        ...jpegBlock(marker: 0xE1, payload: [...ascii.encode('Exif'), 0, 0, ...cameraTiff()]),
         ...jpegFrame,
       ]);
       final photos = BucketClientBuilder('photos')
@@ -746,8 +773,8 @@ void main() {
         ..accept(const [FileType.jpeg], maxSize: const Size.kilobytes(4));
 
       final result = await photos.uploadStream(
-        Stream.value(photo),
-        ['p1'],
+        body: Stream.value(photo),
+        arguments: ['p1'],
         filename: 'me.jpg',
       );
 
@@ -761,12 +788,12 @@ void main() {
       await BucketCapability.reset();
       Migrations.reset();
       final memory = MemoryObjectStore();
-      await BucketCapability.initializeWith(memory);
+      await BucketCapability.initializeWith(store: memory);
       final video = _mp4(uploadPartBytes + 10);
 
       final result = await _videos().uploadStream(
-        _chunked(video),
-        ['v9'],
+        body: _chunked(video),
+        arguments: ['v9'],
         filename: 'clip.mp4',
       );
 

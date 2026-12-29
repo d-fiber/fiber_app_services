@@ -71,7 +71,7 @@ final class OpenIdSettings {
   /// ```dart
   /// OpenIdSettings.fromEnvironment(environment, 'azure-ad'); // reads OPENID_AZURE_AD_ISSUER
   /// ```
-  static OpenIdSettings? fromEnvironment(Environment environment, String name) {
+  static OpenIdSettings? fromEnvironment({required Environment environment, required String name}) {
     final variables = OpenIdVariables.of(name);
     final issuer = environment.get<String?>(variables.issuer)?.trim();
     if (issuer == null || issuer.isEmpty) return null;

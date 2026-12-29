@@ -38,7 +38,7 @@ final class _Todo {
   final int id;
   final String title;
 
-  const _Todo(this.id, {required this.title});
+  const _Todo({required this.id, required this.title});
 
   Map<String, Object> toJson() => {'id': id, 'title': title};
 }
@@ -48,7 +48,7 @@ final class _TodoGet extends Get<void> {
   Future<Result> call(RequestContext<void> context) async {
     final id = context.param('id');
     if (id != '1') return Failure(Refusal.missing('No todo numbered $id.'));
-    return const Ok(_Todo(1, title: 'Buy milk'));
+    return const Ok(_Todo(id: 1, title: 'Buy milk'));
   }
 }
 
@@ -140,8 +140,8 @@ final class _Letters extends Pagination<String> {
     final start = int.parse(context.page.after ?? '0');
     final end = start + context.page.size;
     return end < letters.length
-        ? CursorPage(letters.sublist(start, end), '$end')
-        : CursorPage(letters.sublist(start), null);
+        ? CursorPage(items: letters.sublist(start, end), next: '$end')
+        : CursorPage(items: letters.sublist(start), next: null);
   }
 }
 

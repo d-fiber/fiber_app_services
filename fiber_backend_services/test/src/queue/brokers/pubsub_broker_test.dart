@@ -38,7 +38,7 @@ import '../support/environment.dart';
 
 Future<PubSubBroker> _broker(String url) => PubSubBroker.initialize(QueueUrl.parse(url) as PubSubQueueUrl);
 
-Future<void> _publishRaw(String topic, String data) async {
+Future<void> _publishRaw({required String topic, required String data}) async {
   final url = QueueUrl.parse(pubSubTestUrl()) as PubSubQueueUrl;
   final client = HttpClient();
   try {
@@ -88,7 +88,7 @@ void main() {
     addTearDown(broker.dispose);
     final queue = 'poison-${Identifier.next().substring(24)}';
     await broker.declare(queue);
-    await _publishRaw(queue, base64.encode([0xff, 0xfe, 0xfd]));
+    await _publishRaw(topic: queue, data: base64.encode([0xff, 0xfe, 0xfd]));
     await broker.publish(queue, 'a good job');
 
     final received = <ReceivedMessage>[];

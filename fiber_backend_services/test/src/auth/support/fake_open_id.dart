@@ -53,8 +53,8 @@ Map<String, Object?> testEcJwk(String keyId) => {
 };
 
 /// A token of [claims] under [header], signed ES256 with [testP256Pem].
-String signEs256Token(
-  Map<String, Object?> claims, {
+String signEs256Token({
+  required Map<String, Object?> claims,
   Map<String, Object?> header = const {'alg': 'ES256', 'kid': openIdEcKey},
 }) {
   final input =

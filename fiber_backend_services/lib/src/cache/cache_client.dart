@@ -115,8 +115,8 @@ final class CacheClient<T extends JsonModel> {
   /// The guard that refuses a setting given twice, or once this cache
   /// served a call.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'cache',
-    namespace,
+    kind: 'cache',
+    name: namespace,
     sealed: 'is in use',
   );
 
@@ -158,7 +158,7 @@ final class CacheClient<T extends JsonModel> {
     try {
       texts = await CacheStore.current.keys(CacheHandle.keys(namespace, ids)).get();
     } on Exception catch (error) {
-      _failed('read', error);
+      _failed(operation: 'read', error: error);
       return List.filled(ids.length, null);
     }
     final looks = CacheHandle.look(
@@ -193,7 +193,7 @@ final class CacheClient<T extends JsonModel> {
   }
 
   /// The value under [id], or [compute]'s, as [CacheKey.getOrSave] says.
-  Future<T> _getOrSave(String id, Future<T> Function() compute) async {
+  Future<T> _getOrSave({required String id, required Future<T> Function() compute}) async {
     _seal.seal();
     String? generation;
     String? text;
@@ -202,7 +202,7 @@ final class CacheClient<T extends JsonModel> {
       generation = texts[0];
       text = texts[1];
     } on Exception catch (error) {
-      _failed('read', error);
+      _failed(operation: 'read', error: error);
     }
     final look = CacheHandle.look(
       now: Clock.now(),
@@ -255,7 +255,7 @@ final class CacheClient<T extends JsonModel> {
       return Models.read<T>(jsonDecode(json));
     } on FormatException catch (error) {
       _log.warning(
-        'cache entry unreadable, answering as a miss',
+        message: 'cache entry unreadable, answering as a miss',
         fields: {'cache_key': namespace, 'reason': error.message},
       );
       return null;
@@ -265,13 +265,13 @@ final class CacheClient<T extends JsonModel> {
   /// Logs as a warning that a refresh could not even start, such as when
   /// the mailbox of the engine is closed.
   void _refreshFailed(Object error) => _log.warning(
-    'early refresh failed, the current value is still served',
+    message: 'early refresh failed, the current value is still served',
     fields: {'cache_key': namespace, 'reason': '$error'},
   );
 
   /// Logs as a warning that the store failed [operation] with [error].
-  void _failed(String operation, Object error) => _log.warning(
-    'cache store failed, answering as a miss',
+  void _failed({required String operation, required Object error}) => _log.warning(
+    message: 'cache store failed, answering as a miss',
     fields: {'cache_key': namespace, 'operation': operation, 'reason': '$error'},
   );
 }
@@ -299,17 +299,19 @@ final class _Call<T extends JsonModel> implements CacheCall {
   Future<String?> get(String key) => CacheStore.current.key(key).get();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => CacheStore.current.claim(key, token, hold);
+  Future<bool> claim(String key, String token, Duration hold) =>
+      CacheStore.current.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => CacheStore.current.release(key, token);
+  Future<bool> release(String key, String token) => CacheStore.current.release(key: key, token: token);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) => CacheStore.current.extend(key, token, hold);
+  Future<bool> extend(String key, String token, Duration hold) =>
+      CacheStore.current.extend(key: key, token: token, hold: hold);
 
   @override
   Future<bool> releaseAfter(String entryKey, String text, Duration ttl, String key, String token) =>
-      CacheStore.current.releaseAfter(CacheWrite(entryKey, value: text, ttl: ttl), key, token);
+      CacheStore.current.releaseAfter(CacheWrite(key: entryKey, value: text, ttl: ttl), key, token);
 
   @override
   Future<void> delete(List<String> keys) => CacheStore.current.keys(keys).delete();
@@ -318,7 +320,7 @@ final class _Call<T extends JsonModel> implements CacheCall {
   Future<void> save(Map<String, String> texts, {required List<Duration> lifetimes}) {
     var index = 0;
     return CacheStore.current.all.save([
-      for (final MapEntry(:key, :value) in texts.entries) CacheWrite(key, value: value, ttl: lifetimes[index++]),
+      for (final MapEntry(:key, :value) in texts.entries) CacheWrite(key: key, value: value, ttl: lifetimes[index++]),
     ]);
   }
 
@@ -336,11 +338,11 @@ final class _Call<T extends JsonModel> implements CacheCall {
     final logger = Logger(line.scope);
     switch (line.level) {
       case CacheLevel.info:
-        logger.info(line.message, fields: line.fields);
+        logger.info(message: line.message, fields: line.fields);
       case CacheLevel.warning:
-        logger.warning(line.message, fields: line.fields);
+        logger.warning(message: line.message, fields: line.fields);
       case CacheLevel.error:
-        logger.error(line.message, fields: line.fields);
+        logger.error(message: line.message, fields: line.fields);
     }
   }
 }
@@ -383,7 +385,7 @@ final class CacheClientBuilder<T extends JsonModel> extends CacheClient<T> {
   /// [DuplicateDeclarationError] for a second one, and a [StateError] once
   /// this cache served a call.
   void lifetime(Duration ttl) {
-    _seal.check('lifetime', _ttl);
+    _seal.check(setting: 'lifetime', current: _ttl);
     if (ttl < const Duration(seconds: 1)) {
       throw ArgumentError.value(ttl, 'ttl', 'must be at least a second');
     }
@@ -402,7 +404,7 @@ final class CacheClientBuilder<T extends JsonModel> extends CacheClient<T> {
   /// [DuplicateDeclarationError] for a second one, and a [StateError] once
   /// this cache served a call.
   void earlyRefresh(double beta) {
-    _seal.check('early refresh', _beta);
+    _seal.check(setting: 'early refresh', current: _beta);
     if (beta < 0) throw ArgumentError.value(beta, 'beta', 'is negative');
     _beta = beta;
   }
@@ -455,7 +457,7 @@ final class CacheKey<T extends JsonModel> {
   /// ```dart
   /// final profile = await Cache.profiles.key(id).getOrSave(() => loadProfile(id));
   /// ```
-  Future<T> getOrSave(Future<T> Function() compute) => _cache._getOrSave(_id, compute);
+  Future<T> getOrSave(Future<T> Function() compute) => _cache._getOrSave(id: _id, compute: compute);
 }
 
 /// The entries of a [CacheClient] under several ids, as [CacheClient.keys]

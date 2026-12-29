@@ -80,10 +80,10 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
 
   @override
   Future<bool> lock(String key, String token, Duration hold) =>
-      ValkeyCacheStore(Valkey.client).claimOrKeep(key, token, hold);
+      ValkeyCacheStore(Valkey.client).claimOrKeep(key: key, token: token, hold: hold);
 
   @override
-  Future<void> unlock(String key, String token) => ValkeyCacheStore(Valkey.client).release(key, token);
+  Future<void> unlock(String key, String token) => ValkeyCacheStore(Valkey.client).release(key: key, token: token);
 
   @override
   Future<List<String>> claim(int turn, Duration lease) => _set!.claim(turn: turn, lease: lease);
@@ -101,18 +101,18 @@ final class SendingHost implements QueueSendingHost, QueueDepartureHost {
       _set!.debounce(queue, key, body, id: id, quiet: quiet, lease: lease);
 
   @override
-  Future<void> execute(String sql, List<Object> parameters) => Postgres.internalSql(sql, parameters);
+  Future<void> execute(String sql, List<Object> parameters) => Postgres.internalSql(sql: sql, parameters: parameters);
 
   @override
   void log(QueueSendingLine line) {
     final log = Logger(line.scope);
     switch (line.level) {
       case QueueSendingLevel.info:
-        log.info(line.message, fields: line.fields);
+        log.info(message: line.message, fields: line.fields);
       case QueueSendingLevel.warning:
-        log.warning(line.message, fields: line.fields);
+        log.warning(message: line.message, fields: line.fields);
       case QueueSendingLevel.error:
-        log.error(line.message, fields: line.fields);
+        log.error(message: line.message, fields: line.fields);
       case QueueSendingLevel.failure:
         log.failure(line.message, line.fields, line.error!, line.stackTrace ?? StackTrace.current);
     }

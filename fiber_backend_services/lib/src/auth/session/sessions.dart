@@ -151,7 +151,14 @@ final class Sessions {
     if (inserted case Rejected(:final refusal)) {
       throw StateError('A session could not be written: ${refusal.message}');
     }
-    return _tokens(accountId, role, id, secret.token, now, deviceToken);
+    return _tokens(
+      accountId: accountId,
+      role: role,
+      id: id,
+      refreshToken: secret.token,
+      from: now,
+      deviceToken: deviceToken,
+    );
   }
 
   /// New tokens for the refresh token [presented], or null when it opens
@@ -171,10 +178,10 @@ final class Sessions {
   /// ```dart
   /// await sessions.refresh('0199.secret', roleOf); // null
   /// ```
-  Future<SessionTokens?> refresh(
-    String presented,
-    Future<String?> Function(AccountId accountId) roleOf,
-  ) async {
+  Future<SessionTokens?> refresh({
+    required String presented,
+    required Future<String?> Function(AccountId accountId) roleOf,
+  }) async {
     final refresh = kit.SessionRefresh(presented: presented, key: keys.refresh, now: Clock.now());
     try {
       var answer = const kit.SessionRefreshAnswer.nothing();
@@ -210,14 +217,21 @@ final class Sessions {
             );
           case kit.SessionRefreshRevoke(:final account, :final turns):
             _log.warning(
-              'refresh token reused, session revoked',
+              message: 'refresh token reused, session revoked',
               fields: {'account': account, 'turns': turns},
             );
             await revoke(id);
             answer = const kit.SessionRefreshAnswer.nothing();
           case kit.SessionRefreshIssue(:final account, :final role, :final token, :final from, :final isTurned):
             if (isTurned) _alive.seen(id, at: from);
-            return _tokens(AccountId(account), role, id, token, from, null);
+            return _tokens(
+              accountId: AccountId(account),
+              role: role,
+              id: id,
+              refreshToken: token,
+              from: from,
+              deviceToken: null,
+            );
           case kit.SessionRefreshRefuse():
             return null;
         }
@@ -237,7 +251,7 @@ final class Sessions {
 
   /// Whether the session [id] of [accountId] is open and its owner proved
   /// who they are on it within [recentProof].
-  Future<bool> isRecent(SessionId id, AccountId accountId) async {
+  Future<bool> isRecent({required SessionId id, required AccountId accountId}) async {
     final session = await sessionTable.where((o) => o.id.eq(id)..accountId.eq(accountId)).one();
     return kit.isRecentSession(Clock.now(), expiresAt: session?.expiresAt, authenticatedAt: session?.authenticatedAt);
   }
@@ -263,7 +277,7 @@ final class Sessions {
   ///
   /// An [id] that is not an identifier scribe writes, such as one a route
   /// read from its request, answers false without a query.
-  Future<bool> revokeOf(AccountId accountId, SessionId id) async {
+  Future<bool> revokeOf({required AccountId accountId, required SessionId id}) async {
     if (!Identifier.isValid(id)) return false;
     _alive.forget(id);
     return switch (await sessionTable.where((o) => o.id.eq(id)..accountId.eq(accountId)).delete()) {
@@ -277,7 +291,7 @@ final class Sessions {
 
   /// Removes every session of [accountId], but [keep] when given, for
   /// [AccountSessions.revoke].
-  Future<void> _revoke(AccountId accountId, {SessionId? keep}) async {
+  Future<void> _revoke({required AccountId accountId, SessionId? keep}) async {
     _alive.all.forget();
     await sessionTable.where((o) {
       o.accountId.eq(accountId);
@@ -292,7 +306,7 @@ final class Sessions {
   /// client, which names another account's device, closes nothing of that
   /// account. Identifiers that are not ones scribe writes remove nothing,
   /// without a query.
-  Future<void> revokeDevice(AccountId accountId, DeviceId deviceId) async {
+  Future<void> revokeDevice({required AccountId accountId, required DeviceId deviceId}) async {
     if (!Identifier.isValid(accountId) || !Identifier.isValid(deviceId)) return;
     _alive.all.forget();
     await sessionTable.where((o) => o.accountId.eq(accountId)..deviceId.eq(deviceId)).delete();
@@ -300,7 +314,7 @@ final class Sessions {
 
   /// The access token [text] proves, when one of [keys] signed it and it
   /// has not expired, or null.
-  AccessToken? verify(String text) => AccessToken.verify(text, keys);
+  AccessToken? verify(String text) => AccessToken.verify(text: text, keys: keys);
 
   /// Whether the session [id] still exists, checked at most once every
   /// [checkLifetime] on this instance.
@@ -320,14 +334,14 @@ final class Sessions {
 
   /// The tokens of session [id] with [refreshToken], whose refresh
   /// lifetime counts [from] its last turn.
-  SessionTokens _tokens(
-    AccountId accountId,
-    String role,
-    SessionId id,
-    String refreshToken,
-    DateTime from,
-    String? deviceToken,
-  ) {
+  SessionTokens _tokens({
+    required AccountId accountId,
+    required String role,
+    required SessionId id,
+    required String refreshToken,
+    required DateTime from,
+    required String? deviceToken,
+  }) {
     final accessExpiresAt = DateTime.fromMillisecondsSinceEpoch(
       (Clock.now().add(accessLifetime).millisecondsSinceEpoch ~/ 1000) * 1000,
       isUtc: true,
@@ -365,5 +379,5 @@ final class AccountSessions {
   /// ```dart
   /// await sessions.account(accountId).revoke(keep: current);
   /// ```
-  Future<void> revoke({SessionId? keep}) => _sessions._revoke(_accountId, keep: keep);
+  Future<void> revoke({SessionId? keep}) => _sessions._revoke(accountId: _accountId, keep: keep);
 }

@@ -43,8 +43,9 @@ void main() {
     final addresses = [
       for (var at = 0; at < 1000; at++)
         MailAddress(
-          '${List<String>.generate(1 + random.nextInt(20), (_) => letters[random.nextInt(letters.length)]).join()}'
-          '@Example.COM',
+          email:
+              '${List<String>.generate(1 + random.nextInt(20), (_) => letters[random.nextInt(letters.length)]).join()}'
+              '@Example.COM',
         ),
     ];
 

@@ -105,7 +105,7 @@ Uint8List cameraTiff({int orientation = 6}) => Uint8List.fromList([
 ]);
 
 /// The JPEG block [marker] holding [payload].
-Uint8List jpegBlock(int marker, List<int> payload) => Uint8List.fromList([
+Uint8List jpegBlock({required int marker, required List<int> payload}) => Uint8List.fromList([
   0xFF,
   marker,
   (payload.length + 2) >> 8,
@@ -114,7 +114,7 @@ Uint8List jpegBlock(int marker, List<int> payload) => Uint8List.fromList([
 ]);
 
 /// The PNG chunk [name] holding [data], with its CRC.
-Uint8List pngChunk(String name, List<int> data) {
+Uint8List pngChunk({required String name, required List<int> data}) {
   final body = [...ascii.encode(name), ...data];
   return Uint8List.fromList([
     ...uint32(data.length),
@@ -124,7 +124,7 @@ Uint8List pngChunk(String name, List<int> data) {
 }
 
 /// The WebP chunk [name] holding [data], padded to an even size.
-Uint8List webpChunk(String name, List<int> data) => Uint8List.fromList([
+Uint8List webpChunk({required String name, required List<int> data}) => Uint8List.fromList([
   ...ascii.encode(name),
   ...uint32(data.length).reversed,
   ...data,
@@ -142,7 +142,7 @@ Uint8List webpOf(List<Uint8List> chunks) {
 }
 
 /// The ISO media box [name] holding [payload].
-Uint8List isoBox(String name, List<int> payload) => Uint8List.fromList([
+Uint8List isoBox({required String name, required List<int> payload}) => Uint8List.fromList([
   ...uint32(payload.length + 8),
   ...ascii.encode(name),
   ...payload,

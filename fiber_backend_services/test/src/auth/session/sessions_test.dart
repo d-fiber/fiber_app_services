@@ -33,7 +33,7 @@ import 'package:fiber_backend_services/testing.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   late FixedClock clock;
 
   setUp(() async {
@@ -124,23 +124,23 @@ void main() {
     () async {
       final tokens = await session();
       await closeAuth();
-      await openAuth([testRole('admin')]);
+      await openAuth([testRole(name: 'admin')]);
       expect(await AuthCapability.callerOf(tokens.accessToken), isNull);
     },
   );
 
   test('lists and removes the devices of its own role only', () async {
-    final other = testRole('other');
+    final other = testRole(name: 'other');
     final tokens = await session();
     final devices = await user.devices.of(tokens.accountId);
     expect(devices, hasLength(1));
     expect(await other.devices.of(tokens.accountId), isEmpty);
     expect(
-      await other.devices.remove(tokens.accountId, devices.single.id),
+      await other.devices.remove(accountId: tokens.accountId, deviceId: devices.single.id),
       isFalse,
     );
     expect(
-      await user.devices.remove(tokens.accountId, devices.single.id),
+      await user.devices.remove(accountId: tokens.accountId, deviceId: devices.single.id),
       isTrue,
     );
     expect(
@@ -157,7 +157,7 @@ void main() {
       final theirs = await session();
       final theirDevice = (await user.devices.of(theirs.accountId)).single;
       expect(
-        await user.devices.remove(mine.accountId, theirDevice.id),
+        await user.devices.remove(accountId: mine.accountId, deviceId: theirDevice.id),
         isFalse,
       );
       expect(
@@ -172,13 +172,13 @@ void main() {
   test('answers a malformed device identifier as no device', () async {
     final tokens = await session();
     expect(
-      await user.devices.remove(tokens.accountId, const DeviceId('0199')),
+      await user.devices.remove(accountId: tokens.accountId, deviceId: const DeviceId('0199')),
       isFalse,
     );
     expect(
       await user.devices.remove(
-        const AccountId('0199'),
-        (await user.devices.of(tokens.accountId)).single.id,
+        accountId: const AccountId('0199'),
+        deviceId: (await user.devices.of(tokens.accountId)).single.id,
       ),
       isFalse,
     );
@@ -219,12 +219,12 @@ void main() {
     'records where a session was opened, and lists it to its owner',
     () async {
       final tokens = await RequestScope.run(
-        RequestScope(
+        scope: RequestScope(
           requestId: Identifier.next(),
           ip: '192.0.2.7',
           userAgent: 'Scribe/1.0 (test)',
         ),
-        () => user.signUp.password(
+        body: () => user.signUp.password(
           email: freshEmail(),
           password: 'a good password',
           device: freshDevice(),
@@ -245,13 +245,13 @@ void main() {
     final mine = await session();
     final theirs = await session();
     expect(
-      await user.sessions.revoke(mine.accountId, theirs.sessionId),
+      await user.sessions.revoke(accountId: mine.accountId, sessionId: theirs.sessionId),
       isFalse,
     );
     expect(await AuthCapability.refresh(theirs.refreshToken), isNotNull);
-    expect(await user.sessions.revoke(mine.accountId, mine.sessionId), isTrue);
+    expect(await user.sessions.revoke(accountId: mine.accountId, sessionId: mine.sessionId), isTrue);
     expect(await AuthCapability.refresh(mine.refreshToken), isNull);
-    expect(await testRole('other').sessions.of(theirs.accountId), isEmpty);
+    expect(await testRole(name: 'other').sessions.of(theirs.accountId), isEmpty);
   });
 
   test('answers a malformed session identifier as no session', () async {
@@ -259,11 +259,11 @@ void main() {
     expect(await AuthCapability.refresh('0199.secret'), isNull);
     await AuthCapability.signOut(const SessionId('0199'));
     expect(
-      await user.sessions.revoke(tokens.accountId, const SessionId('0199')),
+      await user.sessions.revoke(accountId: tokens.accountId, sessionId: const SessionId('0199')),
       isFalse,
     );
     expect(
-      await user.sessions.revoke(const AccountId('0199'), tokens.sessionId),
+      await user.sessions.revoke(accountId: const AccountId('0199'), sessionId: tokens.sessionId),
       isFalse,
     );
     expect(await user.sessions.of(const AccountId('not an id')), isEmpty);

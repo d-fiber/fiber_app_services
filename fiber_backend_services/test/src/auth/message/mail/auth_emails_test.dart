@@ -40,7 +40,7 @@ import '../../support/auth_harness.dart';
 Future<Map<String, Object?>> _receivedBy(String address) async {
   final client = HttpClient();
   try {
-    Future<Object?> get(String path, [Map<String, String>? query]) async {
+    Future<Object?> get({required String path, Map<String, String>? query}) async {
       final response = await (await client.getUrl(
         mailpitApi().replace(path: path, queryParameters: query),
       )).close();
@@ -48,11 +48,11 @@ Future<Map<String, Object?>> _receivedBy(String address) async {
     }
 
     for (var attempt = 0; attempt < 20; attempt++) {
-      final found = (await get('/api/v1/search', {'query': 'to:"$address"'}))! as Map<String, Object?>;
+      final found = (await get(path: '/api/v1/search', query: {'query': 'to:"$address"'}))! as Map<String, Object?>;
       final messages = found['messages'] as List<Object?>? ?? const [];
       if (messages.isNotEmpty) {
         final id = (messages.first! as Map<String, Object?>)['ID'];
-        return (await get('/api/v1/message/$id'))! as Map<String, Object?>;
+        return (await get(path: '/api/v1/message/$id'))! as Map<String, Object?>;
       }
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
@@ -66,7 +66,7 @@ void main() {
   final reworded = SmtpClientBuilder<AuthMail>('reworded-verification')
     ..subject((_) => 'Confirme ton adresse')
     ..text((mail) => 'Ouvre ${mail.link} (${mail.role})');
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final staff = AuthClientBuilder('staff')..emails(emailVerification: reworded);
 
   setUp(() => openAuth([user, staff]));
@@ -83,7 +83,7 @@ void main() {
       ),
     );
     final sent = outbox.sent(reworded).single;
-    expect(sent.to, MailAddress(email));
+    expect(sent.to, MailAddress(email: email));
     expect(sent.data.purpose, TokenPurpose.emailVerification);
     expect(sent.data.role, 'staff');
     expect(
@@ -117,11 +117,11 @@ void main() {
       SmtpCapability.reset();
       SmtpCapability.initializeWith(
         await SmtpMailer.initialize(
-          MailUrl.parse(smtpTestUrl()),
+          url: MailUrl.parse(smtpTestUrl()),
           timeout: const Duration(seconds: 5),
           acceptAnyCertificate: true,
         ),
-        from: MailAddress('accounts@example.com'),
+        from: MailAddress(email: 'accounts@example.com'),
       );
       await QueueCapability.initializeWith(
         MemoryBroker(),

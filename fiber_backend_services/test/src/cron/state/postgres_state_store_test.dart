@@ -55,7 +55,7 @@ void main() {
   void forgetTheCache() => CacheStore.use(MemoryCacheStore());
 
   test('keeps a pause across a restart on an empty cache', () async {
-    final nightly = everyMinute('nightly', () async {});
+    final nightly = everyMinute(name: 'nightly', work: () async {});
     await CronCapability.initialize(crons: [nightly], durable: true);
     await CronCapability.pause(nightly);
     forgetTheCache();
@@ -67,11 +67,11 @@ void main() {
 
   test('skips the occurrences of a cron paused before the restart', () async {
     var runs = 0;
-    final paused = everyMinute('held', () async => runs++);
+    final paused = everyMinute(name: 'held', work: () async => runs++);
     await CronCapability.initialize(crons: [paused], durable: true);
     await CronCapability.pause(paused);
     forgetTheCache();
-    final scheduler = await Scheduler.initialize([everyMinute('held', () async => runs++)]);
+    final scheduler = await Scheduler.initialize([everyMinute(name: 'held', work: () async => runs++)]);
     harness.clock.advance(const Duration(seconds: 30));
     scheduler.tick();
     await scheduler.settled();
@@ -81,9 +81,12 @@ void main() {
 
   test('keeps the last success when a later try fails', () async {
     var fail = false;
-    final cron = everyMinute('flaky', () async {
-      if (fail) throw StateError('down');
-    });
+    final cron = everyMinute(
+      name: 'flaky',
+      work: () async {
+        if (fail) throw StateError('down');
+      },
+    );
     await CronCapability.initialize(crons: [cron], durable: true);
     final scheduler = await Scheduler.initialize([cron]);
     harness.clock.advance(const Duration(seconds: 30));
@@ -104,8 +107,8 @@ void main() {
   test(
     'reads the crons in the order asked, those never seen as fresh',
     () async {
-      final seen = everyMinute('seen', () async {});
-      final fresh = everyMinute('fresh', () async {});
+      final seen = everyMinute(name: 'seen', work: () async {});
+      final fresh = everyMinute(name: 'fresh', work: () async {});
       await CronCapability.initialize(crons: [fresh, seen], durable: true);
       await CronCapability.pause(seen);
       final states = await CronCapability.states();

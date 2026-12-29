@@ -93,9 +93,9 @@ final class SignUp {
     required DeviceProof device,
     Map<String, Object?> fields = const {},
   }) async => (await runSignIn(
-    role,
-    kit.SignInEntry.signUp(email, password: password, isProvingFirst: role.verifiesEmailFirst),
-    device,
+    role: role,
+    entry: kit.SignInEntry.signUp(email, password: password, isProvingFirst: role.verifiesEmailFirst),
+    device: device,
     password: password,
     fields: fields,
   ))!;
@@ -104,5 +104,6 @@ final class SignUp {
   /// the password [hash], when it has one, and the [fields] of the
   /// project; or null when the fields cannot be written or take more than
   /// [maxPendingFields] bytes.
-  static String? pendingSignUp(String? hash, Map<String, Object?> fields) => pending.pendingSignUp(hash, fields);
+  static String? pendingSignUp({required String? hash, required Map<String, Object?> fields}) =>
+      pending.pendingSignUp(hash: hash, fields: fields);
 }

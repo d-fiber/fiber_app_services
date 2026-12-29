@@ -106,11 +106,11 @@ abstract final class WriteFailure {
       return Written(await ZoneTransaction.guarded(write));
     } on PostgresServerError catch (error) {
       final verdict = sqlStateVerdict(error.code);
-      if (verdict.isUnavailable) return _unavailable(table, error);
+      if (verdict.isUnavailable) return _unavailable(table: table, error: error);
       if (!verdict.isRefused) rethrow;
       if (verdict.warning case final warning?) {
         _log.warning(
-          warning,
+          message: warning,
           fields: {
             'table': table,
             'code': error.code,
@@ -122,18 +122,18 @@ abstract final class WriteFailure {
     } on Refusal catch (refusal) {
       return Rejected(refusal);
     } on PostgresUnavailable catch (error) {
-      return _unavailable(table, error);
+      return _unavailable(table: table, error: error);
     } on TimeoutException catch (error) {
-      return _unavailable(table, error);
+      return _unavailable(table: table, error: error);
     }
   }
 
   /// Whether [capture] answers [error] as a refusal, rather than throwing
   /// it on: a constraint, a value its column cannot read, a row written
   /// twice, or row-level security.
-  static Rejected<T> _unavailable<T>(String table, Object error) {
+  static Rejected<T> _unavailable<T>({required String table, required Object error}) {
     _log.error(
-      'database did not answer a write',
+      message: 'database did not answer a write',
       fields: {'table': table, 'reason': '$error'},
     );
     return const Rejected(Refusal.unavailable('the database did not answer'));

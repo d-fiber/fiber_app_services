@@ -108,9 +108,9 @@ final class Reconciliation {
 ///
 /// A listing that holds nothing yet is not complete, which a provider may
 /// answer, ends the step where it started, for the next one to try again.
-Future<Reconciliation> reconcileSlice(
-  CheckedObjectStore store,
-  Visibility bucket, {
+Future<Reconciliation> reconcileSlice({
+  required CheckedObjectStore store,
+  required Visibility bucket,
   required String after,
   required int limit,
   required Duration grace,
@@ -147,7 +147,7 @@ Future<Reconciliation> reconcileSlice(
   final missing = step.missing.map((place) => rows[place].key).toList();
   if (orphans.isNotEmpty || missing.isNotEmpty) {
     _log.warning(
-      'reconciled',
+      message: 'reconciled',
       fields: {
         'bucket': bucket.name,
         'orphans': orphans.length,
@@ -172,26 +172,26 @@ Future<Reconciliation> reconcileSlice(
 /// index is empty: a server
 /// pointed at a fresh database, or at a database restored after the
 /// buckets, would otherwise remove every file it is given.
-Future<List<String>> removeOrphanKeys(
-  ObjectStore store,
-  Visibility bucket,
-  List<String> keys,
-) async {
+Future<List<String>> removeOrphanKeys({
+  required ObjectStore store,
+  required Visibility bucket,
+  required List<String> keys,
+}) async {
   if (keys.isEmpty) return const [];
   final rows = await indexedObjectTable.where((o) => o.key.isIn(keys.map(ObjectKey.new).toList())).get();
   final found = kit.removableOrphans(bucket: bucket.index, keys: keys, rows: rows.map(_indexed).toList());
   final orphans = found.places.map((place) => keys[place]).toList();
   if (orphans.isEmpty) return const [];
-  if (found.isIndexChecked && (await firstObjectsUnder('', 1)).isEmpty) {
+  if (found.isIndexChecked && (await firstObjectsUnder(prefix: '', count: 1)).isEmpty) {
     _log.warning(
-      'orphans kept, the index is empty',
+      message: 'orphans kept, the index is empty',
       fields: {'bucket': bucket.name, 'kept': orphans.length},
     );
     return const [];
   }
   await store.keys(orphans, visibility: bucket).delete();
   _log.warning(
-    'orphans removed',
+    message: 'orphans removed',
     fields: {'bucket': bucket.name, 'removed': orphans.length},
   );
   return orphans;

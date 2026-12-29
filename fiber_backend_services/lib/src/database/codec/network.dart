@@ -65,7 +65,7 @@ final class PgCidr {
   ///
   /// Throws an [ArgumentError] for a prefix past the bits of the address,
   /// 32 for IPv4 and 128 for IPv6.
-  PgCidr(this.address, this.prefix) {
+  PgCidr({required this.address, required this.prefix}) {
     final bits = address.type == InternetAddressType.IPv4 ? 32 : 128;
     if (prefix < 0 || prefix > bits) {
       throw ArgumentError.value(prefix, 'prefix', 'must be 0 to $bits');
@@ -85,7 +85,7 @@ final class PgCidr {
     final bits = address.type == InternetAddressType.IPv4 ? 32 : 128;
     final prefix = slash < 0 ? bits : int.tryParse(text.substring(slash + 1));
     if (prefix == null) throw FormatException('Not a prefix', text);
-    return PgCidr(address, prefix);
+    return PgCidr(address: address, prefix: prefix);
   }
 
   @override

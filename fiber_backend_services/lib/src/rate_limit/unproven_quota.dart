@@ -81,7 +81,7 @@ abstract final class UnprovenQuota {
   /// The refusal is [Limited.unavailable] while Valkey cannot count. It
   /// costs one call to the limiter, so it is asked only where a proof can
   /// fail.
-  static Future<Limited?> blockOf(String? ip) => _apply(UnprovenQuotaStep.block, ip);
+  static Future<Limited?> blockOf(String? ip) => _apply(step: UnprovenQuotaStep.block, ip: ip);
 
   /// The refusal that keeps a proof of [ip] from being checked, or null
   /// once that proof is counted against its quota ahead of its check.
@@ -98,26 +98,27 @@ abstract final class UnprovenQuota {
   /// if (await UnprovenQuota.reserve(scope.ip) case final block?) refuse(block);
   /// if (proven) await UnprovenQuota.release(scope.ip);
   /// ```
-  static Future<Limited?> reserve(String? ip) => _apply(UnprovenQuotaStep.reserve, ip);
+  static Future<Limited?> reserve(String? ip) => _apply(step: UnprovenQuotaStep.reserve, ip: ip);
 
   /// Gives back the proof of [ip] that [reserve] counted, once it held.
-  static Future<void> release(String? ip) => _apply(UnprovenQuotaStep.release, ip);
+  static Future<void> release(String? ip) => _apply(step: UnprovenQuotaStep.release, ip: ip);
 
   /// Charges one failed proof to [ip], against its quota.
   ///
   /// The decision is not read: the request is already refused, and the
   /// next one from the address is answered by [blockOf].
-  static Future<void> charge(String? ip) => _apply(UnprovenQuotaStep.charge, ip);
+  static Future<void> charge(String? ip) => _apply(step: UnprovenQuotaStep.charge, ip: ip);
 
   /// The refusal the engine answers when it applies [step] to the quota of
   /// [ip], or null.
-  static Future<Limited?> _apply(UnprovenQuotaStep step, String? ip) async => switch (await unprovenQuota(
-    RateLimiter.counter,
-    step,
-    ip,
-  )) {
-    AdmissionRefused(:final unavailable, :final retryAfter) =>
-      unavailable ? Limited.unavailable(retryAfter) : Limited(retryAfter),
-    _ => null,
-  };
+  static Future<Limited?> _apply({required UnprovenQuotaStep step, required String? ip}) async =>
+      switch (await unprovenQuota(
+        RateLimiter.counter,
+        step,
+        ip,
+      )) {
+        AdmissionRefused(:final unavailable, :final retryAfter) =>
+          unavailable ? Limited.unavailable(retryAfter) : Limited(retryAfter),
+        _ => null,
+      };
 }

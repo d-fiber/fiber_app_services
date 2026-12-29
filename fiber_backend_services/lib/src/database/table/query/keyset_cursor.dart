@@ -35,10 +35,8 @@ part of 'query.dart';
 ///
 /// The cursor is not signed: the kit reads it back as parameters, so a
 /// forged one only moves within the rows the caller reaches.
-String _encodeCursor(
-  Map<String, Object?> row,
-  List<String> columns,
-) => keysetCursor(columns.map((name) => row[name]).toList());
+String _encodeCursor({required Map<String, Object?> row, required List<String> columns}) =>
+    keysetCursor(columns.map((name) => row[name]).toList());
 
 /// The refusal of a cursor that this query did not give.
 const Refusal _forgedCursor = Refusal.invalid(

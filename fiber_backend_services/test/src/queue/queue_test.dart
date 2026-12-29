@@ -47,27 +47,27 @@ void main() => group('QueueClient', () {
       'a' * 59,
     ]) {
       expect(
-        () => textQueue(name, _ignore),
+        () => textQueue(name: name, handle: _ignore),
         throwsArgumentError,
         reason: name,
       );
     }
-    expect(textQueue('orders-v2', _ignore).name, 'orders-v2');
+    expect(textQueue(name: 'orders-v2', handle: _ignore).name, 'orders-v2');
   });
 
   test('refuses a handler time beyond an hour', () {
     expect(
       () => textQueue(
-        'slow-jobs',
-        _ignore,
+        name: 'slow-jobs',
+        handle: _ignore,
         processingTimeout: const Duration(minutes: 61),
       ),
       throwsArgumentError,
     );
     expect(
       textQueue(
-        'long-jobs',
-        _ignore,
+        name: 'long-jobs',
+        handle: _ignore,
         processingTimeout: const Duration(minutes: 30),
       ).name,
       'long-jobs',
@@ -105,7 +105,7 @@ void main() => group('QueueClient', () {
   });
 
   test('refuses a job larger than the smallest broker accepts', () {
-    final queue = textQueue('large-jobs', _ignore);
+    final queue = textQueue(name: 'large-jobs', handle: _ignore);
     expect(
       () => queue.push(Note('x' * QueueClient.maxMessageBytes)),
       throwsArgumentError,
@@ -113,7 +113,7 @@ void main() => group('QueueClient', () {
   });
 
   test('refuses a setting written twice', () {
-    final queue = textQueue('twice-jobs', _ignore);
+    final queue = textQueue(name: 'twice-jobs', handle: _ignore);
     expect(() => queue.retries(1), throwsA(isA<DuplicateDeclarationError>()));
   });
 
@@ -187,7 +187,7 @@ void main() => group('QueueClient', () {
   test(
     'refuses to push to a queue that was not opened',
     () => expect(
-      () => textQueue('lost-jobs', _ignore).push(const Note('job')),
+      () => textQueue(name: 'lost-jobs', handle: _ignore).push(const Note('job')),
       throwsA(isA<NotInitializedError>()),
     ),
   );

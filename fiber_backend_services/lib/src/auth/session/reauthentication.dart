@@ -69,10 +69,8 @@ final class Reauthentication {
   /// password is checked and given back when it is right, so attempts sent
   /// at once are bounded too. An account without a password, or a wrong
   /// one, answers [ChangeRefusal.invalidCredentials].
-  Future<AccountChange> password(
-    AuthenticatedCaller caller,
-    String password,
-  ) => runChange(kit.ChangeEntry.reauthenticate, role: role, caller: caller, password: password);
+  Future<AccountChange> password({required AuthenticatedCaller caller, required String password}) =>
+      runChange(kit.ChangeEntry.reauthenticate, role: role, caller: caller, password: password);
 
   /// Sends the owner of the session of [caller] a code that proves them
   /// again: to the email of the account, or by SMS to its phone when it has
@@ -95,9 +93,10 @@ final class Reauthentication {
   /// code takes five wrong guesses. A code sent for another session, or to
   /// an address the account no longer holds, answers
   /// [ChangeRefusal.invalidCredentials].
-  Future<AccountChange> confirm(
-    AuthenticatedCaller caller,
-    String challenge,
-    String code,
-  ) => runChange(kit.ChangeEntry.confirmReauthentication, role: role, caller: caller, challenge: challenge, code: code);
+  Future<AccountChange> confirm({
+    required AuthenticatedCaller caller,
+    required String challenge,
+    required String code,
+  }) =>
+      runChange(kit.ChangeEntry.confirmReauthentication, role: role, caller: caller, challenge: challenge, code: code);
 }

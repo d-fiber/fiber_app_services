@@ -43,7 +43,7 @@ void main() {
     () async {
       CronCapability.onStarted((_) => Completer<void>().future);
       final scheduler = await Scheduler.initializeObserving([
-        everyMinute('chatty', () async {}),
+        everyMinute(name: 'chatty', work: () async {}),
       ], observerLimit: const Duration(milliseconds: 50));
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
@@ -72,9 +72,9 @@ void main() {
       }
 
       final scheduler = await Scheduler.initialize([
-        everyMinute('one', work),
-        everyMinute('two', work),
-        everyMinute('three', work),
+        everyMinute(name: 'one', work: work),
+        everyMinute(name: 'two', work: work),
+        everyMinute(name: 'three', work: work),
       ], concurrency: 1);
       harness.clock.advance(const Duration(seconds: 30));
       expect(scheduler.tick(), 3);
@@ -84,23 +84,20 @@ void main() {
   );
 
   group('retries', () {
-    CronClientBuilder hourly(
-      String name,
-      List<int> attempts, {
-      required int failures,
-    }) => CronClientBuilder(name)
-      ..schedule(Schedule.every(const Duration(hours: 1)))
-      ..run((run) async {
-        attempts.add(run.attempt);
-        if (attempts.length <= failures) throw StateError('broken');
-      });
+    CronClientBuilder hourly({required String name, required List<int> attempts, required int failures}) =>
+        CronClientBuilder(name)
+          ..schedule(Schedule.every(const Duration(hours: 1)))
+          ..run((run) async {
+            attempts.add(run.attempt);
+            if (attempts.length <= failures) throw StateError('broken');
+          });
 
     Iterable<Object?> messages() => harness.messages;
 
     test('tries a failed occurrence again after a growing wait', () async {
       final attempts = <int>[];
       final scheduler = await Scheduler.initialize([
-        hourly('flaky', attempts, failures: 2)..retry(3),
+        hourly(name: 'flaky', attempts: attempts, failures: 2)..retry(3),
       ]);
       harness.clock.advance(const Duration(minutes: 59, seconds: 30));
       scheduler.tick();
@@ -132,7 +129,7 @@ void main() {
     test('logs one error once the retries run out', () async {
       final attempts = <int>[];
       final scheduler = await Scheduler.initialize([
-        hourly('doomed', attempts, failures: 99)..retry(1),
+        hourly(name: 'doomed', attempts: attempts, failures: 99)..retry(1),
       ]);
       harness.clock.advance(const Duration(minutes: 59, seconds: 30));
       scheduler.tick();
@@ -152,10 +149,13 @@ void main() {
     test('plans no retry that would start after the next occurrence', () async {
       var runs = 0;
       final scheduler = await Scheduler.initialize([
-        everyMinute('late', () async {
-          runs++;
-          throw StateError('broken');
-        })..retry(2),
+        everyMinute(
+          name: 'late',
+          work: () async {
+            runs++;
+            throw StateError('broken');
+          },
+        )..retry(2),
       ]);
       harness.clock.advance(const Duration(seconds: 85));
       scheduler.tick();
@@ -278,11 +278,11 @@ void main() {
       var waited = false;
       final scheduler = await Scheduler.initialize([
         everyMinute(
-          'hog',
+          name: 'hog',
           timeout: const Duration(milliseconds: 50),
-          () => release.future,
+          work: () => release.future,
         ),
-        everyMinute('queued', () async => waited = release.isCompleted),
+        everyMinute(name: 'queued', work: () async => waited = release.isCompleted),
       ], concurrency: 1);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
@@ -305,10 +305,14 @@ void main() {
       final release = Completer<void>();
       var runs = 0;
       final scheduler = await Scheduler.initialize([
-        everyMinute('lingering', timeout: const Duration(milliseconds: 50), () {
-          runs++;
-          return release.future;
-        }),
+        everyMinute(
+          name: 'lingering',
+          timeout: const Duration(milliseconds: 50),
+          work: () {
+            runs++;
+            return release.future;
+          },
+        ),
       ]);
       harness.clock.advance(const Duration(seconds: 30));
       scheduler.tick();
@@ -328,9 +332,9 @@ void main() {
     test('stops within its grace when work ignores its timeout', () async {
       final scheduler = await Scheduler.initialize([
         everyMinute(
-          'deaf',
+          name: 'deaf',
           timeout: const Duration(milliseconds: 50),
-          () => Completer<void>().future,
+          work: () => Completer<void>().future,
         ),
       ]);
       harness.clock.advance(const Duration(seconds: 30));

@@ -34,12 +34,12 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final thrifty = testRole(
-    'thrifty-${Identifier.next().substring(28)}',
+    name: 'thrifty-${Identifier.next().substring(28)}',
     smsPerHour: 2,
   );
-  final silent = testRole('silent', phonePrefixes: const []);
+  final silent = testRole(name: 'silent', phonePrefixes: const []);
   final worded = AuthClientBuilder('worded')
     ..phonePrefix('+33')
     ..smsText((sms) => 'Ton code est ${sms.secret}.');
@@ -47,28 +47,22 @@ void main() {
   setUp(() => openAuth([user, thrifty, silent, worded]));
   tearDown(closeAuth);
 
-  Future<SignInResult> askCode(
-    AuthClient role,
-    String phone,
-    DeviceProof device,
-  ) => asRequest(() => role.signIn.phoneCode(phone: phone, device: device));
+  Future<SignInResult> askCode({required AuthClient role, required String phone, required DeviceProof device}) =>
+      asRequest(() => role.signIn.phoneCode(phone: phone, device: device));
 
-  Future<SignInResult> confirm(
-    SignInResult pending,
-    String phone,
-    DeviceProof device,
-  ) => asRequest(
-    () => user.signIn.confirm(
-      challenge: (pending as ChallengeRequired).challenge,
-      code: lastSmsCode(phone),
-      device: device,
-    ),
-  );
+  Future<SignInResult> confirm({required SignInResult pending, required String phone, required DeviceProof device}) =>
+      asRequest(
+        () => user.signIn.confirm(
+          challenge: (pending as ChallengeRequired).challenge,
+          code: lastSmsCode(phone),
+          device: device,
+        ),
+      );
 
   test('creates the account of a new number, then signs it in', () async {
     final phone = freshPhone();
     final device = freshDevice();
-    final pending = await askCode(user, phone, device);
+    final pending = await askCode(role: user, phone: phone, device: device);
     final sms = sentSms().single;
     expect(sms.to, phone);
     expect(
@@ -76,19 +70,19 @@ void main() {
       endsWith('@app.example.com #${lastSmsCode(phone)}'),
       reason: 'the code is bound to the site the phone offers it to',
     );
-    final created = await confirm(pending, phone, device);
+    final created = await confirm(pending: pending, phone: phone, device: device);
     expect((created as SignedIn).created, isTrue);
     final account = await accountTable.key(created.session.accountId).get();
     expect(account?.phone, phone);
     expect(account?.phoneVerifiedAt != null, true);
     expect(account?.email, null);
 
-    final again = await askCode(user, phone, freshDevice());
-    final signedIn = await confirm(again, phone, freshDevice());
+    final again = await askCode(role: user, phone: phone, device: freshDevice());
+    final signedIn = await confirm(pending: again, phone: phone, device: freshDevice());
     expect(signedIn, isA<SignInRefused>(), reason: 'wrong device');
     final device2 = freshDevice();
-    final third = await askCode(user, phone, device2);
-    final opened = await confirm(third, phone, device2);
+    final third = await askCode(role: user, phone: phone, device: device2);
+    final opened = await confirm(pending: third, phone: phone, device: device2);
     expect((opened as SignedIn).created, false);
     expect(opened.session.accountId, created.session.accountId);
   });
@@ -98,20 +92,20 @@ void main() {
     final spaced =
         '${phone.substring(0, 3)} ${phone.substring(3, 4)} '
         '${phone.substring(4, 8)}-${phone.substring(8)}';
-    final pending = await askCode(user, spaced, freshDevice());
+    final pending = await askCode(role: user, phone: spaced, device: freshDevice());
     expect(pending, isA<ChallengeRequired>());
     expect(sentSms().single.to, phone);
   });
 
   test('texts no number outside the prefixes of its role', () async {
     for (final each in [
-      _Unreached(user, phone: '+447700900123'),
-      _Unreached(user, phone: '06 12 34 56 78'),
-      _Unreached(silent, phone: freshPhone()),
+      _Unreached(role: user, phone: '+447700900123'),
+      _Unreached(role: user, phone: '06 12 34 56 78'),
+      _Unreached(role: silent, phone: freshPhone()),
     ]) {
       final role = each.role;
       final phone = each.phone;
-      final result = await askCode(role, phone, freshDevice());
+      final result = await askCode(role: role, phone: phone, device: freshDevice());
       expect(
         (result as SignInRefused).reason,
         SignInRefusal.invalidInput,
@@ -124,24 +118,24 @@ void main() {
   test('sends three codes a quarter of an hour to one number', () async {
     final phone = freshPhone();
     for (var sent = 0; sent < 3; sent++) {
-      await askCode(user, phone, freshDevice());
+      await askCode(role: user, phone: phone, device: freshDevice());
     }
-    final fourth = await askCode(user, phone, freshDevice());
+    final fourth = await askCode(role: user, phone: phone, device: freshDevice());
     expect((fourth as SignInRefused).reason, SignInRefusal.tooManyAttempts);
     expect(sentSms(), hasLength(3));
   });
 
   test('stops at the hourly budget of its role, whatever the number', () async {
-    await askCode(thrifty, freshPhone(), freshDevice());
-    await askCode(thrifty, freshPhone(), freshDevice());
-    final third = await askCode(thrifty, freshPhone(), freshDevice());
+    await askCode(role: thrifty, phone: freshPhone(), device: freshDevice());
+    await askCode(role: thrifty, phone: freshPhone(), device: freshDevice());
+    final third = await askCode(role: thrifty, phone: freshPhone(), device: freshDevice());
     expect((third as SignInRefused).reason, SignInRefusal.tooManyAttempts);
     expect(sentSms(), hasLength(2));
   });
 
   test('words the SMS as its role says, the origin line kept', () async {
     final phone = freshPhone();
-    await askCode(worded, phone, freshDevice());
+    await askCode(role: worded, phone: phone, device: freshDevice());
     final code = lastSmsCode(phone);
     expect(
       sentSms().single.text,
@@ -155,7 +149,9 @@ void main() {
     final phone = freshPhone();
 
     // Act
-    final results = [for (var asked = 0; asked < 4; asked++) await askCode(user, phone, freshDevice())];
+    final results = [
+      for (var asked = 0; asked < 4; asked++) await askCode(role: user, phone: phone, device: freshDevice()),
+    ];
 
     // Assert
     expect(
@@ -171,5 +167,5 @@ final class _Unreached {
   final AuthClient role;
   final String phone;
 
-  const _Unreached(this.role, {required this.phone});
+  const _Unreached({required this.role, required this.phone});
 }

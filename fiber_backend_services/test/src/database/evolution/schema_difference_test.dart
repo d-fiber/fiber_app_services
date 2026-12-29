@@ -33,8 +33,8 @@ import 'package:test/test.dart';
 void main() {
   test('writes a difference with its SQL on the line after a colon', () {
     const missing = SchemaDifference(
-      'orders.note does not exist',
-      'ALTER TABLE "orders" ADD COLUMN "note" text;',
+      what: 'orders.note does not exist',
+      sql: 'ALTER TABLE "orders" ADD COLUMN "note" text;',
     );
     expect(
       '$missing',
@@ -53,8 +53,9 @@ void main() {
 
   test('reads back a multi-line SQL with a colon in its words', () {
     const security = SchemaDifference(
-      'orders keeps its rows: its row-level security is not enabled',
-      'DROP POLICY "a" ON "orders";\n'
+      what: 'orders keeps its rows: its row-level security is not enabled',
+      sql:
+          'DROP POLICY "a" ON "orders";\n'
           'ALTER TABLE "orders" ENABLE ROW LEVEL SECURITY;',
     );
     expect(SchemaDifference.parse('$security'), security);

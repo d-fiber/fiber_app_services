@@ -49,7 +49,7 @@ BucketClientBuilder _contracts() => BucketClientBuilder('contracts')
   ..private('contracts/{id}')
   ..accept(const [FileType.pdf], maxSize: const Size.kilobytes(1));
 
-Future<void> _putStray(String key, Visibility visibility) =>
+Future<void> _putStray({required String key, required Visibility visibility}) =>
     BucketCapability.store.key(key, visibility: visibility).save(_pdf, contentType: 'application/pdf', inline: true);
 
 Future<List<String>> _keysIn(Visibility visibility) async {
@@ -58,8 +58,8 @@ Future<List<String>> _keysIn(Visibility visibility) async {
   return listing.objects.map((object) => object.key).toList();
 }
 
-void _reconciliation(
-  String name, {
+void _reconciliation({
+  required String name,
   required String Function() address,
   required Future<void> Function(String address) create,
   required Future<void> Function(String address) drop,
@@ -90,8 +90,8 @@ void _reconciliation(
   test('reports an object no row knows once older than the grace, and '
       'keeps every object in its bucket', () async {
     await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-    await _putStray('contracts/stray', Visibility.private);
-    await _putStray('contracts/kept', Visibility.public);
+    await _putStray(key: 'contracts/stray', visibility: Visibility.private);
+    await _putStray(key: 'contracts/kept', visibility: Visibility.public);
 
     final young = await BucketCapability.reconcile(Visibility.private);
     expect(young.orphans, isEmpty);
@@ -119,9 +119,9 @@ void _reconciliation(
   test('removes the orphans it is given, except a key indexed in this '
       'bucket since', () async {
     await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-    await _putStray('contracts/stray', Visibility.private);
-    await _putStray('contracts/late', Visibility.private);
-    await _putStray('contracts/kept', Visibility.public);
+    await _putStray(key: 'contracts/stray', visibility: Visibility.private);
+    await _putStray(key: 'contracts/late', visibility: Visibility.private);
+    await _putStray(key: 'contracts/kept', visibility: Visibility.public);
     final private = await BucketCapability.reconcile(
       Visibility.private,
       grace: _now,
@@ -150,7 +150,7 @@ void _reconciliation(
   test('keeps the file an upload in parts left, even when it is given '
       'as an orphan', () async {
     await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-    await _putStray('.uploads/0123abcd', Visibility.private);
+    await _putStray(key: '.uploads/0123abcd', visibility: Visibility.private);
 
     final removed = await BucketCapability.removeOrphans(
       Visibility.private,
@@ -167,7 +167,7 @@ void _reconciliation(
   });
 
   test('removes no orphan while the whole index is empty', () async {
-    await _putStray('contracts/stray', Visibility.private);
+    await _putStray(key: 'contracts/stray', visibility: Visibility.private);
 
     final removed = await BucketCapability.removeOrphans(
       Visibility.private,
@@ -198,7 +198,7 @@ void _reconciliation(
   test('walks a bucket in bounded steps that chain to its end', () async {
     await _contracts().upload(_pdf, ['a'], filename: 'c.pdf');
     for (final id in ['b', 'c', 'd', 'e']) {
-      await _putStray('contracts/$id', Visibility.private);
+      await _putStray(key: 'contracts/$id', visibility: Visibility.private);
     }
 
     final orphans = <String>[];
@@ -232,9 +232,9 @@ void _reconciliation(
       'cron',
       () async {
         await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
-        await _putStray('contracts/a', Visibility.private);
-        await _putStray('contracts/z', Visibility.private);
-        await _putStray('contracts/p', Visibility.public);
+        await _putStray(key: 'contracts/a', visibility: Visibility.private);
+        await _putStray(key: 'contracts/z', visibility: Visibility.private);
+        await _putStray(key: 'contracts/p', visibility: Visibility.public);
         final clock = FixedClock(
           DateTime.now().toUtc().add(const Duration(hours: 2)),
         );
@@ -271,7 +271,7 @@ void _reconciliation(
       'orphans', () async {
     await _contracts().upload(_pdf, ['kept'], filename: 'c.pdf');
     for (var index = 0; index < 6; index++) {
-      await _putStray('contracts/stray$index', Visibility.private);
+      await _putStray(key: 'contracts/stray$index', visibility: Visibility.private);
     }
 
     final steps = await Future.wait([
@@ -290,7 +290,7 @@ void _reconciliation(
 
 void main() {
   _reconciliation(
-    'On SeaweedFS',
+    name: 'On SeaweedFS',
     address: () => Uri.parse(
       s3TestUrl(),
     ).replace(host: 'recon-${Identifier.next()}').toString(),
@@ -299,7 +299,7 @@ void main() {
     signsWithTheClock: true,
   );
   _reconciliation(
-    'On the Cloud Storage emulator',
+    name: 'On the Cloud Storage emulator',
     address: () => Uri.parse(
       gcsTestUrl(),
     ).replace(host: 'recon-${Identifier.next()}').toString(),
@@ -309,7 +309,7 @@ void main() {
   );
 
   test('refuses a store that cannot list its buckets', () async {
-    await BucketCapability.initializeWith(MemoryObjectStore());
+    await BucketCapability.initializeWith(store: MemoryObjectStore());
     addTearDown(() async {
       await BucketCapability.reset();
       Migrations.reset();

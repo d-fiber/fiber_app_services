@@ -83,9 +83,9 @@ final class RolePasskeys {
   /// answers [ChangeRefusal.invalidCredentials]. A passkey already
   /// registered, or a twenty-first, answers [ChangeRefusal.unavailable].
   /// The owner receives the notice [AuthNoticeKind.passkeyAdded].
-  Future<AccountChange> register(
-    AuthenticatedCaller caller,
-    Map<String, Object?> credential, {
+  Future<AccountChange> register({
+    required AuthenticatedCaller caller,
+    required Map<String, Object?> credential,
     String? name,
   }) => runChange(
     kit.ChangeEntry.registerPasskey,
@@ -110,8 +110,6 @@ final class RolePasskeys {
   /// A passkey of another account, or an identifier that is not one scribe
   /// writes, answers [ChangeRefusal.invalidInput]. The owner receives the
   /// notice [AuthNoticeKind.passkeyRemoved].
-  Future<AccountChange> remove(
-    AuthenticatedCaller caller,
-    PasskeyId passkeyId,
-  ) => runChange(kit.ChangeEntry.removePasskey, role: role, caller: caller, passkey: passkeyId);
+  Future<AccountChange> remove({required AuthenticatedCaller caller, required PasskeyId passkeyId}) =>
+      runChange(kit.ChangeEntry.removePasskey, role: role, caller: caller, passkey: passkeyId);
 }

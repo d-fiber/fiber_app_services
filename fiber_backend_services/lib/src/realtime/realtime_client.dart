@@ -82,7 +82,7 @@ final class RealtimeClient<T> {
   ///
   /// Throws an [ArgumentError] when [key] is not letters, digits, `_`,
   /// `.`, `@` and `-`, up to 128 characters.
-  Topic topic([String? key]) => Topic(name, key);
+  Topic topic([String? key]) => Topic(name: name, key: key);
 
   /// Sends [data] to every client following this family, or its [key]
   /// when given, on any instance.
@@ -131,5 +131,5 @@ final class RealtimeClientBuilder<T> extends RealtimeClient<T> {
   ///
   /// The events go through a stream of Valkey, which costs its memory
   /// there: a family whose events are only worth seeing live keeps none.
-  void replay(Duration keep) => RealtimeBus.keepFor(name, keep);
+  void replay(Duration keep) => RealtimeBus.keepFor(name: name, keep: keep);
 }

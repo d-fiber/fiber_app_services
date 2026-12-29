@@ -35,15 +35,15 @@ void main() {
   final allow = AllowedDomains(const ['Example.com', 'fiber.dev']);
 
   test('allows the domains given and their subdomains, in any case', () {
-    expect(allow.allows(MailAddress('ada@example.com')), isTrue);
-    expect(allow.allows(MailAddress('ada@EXAMPLE.com')), isTrue);
-    expect(allow.allows(MailAddress('ada@team.fiber.dev')), isTrue);
+    expect(allow.allows(MailAddress(email: 'ada@example.com')), isTrue);
+    expect(allow.allows(MailAddress(email: 'ada@EXAMPLE.com')), isTrue);
+    expect(allow.allows(MailAddress(email: 'ada@team.fiber.dev')), isTrue);
   });
 
   test('holds back any other domain, a lookalike included', () {
-    expect(allow.allows(MailAddress('ada@gmail.com')), isFalse);
-    expect(allow.allows(MailAddress('ada@notfiber.dev')), isFalse);
-    expect(allow.allows(MailAddress('ada@fiber.dev.evil.com')), isFalse);
+    expect(allow.allows(MailAddress(email: 'ada@gmail.com')), isFalse);
+    expect(allow.allows(MailAddress(email: 'ada@notfiber.dev')), isFalse);
+    expect(allow.allows(MailAddress(email: 'ada@fiber.dev.evil.com')), isFalse);
   });
 
   test('reads MAIL_ALLOW, and refuses what is not a list of domains', () {

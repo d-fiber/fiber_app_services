@@ -46,14 +46,10 @@ import 'package:fiber_backend_services/src/engine/services.dart';
 /// of its `toString`, with the `row_key` the trigger wrote, the key column of
 /// the row as JSON text. An unknown [table] or [key] answers an empty
 /// list.
-Future<List<AuditEntry>> readHistory(
-  String table,
-  Object key,
-  int limit,
-) async {
+Future<List<AuditEntry>> readHistory({required String table, required Object key, required int limit}) async {
   final answer = await Postgres.plain(
-    postgresHistoryReadSql,
-    [table, '$key', limit],
+    sql: postgresHistoryReadSql,
+    parameters: [table, '$key', limit],
     types: const [
       PostgresTypes.text,
       PostgresTypes.text,

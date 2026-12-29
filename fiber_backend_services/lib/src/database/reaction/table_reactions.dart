@@ -60,15 +60,15 @@ final class TableReactions<T> {
   bool _sealed = false;
 
   /// The reactions of the table [table], whose rows [read] reads.
-  TableReactions(this.table, this.read);
+  TableReactions({required this.table, required this.read});
 
   /// Declares [reaction] to each row inserted.
   ///
   /// Throws a [DuplicateDeclarationError] for a second reaction to inserts,
   /// and a [StateError] once installed.
   void onCreated(FutureOr<void> Function(CreatedRow<T> change) reaction) => _declare(
-    RowOperation.insert,
-    (change) => reaction(change as CreatedRow<T>),
+    operation: RowOperation.insert,
+    reaction: (change) => reaction(change as CreatedRow<T>),
   );
 
   /// Declares [reaction] to each row updated.
@@ -76,8 +76,8 @@ final class TableReactions<T> {
   /// Throws a [DuplicateDeclarationError] for a second reaction to updates,
   /// and a [StateError] once installed.
   void onUpdated(FutureOr<void> Function(UpdatedRow<T> change) reaction) => _declare(
-    RowOperation.update,
-    (change) => reaction(change as UpdatedRow<T>),
+    operation: RowOperation.update,
+    reaction: (change) => reaction(change as UpdatedRow<T>),
   );
 
   /// Declares [reaction] to each row deleted.
@@ -85,8 +85,8 @@ final class TableReactions<T> {
   /// Throws a [DuplicateDeclarationError] for a second reaction to deletes,
   /// and a [StateError] once installed.
   void onDeleted(FutureOr<void> Function(DeletedRow<T> change) reaction) => _declare(
-    RowOperation.delete,
-    (change) => reaction(change as DeletedRow<T>),
+    operation: RowOperation.delete,
+    reaction: (change) => reaction(change as DeletedRow<T>),
   );
 
   /// Tells [follower] of every row inserted, updated or deleted, beside the
@@ -132,8 +132,8 @@ final class TableReactions<T> {
   ///
   /// Throws the first error of a reaction or a follower once all of them
   /// finished, and a [StateError] when nothing reacts to [operation].
-  Future<void> react(
-    RowOperation operation, {
+  Future<void> react({
+    required RowOperation operation,
     required int id,
     required DateTime at,
     Map<String, Object?>? before,
@@ -166,15 +166,12 @@ final class TableReactions<T> {
   /// Throws a [StateError] once the reactions are installed, and a
   /// [DuplicateDeclarationError] when a reaction to [operation] exists
   /// already.
-  void _declare(
-    RowOperation operation,
-    FutureOr<void> Function(RowChange<T> change) reaction,
-  ) {
+  void _declare({required RowOperation operation, required FutureOr<void> Function(RowChange<T> change) reaction}) {
     _checkInitialized();
     if (_reactions.containsKey(operation)) {
       throw DuplicateDeclarationError(
-        'reaction to ${operation.sql} on',
-        table,
+        kind: 'reaction to ${operation.sql} on',
+        name: table,
       );
     }
     _reactions[operation] = reaction;

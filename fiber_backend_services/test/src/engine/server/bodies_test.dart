@@ -55,9 +55,9 @@ void main() {
           request.respond(200, body: utf8.encode('${body.length}'));
         },
       );
-      expect((await send(server, 'POST', '/count', body: [1, 2, 3])).body, '3');
+      expect((await send(server: server, method: 'POST', path: '/count', body: [1, 2, 3])).body, '3');
       final large = Uint8List(300000);
-      expect((await send(server, 'POST', '/count', body: large)).body, '300000');
+      expect((await send(server: server, method: 'POST', path: '/count', body: large)).body, '300000');
     },
   );
 
@@ -72,9 +72,9 @@ void main() {
         onRequest: (_) => fail('the declared length is refused first'),
       );
       final reply = await send(
-        server,
-        'POST',
-        '/small',
+        server: server,
+        method: 'POST',
+        path: '/small',
         body: Uint8List(11),
       );
       final status = reply.status;
@@ -102,8 +102,8 @@ void main() {
       );
 
       // Act
-      final within = await send(server, 'POST', '/anywhere', body: Uint8List(10));
-      final past = await send(server, 'POST', '/anywhere', body: Uint8List(11));
+      final within = await send(server: server, method: 'POST', path: '/anywhere', body: Uint8List(10));
+      final past = await send(server: server, method: 'POST', path: '/anywhere', body: Uint8List(11));
 
       // Assert
       expect(within.body, '10');
@@ -162,9 +162,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'POST',
-      '/count',
+      server: server,
+      method: 'POST',
+      path: '/count',
       body: Uint8List(300000),
     );
     final status = reply.status;
@@ -188,11 +188,11 @@ void main() {
       },
     );
     expect(
-      (await send(server, 'POST', '/count', body: [1, 2, 3])).body,
+      (await send(server: server, method: 'POST', path: '/count', body: [1, 2, 3])).body,
       '3 StateError',
     );
     expect(
-      (await send(server, 'POST', '/count', body: Uint8List(300000))).body,
+      (await send(server: server, method: 'POST', path: '/count', body: Uint8List(300000))).body,
       '300000 StateError',
     );
   });
@@ -221,10 +221,10 @@ void main() {
       },
     );
 
-    final small = (await send(server, 'POST', '/up?10', body: Uint8List(11))).status;
-    final fits = (await send(server, 'POST', '/up?11', body: Uint8List(11))).status;
-    final declared = (await send(server, 'POST', '/up?100000', body: Uint8List(100001))).status;
-    final streamed = (await send(server, 'POST', '/up?200000', body: Uint8List(100001))).status;
+    final small = (await send(server: server, method: 'POST', path: '/up?10', body: Uint8List(11))).status;
+    final fits = (await send(server: server, method: 'POST', path: '/up?11', body: Uint8List(11))).status;
+    final declared = (await send(server: server, method: 'POST', path: '/up?100000', body: Uint8List(100001))).status;
+    final streamed = (await send(server: server, method: 'POST', path: '/up?200000', body: Uint8List(100001))).status;
 
     expect([small, fits, declared, streamed], [413, 200, 413, 200]);
     expect(bounds, {

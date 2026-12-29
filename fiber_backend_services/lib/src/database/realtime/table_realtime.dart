@@ -228,8 +228,8 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   ///
   /// Throws an [ArgumentError] when [name] is not lower-case letters,
   /// digits and dashes, up to 64 characters.
-  TableRealtime(
-    this.name, {
+  TableRealtime({
+    required this.name,
     required this.table,
     required this.key,
     required this.primaryKey,
@@ -241,8 +241,8 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   }) {
     Topic.checkName(name);
     RealtimeBus.prepareWith(name, follow);
-    RealtimeBus.viewWith(name, view);
-    if (replay case final keep?) RealtimeBus.keepFor(name, keep);
+    RealtimeBus.viewWith(name: name, view: view);
+    if (replay case final keep?) RealtimeBus.keepFor(name: name, keep: keep);
   }
 
   /// The settings of the realtime of this table in the engine.
@@ -274,7 +274,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   static Future<void> initialize(List<TableRealtime<JsonModel, Where<Object?>>> realtimes) async {
     final names = <String>[];
     for (final realtime in realtimes) {
-      if (names.contains(realtime.name)) throw DuplicateDeclarationError('realtime', realtime.name);
+      if (names.contains(realtime.name)) throw DuplicateDeclarationError(kind: 'realtime', name: realtime.name);
       names.add(realtime.name);
     }
     final handles = <String, TableRealtimeHandle>{
@@ -317,7 +317,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// The topic is a [TableTopic], which [TableTopic.where] narrows to the
   /// rows of a condition.
   TableTopic<W> topic([Object? value]) {
-    if (value != null) return TableTopic(name, '$value', columns: columns);
+    if (value != null) return TableTopic(name: name, key: '$value', columns: columns);
     if (!wholeTable) {
       throw ArgumentError.value(
         name,
@@ -325,7 +325,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
         'The changes of $name are sent by its $key alone',
       );
     }
-    return TableTopic(name, null, columns: columns);
+    return TableTopic(name: name, key: null, columns: columns);
   }
 
   /// The events of the [topic] of [value], once every change of the table
@@ -351,10 +351,7 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
   /// ```dart
   /// final seen = (await todoRealtime.eventsSeenBy(bob, todo.id)).first;
   /// ```
-  Future<Stream<RealtimeEvent>> eventsSeenBy(
-    Caller caller, [
-    Object? value,
-  ]) async {
+  Future<Stream<RealtimeEvent>> eventsSeenBy({required Caller caller, Object? value}) async {
     final followed = topic(value);
     final events = await this.events(value);
     return events
@@ -396,44 +393,44 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
     final seen = _seen[event] ??= {};
     final reader = perCaller ? CallerReads.keyOf(caller) : '*';
     return seen['$reader ${_conditionKey(conditions)}'] ??= _viewFor(
-      event,
-      caller,
-      filter,
-      conditions,
+      event: event,
+      caller: caller,
+      filter: filter,
+      conditions: conditions,
     );
   }
 
   /// The event [caller] sees of [event] through [filter], whose conditions
   /// are [conditions], read for it.
-  Future<RealtimeEvent?> _viewFor(
-    RealtimeEvent event,
-    Caller caller,
-    Filter<W>? filter,
-    List<Condition> conditions,
-  ) async {
+  Future<RealtimeEvent?> _viewFor({
+    required RealtimeEvent event,
+    required Caller caller,
+    required Filter<W>? filter,
+    required List<Condition> conditions,
+  }) async {
     final engine = _engine;
     switch (engine.view(event.data, isNarrowed: conditions.isNotEmpty)) {
       case TableRealtimeDropped():
         _log.warning(
-          'event dropped, it is not a change of the table',
+          message: 'event dropped, it is not a change of the table',
           fields: {'topic': event.topicId},
         );
         return null;
       case TableRealtimeSame():
         return event;
       case TableRealtimeEvent(:final data):
-        return RealtimeEvent(event.topicId, data);
+        return RealtimeEvent(topicId: event.topicId, data: data);
       case TableRealtimeRead(:final key):
         final read = await CallerReads.read(
-          perCaller ? caller : Caller.anonymous,
-          () => this.read((o) => _matchingKey(filter?.call(o) ?? o, key)),
+          caller: perCaller ? caller : Caller.anonymous,
+          read: () => this.read((o) => _matchingKey(o: filter?.call(o) ?? o, key: key)),
         );
         final view = engine.viewed(
           event.data,
           row: read == null ? null : jsonEncode(read.toJson()),
           columns: read != null || perCaller ? const [] : columnsRead(Conjunction(conditions))?.toList(),
         );
-        return view is TableRealtimeEvent ? RealtimeEvent(event.topicId, view.data) : null;
+        return view is TableRealtimeEvent ? RealtimeEvent(topicId: event.topicId, data: view.data) : null;
       case TableRealtimeNothing():
         return null;
     }
@@ -449,10 +446,10 @@ final class TableRealtime<T extends JsonModel, W extends Where<W>> {
 
   /// [o] narrowed to the row whose primary key is [key], as an event
   /// carries it.
-  W _matchingKey(W o, Map<String, Object?> key) {
+  W _matchingKey({required W o, required Map<String, Object?> key}) {
     for (final column in primaryKey) {
       o.addCondition(
-        Comparison(column, ComparisonOperator.equal, key[column]),
+        Comparison(column: column, comparator: ComparisonOperator.equal, value: key[column]),
       );
     }
     return o;
@@ -539,24 +536,26 @@ final class _Host implements TableRealtimeHost {
   _Host(this._name);
 
   @override
-  Future<void> publish(String name, String? key, String payload) =>
-      RealtimeBus.current.publishEncoded(Topic(name, key), payload);
+  Future<void> publish(String name, String? key, String payload) => RealtimeBus.current.publishEncoded(
+    topic: Topic(name: name, key: key),
+    payload: payload,
+  );
 
   @override
   void log(TableRealtimeLine line) {
     final logger = Logger(line.scope);
     switch (line.level) {
       case TableRealtimeLevel.info:
-        logger.info(line.message, fields: line.fields);
+        logger.info(message: line.message, fields: line.fields);
       case TableRealtimeLevel.warning:
-        logger.warning(line.message, fields: line.fields);
+        logger.warning(message: line.message, fields: line.fields);
       case TableRealtimeLevel.error:
-        logger.error(line.message, fields: line.fields);
+        logger.error(message: line.message, fields: line.fields);
     }
   }
 
   @override
-  void delayed(double seconds) => TableRealtime._delays.observe(seconds, [_name]);
+  void delayed(double seconds) => TableRealtime._delays.observe(value: seconds, values: [_name]);
 
   @override
   void lost() => TableRealtime._lost.add([_name]);

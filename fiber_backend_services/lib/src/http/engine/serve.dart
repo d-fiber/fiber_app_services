@@ -127,7 +127,7 @@ const defaultMaxConcurrentRequests = 1024;
 /// end of its response. The request was answered, or cannot be any more,
 /// so the server goes on.
 void _escaped(Object error, StackTrace stackTrace) => _serveLog.error(
-  'an error escaped the handling of a request',
+  message: 'an error escaped the handling of a request',
   error: error,
   stackTrace: stackTrace,
 );
@@ -161,7 +161,7 @@ Response failedRequest(
   required StackTrace stackTrace,
 }) {
   _serveLog.error(
-    'a handler failed, answered 500',
+    message: 'a handler failed, answered 500',
     fields: {'method': request._source.method, 'path': request.uri.path},
     error: error,
     stackTrace: stackTrace,

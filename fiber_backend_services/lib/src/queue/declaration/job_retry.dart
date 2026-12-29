@@ -101,5 +101,5 @@ final class JobRetry {
   /// It doubles from [first] up to [max], and a random part of at most half
   /// is taken off, so that jobs failing together do not all come back
   /// together.
-  Duration delayFor(int attempt) => Backoff(first, max: max).spreadAfter(attempt);
+  Duration delayFor(int attempt) => Backoff(first: first, max: max).spreadAfter(attempt);
 }

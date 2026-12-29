@@ -38,7 +38,7 @@ part of 'query.dart';
 /// ```dart
 /// Future<WriteResult<int>> transferTo(CustomerId owner, System system) => transferOwnership(system, owner);
 /// ```
-extension GeneratedFilteredQuery<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
+extension GeneratedFilteredQueryExtension<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     on FilteredQuery<T, W, U> {
   /// Gives the rows of this query to the account [owner], and answers how
   /// many changed hands.
@@ -48,5 +48,6 @@ extension GeneratedFilteredQuery<T extends JsonModel, W extends Where<W>, U exte
   /// owner filter, proved by [system], since the row-level security would
   /// refuse the caller a row that is no longer its own; it is journaled as
   /// a bypass.
-  Future<WriteResult<int>> transferOwnership(System system, Object owner) => _transferOwner(system, owner);
+  Future<WriteResult<int>> transferOwnership(System system, Object owner) =>
+      _transferOwner(system: system, owner: owner);
 }

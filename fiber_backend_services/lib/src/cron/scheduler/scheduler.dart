@@ -189,7 +189,7 @@ final class Scheduler {
       case CronRefusal.concurrency:
         throw ArgumentError.value(concurrency, 'concurrency', 'must be 1 or more');
       case CronRefusal.duplicate:
-        throw DuplicateDeclarationError('cron', _crons[refused.cron].name);
+        throw DuplicateDeclarationError(kind: 'cron', name: _crons[refused.cron].name);
       case CronRefusal.unscheduled || CronRefusal.endless:
         for (var index = 0; index <= refused.cron; index++) {
           _crons[index].seal();
@@ -337,13 +337,15 @@ final class _SchedulerHost implements CronHost {
   DateTime now() => Clock.now();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => CacheStore.current.claim(key, token, hold);
+  Future<bool> claim(String key, String token, Duration hold) =>
+      CacheStore.current.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> extend(String key, String token, Duration hold) => CacheStore.current.extend(key, token, hold);
+  Future<bool> extend(String key, String token, Duration hold) =>
+      CacheStore.current.extend(key: key, token: token, hold: hold);
 
   @override
-  Future<void> release(String key, String token) => CacheStore.current.release(key, token);
+  Future<void> release(String key, String token) => CacheStore.current.release(key: key, token: token);
 
   @override
   Future<bool> isPaused(int cron) => StateStore.current.isPaused(_scheduler._crons[cron].name);
@@ -375,11 +377,11 @@ final class _SchedulerHost implements CronHost {
     final logger = Logger(line.scope);
     switch (line.level) {
       case CronLevel.info:
-        logger.info(line.message, fields: line.fields);
+        logger.info(message: line.message, fields: line.fields);
       case CronLevel.warning:
-        logger.warning(line.message, fields: line.fields);
+        logger.warning(message: line.message, fields: line.fields);
       case CronLevel.error:
-        logger.error(line.message, fields: line.fields, error: line.error, stackTrace: line.stackTrace);
+        logger.error(message: line.message, fields: line.fields, error: line.error, stackTrace: line.stackTrace);
       case CronLevel.failure:
         logger.failure(
           line.message,

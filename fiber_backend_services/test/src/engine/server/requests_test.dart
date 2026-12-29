@@ -63,9 +63,9 @@ void main() {
         ),
       );
       final reply = await send(
-        server,
-        'GET',
-        '/todos/42?done=1',
+        server: server,
+        method: 'GET',
+        path: '/todos/42?done=1',
       );
       final status = reply.status;
       final headers = reply.headers;
@@ -101,8 +101,8 @@ void main() {
       },
       onError: (error, _) => errors.add(error),
     );
-    expect((await send(server, 'GET', '/sync')).status, 500);
-    expect((await send(server, 'GET', '/async')).status, 500);
+    expect((await send(server: server, method: 'GET', path: '/sync')).status, 500);
+    expect((await send(server: server, method: 'GET', path: '/async')).status, 500);
     expect(errors.map((error) => '$error'), [
       'Bad state: sync failure',
       'Bad state: async failure',
@@ -117,7 +117,7 @@ void main() {
       ],
       onRequest: (_) => fail('the request must not reach Dart'),
     );
-    final reply = await send(server, 'GET', '/nothing');
+    final reply = await send(server: server, method: 'GET', path: '/nothing');
     final status = reply.status;
     final body = reply.body;
     expect(status, 404);
@@ -136,7 +136,7 @@ void main() {
         onRequest: (request) => request.respond(200, headers: const [HeaderField('x v\r\nSet-Cookie', 'x=1')]),
         onLog: logs.add,
       );
-      final reply = await send(server, 'GET', '/');
+      final reply = await send(server: server, method: 'GET', path: '/');
       final status = reply.status;
       final headers = reply.headers;
       expect(status, 500);
@@ -167,7 +167,7 @@ void main() {
           late.complete(request.respond(200));
         },
       );
-      final reply = await send(server, 'GET', '/slow');
+      final reply = await send(server: server, method: 'GET', path: '/slow');
       final status = reply.status;
       expect(status, 503);
       expect(await late.future, EngineStatus.late);
@@ -184,7 +184,7 @@ void main() {
       onRequest: (request) => request.respond(204),
       onLog: logs.add,
     );
-    await send(server, 'GET', '/?token=secret');
+    await send(server: server, method: 'GET', path: '/?token=secret');
     await Future<void>.delayed(const Duration(milliseconds: 50));
     final access = logs.where((record) => record.logger == 'http:access');
     expect(access, hasLength(1));
@@ -205,7 +205,7 @@ void main() {
       ],
       onRequest: (request) => request.respond(200),
     );
-    await send(server, 'GET', '/todos/1');
+    await send(server: server, method: 'GET', path: '/todos/1');
     expect(
       server.metrics(),
       contains(
@@ -231,7 +231,7 @@ void main() {
       server.address,
       (request) => request.respond(200),
     );
-    await send(server, 'GET', '/todos/1');
+    await send(server: server, method: 'GET', path: '/todos/1');
 
     final metrics = worker.metrics();
     worker.close();
@@ -296,7 +296,7 @@ void main() {
           request.respond(200, body: utf8.encode('hello'));
         },
       );
-      final reply = await send(server, 'HEAD', '/todos/1');
+      final reply = await send(server: server, method: 'HEAD', path: '/todos/1');
       final status = reply.status;
       final headers = reply.headers;
       final body = reply.body;

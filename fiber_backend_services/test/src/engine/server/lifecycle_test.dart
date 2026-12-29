@@ -45,7 +45,7 @@ void main() {
   test(
     'every call after the shutdown is refused without touching freed memory',
     () async {
-      final run = await _scenario(scenarios, name: 'after-shutdown');
+      final run = await _scenario(executable: scenarios, name: 'after-shutdown');
       expect(run.exitCode, 0, reason: run.errors);
       expect(
         run.lines,
@@ -64,7 +64,7 @@ void main() {
   test(
     'a route that throws outside a guarded zone leaves the server serving',
     () async {
-      final run = await _scenario(scenarios, name: 'route-throws');
+      final run = await _scenario(executable: scenarios, name: 'route-throws');
       expect(run.exitCode, 0, reason: run.errors);
       expect(run.lines, ['status 500', 'status 500']);
       expect(run.errors, contains('Bad state: the route failed'));
@@ -78,15 +78,15 @@ final class _Run {
   final List<String> lines;
   final String errors;
 
-  const _Run(this.exitCode, {required this.lines, required this.errors});
+  const _Run({required this.exitCode, required this.lines, required this.errors});
 }
 
-Future<_Run> _scenario(String executable, {required String name}) async {
+Future<_Run> _scenario({required String executable, required String name}) async {
   final run = await Process.run(
     executable,
     [name],
     environment: {'MallocScribble': '1', 'MALLOC_PERTURB_': '85'},
   );
   final lines = const LineSplitter().convert(run.stdout as String).where((line) => line.isNotEmpty).toList();
-  return _Run(run.exitCode, lines: lines, errors: run.stderr as String);
+  return _Run(exitCode: run.exitCode, lines: lines, errors: run.stderr as String);
 }

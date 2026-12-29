@@ -115,7 +115,7 @@ abstract final class Metrics {
     required String help,
     List<String> labels = const [],
   }) => _declare(
-    name,
+    name: name,
     help: help,
     labels: labels,
     kind: PrometheusKind.counter,
@@ -134,7 +134,7 @@ abstract final class Metrics {
     required String help,
     List<String> labels = const [],
   }) => _declare(
-    name,
+    name: name,
     help: help,
     labels: labels,
     kind: PrometheusKind.gauge,
@@ -158,7 +158,7 @@ abstract final class Metrics {
     List<String> labels = const [],
     List<double> buckets = defaultBuckets,
   }) => _declare(
-    name,
+    name: name,
     help: help,
     labels: labels,
     kind: PrometheusKind.histogram,
@@ -185,8 +185,8 @@ abstract final class Metrics {
 
   /// The metric the kit declares for [name], made by [create] the first
   /// time this isolate reaches it.
-  static M _declare<M extends Metric>(
-    String name, {
+  static M _declare<M extends Metric>({
+    required String name,
     required String help,
     required List<String> labels,
     required PrometheusKind kind,
@@ -235,13 +235,13 @@ sealed class Metric {
 
   /// Throws or warns for what recording [amount] in the series of
   /// [values] did.
-  void _recorded(MetricRecorded done, List<String> values, num amount) {
+  void _recorded({required MetricRecorded done, required List<String> values, required num amount}) {
     switch (done) {
       case MetricRecorded.counted || MetricRecorded.gone:
         return;
       case MetricRecorded.overflowed:
         _log.warning(
-          'metric holds its most series, others are counted under other',
+          message: 'metric holds its most series, others are counted under other',
           fields: {'metric': name, 'series': Metrics.maxSeries},
         );
       case MetricRecorded.wrongValues:
@@ -270,9 +270,9 @@ final class Counter extends Metric {
   /// Throws an [ArgumentError] when [amount] is negative, since a counter
   /// that goes down reads as a restart of the server.
   void add([List<String> values = const [], num amount = 1]) => _recorded(
-    addToProcessMetric(_handle, values: values, amount: amount.toDouble()),
-    values,
-    amount,
+    done: addToProcessMetric(_handle, values: values, amount: amount.toDouble()),
+    values: values,
+    amount: amount,
   );
 }
 
@@ -289,17 +289,17 @@ final class Gauge extends Metric {
   Gauge._(super._handle, super.name, super.help, super.labels);
 
   /// Sets the series of [values] to [value].
-  void set(num value, [List<String> values = const []]) => _recorded(
-    setProcessMetric(_handle, values: values, value: value.toDouble()),
-    values,
-    value,
+  void set({required num value, List<String> values = const []}) => _recorded(
+    done: setProcessMetric(_handle, values: values, value: value.toDouble()),
+    values: values,
+    amount: value,
   );
 
   /// Adds [delta], which may be negative, to the series of [values].
-  void add(num delta, [List<String> values = const []]) => _recorded(
-    addToProcessMetric(_handle, values: values, amount: delta.toDouble()),
-    values,
-    delta,
+  void add({required num delta, List<String> values = const []}) => _recorded(
+    done: addToProcessMetric(_handle, values: values, amount: delta.toDouble()),
+    values: values,
+    amount: delta,
   );
 }
 
@@ -327,10 +327,10 @@ final class Histogram extends Metric {
 
   /// Counts [value] in its bucket of the series of [values], and in the
   /// sum and the number of that series.
-  void observe(num value, [List<String> values = const []]) => _recorded(
-    observeProcessMetric(_handle, values: values, value: value.toDouble()),
-    values,
-    value,
+  void observe({required num value, List<String> values = const []}) => _recorded(
+    done: observeProcessMetric(_handle, values: values, value: value.toDouble()),
+    values: values,
+    amount: value,
   );
 }
 

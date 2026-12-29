@@ -171,16 +171,16 @@ abstract final class Reactions {
   /// trigger on, a table of the server, whose name starts with `__`, or a
   /// table whose name is longer than 51 characters.
   @internal
-  static TableReactions<T> of<T>(
-    String table,
-    TableSchema schema,
-    T Function(Map<String, Object?> json) read,
-    List<String> textColumns,
-  ) {
+  static TableReactions<T> of<T>({
+    required String table,
+    required TableSchema schema,
+    required T Function(Map<String, Object?> json) read,
+    required List<String> textColumns,
+  }) {
     final existing = _state.declared[table];
     if (existing != null) return existing as TableReactions<T>;
     final parents = reactionParents(table, schema);
-    final reactions = TableReactions<T>(table, read);
+    final reactions = TableReactions<T>(table: table, read: read);
     _state.declared[table] = reactions;
     _state.textColumns[table] = textColumns;
     _state.parents[table] = parents;
@@ -290,8 +290,12 @@ abstract final class Reactions {
   }) async {
     final state = _state;
     if (!state.followable.contains(table)) return true;
-    final follow = await _engine.follow(_session(), table, onEvent: (event) => _followed(state, event));
-    if (follow.isStarted) state.followers[table] = _Followers(stillFollowed, onLapse);
+    final follow = await _engine.follow(
+      _session(),
+      table,
+      onEvent: (event) => _followed(state: state, event: event),
+    );
+    if (follow.isStarted) state.followers[table] = _Followers(stillFollowed: stillFollowed, onLapse: onLapse);
     return follow.isFollowed;
   }
 
@@ -349,7 +353,7 @@ abstract final class Reactions {
   /// Follows the tables [lease] ahead, extended every [renewal], instead of
   /// two minutes and thirty seconds, for a test that sees a follow end.
   @visibleForTesting
-  static void followFor(Duration lease, {required Duration renewal}) {
+  static void followFor({required Duration lease, required Duration renewal}) {
     _state.followers.clear();
     _engine.followFor(lease, renewal: renewal);
   }
@@ -375,8 +379,8 @@ abstract final class Reactions {
       return await call();
     } finally {
       final scope = RequestScope.current;
-      scope?.tally('db_queries', 1);
-      scope?.tally('db_ms', stopwatch.elapsed.inMicroseconds / 1000);
+      scope?.tally(name: 'db_queries', amount: 1);
+      scope?.tally(name: 'db_ms', amount: stopwatch.elapsed.inMicroseconds / 1000);
     }
   }
 
@@ -385,7 +389,7 @@ abstract final class Reactions {
     final reactions =
         _state.declared[change.table] ?? (throw StateError('No reaction is declared on ${change.table}.'));
     return reactions.react(
-      RowOperation.values[change.operation.index],
+      operation: RowOperation.values[change.operation.index],
       id: change.id,
       at: change.at,
       before: change.before as Map<String, Object?>?,
@@ -400,7 +404,7 @@ abstract final class Reactions {
 
   /// Logs [event] as the engine asked, or closes the followers of a table
   /// whose follow lapsed.
-  static void _followed(_ReactionState state, PostgresReactionEvent event) {
+  static void _followed({required _ReactionState state, required PostgresReactionEvent event}) {
     if (event case PostgresFollowLapsed(:final table)) {
       state.followers.remove(table)?.onLapse();
       return;
@@ -414,11 +418,11 @@ abstract final class Reactions {
     final logger = Logger(event.scope);
     switch (event.level) {
       case PostgresReactionLevel.info:
-        logger.info(event.message, fields: event.fields);
+        logger.info(message: event.message, fields: event.fields);
       case PostgresReactionLevel.warning:
-        logger.warning(event.message, fields: event.fields);
+        logger.warning(message: event.message, fields: event.fields);
       case PostgresReactionLevel.error:
-        logger.error(event.message, fields: event.fields);
+        logger.error(message: event.message, fields: event.fields);
     }
   }
 
@@ -466,5 +470,5 @@ final class _Followers {
   final void Function() onLapse;
 
   /// The followers [stillFollowed] counts, [onLapse] closes.
-  const _Followers(this.stillFollowed, this.onLapse);
+  const _Followers({required this.stillFollowed, required this.onLapse});
 }

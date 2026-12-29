@@ -80,9 +80,9 @@ final class ValkeyTransport implements RealtimeTransport {
   /// subscribing at once.
   ValkeyTransport(ValkeyClient client, this._listener) : _realtime = ValkeyRealtime(client) {
     _subscriber = ValkeySubscriber(
-      client.url,
-      _realtime.pattern,
-      _received,
+      url: client.url,
+      pattern: _realtime.pattern,
+      onMessage: _received,
       onResubscribed: _listener.onGap,
     );
   }
@@ -93,7 +93,8 @@ final class ValkeyTransport implements RealtimeTransport {
   /// Throws a [Refusal.unavailable] when Valkey does not take the event,
   /// which a route answers with a 503.
   @override
-  Future<void> publish(String topicId, String payload) => _taking('the event', _realtime.publish(topicId, payload));
+  Future<void> publish({required String topicId, required String payload}) =>
+      _taking(what: 'the event', step: _realtime.publish(topicId, payload));
 
   /// Throws a [Refusal.unavailable] when Valkey does not take the event.
   ///
@@ -101,57 +102,55 @@ final class ValkeyTransport implements RealtimeTransport {
   /// event a replay would not find, nor does a replay find one nobody
   /// received.
   @override
-  Future<String> publishKept(
-    String topicId,
-    String payload, {
+  Future<String> publishKept({
+    required String topicId,
+    required String payload,
     required String family,
     required int keep,
   }) => _taking(
-    'the event',
-    _realtime.publishKept(topicId, payload, family: family, keep: keep),
+    what: 'the event',
+    step: _realtime.publishKept(topicId, payload, family: family, keep: keep),
   );
 
   @override
-  Future<KeptEvents> keptAfter(
-    String family,
-    String after, {
-    required int limit,
-  }) async {
+  Future<KeptEvents> keptAfter({required String family, required String after, required int limit}) async {
     final replay = await _realtime.keptAfter(family, after, limit: limit);
     return KeptEvents(
-      replay.events.map((event) => RealtimeEvent(event.topic, event.data, id: event.id)).toList(),
+      events: replay.events
+          .map((event) => RealtimeEvent(topicId: event.topic, data: event.data, id: event.id))
+          .toList(),
       isComplete: replay.isComplete,
     );
   }
 
   /// Throws a [Refusal.unavailable] when Valkey does not mark the gap.
   @override
-  Future<void> markGap(String family, {required int keep}) => _taking('the gap', _realtime.markGap(family, keep: keep));
+  Future<void> markGap(String family, {required int keep}) => _taking(
+    what: 'the gap',
+    step: _realtime.markGap(family, keep: keep),
+  );
 
   /// Throws a [Refusal.unavailable] when Valkey does not take the change.
   @override
-  Future<void> publishPresence(String topicId, String payload) =>
-      _taking('the presence', _realtime.publishPresence(topicId, payload));
+  Future<void> publishPresence({required String topicId, required String payload}) =>
+      _taking(what: 'the presence', step: _realtime.publishPresence(topicId, payload));
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) => _realtime.presenceOn(topicId);
 
   @override
-  Future<void> holdPresence(
-    String topicId,
-    Map<String, String> entries, {
-    required Duration keep,
-  }) => _realtime.holdPresence(topicId, entries, keep: keep);
+  Future<void> holdPresence({required String topicId, required Map<String, String> entries, required Duration keep}) =>
+      _realtime.holdPresence(topicId, entries, keep: keep);
 
   @override
-  Future<bool> dropPresence(String topicId, String ref) => _realtime.dropPresence(topicId, ref);
+  Future<bool> dropPresence({required String topicId, required String ref}) => _realtime.dropPresence(topicId, ref);
 
   @override
   Future<void> dispose() => _subscriber.close();
 
   /// What [step] gives, or a [Refusal.unavailable] naming [what] when
   /// Valkey does not take it, which a route answers with a 503.
-  static Future<T> _taking<T>(String what, Future<T> step) async {
+  static Future<T> _taking<T>({required String what, required Future<T> step}) async {
     try {
       return await step;
     } on ValkeyException catch (error) {

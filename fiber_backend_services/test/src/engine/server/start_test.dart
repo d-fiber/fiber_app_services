@@ -83,7 +83,7 @@ void main() {
       ],
       onRequest: (request) => request.respond(204),
     );
-    final reply = await send(server, 'GET', '/');
+    final reply = await send(server: server, method: 'GET', path: '/');
     final status = reply.status;
     final headers = reply.headers;
     expect(status, 204);

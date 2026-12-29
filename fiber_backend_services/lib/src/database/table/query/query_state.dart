@@ -67,8 +67,8 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
 
   /// The state of a query on [session], with every row and no order until
   /// a step says otherwise.
-  const _QueryState(
-    this.session, {
+  const _QueryState({
+    required this.session,
     this.condition,
     this.order = const [],
     this.limit,
@@ -96,7 +96,7 @@ final class _QueryState<T extends JsonModel, W extends Where<W>, U extends Updat
     Map<String, Nulls>? nulls,
     List<String>? distinctOn,
   }) => _QueryState(
-    session,
+    session: session,
     condition: condition ?? this.condition,
     order: order ?? this.order,
     limit: limit ?? this.limit,
@@ -154,5 +154,5 @@ final class _Ordered {
   final bool isDescending;
 
   /// The order by [column], descending when [isDescending].
-  const _Ordered(this.column, {required this.isDescending});
+  const _Ordered({required this.column, required this.isDescending});
 }

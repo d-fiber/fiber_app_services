@@ -34,14 +34,14 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
 
   setUp(() => openAuth([user]));
   tearDown(closeAuth);
 
-  Future<ChallengeRequired> askCode(
-    String email,
-    DeviceProof device, {
+  Future<ChallengeRequired> askCode({
+    required String email,
+    required DeviceProof device,
     Map<String, Object?> fields = const {},
   }) async => await asRequest(
     () => user.signIn.emailCode(
@@ -51,10 +51,7 @@ void main() {
     ),
   ) as ChallengeRequired;
 
-  Future<SignInResult> confirm(
-    ChallengeRequired pending,
-    DeviceProof device,
-  ) => asRequest(
+  Future<SignInResult> confirm({required ChallengeRequired pending, required DeviceProof device}) => asRequest(
     () => user.signIn.confirm(
       challenge: pending.challenge,
       code: sentMails().last.secret,
@@ -72,9 +69,9 @@ void main() {
       ),
     ) as SignedIn;
     final device = freshDevice();
-    final pending = await askCode(email, device);
+    final pending = await askCode(email: email, device: device);
     expect(sentMails().last.purpose, TokenPurpose.emailSignIn);
-    final result = await confirm(pending, device);
+    final result = await confirm(pending: pending, device: device);
     expect((result as SignedIn).created, false);
     expect(result.session.accountId, signedUp.session.accountId);
     expect(
@@ -89,12 +86,12 @@ void main() {
       final email = freshEmail();
       final device = freshDevice();
       final pending = await askCode(
-        email,
-        device,
+        email: email,
+        device: device,
         fields: const {'first_name': 'Ada'},
       );
       expect(sentMails().last.purpose, TokenPurpose.signUp);
-      final result = await confirm(pending, device);
+      final result = await confirm(pending: pending, device: device);
       expect((result as SignedIn).created, isTrue);
       expect(signUpFields.last, {'first_name': 'Ada'});
       final account = await accountTable.key(result.session.accountId).get();
@@ -115,14 +112,14 @@ void main() {
   );
 
   test('refuses a code confirmed from another device', () async {
-    final pending = await askCode(freshEmail(), freshDevice());
-    expect(await confirm(pending, freshDevice()), isA<SignInRefused>());
+    final pending = await askCode(email: freshEmail(), device: freshDevice());
+    expect(await confirm(pending: pending, device: freshDevice()), isA<SignInRefused>());
   });
 
   test('sends five codes an hour to one address at most', () async {
     final email = freshEmail();
     for (var sent = 0; sent < 5; sent++) {
-      await askCode(email, freshDevice());
+      await askCode(email: email, device: freshDevice());
     }
     final sixth = await asRequest(
       () => user.signIn.emailCode(email: email, device: freshDevice()),

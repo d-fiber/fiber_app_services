@@ -90,5 +90,5 @@ final class FakeAnswer {
 
   /// The answer of [status], with [body]: nothing when null, a string as
   /// is, and any other value as JSON.
-  const FakeAnswer(this.status, {this.body});
+  const FakeAnswer({required this.status, this.body});
 }

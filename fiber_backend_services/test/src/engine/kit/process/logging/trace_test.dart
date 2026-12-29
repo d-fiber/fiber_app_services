@@ -41,7 +41,7 @@ final class _Continued {
   final String flags;
   final String? kept;
 
-  const _Continued(this.header, {required this.state, required this.flags, required this.kept});
+  const _Continued({required this.header, required this.state, required this.flags, required this.kept});
 }
 
 void main() {
@@ -57,12 +57,17 @@ void main() {
 
   test('keeps the sampled flag and a tracestate as scribe did in Dart', () {
     final cases = <_Continued>[
-      const _Continued('00-$traceId-00f067aa0ba902b7-fe', state: null, flags: '00', kept: null),
-      const _Continued('00-$traceId-00f067aa0ba902b7-03', state: '', flags: '01', kept: null),
-      const _Continued('01-$traceId-00f067aa0ba902b7-01-more', state: 'a=é', flags: '01', kept: null),
-      _Continued('cc-$traceId-00f067aa0ba902b7-00', state: 'a=${'x' * 510}', flags: '00', kept: 'a=${'x' * 510}'),
-      _Continued('00-$traceId-00f067aa0ba902b7-01', state: 'a=${'x' * 511}', flags: '01', kept: null),
-      const _Continued('00-$traceId-00f067aa0ba902b7-01', state: 'a=1\tb', flags: '01', kept: null),
+      const _Continued(header: '00-$traceId-00f067aa0ba902b7-fe', state: null, flags: '00', kept: null),
+      const _Continued(header: '00-$traceId-00f067aa0ba902b7-03', state: '', flags: '01', kept: null),
+      const _Continued(header: '01-$traceId-00f067aa0ba902b7-01-more', state: 'a=é', flags: '01', kept: null),
+      _Continued(
+        header: 'cc-$traceId-00f067aa0ba902b7-00',
+        state: 'a=${'x' * 510}',
+        flags: '00',
+        kept: 'a=${'x' * 510}',
+      ),
+      _Continued(header: '00-$traceId-00f067aa0ba902b7-01', state: 'a=${'x' * 511}', flags: '01', kept: null),
+      const _Continued(header: '00-$traceId-00f067aa0ba902b7-01', state: 'a=1\tb', flags: '01', kept: null),
     ];
     for (final continued in cases) {
       final header = continued.header;

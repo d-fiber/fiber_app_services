@@ -47,8 +47,8 @@ import 'package:meta/meta.dart';
 abstract interface class DatabaseSession {
   /// What [sql] answers with [parameters], as
   /// [PostgresPoolHandle.execute] says.
-  Future<PostgresAnswer> execute(
-    String sql, {
+  Future<PostgresAnswer> execute({
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool simple = false,
@@ -72,8 +72,8 @@ final class DatabasePool implements DatabaseSession {
   DatabasePool(this._handle);
 
   @override
-  Future<PostgresAnswer> execute(
-    String sql, {
+  Future<PostgresAnswer> execute({
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool simple = false,

@@ -163,8 +163,8 @@ final class AuthClient {
   /// The guard that refuses a setting given twice, or after
   /// `AuthCapability.initialize` read this role.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'role',
-    name,
+    kind: 'role',
+    name: name,
     sealed: 'is already open',
     until: 'AuthCapability.initialize',
   );
@@ -214,7 +214,7 @@ final class AuthClient {
   /// as for any request of the account, with no step past the owner
   /// filter.
   @internal
-  Future<void> signedUp(Account account, Map<String, Object?> fields) async {
+  Future<void> signedUp({required Account account, required Map<String, Object?> fields}) async {
     final write = _onSignUp;
     if (write == null) return;
     final current = RequestScope.current;
@@ -223,7 +223,7 @@ final class AuthClient {
       ip: current?.ip,
       userAgent: current?.userAgent,
     )..identify(AuthenticatedCaller(id: account.id, role: account.role));
-    await RequestScope.run(scope, () => write(account, fields));
+    await RequestScope.run(scope: scope, body: () => write(account, fields));
   }
 
   /// Whether a session may open for [account], as

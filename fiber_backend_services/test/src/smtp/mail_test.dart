@@ -77,27 +77,27 @@ void main() {
   final hello = SmtpClientBuilder<String>('hello')
     ..subject((_) => 'Hello')
     ..text((name) => 'Hi $name');
-  final ada = MailAddress('ada@example.com');
+  final ada = MailAddress(email: 'ada@example.com');
 
   test('waits in the queue, then goes out with the default sender', () async {
     final mailer = MemoryMailer();
     SmtpCapability.initializeWith(
       mailer,
-      from: MailAddress('no-reply@fiber.dev', name: 'Fiber'),
+      from: MailAddress(email: 'no-reply@fiber.dev', name: 'Fiber'),
     );
     await hello.send('Ada', to: ada);
     expect(mailer.sent, isEmpty);
     expect(await QueueCapability.drain(), 1);
     expect(
       mailer.sent.single.from,
-      MailAddress('no-reply@fiber.dev', name: 'Fiber'),
+      MailAddress(email: 'no-reply@fiber.dev', name: 'Fiber'),
     );
     expect(mailer.sent.single.subject, 'Hello');
   });
 
   test('does not try again an email refused for good', () async {
     final mailer = FailingMailer(const MailRefused('550 no such user'));
-    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress(email: 'no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     await QueueCapability.drain();
     expect(mailer.attempts, 1);
@@ -108,7 +108,7 @@ void main() {
 
   test('tries again an email the service could not take', () async {
     final mailer = FailingMailer(const MailUnavailable('421 try later'));
-    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress(email: 'no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     await QueueCapability.drain();
     expect(mailer.attempts, 1);
@@ -118,7 +118,7 @@ void main() {
   test('puts no word, address or file of an email in the broker', () async {
     SmtpCapability.initializeWith(
       MemoryMailer(),
-      from: MailAddress('no-reply@fiber.dev'),
+      from: MailAddress(email: 'no-reply@fiber.dev'),
     );
     final coded = SmtpClientBuilder<String>('coded')
       ..subject((code) => 'Your code $code')
@@ -148,7 +148,7 @@ void main() {
 
   test('buries an email altered in the broker without sending it', () async {
     final mailer = MemoryMailer();
-    SmtpCapability.initializeWith(mailer, from: MailAddress('no-reply@fiber.dev'));
+    SmtpCapability.initializeWith(mailer, from: MailAddress(email: 'no-reply@fiber.dev'));
     await hello.send('Ada', to: ada);
     final altered = _altered(broker.bodies('mail').single);
     await QueueCapability.reset();
@@ -199,11 +199,11 @@ void main() {
       ..text((name) => 'Hi $name');
     SmtpCapability.initializeWith(
       await SmtpMailer.initialize(
-        MailUrl.parse(smtpTestUrl()),
+        url: MailUrl.parse(smtpTestUrl()),
         timeout: const Duration(seconds: 5),
         acceptAnyCertificate: true,
       ),
-      from: MailAddress('no-reply@fiber.dev'),
+      from: MailAddress(email: 'no-reply@fiber.dev'),
       seal: JobSeal.parse(_keys),
     );
     await sealedHello.send('Ada', to: ada);

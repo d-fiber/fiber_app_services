@@ -45,5 +45,5 @@ final class KeyedUpdate<K, U> {
   final U Function(U o) values;
 
   /// The change of the row of [key] by [values].
-  const KeyedUpdate(this.key, {required this.values});
+  const KeyedUpdate({required this.key, required this.values});
 }

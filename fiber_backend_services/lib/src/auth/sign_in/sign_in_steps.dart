@@ -85,10 +85,10 @@ const Set<TokenPurpose> _codes = {
 /// ```dart
 /// final result = await runSignIn(role, kit.SignInEntry.password(email), device, password: password);
 /// ```
-Future<SignInResult?> runSignIn(
-  AuthClient role,
-  kit.SignInEntry entry,
-  DeviceProof device, {
+Future<SignInResult?> runSignIn({
+  required AuthClient role,
+  required kit.SignInEntry entry,
+  required DeviceProof device,
   Account? account,
   String? password,
   String? challenge,
@@ -98,9 +98,9 @@ Future<SignInResult?> runSignIn(
   ProviderWay? way,
 }) async {
   final run = _SignInRun(
-    role,
-    device,
-    account,
+    role: role,
+    device: device,
+    account: account,
     password: password,
     challenge: challenge,
     secret: secret,
@@ -206,10 +206,10 @@ final class _SignInRun {
 
   /// A sign-in to [role] from [device], of [account] when a way in proved
   /// it.
-  _SignInRun(
-    this.role,
-    this.device,
-    this.account, {
+  _SignInRun({
+    required this.role,
+    required this.device,
+    required this.account,
     required this.password,
     required this.challenge,
     required this.secret,
@@ -233,14 +233,14 @@ final class _SignInRun {
       case kit.SignInLimitCodeStep(:final contact, :final address):
         final found = _contact(contact);
         decision = await AuthLimits.firstLimited([
-          BucketLimit(found.callerLimit(role), bucket: AuthLimits.callerBucket()),
-          ...found.limitsOf(role, address),
+          BucketLimit(limit: found.callerLimit(role), bucket: AuthLimits.callerBucket()),
+          ...found.limitsOf(role: role, address: address),
         ]);
         return kit.SignInAnswer.whether(isTrue: decision is Limited);
       case kit.SignInRefundStep(:final limit, :final bucket):
         await RateLimiter.refundPort(_limit(limit), bucket);
       case kit.SignInHolderStep(:final contact, :final address):
-        account = await _contact(contact).holder(role.name, address);
+        account = await _contact(contact).holder(role: role.name, address: address);
         return kit.SignInAnswer.account(signInAccount(account));
       case kit.SignInCredentialStep():
         credential = await credentialTable.where((o) => o.accountId.eq(held.id)..provider.eq('password')).one();
@@ -251,7 +251,9 @@ final class _SignInRun {
           await runtime.hasher.verifyNothing(password!);
           return const kit.SignInAnswer.whether(isTrue: false);
         }
-        return kit.SignInAnswer.whether(isTrue: await runtime.hasher.verify(password!, stored));
+        return kit.SignInAnswer.whether(
+          isTrue: await runtime.hasher.verify(password: password!, encoded: stored),
+        );
       case kit.SignInRehashStep():
         await _rehash();
       case kit.SignInBanStep():
@@ -261,9 +263,11 @@ final class _SignInRun {
       case kit.SignInFactorEnabledStep():
         return kit.SignInAnswer.whether(isTrue: await runtime.factors.enabled(held.id));
       case kit.SignInStandingStep():
-        return kit.SignInAnswer.whether(isTrue: await runtime.devices.standing(held.id, device) is TrustedDevice);
+        return kit.SignInAnswer.whether(
+          isTrue: await runtime.devices.standing(accountId: held.id, proof: device) is TrustedDevice,
+        );
       case kit.SignInOpenStep():
-        final trust = await runtime.devices.trust(held.id, device);
+        final trust = await runtime.devices.trust(accountId: held.id, proof: device);
         final trusted = trust.device;
         final token = trust.token;
         session = await runtime.sessions.open(
@@ -280,16 +284,20 @@ final class _SignInRun {
       case kit.SignInRevokeStep():
         await runtime.sessions.revoke(session!.sessionId);
       case kit.SignInNotifyStep(:final notice):
-        await runtime.messages.notify(role, held, switch (notice) {
-          kit.SignInNotice.newDevice => AuthNoticeKind.newDevice,
-          kit.SignInNotice.mfaEnabled => AuthNoticeKind.mfaEnabled,
-          kit.SignInNotice.recoveryCodeUsed => AuthNoticeKind.recoveryCodeUsed,
-          kit.SignInNotice.accountExists => AuthNoticeKind.accountExists,
-        });
+        await runtime.messages.notify(
+          role: role,
+          account: held,
+          kind: switch (notice) {
+            kit.SignInNotice.newDevice => AuthNoticeKind.newDevice,
+            kit.SignInNotice.mfaEnabled => AuthNoticeKind.mfaEnabled,
+            kit.SignInNotice.recoveryCodeUsed => AuthNoticeKind.recoveryCodeUsed,
+            kit.SignInNotice.accountExists => AuthNoticeKind.accountExists,
+          },
+        );
       case kit.SignInSpendCodeStep():
         token = await runtime.tokens.spendCode(
-          PendingTokenId(challenge!),
-          secret!,
+          id: PendingTokenId(challenge!),
+          code: secret!,
           role: role.name,
           purposes: _codes,
           deviceKey: device.id,
@@ -309,7 +317,7 @@ final class _SignInRun {
       case kit.SignInClaimStep():
         await claimAccount(held.id);
       case kit.SignInMarkProvenStep(:final contact):
-        final written = switch (await _contact(contact).markProven(held, Clock.now())) {
+        final written = switch (await _contact(contact).markProven(account: held, now: Clock.now())) {
           Written(value: [final row, ...]) => row,
           _ => null,
         };
@@ -319,16 +327,21 @@ final class _SignInRun {
         await runtime.sessions.account(held.id).revoke();
       case kit.SignInAdmitNewStep(:final contact, :final address):
         pending = jsonDecode(token?.payload ?? '{}');
-        final created = _contact(contact).newAccount(AccountId(Identifier.next()), role.name, address, Clock.now());
+        final created = _contact(contact)
+            .newAccount(id: AccountId(Identifier.next()), role: role.name, address: address, now: Clock.now());
         fresh = created;
         return kit.SignInAnswer.reason(_reason(await role.admission(created)));
       case kit.SignInAppCodeStep(:final isEnrolling):
         final factors = runtime.factors;
         return kit.SignInAnswer.whether(
-          isTrue: isEnrolling ? await factors.confirm(held.id, secret!) : await factors.verify(held.id, secret!),
+          isTrue: isEnrolling
+              ? await factors.confirm(held.id, secret!)
+              : await factors.verify(accountId: held.id, code: secret!),
         );
       case kit.SignInRecoveryCodeStep():
-        return kit.SignInAnswer.whether(isTrue: await runtime.factors.spendRecoveryCode(held.id, secret!));
+        return kit.SignInAnswer.whether(
+          isTrue: await runtime.factors.spendRecoveryCode(accountId: held.id, code: secret!),
+        );
       case kit.SignInRemoveTicketStep():
         return kit.SignInAnswer.whether(isTrue: await runtime.tokens.remove(token!.id));
       case kit.SignInNewRecoveryCodesStep():
@@ -340,7 +353,7 @@ final class _SignInRun {
       case kit.SignInExchangeStep():
         return way!.exchange();
       case kit.SignInLinkedStep(:final method, :final subject):
-        return way!.linked(method, subject: subject);
+        return way!.linked(method: method, subject: subject);
       case kit.SignInResealStep():
         await way!.reseal(held);
       case kit.SignInLinkStep():
@@ -353,7 +366,7 @@ final class _SignInRun {
         await way!.drop();
       case kit.SignInSpendChallengeStep(:final challenge):
         final spent = await runtime.tokens.spendChallenge(
-          challenge,
+          challenge: challenge,
           role: role.name,
           purpose: TokenPurpose.passkeySignIn,
           deviceKey: device.id,
@@ -373,11 +386,11 @@ final class _SignInRun {
         );
       case kit.SignInUsePasskeyStep(:final passkey, :final signCount, :final isCounted):
         return kit.SignInAnswer.whether(
-          isTrue: await runtime.passkeys.used(PasskeyId(passkey), signCount: signCount, isCounted: isCounted),
+          isTrue: await runtime.passkeys.used(id: PasskeyId(passkey), signCount: signCount, isCounted: isCounted),
         );
       case kit.SignInCopiedPasskeyStep(:final account, :final passkey):
         _log.warning(
-          'passkey counter went back, a copy may be in use',
+          message: 'passkey counter went back, a copy may be in use',
           fields: {'account': account, 'passkey': passkey},
         );
       case kit.SignInAdmitSignUpStep(:final address):
@@ -390,20 +403,22 @@ final class _SignInRun {
         fresh = account;
         return kit.SignInAnswer.reason(_reason(await role.admission(account)));
       case kit.SignInBreachedStep():
-        return kit.SignInAnswer.whether(isTrue: await runtime.refusesPassword(role, password!));
+        return kit.SignInAnswer.whether(
+          isTrue: await runtime.refusesPassword(role: role, password: password!),
+        );
       case kit.SignInHashStep():
         hash = await runtime.hasher.hash(password!);
       case kit.SignInKeepFieldsStep():
-        payload = pendingSignUp(hash, fields);
+        payload = pendingSignUp(hash: hash, fields: fields);
         return kit.SignInAnswer.whether(isTrue: payload != null);
       case kit.SignInCreatePasswordStep():
         final result = await createAccount(
-          role,
-          fresh!,
-          NewCredential('password', secret: hash),
-          device,
-          fields,
-          'password',
+          role: role,
+          account: fresh!,
+          credential: NewCredential(provider: 'password', secret: hash),
+          device: device,
+          fields: fields,
+          method: 'password',
         );
         created = result;
         return kit.SignInAnswer.whether(isTrue: result is SignedIn);
@@ -431,7 +446,7 @@ final class _SignInRun {
       case kit.SignInEnrollMfaStep(:final method):
         final app = await runtime.factors.start(held, issuer: runtime.issuerOf(role));
         return MfaEnrollmentRequired(
-          await runtime.tokens.ticket(
+          challenge: await runtime.tokens.ticket(
             role: role.name,
             purpose: TokenPurpose.mfaEnrollment,
             accountId: held.id,
@@ -451,12 +466,18 @@ final class _SignInRun {
         );
         final challengeId = issued.challenge;
         final code = issued.code;
-        await runtime.messages.send(role, TokenPurpose.signIn, email: email, secret: code, accountId: held.id);
+        await runtime.messages.send(
+          role: role,
+          purpose: TokenPurpose.signIn,
+          email: email,
+          secret: code,
+          accountId: held.id,
+        );
         return ChallengeRequired(challengeId);
       case kit.SignInSignedInStep(:final method):
         final callbacks = AuthCapability.callbacks;
-        await callbacks.tell(callbacks.signedIn, held.id, role.name, method);
-        return SignedIn(session!, recoveryCodes: recoveryCodes);
+        await callbacks.tell(callbacks: callbacks.signedIn, accountId: held.id, role: role.name, method: method);
+        return SignedIn(session: session!, recoveryCodes: recoveryCodes);
       case kit.SignInCreateStep(:final contact):
         return _create(_contact(contact));
       case kit.SignInSendCodeStep(:final contact, :final purpose, :final address, account: final id):
@@ -473,21 +494,31 @@ final class _SignInRun {
         );
         final challengeId = issued.challenge;
         final code = issued.code;
-        await found.deliver(runtime.messages, role, reason, address: address, secret: code, accountId: accountId);
+        await found.deliver(
+          messages: runtime.messages,
+          role: role,
+          purpose: reason,
+          address: address,
+          secret: code,
+          accountId: accountId,
+        );
         return ChallengeRequired(challengeId);
       case kit.SignInPassStep():
         return null;
       case kit.SignInRefuseStep(:final denial, :final detail):
-        return SignInRefused(switch (denial) {
-          kit.SignInDenial.invalidCredentials => SignInRefusal.invalidCredentials,
-          kit.SignInDenial.banned => SignInRefusal.banned,
-          kit.SignInDenial.notAdmitted => SignInRefusal.notAdmitted,
-          kit.SignInDenial.invalidInput => SignInRefusal.invalidInput,
-          kit.SignInDenial.providerUnavailable => SignInRefusal.providerUnavailable,
-          kit.SignInDenial.breachedPassword => SignInRefusal.breachedPassword,
-          kit.SignInDenial.mailUnavailable => SignInRefusal.mailUnavailable,
-          kit.SignInDenial.smsUnavailable => SignInRefusal.smsUnavailable,
-        }, detail: detail);
+        return SignInRefused(
+          reason: switch (denial) {
+            kit.SignInDenial.invalidCredentials => SignInRefusal.invalidCredentials,
+            kit.SignInDenial.banned => SignInRefusal.banned,
+            kit.SignInDenial.notAdmitted => SignInRefusal.notAdmitted,
+            kit.SignInDenial.invalidInput => SignInRefusal.invalidInput,
+            kit.SignInDenial.providerUnavailable => SignInRefusal.providerUnavailable,
+            kit.SignInDenial.breachedPassword => SignInRefusal.breachedPassword,
+            kit.SignInDenial.mailUnavailable => SignInRefusal.mailUnavailable,
+            kit.SignInDenial.smsUnavailable => SignInRefusal.smsUnavailable,
+          },
+          detail: detail,
+        );
       case kit.SignInRefuseLimitedStep():
         return SignInRefused.limited(decision! as Limited);
       case kit.SignInIssueNonceStep():
@@ -522,7 +553,7 @@ final class _SignInRun {
     await credentialTable
         .where((o) => o.id.eq(credential!.id))
         .update((o) => o.secret(rehashed)..updatedAt(Clock.now()));
-    _log.info('password rehashed', fields: {'account': held.id});
+    _log.info(message: 'password rehashed', fields: {'account': held.id});
   }
 
   /// Creates the account of the sign-up whose code was just spent, with the
@@ -538,12 +569,12 @@ final class _SignInRun {
       _ => const <String, Object?>{},
     };
     return createAccount(
-      role,
-      fresh!,
-      password == null ? null : NewCredential('password', secret: password),
-      device,
-      fields,
-      password == null ? contact.name : 'password',
+      role: role,
+      account: fresh!,
+      credential: password == null ? null : NewCredential(provider: 'password', secret: password),
+      device: device,
+      fields: fields,
+      method: password == null ? contact.name : 'password',
     );
   }
 

@@ -47,48 +47,59 @@ void main() {
   group('owner filter', () {
     test(
       'imports many rows in batches, all or none',
-      () => asCaller(account(alice), () async {
-        expect(
-          ok(
-            await orderTable.all.import([
-              for (var i = 0; i < 2500; i++) orderDraft(total: i),
-            ]),
-          ),
-          2500,
-        );
-        expect(await orderTable.all.count(), 2500);
-        final refused = await orderTable.all.import([
-          for (var i = 0; i < 1200; i++) orderDraft(total: i),
-          orderDraft(total: -1),
-        ], batchSize: 500);
-        expect(refused, isA<Rejected<int>>(), reason: 'a total below zero');
-        expect(
-          await orderTable.all.count(),
-          2500,
-          reason: 'the batches written before the refusal were undone',
-        );
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          expect(
+            ok(
+              await orderTable.all.import(
+                values: [
+                  for (var i = 0; i < 2500; i++) orderDraft(total: i),
+                ],
+              ),
+            ),
+            2500,
+          );
+          expect(await orderTable.all.count(), 2500);
+          final refused = await orderTable.all.import(
+            values: [
+              for (var i = 0; i < 1200; i++) orderDraft(total: i),
+              orderDraft(total: -1),
+            ],
+            batchSize: 500,
+          );
+          expect(refused, isA<Rejected<int>>(), reason: 'a total below zero');
+          expect(
+            await orderTable.all.count(),
+            2500,
+            reason: 'the batches written before the refusal were undone',
+          );
+        },
+      ),
     );
 
     test('answers the rows an update or a delete wrote', () async {
-      await asCaller(account(alice), () async {
-        ok(await orderTable.insert(orderDraft(total: 1, status: 'paid')));
-        ok(await orderTable.insert(orderDraft(total: 2)));
-        final shipped = ok(
-          await orderTable.where((o) => o.status.eq('paid')).updateReturning((o) => o.status('shipped')),
-        );
-        expect(
-          shipped.map((o) => [o.total, o.status]).toList(),
-          [
-            [1, 'shipped'],
-          ],
-        );
-        final removed = ok(
-          await orderTable.where((o) => o.total.gt(1)).deleteReturning(),
-        );
-        expect(removed.map((o) => o.total).toList(), [2]);
-        expect(await orderTable.all.count(), 1);
-      });
+      await asCaller(
+        caller: account(alice),
+        body: () async {
+          ok(await orderTable.insert(orderDraft(total: 1, status: 'paid')));
+          ok(await orderTable.insert(orderDraft(total: 2)));
+          final shipped = ok(
+            await orderTable.where((o) => o.status.eq('paid')).updateReturning((o) => o.status('shipped')),
+          );
+          expect(
+            shipped.map((o) => [o.total, o.status]).toList(),
+            [
+              [1, 'shipped'],
+            ],
+          );
+          final removed = ok(
+            await orderTable.where((o) => o.total.gt(1)).deleteReturning(),
+          );
+          expect(removed.map((o) => o.total).toList(), [2]);
+          expect(await orderTable.all.count(), 1);
+        },
+      );
       final team = TeamId(Identifier.next());
       ok(await teamTable.insert(TeamDraft(id: team)));
       final marked = ok(
@@ -104,31 +115,34 @@ void main() {
     test(
       "exports every row an account owns, decrypted, and no one else's",
       () async {
-        await asCaller(account(alice), () async {
-          final order = ok(
-            await orderTable.insert(
-              OrderDraft(
-                id: OrderId(Identifier.next()),
-                status: 'mine',
-                total: 1,
-                apiToken: 'sk_alice',
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            final order = ok(
+              await orderTable.insert(
+                OrderDraft(
+                  id: OrderId(Identifier.next()),
+                  status: 'mine',
+                  total: 1,
+                  apiToken: 'sk_alice',
+                ),
               ),
-            ),
-          );
-          ok(
-            await orderLineTable.insert(
-              OrderLineDraft(
-                id: OrderLineId(Identifier.next()),
-                orderId: order.id,
-                quantity: 2,
+            );
+            ok(
+              await orderLineTable.insert(
+                OrderLineDraft(
+                  id: OrderLineId(Identifier.next()),
+                  orderId: order.id,
+                  quantity: 2,
+                ),
               ),
-            ),
-          );
-        });
-        await asCaller(account(bob), () => orderTable.insert(orderDraft()));
+            );
+          },
+        );
+        await asCaller(caller: account(bob), body: () => orderTable.insert(orderDraft()));
         final exported = await Postgres.exportOwner(
-          testSystem,
-          alice,
+          system: testSystem,
+          ownerId: alice,
         ).toList();
         expect(
           exported.map((row) => row.table).toList(),
@@ -156,8 +170,8 @@ void main() {
           [alice],
         );
         final exported = await Postgres.exportOwner(
-          testSystem,
-          alice,
+          system: testSystem,
+          ownerId: alice,
         ).toList();
         expect(
           [
@@ -174,7 +188,7 @@ void main() {
       final journal = LogRecorder();
       Logger.configure(sink: journal.call, format: LogFormat.json);
       addTearDown(() => Logger.configure(sink: LogRecorder().call));
-      await asCaller(account(alice), () => orderTable.all.count());
+      await asCaller(caller: account(alice), body: () => orderTable.all.count());
       expect(journal.entries, isEmpty, reason: 'a filtered read is not one');
       await orderTable.unscoped(testSystem).all.count();
       await Postgres.unscopedSql(testSystem, 'SELECT 1');
@@ -193,8 +207,8 @@ void main() {
       'stores an encrypted column unreadable, and reads it back as written',
       () async {
         final order = await asCaller(
-          account(alice),
-          () async => ok(
+          caller: account(alice),
+          body: () async => ok(
             await orderTable.insert(
               OrderDraft(
                 id: OrderId(Identifier.next()),
@@ -278,9 +292,9 @@ void main() {
             TeamDraft(id: theirs),
           ]),
         );
-        Future<void> join(CustomerId who, TeamId team) => asCaller(
-          account(who),
-          () async => ok(
+        Future<void> join({required CustomerId who, required TeamId team}) => asCaller(
+          caller: account(who),
+          body: () async => ok(
             await teamMemberTable.insert(
               TeamMemberDraft(
                 id: TeamMemberId(Identifier.next()),
@@ -289,30 +303,28 @@ void main() {
             ),
           ),
         );
-        Future<WriteResult<Document>> write(
-          CustomerId who,
-          TeamId team,
-          String title,
-        ) => asCaller(
-          account(who),
-          () => documentTable.insert(
-            DocumentDraft(
-              id: DocumentId(Identifier.next()),
-              teamId: team,
-              title: title,
-            ),
-          ),
-        );
+        Future<WriteResult<Document>> write({required CustomerId who, required TeamId team, required String title}) =>
+            asCaller(
+              caller: account(who),
+              body: () => documentTable.insert(
+                DocumentDraft(
+                  id: DocumentId(Identifier.next()),
+                  teamId: team,
+                  title: title,
+                ),
+              ),
+            );
         Future<List<String>> titles(CustomerId who) => asCaller(
-          account(who),
-          () async => (await documentTable.all.order((o) => o.title).get()).map((document) => document.title).toList(),
+          caller: account(who),
+          body: () async =>
+              (await documentTable.all.order((o) => o.title).get()).map((document) => document.title).toList(),
         );
-        await join(alice, ours);
-        await join(bob, theirs);
-        ok(await write(alice, ours, 'plan'));
-        ok(await write(bob, theirs, 'secret'));
+        await join(who: alice, team: ours);
+        await join(who: bob, team: theirs);
+        ok(await write(who: alice, team: ours, title: 'plan'));
+        ok(await write(who: bob, team: theirs, title: 'secret'));
         expect(
-          refusalKind(await write(alice, theirs, 'intrusion')),
+          refusalKind(await write(who: alice, team: theirs, title: 'intrusion')),
           RefusalKind.denied,
           reason: 'alice is not a member of their team',
         );
@@ -320,18 +332,18 @@ void main() {
         expect(await titles(bob), ['secret']);
         expect(
           await asCaller(
-            account(alice),
-            () => documentTable.all.entireTable().delete(),
+            caller: account(alice),
+            body: () => documentTable.all.entireTable().delete(),
           ),
           isA<Written<int>>().having((ok) => ok.value, 'deleted', 1),
           reason: 'a write over every row stays in the groups of the caller',
         );
-        await join(bob, ours);
-        ok(await write(alice, ours, 'plan again'));
+        await join(who: bob, team: ours);
+        ok(await write(who: alice, team: ours, title: 'plan again'));
         expect(await titles(bob), ['plan again', 'secret']);
         final count = await Postgres.execute(
-          'SELECT count(*) FROM documents WHERE deleted_at IS NULL',
-          const [],
+          sql: 'SELECT count(*) FROM documents WHERE deleted_at IS NULL',
+          parameters: const [],
           scope: RowScope.owner(alice),
         );
         expect(count.single[0], 1, reason: 'the database holds the same rule');
@@ -339,7 +351,7 @@ void main() {
     );
 
     test('an owner deleted takes its rows with it', () async {
-      await asCaller(account(alice), () => orderTable.insert(orderDraft()));
+      await asCaller(caller: account(alice), body: () => orderTable.insert(orderDraft()));
       ok(await customerTable.where((o) => o.id.eq(alice)).delete());
       expect(await orderTable.unscoped(testSystem).all.count(), 0);
     });
@@ -440,18 +452,18 @@ void main() {
 
     test('gives the rows of an owner to another, and only its own', () async {
       final mine = await asCaller(
-        account(alice),
-        () async => ok(await orderTable.insert(orderDraft(total: 7))),
+        caller: account(alice),
+        body: () async => ok(await orderTable.insert(orderDraft(total: 7))),
       );
       final bobs = await asCaller(
-        account(bob),
-        () async => ok(await orderTable.insert(orderDraft(total: 8))),
+        caller: account(bob),
+        body: () async => ok(await orderTable.insert(orderDraft(total: 8))),
       );
       expect(
         ok(
           await asCaller(
-            account(alice),
-            () => orderTable.where((o) => o.id.eq(bobs.id)).transferTo(alice, testSystem),
+            caller: account(alice),
+            body: () => orderTable.where((o) => o.id.eq(bobs.id)).transferTo(alice, testSystem),
           ),
         ),
         0,
@@ -460,24 +472,24 @@ void main() {
       expect(
         ok(
           await asCaller(
-            account(alice),
-            () => orderTable.where((o) => o.id.eq(mine.id)).transferTo(bob, testSystem),
+            caller: account(alice),
+            body: () => orderTable.where((o) => o.id.eq(mine.id)).transferTo(bob, testSystem),
           ),
         ),
         1,
       );
       expect(
         await asCaller(
-          account(bob),
-          () => orderTable.where((o) => o.id.eq(mine.id)).count(),
+          caller: account(bob),
+          body: () => orderTable.where((o) => o.id.eq(mine.id)).count(),
         ),
         1,
         reason: 'bob owns it now',
       );
       expect(
         await asCaller(
-          account(alice),
-          () => orderTable.where((o) => o.id.eq(mine.id)).count(),
+          caller: account(alice),
+          body: () => orderTable.where((o) => o.id.eq(mine.id)).count(),
         ),
         0,
       );
@@ -496,14 +508,17 @@ void main() {
     test(
       'writes the history of an audited row, by whom, before and after',
       () async {
-        final order = await asCaller(account(alice), () async {
-          final order = ok(await orderTable.insert(orderDraft(total: 3)));
-          final row = orderTable.where((o) => o.id.eq(order.id));
-          ok(await row.update((o) => o.status('paid')));
-          ok(await row.update((o) => o.status('paid')));
-          ok(await row.update((o) => o.apiToken('hidden')));
-          return order;
-        });
+        final order = await asCaller(
+          caller: account(alice),
+          body: () async {
+            final order = ok(await orderTable.insert(orderDraft(total: 3)));
+            final row = orderTable.where((o) => o.id.eq(order.id));
+            ok(await row.update((o) => o.status('paid')));
+            ok(await row.update((o) => o.status('paid')));
+            ok(await row.update((o) => o.apiToken('hidden')));
+            return order;
+          },
+        );
         ok(
           await orderTable.unscoped(testSystem).where((o) => o.id.eq(order.id)).delete(),
         );
@@ -536,14 +551,17 @@ void main() {
 
     test('answers the last changes of a row, newest first, up to the '
         'limit', () async {
-      final order = await asCaller(account(alice), () async {
-        final order = ok(await orderTable.insert(orderDraft(total: 1)));
-        final row = orderTable.where((o) => o.id.eq(order.id));
-        for (final status in ['paid', 'shipped', 'delivered']) {
-          ok(await row.update((o) => o.status(status)));
-        }
-        return order;
-      });
+      final order = await asCaller(
+        caller: account(alice),
+        body: () async {
+          final order = ok(await orderTable.insert(orderDraft(total: 1)));
+          final row = orderTable.where((o) => o.id.eq(order.id));
+          for (final status in ['paid', 'shipped', 'delivered']) {
+            ok(await row.update((o) => o.status(status)));
+          }
+          return order;
+        },
+      );
 
       final history = await DatabaseCapability.history(
         testSystem,
@@ -586,18 +604,21 @@ void main() {
           ),
         );
         final id = NoteId(Identifier.next());
-        await asCaller(account(alice), () async {
-          ok(await auditedNotes.insert(NoteDraft(id: id, body: 'first')));
-          await Postgres.transaction(() async {
-            ok(
-              await auditedNotes.where((o) => o.id.eq(id)).update((o) => o.body('second')),
-            );
-          });
-        });
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            ok(await auditedNotes.insert(NoteDraft(id: id, body: 'first')));
+            await Postgres.transaction(() async {
+              ok(
+                await auditedNotes.where((o) => o.id.eq(id)).update((o) => o.body('second')),
+              );
+            });
+          },
+        );
         ok(
           await auditedNotes.unscoped(testSystem).where((o) => o.id.eq(id)).update((o) => o.body('third')),
         );
-        final history = await Postgres.history(testSystem, 'notes', id);
+        final history = await Postgres.history(system: testSystem, table: 'notes', key: id);
         expect(
           history.map((entry) => [entry.actor, entry.bySystem]).toList(),
           [
@@ -623,15 +644,15 @@ void main() {
         [old],
       );
       final order = await asCaller(
-        account(alice),
-        () async => ok(await orderTable.insert(orderDraft())),
+        caller: account(alice),
+        body: () async => ok(await orderTable.insert(orderDraft())),
       );
       await Postgres.unscopedSql(
         testSystem,
         "UPDATE __audit__ SET at = now() - interval '400 days'",
       );
       final removed = await Postgres.purgeExpired(
-        testSystem,
+        system: testSystem,
         batchSize: 1,
       );
       expect(removed['teams'], 1, reason: 'the team deleted 40 days ago');
@@ -742,14 +763,15 @@ void main() {
     test('finds the expired rows through the index of their column', () async {
       final plan = await Postgres.transaction(() async {
         await Postgres.execute(
-          'SET LOCAL enable_seqscan = off',
-          const [],
+          sql: 'SET LOCAL enable_seqscan = off',
+          parameters: const [],
           scope: RowScope.system(),
         );
         final rows = await Postgres.execute(
-          'EXPLAIN SELECT ctid FROM teams '
-          "WHERE deleted_at < now() - interval '30 days' LIMIT 1000",
-          const [],
+          sql:
+              'EXPLAIN SELECT ctid FROM teams '
+              "WHERE deleted_at < now() - interval '30 days' LIMIT 1000",
+          parameters: const [],
           scope: RowScope.system(),
         );
         return rows.map((row) => row[0]! as String).toList().join('\n');
@@ -762,9 +784,9 @@ void main() {
       () async {
         final team = TeamId(Identifier.next());
         ok(await teamTable.insert(TeamDraft(id: team)));
-        Future<void> join(CustomerId who, TeamRole role) => asCaller(
-          account(who),
-          () async => ok(
+        Future<void> join({required CustomerId who, required TeamRole role}) => asCaller(
+          caller: account(who),
+          body: () async => ok(
             await teamMemberTable.insert(
               TeamMemberDraft(
                 id: TeamMemberId(Identifier.next()),
@@ -774,8 +796,8 @@ void main() {
             ),
           ),
         );
-        await join(alice, TeamRole.editor);
-        await join(bob, TeamRole.viewer);
+        await join(who: alice, role: TeamRole.editor);
+        await join(who: bob, role: TeamRole.viewer);
         DocumentDraft draft(String title) => DocumentDraft(
           id: DocumentId(Identifier.next()),
           teamId: team,
@@ -783,20 +805,20 @@ void main() {
         );
         final plan = ok(
           await asCaller(
-            account(alice),
-            () => documentTable.insert(draft('plan')),
+            caller: account(alice),
+            body: () => documentTable.insert(draft('plan')),
           ),
         );
         expect(
-          await asCaller(account(bob), () => documentTable.all.count()),
+          await asCaller(caller: account(bob), body: () => documentTable.all.count()),
           1,
           reason: 'a viewer reads',
         );
         expect(
           refusalKind(
             await asCaller(
-              account(bob),
-              () => documentTable.insert(draft('no')),
+              caller: account(bob),
+              body: () => documentTable.insert(draft('no')),
             ),
           ),
           RefusalKind.denied,
@@ -804,8 +826,8 @@ void main() {
         );
         expect(
           await asCaller(
-            account(bob),
-            () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
+            caller: account(bob),
+            body: () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
           ),
           isA<Written<int>>().having((ok) => ok.value, 'updated', 0),
           reason: 'a viewer updates nothing',
@@ -815,8 +837,8 @@ void main() {
           'ALTER TABLE documents NO FORCE ROW LEVEL SECURITY',
         );
         final unguarded = await asCaller(
-          account(bob),
-          () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
+          caller: account(bob),
+          body: () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
         );
         await Postgres.unscopedSql(
           testSystem,
@@ -828,8 +850,8 @@ void main() {
           reason: 'the filter of the code keeps a viewer from writing alone',
         );
         final rows = await Postgres.execute(
-          'UPDATE documents SET title = title',
-          const [],
+          sql: 'UPDATE documents SET title = title',
+          parameters: const [],
           scope: RowScope.owner(bob),
         );
         expect(
@@ -840,8 +862,8 @@ void main() {
         expect(
           ok(
             await asCaller(
-              account(alice),
-              () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
+              caller: account(alice),
+              body: () => documentTable.where((o) => o.id.eq(plan.id)).update((o) => o.title('changed')),
             ),
           ),
           1,
@@ -878,12 +900,12 @@ void main() {
     test(
       'the database itself keeps a statement the filter misses to its owner',
       () async {
-        await asCaller(account(alice), () => orderTable.insert(orderDraft()));
-        await asCaller(account(bob), () => orderTable.insert(orderDraft()));
+        await asCaller(caller: account(alice), body: () => orderTable.insert(orderDraft()));
+        await asCaller(caller: account(bob), body: () => orderTable.insert(orderDraft()));
         Future<int> countAs(RowScope scope) async =>
             (await Postgres.execute(
-                  'SELECT count(*) FROM orders',
-                  const [],
+                  sql: 'SELECT count(*) FROM orders',
+                  parameters: const [],
                   scope: scope,
                 )).single[0]!
                 as int;
@@ -892,9 +914,10 @@ void main() {
         expect(await countAs(RowScope.system()), 2);
         await expectLater(
           Postgres.execute(
-            'INSERT INTO orders (id, owner_id, status, total) '
-            r"VALUES (gen_random_uuid(), $1, 'stolen', 0)",
-            [bob],
+            sql:
+                'INSERT INTO orders (id, owner_id, status, total) '
+                r"VALUES (gen_random_uuid(), $1, 'stolen', 0)",
+            parameters: [bob],
             types: const [PostgresTypes.text],
             scope: RowScope.owner(alice),
           ),
@@ -949,24 +972,27 @@ void main() {
     test(
       'an insert fills the owner with the caller and reads back typed',
       () async {
-        final stored = await asCaller(account(alice), () async {
-          final created = ok(await orderTable.insert(orderDraft(total: 250)));
-          return orderTable.key(created.id).get();
-        });
+        final stored = await asCaller(
+          caller: account(alice),
+          body: () async {
+            final created = ok(await orderTable.insert(orderDraft(total: 250)));
+            return orderTable.key(created.id).get();
+          },
+        );
         expect(stored?.ownerId, alice);
         expect(stored?.total, 250);
       },
     );
 
     test('a caller reaches only its own rows, anonymous none', () async {
-      await asCaller(account(alice), () => orderTable.insert(orderDraft()));
-      await asCaller(account(bob), () => orderTable.insert(orderDraft()));
+      await asCaller(caller: account(alice), body: () => orderTable.insert(orderDraft()));
+      await asCaller(caller: account(bob), body: () => orderTable.insert(orderDraft()));
       expect(
-        await asCaller(account(alice), () => orderTable.all.get()),
+        await asCaller(caller: account(alice), body: () => orderTable.all.get()),
         hasLength(1),
       );
       expect(
-        await asCaller(Caller.anonymous, () => orderTable.all.get()),
+        await asCaller(caller: Caller.anonymous, body: () => orderTable.all.get()),
         isEmpty,
       );
       expect(await orderTable.unscoped(testSystem).all.get(), hasLength(2));
@@ -979,24 +1005,24 @@ void main() {
 
     test('an insert that names another owner is denied', () async {
       final result = await asCaller(
-        account(alice),
-        () => orderTable.insert(orderDraft(ownerId: bob)),
+        caller: account(alice),
+        body: () => orderTable.insert(orderDraft(ownerId: bob)),
       );
       expect(refusalKind(result), RefusalKind.denied);
       expect(await orderTable.unscoped(testSystem).all.get(), isEmpty);
     });
 
     test('an update and a delete touch only the caller rows', () async {
-      await asCaller(account(alice), () => orderTable.insert(orderDraft()));
-      await asCaller(account(bob), () => orderTable.insert(orderDraft()));
+      await asCaller(caller: account(alice), body: () => orderTable.insert(orderDraft()));
+      await asCaller(caller: account(bob), body: () => orderTable.insert(orderDraft()));
       final updated = await asCaller(
-        account(alice),
-        () => orderTable.all.entireTable().update((o) => o.status('paid')),
+        caller: account(alice),
+        body: () => orderTable.all.entireTable().update((o) => o.status('paid')),
       );
       expect(ok(updated), 1);
       final deleted = await asCaller(
-        account(bob),
-        () => orderTable.all.entireTable().delete(),
+        caller: account(bob),
+        body: () => orderTable.all.entireTable().delete(),
       );
       expect(ok(deleted), 1);
       final left = await orderTable.unscoped(testSystem).all.get();
@@ -1005,12 +1031,12 @@ void main() {
 
     test('an upsert cannot take over a row of someone else', () async {
       final bobs = await asCaller(
-        account(bob),
-        () async => ok(await orderTable.insert(orderDraft(status: 'bob'))),
+        caller: account(bob),
+        body: () async => ok(await orderTable.insert(orderDraft(status: 'bob'))),
       );
       final takeover = await asCaller(
-        account(alice),
-        () => orderTable.save(
+        caller: account(alice),
+        body: () => orderTable.save(
           OrderDraft(id: bobs.id, status: 'stolen', total: 0),
         ),
       );
@@ -1022,13 +1048,16 @@ void main() {
 
     test(
       'an upsert updates the caller own row',
-      () => asCaller(account(alice), () async {
-        final mine = ok(await orderTable.insert(orderDraft()));
-        final updated = await orderTable.save(
-          OrderDraft(id: mine.id, status: 'paid', total: mine.total),
-        );
-        expect(ok(updated).status, 'paid');
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final mine = ok(await orderTable.insert(orderDraft()));
+          final updated = await orderTable.save(
+            OrderDraft(id: mine.id, status: 'paid', total: mine.total),
+          );
+          expect(ok(updated).status, 'paid');
+        },
+      ),
     );
   });
 }

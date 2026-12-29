@@ -141,5 +141,6 @@ final class TraceContext {
   /// Runs [body] inside [trace], and returns what it returns.
   ///
   /// The server of this package (`server.dart`) reads it; a project does not.
-  static R run<R>(TraceContext trace, R Function() body) => runZoned(body, zoneValues: {_key: trace});
+  static R run<R>({required TraceContext trace, required R Function() body}) =>
+      runZoned(body, zoneValues: {_key: trace});
 }

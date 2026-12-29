@@ -46,7 +46,7 @@ void main() {
   final url = Uri.parse(Platform.environment['DATABASE_TEST_URL']!);
 
   setUpAll(() async {
-    relay = await PostgresRelay.start(url.host, url.port);
+    relay = await PostgresRelay.start(host: url.host, port: url.port);
     await Postgres.dispose();
     await Postgres.initialize(
       '${url.replace(host: '127.0.0.1', port: relay.port)}'
@@ -61,7 +61,7 @@ void main() {
   });
 
   Future<int> exchangesOf(Future<void> Function() body) async {
-    await Postgres.internalSql('SELECT 1');
+    await Postgres.internalSql(sql: 'SELECT 1');
     final before = relay.exchanges;
     await body();
     return relay.exchanges - before;
@@ -73,16 +73,16 @@ void main() {
     () async {
       final exchanges = await exchangesOf(
         () => asCaller(
-          account(alice),
-          () => Postgres.transaction(() async {
+          caller: account(alice),
+          body: () => Postgres.transaction(() async {
             ok(await orderTable.insert(orderDraft()));
             await Postgres.unscopedSql(
               testSystem,
               'SELECT count(*) FROM notes',
             );
             await Postgres.internalSql(
-              r'INSERT INTO notes (id, body) VALUES (gen_random_uuid(), $1)',
-              ['mail'],
+              sql: r'INSERT INTO notes (id, body) VALUES (gen_random_uuid(), $1)',
+              parameters: ['mail'],
             );
           }),
         ),
@@ -101,7 +101,7 @@ void main() {
 
   test('a read of a guarded table outside a transaction takes three', () async {
     final exchanges = await exchangesOf(
-      () => asCaller(account(alice), () => orderTable.all.get()),
+      () => asCaller(caller: account(alice), body: () => orderTable.all.get()),
     );
     expect(
       exchanges,
@@ -115,7 +115,7 @@ void main() {
     'inside one',
     () async {
       const delay = Duration(milliseconds: 150);
-      final slow = await PostgresRelay.start(url.host, url.port, delay: delay);
+      final slow = await PostgresRelay.start(host: url.host, port: url.port, delay: delay);
       await Postgres.dispose();
       await Postgres.initialize(
         '${url.replace(host: '127.0.0.1', port: slow.port)}'
@@ -131,7 +131,7 @@ void main() {
       });
       Future<Duration> timed(Future<void> Function() body) async {
         final stopwatch = Stopwatch()..start();
-        await asCaller(account(alice), body);
+        await asCaller(caller: account(alice), body: body);
         return stopwatch.elapsed;
       }
 
@@ -154,12 +154,12 @@ void main() {
   );
 
   test('a transaction that throws gives its connection back', () async {
-    await Postgres.internalSql('SELECT 1');
+    await Postgres.internalSql(sql: 'SELECT 1');
     final opened = relay.accepted;
     await expectLater(
       asCaller(
-        account(alice),
-        () => Postgres.transaction(() async {
+        caller: account(alice),
+        body: () => Postgres.transaction(() async {
           await orderTable.all.count();
           throw const Refusal.conflict('taken');
         }),
@@ -176,13 +176,13 @@ void main() {
       ),
       throwsA(isA<PostgresServerError>()),
     );
-    await Postgres.internalSql('SELECT 1');
+    await Postgres.internalSql(sql: 'SELECT 1');
     expect(relay.accepted, opened, reason: 'no connection was opened again');
   });
 
   test('an engine statement outside a transaction takes one', () async {
     final exchanges = await exchangesOf(
-      () => Postgres.internalSql('SELECT count(*) FROM notes'),
+      () => Postgres.internalSql(sql: 'SELECT count(*) FROM notes'),
     );
     expect(exchanges, 1);
   });

@@ -88,7 +88,7 @@ Future<AccountChange> runChange(
   String? name,
   String? passkey,
 }) => ChangeRun(
-  entry,
+  entry: entry,
   role: role,
   caller: caller,
   text: text,
@@ -169,8 +169,8 @@ final class ChangeRun {
   RateDecision? decision;
 
   /// The change [entry] in [role], with the inputs of [runChange].
-  ChangeRun(
-    this.entry, {
+  ChangeRun({
+    required this.entry,
     this.role,
     this.caller,
     this.text,
@@ -223,7 +223,7 @@ final class ChangeRun {
             answer = kit.ChangeAnswer.account(_read(account));
           case kit.ChangeRecentStep(:final session, account: final id):
             answer = kit.ChangeAnswer.whether(
-              isTrue: await runtime.sessions.isRecent(SessionId(session), AccountId(id)),
+              isTrue: await runtime.sessions.isRecent(id: SessionId(session), accountId: AccountId(id)),
             );
           case kit.ChangeFactorEnabledStep(account: final id):
             answer = kit.ChangeAnswer.whether(isTrue: await runtime.factors.enabled(AccountId(id)));
@@ -239,19 +239,23 @@ final class ChangeRun {
           case kit.ChangeRemoveFactorsStep(account: final id):
             await runtime.factors.remove(AccountId(id));
           case kit.ChangeNotifyStep(:final notice):
-            await _notify(account!, notice);
+            await _notify(account: account!, notice: notice);
           case kit.ChangeStoredPasswordStep(account: final id):
             answer = kit.ChangeAnswer.text((await _credential(AccountId(id)))?.secret);
           case kit.ChangeVerifyPasswordStep(hash: final stored):
-            answer = kit.ChangeAnswer.whether(isTrue: await runtime.hasher.verify(password ?? '', stored));
+            answer = kit.ChangeAnswer.whether(
+              isTrue: await runtime.hasher.verify(password: password ?? '', encoded: stored),
+            );
           case kit.ChangeVerifyNothingStep():
             await runtime.hasher.verifyNothing(password ?? '');
           case kit.ChangeBreachedStep():
-            answer = kit.ChangeAnswer.whether(isTrue: await runtime.refusesPassword(role!, text ?? ''));
+            answer = kit.ChangeAnswer.whether(
+              isTrue: await runtime.refusesPassword(role: role!, password: text ?? ''),
+            );
           case kit.ChangeHashPasswordStep():
             hash = await runtime.hasher.hash(text ?? '');
           case kit.ChangeStorePasswordStep(account: final id):
-            await _store(AccountId(id), hash!);
+            await _store(accountId: AccountId(id), hash: hash!);
           case kit.ChangeClaimStep(account: final id):
             await claimAccount(AccountId(id));
           case kit.ChangeProveEmailStep(account: final id):
@@ -260,29 +264,35 @@ final class ChangeRun {
           case kit.ChangeRevokeSessionsStep(account: final id, :final keep):
             await runtime.sessions.account(AccountId(id)).revoke(keep: keep == null ? null : SessionId(keep));
           case kit.ChangeRevokeTokensStep(account: final id, :final purposes):
-            await runtime.tokens.revoke(AccountId(id), purposes.map(TokenPurpose.values.byName).toSet());
+            await runtime.tokens.revoke(
+              accountId: AccountId(id),
+              purposes: purposes.map(TokenPurpose.values.byName).toSet(),
+            );
           case kit.ChangeTellStep(account: final id, role: final told, :final event, :final method, :final previous):
             final callbacks = AuthCapability.callbacks;
             await callbacks.tell(
-              switch (event) {
+              callbacks: switch (event) {
                 kit.ChangeEvent.passwordChanged => callbacks.passwordChanged,
                 kit.ChangeEvent.contactChanged => callbacks.contactChanged,
                 kit.ChangeEvent.deleted => callbacks.deleted,
                 kit.ChangeEvent.roleChanged => callbacks.roleChanged,
                 kit.ChangeEvent.banned => callbacks.banned,
               },
-              id,
-              told,
-              method,
+              accountId: id,
+              role: told,
+              method: method,
               previousRole: previous,
             );
           case kit.ChangeSpendLinkStep(:final purpose):
-            final token = await runtime.tokens.spendLink(link ?? '', TokenPurpose.values.byName(purpose));
+            final token = await runtime.tokens.spendLink(
+              link: link ?? '',
+              purpose: TokenPurpose.values.byName(purpose),
+            );
             answer = kit.ChangeAnswer.token(_spent(token));
           case kit.ChangeSpendCodeStep(:final purpose, :final session):
             final token = await runtime.tokens.spendCode(
-              PendingTokenId(challenge ?? ''),
-              code ?? '',
+              id: PendingTokenId(challenge ?? ''),
+              code: code ?? '',
               role: _roleName,
               purposes: {TokenPurpose.values.byName(purpose)},
               deviceKey: session,
@@ -291,11 +301,12 @@ final class ChangeRun {
           case kit.ChangeReauthenticatedStep(:final session):
             await runtime.sessions.reauthenticated(SessionId(session));
           case kit.ChangeHolderStep(:final contact, :final address):
-            final held = await _contact(contact).holder(_roleName, address);
+            final held = await _contact(contact).holder(role: _roleName, address: address);
             answer = kit.ChangeAnswer.account(_read(held));
           case kit.ChangeSendLinkStep(account: final id, :final purpose, :final address):
             final kind = TokenPurpose.values.byName(purpose);
-            if (runtime.messages.canSend(kind)) unawaited(_sendLink(AccountId(id), kind, address));
+            if (runtime.messages.canSend(kind))
+              unawaited(_sendLink(accountId: AccountId(id), purpose: kind, email: address));
           case kit.ChangeStartAppStep():
             final app = await runtime.factors.start(account!, issuer: runtime.issuerOf(role!));
             return TotpStarted(secret: app.secret, uri: app.uri);
@@ -304,13 +315,15 @@ final class ChangeRun {
           case kit.ChangeChangedStep():
             return const Changed();
           case kit.ChangeRefuseStep(:final denial):
-            return ChangeRefused(switch (denial) {
-              kit.ChangeDenial.reauthenticationRequired => ChangeRefusal.reauthenticationRequired,
-              kit.ChangeDenial.invalidCredentials => ChangeRefusal.invalidCredentials,
-              kit.ChangeDenial.invalidInput => ChangeRefusal.invalidInput,
-              kit.ChangeDenial.unavailable => ChangeRefusal.unavailable,
-              kit.ChangeDenial.breachedPassword => ChangeRefusal.breachedPassword,
-            });
+            return ChangeRefused(
+              reason: switch (denial) {
+                kit.ChangeDenial.reauthenticationRequired => ChangeRefusal.reauthenticationRequired,
+                kit.ChangeDenial.invalidCredentials => ChangeRefusal.invalidCredentials,
+                kit.ChangeDenial.invalidInput => ChangeRefusal.invalidInput,
+                kit.ChangeDenial.unavailable => ChangeRefusal.unavailable,
+                kit.ChangeDenial.breachedPassword => ChangeRefusal.breachedPassword,
+              },
+            );
           case kit.ChangeRefuseLimitedStep():
             return ChangeRefused.limited(decision! as Limited);
           case kit.ChangeSendCodeStep(
@@ -331,9 +344,9 @@ final class ChangeRun {
             final sent = issued.challenge;
             final secret = issued.code;
             await _contact(contact).deliver(
-              runtime.messages,
-              role!,
-              kind,
+              messages: runtime.messages,
+              role: role!,
+              purpose: kind,
               address: address,
               secret: secret,
               accountId: AccountId(id),
@@ -345,10 +358,10 @@ final class ChangeRun {
             decision = const Allowed(0);
             return const Changed();
           case kit.ChangeReplaceContactStep(account: final id, contact: final which, :final address):
-            final written = await _contact(which).replace(AccountId(id), address, Clock.now());
+            final written = await _contact(which).replace(id: AccountId(id), address: address, now: Clock.now());
             answer = kit.ChangeAnswer.whether(isTrue: written is! Rejected);
           case kit.ChangePurgeStep(account: final id):
-            await ChangeRun(kit.ChangeEntry.purgeAccount, account: AccountId(id)).run();
+            await ChangeRun(entry: kit.ChangeEntry.purgeAccount, account: AccountId(id)).run();
           case kit.ChangeAppleCredentialStep(account: final id):
             apple = await credentialTable
                 .where(
@@ -367,7 +380,7 @@ final class ChangeRun {
               },
             );
           case kit.ChangeRevokeAppleStep(account: final id):
-            await _revokeApple(AccountId(id), apple?.secret);
+            await _revokeApple(accountId: AccountId(id), sealed: apple?.secret);
           case kit.ChangeCanSendStep(:final purpose):
             answer = kit.ChangeAnswer.whether(isTrue: runtime.messages.canSend(TokenPurpose.values.byName(purpose)));
           case kit.ChangeRoleOpenStep(role: final name):
@@ -375,19 +388,19 @@ final class ChangeRun {
             answer = kit.ChangeAnswer.whether(isTrue: owner != null);
           case kit.ChangeSendProofStep(account: final id, :final address):
             final secret = await runtime.tokens.link(
-              AccountId(id),
-              owner!.name,
-              TokenPurpose.emailVerification,
-              address,
+              accountId: AccountId(id),
+              role: owner!.name,
+              purpose: TokenPurpose.emailVerification,
+              target: address,
             );
             final isSent = await runtime.messages.send(
-              owner,
-              TokenPurpose.emailVerification,
+              role: owner,
+              purpose: TokenPurpose.emailVerification,
               email: address,
               secret: secret,
               accountId: AccountId(id),
             );
-            return isSent ? const Changed() : const ChangeRefused(ChangeRefusal.unavailable);
+            return isSent ? const Changed() : const ChangeRefused(reason: ChangeRefusal.unavailable);
           case kit.ChangeProveAddressStep(account: final id, :final address):
             final proved = await accountTable
                 .where((o) => o.id.eq(AccountId(id))..email.eq(address))
@@ -399,9 +412,9 @@ final class ChangeRun {
               },
             );
           case kit.ChangeMoveRoleStep(account: final id, :final from, :final to, :final purposes):
-            final move = await _move(AccountId(id), from: from, to: to, purposes: purposes);
+            final move = await _move(accountId: AccountId(id), from: from, to: to, purposes: purposes);
             if (move == kit.ChangeMove.done) {
-              _log.info('role changed', fields: {'account': id, 'from': from, 'to': to});
+              _log.info(message: 'role changed', fields: {'account': id, 'from': from, 'to': to});
             }
             answer = kit.ChangeAnswer.moved(move);
           case kit.ChangeWriteBanStep(account: final id):
@@ -442,7 +455,7 @@ final class ChangeRun {
             throw AuthRuntime.unserved();
           case kit.ChangeSpendChallengeStep(:final purpose, :final session):
             final token = await runtime.tokens.spendChallenge(
-              opened!.challenge!,
+              challenge: opened!.challenge!,
               role: _roleName,
               purpose: TokenPurpose.values.byName(purpose),
               deviceKey: session,
@@ -457,7 +470,7 @@ final class ChangeRun {
             );
             answer = kit.ChangeAnswer.whether(isTrue: checked != null);
           case kit.ChangeAddPasskeyStep(account: final id):
-            final added = await runtime.passkeys.add(AccountId(id), checked!, name: name);
+            final added = await runtime.passkeys.add(accountId: AccountId(id), checked: checked!, name: name);
             answer = kit.ChangeAnswer.whether(isTrue: added != null);
           case kit.ChangeRemovePasskeyStep(account: final id):
             final named = passkey ?? '';
@@ -474,7 +487,7 @@ final class ChangeRun {
 
   /// Sends [notice] to the owner of [account]; a notice that cannot be
   /// sent is logged, since the change is already written.
-  Future<void> _notify(Account account, kit.ChangeNotice notice) async {
+  Future<void> _notify({required Account account, required kit.ChangeNotice notice}) async {
     final kind = switch (notice) {
       kit.ChangeNotice.mfaEnabled => AuthNoticeKind.mfaEnabled,
       kit.ChangeNotice.mfaDisabled => AuthNoticeKind.mfaDisabled,
@@ -485,10 +498,10 @@ final class ChangeRun {
       kit.ChangeNotice.passkeyRemoved => AuthNoticeKind.passkeyRemoved,
     };
     try {
-      await AuthCapability.runtime.messages.notify(role!, account, kind);
+      await AuthCapability.runtime.messages.notify(role: role!, account: account, kind: kind);
     } on Object catch (error) {
       _log.warning(
-        'notice not sent',
+        message: 'notice not sent',
         fields: {'kind': kind.name, 'account': account.id, 'failure': error.runtimeType.toString()},
       );
     }
@@ -496,14 +509,14 @@ final class ChangeRun {
 
   /// Sends [email] a link of [purpose] for [accountId]; a link that
   /// cannot be sent is logged, since nobody waits for it.
-  Future<void> _sendLink(AccountId accountId, TokenPurpose purpose, String email) async {
+  Future<void> _sendLink({required AccountId accountId, required TokenPurpose purpose, required String email}) async {
     final runtime = AuthCapability.runtime;
     try {
-      final secret = await runtime.tokens.link(accountId, _roleName, purpose, email);
-      await runtime.messages.send(role!, purpose, email: email, secret: secret, accountId: accountId);
+      final secret = await runtime.tokens.link(accountId: accountId, role: _roleName, purpose: purpose, target: email);
+      await runtime.messages.send(role: role!, purpose: purpose, email: email, secret: secret, accountId: accountId);
     } on Object catch (error) {
       _log.warning(
-        'password reset link not sent',
+        message: 'password reset link not sent',
         fields: {'account': accountId, 'reason': '$error'},
       );
     }
@@ -514,7 +527,7 @@ final class ChangeRun {
       credentialTable.where((o) => o.accountId.eq(accountId)..provider.eq('password')).one();
 
   /// Writes [hash] as the password of [accountId].
-  Future<void> _store(AccountId accountId, String hash) async {
+  Future<void> _store({required AccountId accountId, required String hash}) async {
     final existing = await _credential(accountId);
     final written = await credentialTable.save(
       CredentialDraft(
@@ -534,8 +547,8 @@ final class ChangeRun {
 
   /// In one transaction, moves [accountId] and its credentials from [from]
   /// to [to], ends its tokens of [purposes] and closes its sessions.
-  Future<kit.ChangeMove> _move(
-    AccountId accountId, {
+  Future<kit.ChangeMove> _move({
+    required AccountId accountId,
     required String from,
     required String to,
     required List<String> purposes,
@@ -548,7 +561,7 @@ final class ChangeRun {
         if (moved case Written(value: 0)) throw const _RoleMoved();
         final credentials = await credentialTable.where((o) => o.accountId.eq(accountId)).update((o) => o.role(to));
         if (credentials case Rejected()) throw const _RoleTaken();
-        await runtime.tokens.revoke(accountId, purposes.map(TokenPurpose.values.byName).toSet());
+        await runtime.tokens.revoke(accountId: accountId, purposes: purposes.map(TokenPurpose.values.byName).toSet());
         await runtime.sessions.account(accountId).revoke();
       });
     } on _RoleTaken {
@@ -561,14 +574,14 @@ final class ChangeRun {
 
   /// Revokes the Apple authorization [sealed] of [accountId], or logs that
   /// none can be.
-  Future<void> _revokeApple(AccountId accountId, String? sealed) async {
+  Future<void> _revokeApple({required AccountId accountId, required String? sealed}) async {
     final apple = AuthCapability.runtime.apple;
     if (apple != null && sealed != null) {
-      await apple.revokeSealed(accountId, sealed);
+      await apple.revokeSealed(accountId: accountId, sealed: sealed);
       return;
     }
     _log.warning(
-      'Apple authorization not revoked',
+      message: 'Apple authorization not revoked',
       fields: {'account': accountId, 'reason': 'no refresh token kept'},
     );
   }

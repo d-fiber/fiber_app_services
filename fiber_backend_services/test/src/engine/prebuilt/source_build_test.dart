@@ -40,7 +40,7 @@ void _clone(Directory folder) {
     ..writeAsStringSync('[package]\n');
 }
 
-String _cargo(Directory folder, {String? error}) {
+String _cargo({required Directory folder, String? error}) {
   final script = File('${folder.path}/cargo')
     ..writeAsStringSync(
       error != null
@@ -68,7 +68,7 @@ void main() {
   test('compiles the crate ffi of the clone, from its root, in release and locked', () async {
     final clone = Directory('${work.path}/clone')..createSync();
     _clone(clone);
-    final cargo = _cargo(work);
+    final cargo = _cargo(folder: work);
     final target = Uri.directory('${work.path}/target');
 
     final library = await compileFromSource(
@@ -91,7 +91,7 @@ void main() {
 
   test('refuses a folder that is not a clone of fiber_scribe_core, without running cargo', () {
     final folder = Directory('${work.path}/other')..createSync();
-    final cargo = _cargo(work);
+    final cargo = _cargo(folder: work);
 
     expect(
       compileFromSource(
@@ -111,7 +111,7 @@ void main() {
   test('reports what cargo wrote when the build fails', () {
     final clone = Directory('${work.path}/clone')..createSync();
     _clone(clone);
-    final cargo = _cargo(work, error: 'error[E0425]: cannot find value');
+    final cargo = _cargo(folder: work, error: 'error[E0425]: cannot find value');
 
     expect(
       compileFromSource(

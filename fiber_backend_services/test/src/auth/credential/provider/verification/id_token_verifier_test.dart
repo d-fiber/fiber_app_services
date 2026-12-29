@@ -51,7 +51,7 @@ void main() {
     Clock.use(clock.now);
     keys = await FakeKeys.start();
     verifier = await IdTokenVerifier.initialize(
-      IdentityProvider.google.withKeys(keys.uri),
+      provider: IdentityProvider.google.withKeys(keys.uri),
       audiences: const {'client-1'},
     );
   });
@@ -77,7 +77,7 @@ void main() {
 
   test('accepts a token signed by the provider, for this project', () async {
     final identity = await verifier.verify(
-      signTestToken(claims()),
+      token: signTestToken(claims()),
       nonce: _nonce,
     );
     expect(identity?.subject, 'google-123');
@@ -90,21 +90,21 @@ void main() {
     () async {
       expect(
         await verifier.verify(
-          signTestToken(claims(audience: 'client-2')),
+          token: signTestToken(claims(audience: 'client-2')),
           nonce: _nonce,
         ),
         isNull,
       );
       expect(
         await verifier.verify(
-          signTestToken(claims(issuer: 'https://evil.example')),
+          token: signTestToken(claims(issuer: 'https://evil.example')),
           nonce: _nonce,
         ),
         isNull,
       );
       expect(
         await verifier.verify(
-          signTestToken(claims(life: const Duration(minutes: -2))),
+          token: signTestToken(claims(life: const Duration(minutes: -2))),
           nonce: _nonce,
         ),
         isNull,
@@ -120,7 +120,7 @@ void main() {
     }).split('.');
     expect(
       await verifier.verify(
-        '${parts[0]}.${forged[1]}.${parts[2]}',
+        token: '${parts[0]}.${forged[1]}.${parts[2]}',
         nonce: _nonce,
       ),
       isNull,
@@ -131,7 +131,7 @@ void main() {
     final parts = signTestToken(claims()).split('.');
     expect(
       await verifier.verify(
-        'eyJhbGciOiJub25lIiwia2lkIjoidGVzdC1rZXkifQ.${parts[1]}.',
+        token: 'eyJhbGciOiJub25lIiwia2lkIjoidGVzdC1rZXkifQ.${parts[1]}.',
         nonce: _nonce,
       ),
       isNull,
@@ -141,19 +141,19 @@ void main() {
   test(
     'fetches the keys once, and again at most once a minute for an unknown key',
     () async {
-      await verifier.verify(signTestToken(claims()), nonce: _nonce);
-      await verifier.verify(signTestToken(claims()), nonce: _nonce);
+      await verifier.verify(token: signTestToken(claims()), nonce: _nonce);
+      await verifier.verify(token: signTestToken(claims()), nonce: _nonce);
       expect(keys.fetches, 1);
       final unknown = signTestToken(claims(), keyId: 'unknown');
-      expect(await verifier.verify(unknown, nonce: _nonce), isNull);
+      expect(await verifier.verify(token: unknown, nonce: _nonce), isNull);
       expect(
         keys.fetches,
         1,
         reason: 'a fetch happened less than a minute ago',
       );
       clock.advance(const Duration(seconds: 61));
-      expect(await verifier.verify(unknown, nonce: _nonce), isNull);
-      expect(await verifier.verify(unknown, nonce: _nonce), isNull);
+      expect(await verifier.verify(token: unknown, nonce: _nonce), isNull);
+      expect(await verifier.verify(token: unknown, nonce: _nonce), isNull);
       expect(keys.fetches, 2);
     },
   );
@@ -161,20 +161,20 @@ void main() {
   test('refuses a token issued for another nonce, or without one', () async {
     expect(
       await verifier.verify(
-        signTestToken(claims()),
+        token: signTestToken(claims()),
         nonce: 'another-nonce-of-the-client',
       ),
       isNull,
     );
     expect(
       await verifier.verify(
-        signTestToken({...claims()}..remove('nonce')),
+        token: signTestToken({...claims()}..remove('nonce')),
         nonce: _nonce,
       ),
       isNull,
     );
     expect(
-      await verifier.verify(signTestToken(claims()), nonce: 'short'),
+      await verifier.verify(token: signTestToken(claims()), nonce: 'short'),
       isNull,
     );
   });
@@ -184,25 +184,25 @@ void main() {
       ...claims(),
       'nonce': sha256.convert(utf8.encode(_nonce)).toString(),
     });
-    expect(await verifier.verify(hashed, nonce: _nonce), isNotNull);
+    expect(await verifier.verify(token: hashed, nonce: _nonce), isNotNull);
   });
 
   test('reads a list of audiences, with its authorised party', () async {
-    Future<VerifiedIdentity?> verify(Object audience, {String? party}) => verifier.verify(
-      signTestToken({...claims(), 'aud': audience, 'azp': ?party}),
+    Future<VerifiedIdentity?> verify({required Object audience, String? party}) => verifier.verify(
+      token: signTestToken({...claims(), 'aud': audience, 'azp': ?party}),
       nonce: _nonce,
     );
-    expect(await verify(['client-1']), isNotNull);
-    expect(await verify(['client-1', 'other'], party: 'client-1'), isNotNull);
-    expect(await verify(['client-1', 'other'], party: 'other'), isNull);
-    expect(await verify(['other']), isNull);
+    expect(await verify(audience: ['client-1']), isNotNull);
+    expect(await verify(audience: ['client-1', 'other'], party: 'client-1'), isNotNull);
+    expect(await verify(audience: ['client-1', 'other'], party: 'other'), isNull);
+    expect(await verify(audience: ['other']), isNull);
   });
 
   test('refuses a token issued in the future', () async {
     final later = clock.now().add(const Duration(minutes: 5));
     expect(
       await verifier.verify(
-        signTestToken({
+        token: signTestToken({
           ...claims(),
           'iat': later.millisecondsSinceEpoch ~/ 1000,
         }),
@@ -214,7 +214,7 @@ void main() {
 
   test('fetches the keys once for requests that need them together', () async {
     await Future.wait([
-      for (var request = 0; request < 5; request++) verifier.verify(signTestToken(claims()), nonce: _nonce),
+      for (var request = 0; request < 5; request++) verifier.verify(token: signTestToken(claims()), nonce: _nonce),
     ]);
     expect(keys.fetches, 1);
   });

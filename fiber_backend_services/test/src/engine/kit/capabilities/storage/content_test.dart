@@ -92,17 +92,33 @@ final class _Stripped {
   final Uint8List file;
   final String digest;
 
-  _Stripped(this.kind, this.file, {required this.digest});
+  _Stripped({required this.kind, required this.file, required this.digest});
 }
 
 void main() {
   test('strips each image to the bytes scribe wrote in pure Dart', () {
     final expected = [
-      _Stripped('jpeg', _scanJpeg, digest: '3e7ab14d10498de048658d24d8e22d0f52da58cfd52fb649ffae3216b886c3e2'),
-      _Stripped('png', _cameraPng, digest: '9cb9361f6dcccff8eeac845265bcb2e24d3249d1c97886f201c5657c0c140754'),
-      _Stripped('webp', _cameraWebp, digest: '3a8826c67aaf12a64a95e048142a314ca1f66fbd95659699bb4ba84a97755db4'),
-      _Stripped('heic', _locatedHeic, digest: '9b5b8763ebcb8a07e3ffbd491bca82f5b25c6e3f3dcfca0edbca2f0ed981d66b'),
-      _Stripped('heic', _unlocatedHeic, digest: 'refused'),
+      _Stripped(
+        kind: 'jpeg',
+        file: _scanJpeg,
+        digest: '3e7ab14d10498de048658d24d8e22d0f52da58cfd52fb649ffae3216b886c3e2',
+      ),
+      _Stripped(
+        kind: 'png',
+        file: _cameraPng,
+        digest: '9cb9361f6dcccff8eeac845265bcb2e24d3249d1c97886f201c5657c0c140754',
+      ),
+      _Stripped(
+        kind: 'webp',
+        file: _cameraWebp,
+        digest: '3a8826c67aaf12a64a95e048142a314ca1f66fbd95659699bb4ba84a97755db4',
+      ),
+      _Stripped(
+        kind: 'heic',
+        file: _locatedHeic,
+        digest: '9b5b8763ebcb8a07e3ffbd491bca82f5b25c6e3f3dcfca0edbca2f0ed981d66b',
+      ),
+      _Stripped(kind: 'heic', file: _unlocatedHeic, digest: 'refused'),
     ];
     for (final stripped in expected) {
       expect(_digestOf(stripFileMetadata(stripped.kind, stripped.file)), stripped.digest, reason: stripped.kind);

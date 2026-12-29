@@ -33,7 +33,7 @@ import 'package:fiber_backend_services/testing.dart';
 import '../../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final staff = AuthClientBuilder('staff')..requireMfa();
   late FixedClock clock;
 
@@ -47,7 +47,7 @@ void main() {
     await closeAuth();
   });
 
-  String codeOf(String secret) => totpCodeOf(secret, clock.now());
+  String codeOf(String secret) => totpCodeOf(secret: secret, at: clock.now());
 
   Future<_SignedUp> signedUp() async {
     final email = freshEmail();
@@ -61,8 +61,8 @@ void main() {
     ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
-      email,
-      device: DeviceProof(device.id, token: session.deviceToken),
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
       caller: AuthenticatedCaller(
         id: session.accountId,
         role: 'user',
@@ -81,7 +81,7 @@ void main() {
     return started.secret;
   }
 
-  Future<SignInResult> signIn(String email, DeviceProof device) => asRequest(
+  Future<SignInResult> signIn({required String email, required DeviceProof device}) => asRequest(
     () => user.signIn.password(
       email: email,
       password: 'a good password',
@@ -98,7 +98,7 @@ void main() {
       final caller = made.caller;
       final secret = await enrolled(caller);
       expect(sentNotices().single.kind, AuthNoticeKind.mfaEnabled);
-      final pending = await signIn(email, device) as MfaRequired;
+      final pending = await signIn(email: email, device: device) as MfaRequired;
       expect(
         await asRequest(
           () => user.signIn.secondFactor(
@@ -121,7 +121,7 @@ void main() {
         isA<SignedIn>(),
         reason: 'a wrong code left the challenge in place',
       );
-      final again = await signIn(email, device) as MfaRequired;
+      final again = await signIn(email: email, device: device) as MfaRequired;
       expect(
         await asRequest(
           () => user.signIn.secondFactor(
@@ -146,7 +146,7 @@ void main() {
       () => user.mfa.confirmTotp(caller, codeOf(started.secret)),
     ) as RecoveryCodesIssued).codes;
     forgetSentMails();
-    final pending = await signIn(email, device) as MfaRequired;
+    final pending = await signIn(email: email, device: device) as MfaRequired;
     expect(
       await asRequest(
         () => user.signIn.secondFactor(
@@ -159,7 +159,7 @@ void main() {
     );
     expect(sentNotices().single.kind, AuthNoticeKind.recoveryCodeUsed);
     expect(await user.mfa.recoveryCodesLeft(AccountId(caller.id)), 9);
-    final next = await signIn(email, device) as MfaRequired;
+    final next = await signIn(email: email, device: device) as MfaRequired;
     expect(
       await asRequest(
         () => user.signIn.secondFactor(
@@ -178,7 +178,7 @@ void main() {
     final device = made.device;
     final caller = made.caller;
     final secret = await enrolled(caller);
-    final pending = await signIn(email, device) as MfaRequired;
+    final pending = await signIn(email: email, device: device) as MfaRequired;
     expect(
       await asRequest(
         () => user.signIn.secondFactor(
@@ -219,7 +219,7 @@ void main() {
           () => staff.signIn.password(
             email: email,
             password: 'a good password',
-            device: DeviceProof(device.id, token: opened.session.deviceToken),
+            device: DeviceProof(id: device.id, token: opened.session.deviceToken),
           ),
         ),
         isA<MfaRequired>(),
@@ -239,7 +239,7 @@ void main() {
       expect((second as ChangeRefused).reason, ChangeRefusal.unavailable);
       expect(await asRequest(() => user.mfa.disable(caller)), isA<Changed>());
       expect(await user.mfa.enabled(AccountId(caller.id)), isFalse);
-      expect(await signIn(email, device), isA<SignedIn>());
+      expect(await signIn(email: email, device: device), isA<SignedIn>());
     },
   );
 
@@ -257,7 +257,7 @@ void main() {
     expect(fresh.toSet().intersection(old.toSet()), isEmpty);
     expect(await user.mfa.recoveryCodesLeft(AccountId(caller.id)), 10);
     Future<SignInResult> secondFactor(String code) async {
-      final pending = await signIn(email, device) as MfaRequired;
+      final pending = await signIn(email: email, device: device) as MfaRequired;
       return asRequest(
         () => user.signIn.secondFactor(
           challenge: pending.challenge,
@@ -326,5 +326,5 @@ final class _SignedUp {
   final DeviceProof device;
   final AuthenticatedCaller caller;
 
-  const _SignedUp(this.email, {required this.device, required this.caller});
+  const _SignedUp({required this.email, required this.device, required this.caller});
 }

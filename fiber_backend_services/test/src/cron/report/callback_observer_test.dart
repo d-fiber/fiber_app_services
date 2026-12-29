@@ -56,7 +56,7 @@ void main() {
     test('tells when a try starts and when it succeeds', () async {
       final started = record(CronCapability.onStarted);
       final succeeded = record(CronCapability.onSucceeded);
-      await runOnce(await Scheduler.initialize([everyMinute('announced', () async {})]));
+      await runOnce(await Scheduler.initialize([everyMinute(name: 'announced', work: () async {})]));
       expect(started.single.status, CronStatus.running);
       expect(started.single.duration, isNull);
       expect(succeeded.single.cron, 'announced');
@@ -76,7 +76,7 @@ void main() {
           if (harness.messages.contains('occurrence ran')) order.add('logged');
         });
         await runOnce(
-          await Scheduler.initialize([everyMinute('ordered', () async => order.add('work'))]),
+          await Scheduler.initialize([everyMinute(name: 'ordered', work: () async => order.add('work'))]),
         );
         expect(
           order,
@@ -90,7 +90,7 @@ void main() {
       final order = <int>[];
       CronCapability.onSucceeded((_) async => order.add(1));
       CronCapability.onSucceeded((_) async => order.add(2));
-      await runOnce(await Scheduler.initialize([everyMinute('twice', () async {})]));
+      await runOnce(await Scheduler.initialize([everyMinute(name: 'twice', work: () async {})]));
       expect(order, [1, 2]);
     });
 
@@ -144,13 +144,16 @@ void main() {
       final skipped = record(CronCapability.onSkipped);
       final release = Completer<void>();
       final started = Completer<void>();
-      final cron = everyMinute('contested', () async {
-        started.complete();
-        await release.future;
-      });
+      final cron = everyMinute(
+        name: 'contested',
+        work: () async {
+          started.complete();
+          await release.future;
+        },
+      );
       final busy = await Scheduler.initialize([cron]);
       final idle = await Scheduler.initialize([cron]);
-      final quiet = everyMinute('halted', () async {});
+      final quiet = everyMinute(name: 'halted', work: () async {});
       final halted = await Scheduler.initialize([quiet]);
       await halted.pause(quiet);
       harness.clock.advance(const Duration(seconds: 30));
@@ -173,10 +176,13 @@ void main() {
       CronCapability.onFailed((event) async => heard.add(event.cron));
       var runs = 0;
       final scheduler = await Scheduler.initialize([
-        everyMinute('resilient', () async {
-          runs++;
-          throw StateError('work');
-        })..onFailure((_) async => throw StateError('reaction')),
+        everyMinute(
+          name: 'resilient',
+          work: () async {
+            runs++;
+            throw StateError('work');
+          },
+        )..onFailure((_) async => throw StateError('reaction')),
       ]);
       await runOnce(scheduler);
       harness.clock.advance(const Duration(seconds: 30));
@@ -194,7 +200,7 @@ void main() {
     test('forgets every callback on reset', () async {
       final started = record(CronCapability.onStarted);
       CronCapability.reset();
-      await runOnce(await Scheduler.initialize([everyMinute('forgotten', () async {})]));
+      await runOnce(await Scheduler.initialize([everyMinute(name: 'forgotten', work: () async {})]));
       expect(started, isEmpty);
     });
   });

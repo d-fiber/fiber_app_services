@@ -69,8 +69,8 @@ void cacheStoreConformity(
   test('a value written comes back, alone and in a batch, in order', () async {
     await store.key(key('a')).save('one', ttl: const Duration(minutes: 1));
     await store.all.save([
-      CacheWrite(key('b'), value: 'two', ttl: const Duration(minutes: 1)),
-      CacheWrite(key('c'), value: 'three', ttl: const Duration(minutes: 1)),
+      CacheWrite(key: key('b'), value: 'two', ttl: const Duration(minutes: 1)),
+      CacheWrite(key: key('c'), value: 'three', ttl: const Duration(minutes: 1)),
     ]);
     expect(await store.key(key('a')).get(), 'one');
     expect(await store.keys([key('c'), key('missing'), key('b')]).get(), [
@@ -99,59 +99,59 @@ void cacheStoreConformity(
 
   test('a claim succeeds once, and only its holder releases it', () async {
     expect(
-      await store.claim(key('lock'), 'first', const Duration(minutes: 1)),
+      await store.claim(key: key('lock'), token: 'first', hold: const Duration(minutes: 1)),
       isTrue,
     );
     expect(
-      await store.claim(key('lock'), 'second', const Duration(minutes: 1)),
+      await store.claim(key: key('lock'), token: 'second', hold: const Duration(minutes: 1)),
       isFalse,
     );
-    expect(await store.release(key('lock'), 'second'), isFalse);
-    expect(await store.release(key('lock'), 'first'), isTrue);
+    expect(await store.release(key: key('lock'), token: 'second'), isFalse);
+    expect(await store.release(key: key('lock'), token: 'first'), isTrue);
     expect(
-      await store.claim(key('lock'), 'second', const Duration(minutes: 1)),
+      await store.claim(key: key('lock'), token: 'second', hold: const Duration(minutes: 1)),
       isTrue,
     );
   });
 
   test('only the holder of a claim extends it, and it then lives on', () async {
     const hold = Duration(seconds: 2);
-    expect(await store.claim(key('lease'), 'holder', hold), isTrue);
-    expect(await store.extend(key('lease'), 'other', hold), isFalse);
+    expect(await store.claim(key: key('lease'), token: 'holder', hold: hold), isTrue);
+    expect(await store.extend(key: key('lease'), token: 'other', hold: hold), isFalse);
     await elapse(const Duration(milliseconds: 1500));
-    expect(await store.extend(key('lease'), 'holder', hold), isTrue);
+    expect(await store.extend(key: key('lease'), token: 'holder', hold: hold), isTrue);
     await elapse(const Duration(milliseconds: 1500));
     expect(
-      await store.claim(key('lease'), 'other', hold),
+      await store.claim(key: key('lease'), token: 'other', hold: hold),
       isFalse,
       reason: 'the extended claim outlives its first two seconds',
     );
     await elapse(const Duration(milliseconds: 1000));
-    expect(await store.extend(key('lease'), 'holder', hold), isFalse);
-    expect(await store.claim(key('lease'), 'other', hold), isTrue);
+    expect(await store.extend(key: key('lease'), token: 'holder', hold: hold), isFalse);
+    expect(await store.claim(key: key('lease'), token: 'other', hold: hold), isTrue);
   });
 
   test('a holder writes and frees its lock in one step', () async {
     const hold = Duration(minutes: 1);
-    expect(await store.claim(key('fill-lock'), 'holder', hold), isTrue);
+    expect(await store.claim(key: key('fill-lock'), token: 'holder', hold: hold), isTrue);
     expect(
       await store.releaseAfter(
-        CacheWrite(key('fill'), value: 'computed', ttl: hold),
+        CacheWrite(key: key('fill'), value: 'computed', ttl: hold),
         key('fill-lock'),
         'holder',
       ),
       isTrue,
     );
     expect(await store.key(key('fill')).get(), 'computed');
-    expect(await store.claim(key('fill-lock'), 'next', hold), isTrue);
+    expect(await store.claim(key: key('fill-lock'), token: 'next', hold: hold), isTrue);
   });
 
   test('a lock lost or removed writes nothing', () async {
     const hold = Duration(minutes: 1);
-    expect(await store.claim(key('lost-lock'), 'other', hold), isTrue);
+    expect(await store.claim(key: key('lost-lock'), token: 'other', hold: hold), isTrue);
     expect(
       await store.releaseAfter(
-        CacheWrite(key('lost'), value: 'stale', ttl: hold),
+        CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
         key('lost-lock'),
         'holder',
       ),
@@ -159,13 +159,13 @@ void cacheStoreConformity(
     );
     expect(
       await store.releaseAfter(
-        CacheWrite(key('lost'), value: 'stale', ttl: hold),
+        CacheWrite(key: key('lost'), value: 'stale', ttl: hold),
         key('never-locked'),
         'holder',
       ),
       isFalse,
     );
     expect(await store.key(key('lost')).get(), isNull);
-    expect(await store.release(key('lost-lock'), 'other'), isTrue);
+    expect(await store.release(key: key('lost-lock'), token: 'other'), isTrue);
   });
 }

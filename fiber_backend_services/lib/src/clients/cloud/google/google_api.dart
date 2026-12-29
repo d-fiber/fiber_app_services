@@ -92,9 +92,9 @@ final class GoogleApi {
   /// Throws a `CloudUnavailable` when the service or the metadata server
   /// cannot be reached, and a `CloudRefusal` when the answer is larger than
   /// allowed.
-  Future<CloudResponse> send(
-    String method,
-    Uri uri, {
+  Future<CloudResponse> send({
+    required String method,
+    required Uri uri,
     String? contentType,
     List<int>? body,
     int? maxBytes,
@@ -110,7 +110,7 @@ final class GoogleApi {
         maxBytes: maxBytes,
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 
   /// Releases the connections of the client and of the account.

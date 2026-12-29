@@ -150,7 +150,7 @@ final class DeadLetters<T extends JsonModel> {
     }
     if (acted > 0) {
       _log.info(
-        'dead-letter queue handled',
+        message: 'dead-letter queue handled',
         fields: {'queue': _queue.name, 'jobs': acted},
       );
     }

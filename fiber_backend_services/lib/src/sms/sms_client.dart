@@ -80,8 +80,8 @@ final class SmsClient<T> {
   /// The guard that refuses a setting given twice, or after this template
   /// sent a message.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'template',
-    name,
+    kind: 'template',
+    name: name,
     sealed: 'has sent an SMS',
   );
 
@@ -110,7 +110,7 @@ final class SmsClient<T> {
   Future<void> send(T data) async {
     final message = render(data);
     final outbox = SmsCapability.outbox;
-    if (outbox != null) return outbox.record(this, data, message);
+    if (outbox != null) return outbox.record(template: this, data: data, message: message);
     await SmsCapability.push(message);
   }
 
@@ -184,7 +184,7 @@ final class SmsClientBuilder<T> extends SmsClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second number, and a
   /// [StateError] once this template has sent a message.
   void to(String Function(T data) to) {
-    _seal.check('number', _to);
+    _seal.check(setting: 'number', current: _to);
     _to = to;
   }
 
@@ -201,7 +201,7 @@ final class SmsClientBuilder<T> extends SmsClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second text, and a
   /// [StateError] once this template has sent a message.
   void text(String Function(T data) text) {
-    _seal.check('text', _text);
+    _seal.check(setting: 'text', current: _text);
     _text = text;
   }
 }

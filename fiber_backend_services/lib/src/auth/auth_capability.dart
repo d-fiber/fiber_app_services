@@ -154,7 +154,7 @@ abstract final class AuthCapability {
     final byName = <String, AuthClient>{};
     for (final role in roles) {
       if (byName.containsKey(role.name)) {
-        throw DuplicateDeclarationError('role', role.name);
+        throw DuplicateDeclarationError(kind: 'role', name: role.name);
       }
       for (final provider in role.openIdProviders) {
         if (settings.openIdOf(provider) == null) {
@@ -166,7 +166,7 @@ abstract final class AuthCapability {
       byName[role.name] = role..seal();
     }
     final runtime = await AuthRuntime.initialize(
-      settings,
+      settings: settings,
       roles: byName,
       hasher: hasher ?? PasswordHasher(),
       providerKeys: _providerKeys,
@@ -177,7 +177,7 @@ abstract final class AuthCapability {
     _runtime = runtime;
     Models.register<AccountEvent>(AccountEvent.fromJson);
     registerTables();
-    _log.info('initialized', fields: {'roles': byName.keys.toList()});
+    _log.info(message: 'initialized', fields: {'roles': byName.keys.toList()});
     _isInitialized.set(true);
   }
 
@@ -244,12 +244,15 @@ abstract final class AuthCapability {
   /// ```
   static Future<SessionTokens?> refresh(String refreshToken) {
     final runtime = AuthCapability.runtime;
-    return runtime.sessions.refresh(refreshToken, (accountId) async {
-      final account = await accountTable.key(accountId).get();
-      if (account == null || !runtime.roles.containsKey(account.role)) return null;
-      final ban = await banTable.key(accountId).get();
-      return ban != null && banHoldsNow(ban) ? null : account.role;
-    });
+    return runtime.sessions.refresh(
+      presented: refreshToken,
+      roleOf: (accountId) async {
+        final account = await accountTable.key(accountId).get();
+        if (account == null || !runtime.roles.containsKey(account.role)) return null;
+        final ban = await banTable.key(accountId).get();
+        return ban != null && banHoldsNow(ban) ? null : account.role;
+      },
+    );
   }
 
   /// Closes the session [sessionId]; its access tokens stop being accepted
@@ -273,7 +276,7 @@ abstract final class AuthCapability {
     AccountId accountId, {
     required String reason,
     DateTime? until,
-  }) => banAccount(accountId, reason: reason, until: until);
+  }) => banAccount(accountId: accountId, reason: reason, until: until);
 
   /// Lifts the ban of [accountId].
   static Future<void> unban(AccountId accountId) => liftBan(accountId);
@@ -313,7 +316,7 @@ abstract final class AuthCapability {
   static Future<AccountChange> changeRole(
     AccountId accountId,
     AuthClient role,
-  ) => moveToRole(accountId, role);
+  ) => moveToRole(accountId: accountId, role: role);
 
   /// Deletes [accountId], with its credentials, devices, sessions, bans
   /// and pending tokens, tells [onAccountDeleted], and answers whether it
@@ -463,7 +466,7 @@ abstract final class AuthCapability {
     final sessions = await runtime.sessions.sweep();
     final bans = await banTable.where((o) => o.until.lt(Clock.now())).delete();
     _log.info(
-      'swept',
+      message: 'swept',
       fields: {
         'tokens': tokens,
         'sessions': sessions,

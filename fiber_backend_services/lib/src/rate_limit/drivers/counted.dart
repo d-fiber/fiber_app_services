@@ -47,8 +47,8 @@ RateDecision decisionOf(RateCount count) => switch (count) {
 void logRateEvent(RateEvent event) {
   switch (event) {
     case RateOutage(:final reason):
-      _log.warning('rate limits cannot reach Valkey, counting on this instance', fields: {'reason': reason});
+      _log.warning(message: 'rate limits cannot reach Valkey, counting on this instance', fields: {'reason': reason});
     case RateRecovered():
-      _log.info('rate limits reach Valkey again');
+      _log.info(message: 'rate limits reach Valkey again');
   }
 }

@@ -166,7 +166,11 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   ///
   /// With a limit, [get] reads up to [count] rows and never throws for
   /// finding more. Throws an [ArgumentError] for a [count] out of bounds.
-  Q limit(int count) => _next(_state.copyWith(limit: _rowCount(count, 'count')));
+  Q limit(int count) => _next(
+    _state.copyWith(
+      limit: _rowCount(count: count, name: 'count'),
+    ),
+  );
 
   /// This query, skipping the first [count] rows.
   ///
@@ -240,7 +244,11 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// so a missing index shows as a `Seq Scan` before it costs anything.
   Future<String> explain() async {
     final plan = await _session.executeCompiled(
-      compiledOf(_compile(_rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset, isExplain: true))),
+      compiled: compiledOf(
+        _compile(
+          end: _rowsOf(limit: _state.limit ?? maxRows + 1, offset: _state.offset, isExplain: true),
+        ),
+      ),
     );
     return plan.map((row) => row[0]! as String).toList().join('\n');
   }
@@ -256,7 +264,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   ///
   /// Throws an [ArgumentError] for a [count] out of bounds.
   Future<List<T>> sample(int count) async {
-    _rowCount(count, 'count');
+    _rowCount(count: count, name: 'count');
     return (await _read(QuerySample(count))).map((row) => _session.read(row)).toList();
   }
 
@@ -279,7 +287,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// Mixing both throws a [StateError]: a value per row and a count of all
   /// of them belong in a [groupBy]. The type of each entry is the one
   /// [read] returns, a record or a class.
-  Future<List<R>> select<R>(R Function(Selection<W> r) read) => _selectRows(this, read);
+  Future<List<R>> select<R>(R Function(Selection<W> r) read) => _selectRows(query: this, read: read);
 
   /// This query, gathered into one group per value of the column [column]
   /// names; a second call adds a second column.
@@ -305,10 +313,10 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// ```
   ///
   /// The time is cut in UTC, the time zone of every connection.
-  GroupedQuery<T, W, U> groupByTime(
-    OrderedField<W, DateTime?> Function(W o) column,
-    TimeUnit unit,
-  ) => GroupedQuery._(this, [
+  GroupedQuery<T, W, U> groupByTime({
+    required OrderedField<W, DateTime?> Function(W o) column,
+    required TimeUnit unit,
+  }) => GroupedQuery._(this, [
     _GroupKey.time(column(_session.table.columns()), unit),
   ]);
 
@@ -422,7 +430,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// meanwhile is read when it falls after the place reached.
   ///
   /// Throws an [ArgumentError] at once for a [size] out of bounds.
-  Stream<List<T>> inBatches([int size = 500]) => _batches(_rowCount(size, 'size'));
+  Stream<List<T>> inBatches([int size = 500]) => _batches(_rowCount(count: size, name: 'size'));
 
   /// The batches of [inBatches], once [size] is checked: each page by
   /// cursor starts after the last row of the one before, until a page says
@@ -450,7 +458,9 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   Future<CursorPage<T>> _keysetPage(CursorRequest request) async {
     final after = request.after;
     final QueryCompiled statement;
-    switch (_compile(_rowsOf(limit: request.size + 1, isKeyset: true, after: after))) {
+    switch (_compile(
+      end: _rowsOf(limit: request.size + 1, isKeyset: true, after: after),
+    )) {
       case QueryForgedCursor():
         throw _forgedCursor;
       case final answer:
@@ -464,7 +474,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     ];
     final PostgresAnswer rows;
     try {
-      rows = await _session.executeCompiled(statement, fromReplica: _state.fromReplica);
+      rows = await _session.executeCompiled(compiled: statement, fromReplica: _state.fromReplica);
     } on Refusal catch (refusal) {
       if (after == null || !identical(refusal, unreadableValueRefusal)) {
         rethrow;
@@ -480,8 +490,8 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
     final more = json.length > request.size;
     final items = more ? json.sublist(0, request.size) : json;
     return CursorPage(
-      List.unmodifiable(items.map(table.read)),
-      more ? _encodeCursor(items.last, columns) : null,
+      items: List.unmodifiable(items.map(table.read)),
+      next: more ? _encodeCursor(row: items.last, columns: columns) : null,
     );
   }
 
@@ -506,13 +516,15 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// read from the replica when this query says so.
   ///
   /// Throws as [compiledOf] says.
-  Future<PostgresAnswer> _read(QueryEnd end) =>
-      _session.executeCompiled(compiledOf(_compile(end)), fromReplica: _state.fromReplica);
+  Future<PostgresAnswer> _read(QueryEnd end) => _session.executeCompiled(
+    compiled: compiledOf(_compile(end: end)),
+    fromReplica: _state.fromReplica,
+  );
 
   /// The statement [end] of this query, its order, its condition and the
   /// rows its caller reaches, compiled by the kit in one call; [values]
   /// are those of a write, which its statement names first.
-  QueryAnswer _compile(QueryEnd end, {List<Object?> values = const []}) {
+  QueryAnswer _compile({required QueryEnd end, List<Object?> values = const []}) {
     final writer = QueryWriter(
       _session.table.access,
       _session.caller,
@@ -557,20 +569,21 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   /// Throws an [ArgumentError] when [filter] writes no condition: an empty
   /// `where` would read as a bound on an update or a delete that touches
   /// every row.
-  Condition _filtered(Filter<W> filter) => _and(_condition, filter(_session.table.columns()).conditions);
+  Condition _filtered(Filter<W> filter) =>
+      _and(current: _condition, added: filter(_session.table.columns()).conditions);
 
   /// The state of this query sorted by the column [column] names after its
   /// order, [descending] or not, its null values placed by [nulls].
-  _QueryState<T, W, U> _ordering(
-    Field<W, Object?> Function(W o) column,
-    bool descending,
-    Nulls? nulls,
-  ) {
+  _QueryState<T, W, U> _ordering({
+    required Field<W, Object?> Function(W o) column,
+    required bool descending,
+    required Nulls? nulls,
+  }) {
     final name = column(_session.table.columns()).name;
     return _state.copyWith(
       order: [
         ..._order,
-        _Ordered(name, isDescending: descending),
+        _Ordered(column: name, isDescending: descending),
       ],
       nulls: nulls == null ? null : {..._state.nulls, name: nulls},
     );
@@ -581,7 +594,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
   ///
   /// Throws an [ArgumentError] naming the argument [name] for a [count] out
   /// of bounds.
-  static int _rowCount(int count, String name) {
+  static int _rowCount({required int count, required String name}) {
     if (count < 1 || count > maxRows) {
       throw ArgumentError.value(count, name, 'must be 1 to $maxRows');
     }
@@ -595,7 +608,7 @@ sealed class QueryBase<T extends JsonModel, W extends Where<W>, U extends Update
 /// Throws an [ArgumentError] when [added] is empty: an empty `where` would
 /// read as a filter that keeps nothing out, and as a bound on an update or
 /// a delete that touches every row.
-Condition _and(Condition? current, List<Condition> added) {
+Condition _and({required Condition? current, required List<Condition> added}) {
   if (added.isEmpty) {
     throw ArgumentError('A where holds at least one condition.');
   }

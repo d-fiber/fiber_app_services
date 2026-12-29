@@ -95,16 +95,16 @@ void main() {
 
     test('divides the pool among the isolates that share it, two at least '
         'each', () {
-      int? poolOf(String pool, int sharedBy) => DatabaseUrl.parse(
+      int? poolOf({required String pool, required int sharedBy}) => DatabaseUrl.parse(
         'postgres://app:pw@db/main?pool=$pool',
         sharedBy: sharedBy,
       ).maxConnections;
 
-      expect(poolOf('10', 1), 10);
-      expect(poolOf('20', 4), 5);
-      expect(poolOf('10', 4), 3);
-      expect(poolOf('10', 8), 2);
-      expect(poolOf('2', 64), 2);
+      expect(poolOf(pool: '10', sharedBy: 1), 10);
+      expect(poolOf(pool: '20', sharedBy: 4), 5);
+      expect(poolOf(pool: '10', sharedBy: 4), 3);
+      expect(poolOf(pool: '10', sharedBy: 8), 2);
+      expect(poolOf(pool: '2', sharedBy: 64), 2);
     });
 
     test('refuses an unusable address without quoting it', () {

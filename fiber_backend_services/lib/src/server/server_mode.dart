@@ -66,8 +66,8 @@ sealed class ServerMode {
 
   /// Serves the server of [boot] on [address] and [port] from [isolates]
   /// isolates, the services of this one already initialized.
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
@@ -129,8 +129,8 @@ final class DevelopmentMode extends ServerMode {
   int _isolates(Environment environment) => 1;
 
   @override
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
@@ -138,7 +138,7 @@ final class DevelopmentMode extends ServerMode {
     boot.initializeEnvironment();
     boot.server.registerModels();
     return boot.reload(
-      running,
+      running: running,
       address: address,
       port: port,
       alchemyApi: alchemyApi,
@@ -190,8 +190,8 @@ final class ProductionMode extends ServerMode {
   int _isolates(Environment environment) => serverIsolates(environment);
 
   @override
-  Future<void> _serve(
-    ServerBoot boot, {
+  Future<void> _serve({
+    required ServerBoot boot,
     required InternetAddress address,
     required int port,
     required int isolates,
@@ -212,7 +212,7 @@ final class ProductionMode extends ServerMode {
         ),
     ]);
     final stop = signalled();
-    _log.info('listening', fields: {'isolates': others.length + 1});
+    _log.info(message: 'listening', fields: {'isolates': others.length + 1});
     stdout.writeln(
       'Running on http://${listening.address.host}:${listening.port}',
     );
@@ -240,7 +240,7 @@ const _log = Logger('server');
 /// await runServer(const App(), mode: const ProductionMode());
 /// ```
 @internal
-Future<void> runServer(ScribeServer server, {required ServerMode mode}) async {
+Future<void> runServer({required ScribeServer server, required ServerMode mode}) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   final port = environment.get<int>('PORT', fallback: mode.fallbackPort);
@@ -248,5 +248,5 @@ Future<void> runServer(ScribeServer server, {required ServerMode mode}) async {
   ServerBoot.maxConcurrentRequests(environment);
   TrustedOrigins.fromEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  await mode._serve(boot, address: mode.address, port: port, isolates: isolates);
+  await mode._serve(boot: boot, address: mode.address, port: port, isolates: isolates);
 }

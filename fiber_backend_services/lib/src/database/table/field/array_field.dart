@@ -45,25 +45,25 @@ base mixin _ArrayConditions<W extends Where<W>, E> on _Column<W> {
   /// ```dart
   /// everythingTable.where((e) => e.tags.hasAny(['sale', 'new']))
   /// ```
-  W hasAny(Iterable<E> values) => _where._add(_condition(ArrayOperator.overlaps, values));
+  W hasAny(Iterable<E> values) => _where._add(_condition(operator: ArrayOperator.overlaps, values: values));
 
   /// The rows whose list holds every one of [values], `@>`.
   ///
   /// An empty [values] matches every row whose list is not null, since every
   /// list holds the empty one. Throws an [ArgumentError] past
   /// [Field.maxInValues] values.
-  W hasAll(Iterable<E> values) => _where._add(_condition(ArrayOperator.contains, values));
+  W hasAll(Iterable<E> values) => _where._add(_condition(operator: ArrayOperator.contains, values: values));
 
   /// The comparison of the list with [values], each encoded, by [operator].
   ///
   /// Throws an [ArgumentError] past [Field.maxInValues] values.
-  Condition _condition(ArrayOperator operator, Iterable<E> values) {
+  Condition _condition({required ArrayOperator operator, required Iterable<E> values}) {
     final encode = _encodeItem;
     final list = _bounded([
       for (final value in values)
         if (encode == null) value else encode(value),
     ]);
-    return ArrayComparison(name, operator, list);
+    return ArrayComparison(column: name, operator: operator, values: list);
   }
 }
 
@@ -96,8 +96,8 @@ final class ArrayField<W extends Where<W>, E> extends Field<W, List<E>> with _Ar
     Object? Function(E value)? encodeItem,
   ) : _encodeItem = encodeItem,
       super._(
-        where,
-        name,
+        where: where,
+        name: name,
         decode,
         encodeItem == null ? null : (values) => values.map((value) => encodeItem(value)).toList(),
       );
@@ -118,8 +118,8 @@ final class NullableArrayField<W extends Where<W>, E> extends Field<W, List<E>?>
     Object? Function(E value)? encodeItem,
   ) : _encodeItem = encodeItem,
       super._(
-        where,
-        name,
+        where: where,
+        name: name,
         decode,
         encodeItem == null ? null : (values) => values!.map((value) => encodeItem(value)).toList(),
       );

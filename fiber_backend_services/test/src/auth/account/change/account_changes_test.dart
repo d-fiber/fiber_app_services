@@ -34,8 +34,8 @@ import 'package:fiber_backend_services/testing.dart';
 import '../../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
-  final admin = testRole('admin');
+  final user = testRole(name: 'user');
+  final admin = testRole(name: 'admin');
   late FixedClock clock;
 
   setUp(() async {
@@ -59,7 +59,7 @@ void main() {
     ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
-      email,
+      email: email,
       caller: AuthenticatedCaller(
         id: session.accountId,
         role: 'user',
@@ -83,12 +83,12 @@ void main() {
       ChangeRefusal.reauthenticationRequired,
     );
     expect(
-      await asRequest(() => user.reauthenticate.password(caller, 'wrong one')),
+      await asRequest(() => user.reauthenticate.password(caller: caller, password: 'wrong one')),
       isA<ChangeRefused>(),
     );
     expect(
       await asRequest(
-        () => user.reauthenticate.password(caller, 'a good password'),
+        () => user.reauthenticate.password(caller: caller, password: 'a good password'),
       ),
       isA<Changed>(),
     );
@@ -110,9 +110,9 @@ void main() {
     expect(
       await asRequest(
         () => user.reauthenticate.confirm(
-          caller,
-          sent.challenge,
-          lastCodeTo(email),
+          caller: caller,
+          challenge: sent.challenge,
+          code: lastCodeTo(email),
         ),
       ),
       isA<Changed>(),
@@ -170,7 +170,7 @@ void main() {
         () => user.signIn.password(
           email: email,
           password: 'a good password',
-          device: DeviceProof(device.id, token: mine.deviceToken),
+          device: DeviceProof(id: device.id, token: mine.deviceToken),
         ),
       ) as SignedIn).session;
       forgetSentMails();
@@ -185,9 +185,9 @@ void main() {
       expect(
         await asRequest(
           () => user.account.confirmEmailChange(
-            caller,
-            sent.challenge,
-            lastCodeTo(next),
+            caller: caller,
+            challenge: sent.challenge,
+            code: lastCodeTo(next),
           ),
         ),
         isA<Changed>(),
@@ -265,9 +265,9 @@ void main() {
     final sent = await asRequest(() => user.account.requestEmailChange(caller, next)) as CodeSent;
     final result = await asRequest(
       () => user.account.confirmEmailChange(
-        stranger,
-        sent.challenge,
-        lastCodeTo(next),
+        caller: stranger,
+        challenge: sent.challenge,
+        code: lastCodeTo(next),
       ),
     );
     expect((result as ChangeRefused).reason, ChangeRefusal.invalidCredentials);
@@ -278,13 +278,13 @@ void main() {
     final email = made.email;
     final caller = made.caller;
     final phone = freshPhone();
-    final sent = await asRequest(() => user.account.requestPhoneChange(caller, phone)) as CodeSent;
+    final sent = await asRequest(() => user.account.requestPhoneChange(caller: caller, phone: phone)) as CodeSent;
     expect(
       await asRequest(
         () => user.account.confirmPhoneChange(
-          caller,
-          sent.challenge,
-          lastSmsCode(phone),
+          caller: caller,
+          challenge: sent.challenge,
+          code: lastSmsCode(phone),
         ),
       ),
       isA<Changed>(),
@@ -301,12 +301,12 @@ void main() {
     final made = await signedUp();
     final caller = made.caller;
     final phone = freshPhone();
-    final sent = await asRequest(() => user.account.requestPhoneChange(caller, phone)) as CodeSent;
+    final sent = await asRequest(() => user.account.requestPhoneChange(caller: caller, phone: phone)) as CodeSent;
     await breakMail();
 
     // Act
     final changed = await asRequest(
-      () => user.account.confirmPhoneChange(caller, sent.challenge, lastSmsCode(phone)),
+      () => user.account.confirmPhoneChange(caller: caller, challenge: sent.challenge, code: lastSmsCode(phone)),
     );
 
     // Assert
@@ -349,7 +349,7 @@ void main() {
       sessionId: session.sessionId,
     );
     expect(
-      await asRequest(() => user.passwords.set(caller, 'my first password')),
+      await asRequest(() => user.passwords.set(caller: caller, password: 'my first password')),
       isA<Changed>(),
     );
     expect(
@@ -357,7 +357,7 @@ void main() {
         () => user.signIn.password(
           email: email,
           password: 'my first password',
-          device: DeviceProof(device.id, token: session.deviceToken),
+          device: DeviceProof(id: device.id, token: session.deviceToken),
         ),
       ),
       isA<SignedIn>(),
@@ -392,5 +392,5 @@ final class _SignedUp {
   final AuthenticatedCaller caller;
   final SessionTokens session;
 
-  const _SignedUp(this.email, {required this.caller, required this.session});
+  const _SignedUp({required this.email, required this.caller, required this.session});
 }

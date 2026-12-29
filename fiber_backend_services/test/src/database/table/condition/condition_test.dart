@@ -34,11 +34,7 @@ import 'package:test/test.dart';
 import '../../models/everything.dart';
 import '../../models/gen/capabilities/database.dart';
 
-void _expectSql(
-  Filter<EverythingWhere> filter,
-  String text,
-  List<Object?> parameters,
-) {
+void _expectSql({required Filter<EverythingWhere> filter, required String text, required List<Object?> parameters}) {
   final where = filter(EverythingWhere());
   final conditions = where.conditions;
   final compiled = compileCondition(conditions.length == 1 ? conditions.single : Conjunction(conditions));
@@ -51,70 +47,74 @@ void main() {
     test(
       'puts every value in a parameter, never in the text',
       () => _expectSql(
-        (o) => o.name.eq("x'; drop table orders; --"),
-        r'"name" = $1',
-        ["x'; drop table orders; --"],
+        filter: (o) => o.name.eq("x'; drop table orders; --"),
+        text: r'"name" = $1',
+        parameters: ["x'; drop table orders; --"],
       ),
     );
 
     test(
       'joins conditions written in cascade with and',
       () => _expectSql(
-        (o) => o.name.eq('paid')..count.gte(10),
-        r'("name" = $1 AND "count" >= $2)',
-        ['paid', 10],
+        filter: (o) => o.name.eq('paid')..count.gte(10),
+        text: r'("name" = $1 AND "count" >= $2)',
+        parameters: ['paid', 10],
       ),
     );
 
     test(
       'groups the conditions of any with or',
       () => _expectSql(
-        (o) => o.name.eq('paid')..any((o) => o.count.gte(10)..note.isNull()),
-        r'("name" = $1 AND ("count" >= $2 OR "note" IS NULL))',
-        ['paid', 10],
+        filter: (o) => o.name.eq('paid')..any((o) => o.count.gte(10)..note.isNull()),
+        text: r'("name" = $1 AND ("count" >= $2 OR "note" IS NULL))',
+        parameters: ['paid', 10],
       ),
     );
 
     test('turns equality with null into IS NULL', () {
-      _expectSql((o) => o.note.eq(null), '"note" IS NULL', const []);
-      _expectSql((o) => o.note.neq(null), '"note" IS NOT NULL', const []);
+      _expectSql(filter: (o) => o.note.eq(null), text: '"note" IS NULL', parameters: const []);
+      _expectSql(filter: (o) => o.note.neq(null), text: '"note" IS NOT NULL', parameters: const []);
     });
 
     test('sends a value as its column writes it', () {
-      _expectSql((o) => o.mood.eq(Mood.busy), r'"mood" = $1', ['busy']);
+      _expectSql(filter: (o) => o.mood.eq(Mood.busy), text: r'"mood" = $1', parameters: ['busy']);
       _expectSql(
-        (o) => o.day.gte(DateTime.utc(2026, 10)),
-        r'"day" >= $1',
-        ['2026-10-01'],
+        filter: (o) => o.day.gte(DateTime.utc(2026, 10)),
+        text: r'"day" >= $1',
+        parameters: ['2026-10-01'],
       );
       _expectSql(
-        (o) => o.wait.lt(const Duration(minutes: 90)),
-        r'"wait" < $1',
-        ['5400.0 seconds'],
+        filter: (o) => o.wait.lt(const Duration(minutes: 90)),
+        text: r'"wait" < $1',
+        parameters: ['5400.0 seconds'],
       );
     });
 
     test(
       'sends a list as one array parameter, and matches nothing when empty',
       () {
-        _expectSql((o) => o.mood.isIn(Mood.values), r'"mood" = ANY($1)', [
-          ['calm', 'busy'],
-        ]);
-        _expectSql((o) => o.name.isIn(const <String>[]), 'FALSE', const []);
+        _expectSql(
+          filter: (o) => o.mood.isIn(Mood.values),
+          text: r'"mood" = ANY($1)',
+          parameters: [
+            ['calm', 'busy'],
+          ],
+        );
+        _expectSql(filter: (o) => o.name.isIn(const <String>[]), text: 'FALSE', parameters: const []);
       },
     );
 
     test('refuses a list longer than the bound, and an empty any', () {
       expect(
         () => _expectSql(
-          (o) => o.name.isIn(List.filled(Field.maxInValues + 1, 'x')),
-          '',
-          const [],
+          filter: (o) => o.name.isIn(List.filled(Field.maxInValues + 1, 'x')),
+          text: '',
+          parameters: const [],
         ),
         throwsArgumentError,
       );
       expect(
-        () => _expectSql((o) => o.any((o) => o), '', const []),
+        () => _expectSql(filter: (o) => o.any((o) => o), text: '', parameters: const []),
         throwsArgumentError,
       );
     });
@@ -122,43 +122,43 @@ void main() {
     test(
       'escapes pattern characters in a prefix',
       () => _expectSql(
-        (o) => o.name.startsWith(r'50%_off\'),
-        r""""name" LIKE $1 ESCAPE '\'""",
-        [r'50\%\_off\\%'],
+        filter: (o) => o.name.startsWith(r'50%_off\'),
+        text: r""""name" LIKE $1 ESCAPE '\'""",
+        parameters: [r'50\%\_off\\%'],
       ),
     );
 
     test('searches a text anywhere, with or without the case', () {
       _expectSql(
-        (o) => o.name.contains('a_b'),
-        r""""name" LIKE $1 ESCAPE '\'""",
-        [r'%a\_b%'],
+        filter: (o) => o.name.contains('a_b'),
+        text: r""""name" LIKE $1 ESCAPE '\'""",
+        parameters: [r'%a\_b%'],
       );
       _expectSql(
-        (o) => o.note.containsIgnoringCase('Gift'),
-        r""""note" ILIKE $1 ESCAPE '\'""",
-        ['%Gift%'],
+        filter: (o) => o.note.containsIgnoringCase('Gift'),
+        text: r""""note" ILIKE $1 ESCAPE '\'""",
+        parameters: ['%Gift%'],
       );
       _expectSql(
-        (o) => o.note.startsWith('re'),
-        r""""note" LIKE $1 ESCAPE '\'""",
-        ['re%'],
+        filter: (o) => o.note.startsWith('re'),
+        text: r""""note" LIKE $1 ESCAPE '\'""",
+        parameters: ['re%'],
       );
     });
 
     test('negates one condition, or all of a cascade together', () {
       _expectSql(
-        (o) => o.not((o) => o.name.eq('x')),
-        r'("name" = $1) IS NOT TRUE',
-        ['x'],
+        filter: (o) => o.not((o) => o.name.eq('x')),
+        text: r'("name" = $1) IS NOT TRUE',
+        parameters: ['x'],
       );
       _expectSql(
-        (o) => o.not((o) => o.name.eq('x')..count.gte(2)),
-        r'(("name" = $1 AND "count" >= $2)) IS NOT TRUE',
-        ['x', 2],
+        filter: (o) => o.not((o) => o.name.eq('x')..count.gte(2)),
+        text: r'(("name" = $1 AND "count" >= $2)) IS NOT TRUE',
+        parameters: ['x', 2],
       );
       expect(
-        () => _expectSql((o) => o.not((o) => o), '', const []),
+        () => _expectSql(filter: (o) => o.not((o) => o), text: '', parameters: const []),
         throwsArgumentError,
       );
     });
@@ -167,9 +167,9 @@ void main() {
       'refuses a list of array values longer than the bound',
       () => expect(
         () => _expectSql(
-          (o) => o.tags.hasAny(List.filled(Field.maxInValues + 1, 'x')),
-          '',
-          const [],
+          filter: (o) => o.tags.hasAny(List.filled(Field.maxInValues + 1, 'x')),
+          text: '',
+          parameters: const [],
         ),
         throwsArgumentError,
       ),

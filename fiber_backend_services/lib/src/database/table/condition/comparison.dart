@@ -75,7 +75,7 @@ final class Comparison extends Condition {
   final Object? value;
 
   /// The rows whose [column] stands in [comparator] to [value].
-  const Comparison(this.column, this.comparator, this.value);
+  const Comparison({required this.column, required this.comparator, required this.value});
 
   @override
   void encode(QueryWriter writer) => writer.compare(column, comparator.index, value);
@@ -96,7 +96,7 @@ final class ColumnComparison extends Condition {
   final String right;
 
   /// The rows whose [left] stands in [comparator] to [right].
-  const ColumnComparison(this.left, this.comparator, this.right);
+  const ColumnComparison({required this.left, required this.comparator, required this.right});
 
   @override
   void encode(QueryWriter writer) => writer.columns(left, comparator.index, right);
@@ -112,7 +112,7 @@ final class NullCheck extends Condition {
   final bool isNull;
 
   /// The rows whose [column] is null, or not null when [isNull] is false.
-  const NullCheck(this.column, {required this.isNull});
+  const NullCheck({required this.column, required this.isNull});
 
   @override
   void encode(QueryWriter writer) => writer.nullCheck(column, isNull: isNull);
@@ -133,7 +133,7 @@ final class Membership extends Condition {
   final List<Object?> values;
 
   /// The rows whose [column] is one of [values].
-  const Membership(this.column, this.values);
+  const Membership({required this.column, required this.values});
 
   @override
   void encode(QueryWriter writer) => writer.among(column, values);
@@ -159,7 +159,7 @@ final class Prefix extends Condition {
   final _TextMatch _match;
 
   /// The rows whose [column] starts with [prefix].
-  const Prefix(this.column, this.prefix) : _match = _TextMatch.start;
+  const Prefix({required this.column, required this.prefix}) : _match = _TextMatch.start;
 
   /// The rows whose [column] holds [text] anywhere, ignoring case when
   /// [ignoreCase].

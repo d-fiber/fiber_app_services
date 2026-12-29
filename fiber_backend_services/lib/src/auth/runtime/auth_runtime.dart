@@ -118,7 +118,7 @@ final class AuthRuntime {
     required this.apple,
   }) : sessions = Sessions(
          SessionKeys(
-           settings.sessionSecret,
+           current: settings.sessionSecret,
            previous: settings.previousSessionSecret,
          ),
        ),
@@ -127,8 +127,8 @@ final class AuthRuntime {
 
   /// The services of [settings] for [roles], hashing with [hasher], with
   /// their own sessions and one-time tokens.
-  static Future<AuthRuntime> initialize(
-    AuthSettings settings, {
+  static Future<AuthRuntime> initialize({
+    required AuthSettings settings,
     required Map<String, AuthClient> roles,
     required PasswordHasher hasher,
     Map<String, Uri> providerKeys = const {},
@@ -141,14 +141,18 @@ final class AuthRuntime {
     providerKeys: providerKeys,
     breaches: await BreachedPasswords.initialize(base: breachRange),
     apple: switch (settings.appleSigning) {
-      final signing? => await AppleTokens.initialize(signing, tokenSecret: settings.tokenSecret, base: appleBase),
+      final signing? => await AppleTokens.initialize(
+        signing: signing,
+        tokenSecret: settings.tokenSecret,
+        base: appleBase,
+      ),
       null => null,
     },
   );
 
   /// Whether [role] refuses [password] as found in a leak; false at once
   /// for a role that does not check.
-  Future<bool> refusesPassword(AuthClient role, String password) async =>
+  Future<bool> refusesPassword({required AuthClient role, required String password}) async =>
       role.rejectsBreachedPasswords && await breaches.contains(password);
 
   /// The domain of the passkeys and the origins of the settings.
@@ -178,7 +182,7 @@ final class AuthRuntime {
     if (audiences.isEmpty) return null;
     final keys = _providerKeys[provider.name];
     return _verifiers[provider.name] = IdTokenVerifier.initialize(
-      keys == null ? provider : provider.withKeys(keys),
+      provider: keys == null ? provider : provider.withKeys(keys),
       audiences: audiences,
     );
   }
@@ -188,7 +192,7 @@ final class AuthRuntime {
   ///
   /// The settings of each provider are read once and kept with it, its
   /// client identifiers included.
-  IdentityProvider? openIdProvider(AuthClient role, String name) {
+  IdentityProvider? openIdProvider({required AuthClient role, required String name}) {
     if (!role.openIdProviders.contains(name)) return null;
     final kept = _openIdProviders[name];
     if (kept != null) return kept;

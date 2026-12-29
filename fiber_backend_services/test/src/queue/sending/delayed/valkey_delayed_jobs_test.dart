@@ -47,7 +47,13 @@ const QueueKeys _keys = QueueKeys('');
 
 /// Parks [body] for [queue] for [quiet] in place of the job of [key], the
 /// way a debounced push outside a transaction does, through the engine.
-Future<void> _debounce(DelayedJobs delayed, String queue, String key, String body, Duration quiet) async {
+Future<void> _debounce({
+  required DelayedJobs delayed,
+  required String queue,
+  required String key,
+  required String body,
+  required Duration quiet,
+}) async {
   final departure = Departure(MemoryBroker(), delayed, _keys);
   await departure.send(queue, [OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet))], Duration.zero);
 }
@@ -196,18 +202,18 @@ void main() {
     'cancels the job a debounce replaced, never the one that replaced it',
     () async {
       await _debounce(
-        delayed,
-        queue,
-        'doc',
-        _job('first'),
-        const Duration(hours: 1),
+        delayed: delayed,
+        queue: queue,
+        key: 'doc',
+        body: _job('first'),
+        quiet: const Duration(hours: 1),
       );
       await _debounce(
-        delayed,
-        queue,
-        'doc',
-        _job('second'),
-        const Duration(hours: 1),
+        delayed: delayed,
+        queue: queue,
+        key: 'doc',
+        body: _job('second'),
+        quiet: const Duration(hours: 1),
       );
       expect(await delayed.cancel('first'), isFalse);
       expect(await valkey.command(['ZCARD', _keys.delayed]), 1);

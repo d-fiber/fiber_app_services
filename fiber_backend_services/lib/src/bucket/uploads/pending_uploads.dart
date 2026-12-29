@@ -158,10 +158,10 @@ final class PendingUploads {
       ),
     );
     if (written case Rejected(:final refusal)) {
-      await _store.abortResumable(session.stagingKey, handle);
+      await _store.abortResumable(key: session.stagingKey, handle: handle);
       throw StateError('The upload was not recorded: ${refusal.message}');
     }
-    return StartedUpload(session.token, expiresAt: expiresAt);
+    return StartedUpload(token: session.token, expiresAt: expiresAt);
   }
 
   /// The upload [token] names, which [PendingUploadKey.require] reads.
@@ -169,11 +169,7 @@ final class PendingUploads {
 
   /// The upload [token] names, sent to [path] by [account], for
   /// [PendingUploadKey.require].
-  static Future<PendingUpload> _require(
-    String token, {
-    required String path,
-    required String? account,
-  }) async {
+  static Future<PendingUpload> _require({required String token, required String path, required String? account}) async {
     final session = uploadSessionOf(token);
     final upload = session == null ? null : await pendingUploadTable.key(PendingUploadId(session.id)).get();
     if (upload == null || upload.path != path || upload.account != account || !upload.expiresAt.isAfter(Clock.now())) {
@@ -211,9 +207,9 @@ final class PendingUploads {
         return last ? UploadComplete(upload) : UploadPartial(upload.received);
       case UploadAppend(part: final number, :final last):
         await _store.sendResumable(
-          _stagingKeyOf(upload),
-          upload.handle,
-          part,
+          key: _stagingKeyOf(upload),
+          handle: upload.handle,
+          part: part,
           number: number,
           offset: offset,
           total: upload.byteSize,
@@ -273,7 +269,7 @@ final class PendingUploads {
   /// store, the file they may already make, then its row.
   Future<void> cancel(PendingUpload upload) async {
     final key = _stagingKeyOf(upload);
-    await _store.abortResumable(key, upload.handle);
+    await _store.abortResumable(key: key, handle: upload.handle);
     await _store.keys([key], visibility: Visibility.private).delete();
     await _forget(upload.id);
   }
@@ -290,11 +286,11 @@ final class PendingUploads {
       if (claimed case Written(value: 1)) {
         final key = _stagingKeyOf(upload);
         try {
-          await _store.abortResumable(key, upload.handle);
+          await _store.abortResumable(key: key, handle: upload.handle);
           await _store.keys([key], visibility: Visibility.private).delete();
         } on Object catch (error) {
           _log.warning(
-            'expired upload not abandoned',
+            message: 'expired upload not abandoned',
             fields: {'upload': upload.id, 'error': '$error'},
           );
         }
@@ -330,7 +326,7 @@ final class PendingUploadKey {
   /// expired, or when it belongs to another path or another account, the
   /// same refusal for all, so that a guess learns nothing.
   Future<PendingUpload> require({required String path, required String? account}) =>
-      PendingUploads._require(_token, path: path, account: account);
+      PendingUploads._require(token: _token, path: path, account: account);
 }
 
 /// An upload [PendingUploads.start] opened: the token its client sends with
@@ -344,7 +340,7 @@ final class StartedUpload {
   final DateTime expiresAt;
 
   /// The upload of [token], expiring at [expiresAt].
-  const StartedUpload(this.token, {required this.expiresAt});
+  const StartedUpload({required this.token, required this.expiresAt});
 }
 
 /// What an upload holds after a part.

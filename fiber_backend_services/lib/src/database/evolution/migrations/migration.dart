@@ -81,7 +81,7 @@ final class Migration {
   /// Its number is its place in the list, from 1: a migration is added at
   /// the end, never inserted, removed or moved, and the checksum recorded
   /// for each number stops the start-up when one is.
-  const Migration(this.name, this.sql) : transactional = true;
+  const Migration({required this.name, required this.sql}) : transactional = true;
 
   /// The migration named [name] that runs [sql], one statement, outside a
   /// transaction: `CREATE INDEX CONCURRENTLY IF NOT EXISTS ...`, which

@@ -46,7 +46,7 @@ final class ArrayComparison extends Condition {
   final List<Object?> values;
 
   /// The rows whose list [column] meets [operator] with [values].
-  const ArrayComparison(this.column, this.operator, this.values);
+  const ArrayComparison({required this.column, required this.operator, required this.values});
 
   @override
   void encode(QueryWriter writer) => writer.array(column, operator.index, values);
@@ -69,7 +69,7 @@ final class JsonComparison extends Condition {
   final String value;
 
   /// The rows whose [column] meets [operator] with [value].
-  const JsonComparison(this.column, this.operator, this.value);
+  const JsonComparison({required this.column, required this.operator, required this.value});
 
   @override
   void encode(QueryWriter writer) => writer.json(column, operator.index, value);
@@ -94,10 +94,10 @@ enum ArrayOperator {
 /// parameter is cast to so that Postgres picks the operator of `jsonb`.
 enum JsonOperator {
   /// The column has the text as a top-level key, `?`.
-  hasKey('?', '::text'),
+  hasKey(sql: '?', cast: '::text'),
 
   /// The column holds the JSON value, `@>`.
-  contains('@>', '::jsonb');
+  contains(sql: '@>', cast: '::jsonb');
 
   /// The operator in SQL.
   final String sql;
@@ -106,5 +106,5 @@ enum JsonOperator {
   final String cast;
 
   /// An operator written [sql], its parameter cast with [cast].
-  const JsonOperator(this.sql, this.cast);
+  const JsonOperator({required this.sql, required this.cast});
 }

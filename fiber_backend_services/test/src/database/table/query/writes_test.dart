@@ -42,11 +42,11 @@ void main() {
     test(
       'refuses a value its column cannot read as invalid, naming no value',
       () async {
-        final note = ok(await noteTable.insert(noteDraft('kept')));
+        final note = ok(await noteTable.insert(noteDraft(body: 'kept')));
         final row = noteTable.where((o) => o.id.eq(note.id));
         final results = {
           'an insert of NUL': await noteTable.insert(
-            noteDraft('secret\u0000'),
+            noteDraft(body: 'secret\u0000'),
           ),
           'an update to NUL': await row.update((o) => o.body('secret\u0000')),
           'an upsert of NUL': await noteTable.save(
@@ -80,7 +80,7 @@ void main() {
     test(
       'counts each batch write in the version and the time of change',
       () async {
-        final first = ok(await noteTable.insert(noteDraft('first')));
+        final first = ok(await noteTable.insert(noteDraft(body: 'first')));
         final upserted = ok(
           await noteTable.all.save([
             NoteDraft(id: first.id, body: 'upserted'),
@@ -90,7 +90,7 @@ void main() {
         expect(upserted.version, 2, reason: 'an upsert that replaces counts a write');
         expect(upserted.changedAt.isAfter(first.changedAt), isTrue);
         expect(
-          ok(await noteTable.all.update([KeyedUpdate(first.id, values: (o) => o.body('each'))])),
+          ok(await noteTable.all.update([KeyedUpdate(key: first.id, values: (o) => o.body('each'))])),
           1,
         );
         final updated = (await noteTable.key(first.id).get())!;
@@ -111,23 +111,26 @@ void main() {
     test(
       'sets other values on each row by its key, in one statement',
       () async {
-        final inserted = await asCaller(account(alice), () async {
-          final mine = ok(await orderTable.insert(orderDraft()));
-          final also = ok(await orderTable.insert(orderDraft()));
-          return [mine, also];
-        });
+        final inserted = await asCaller(
+          caller: account(alice),
+          body: () async {
+            final mine = ok(await orderTable.insert(orderDraft()));
+            final also = ok(await orderTable.insert(orderDraft()));
+            return [mine, also];
+          },
+        );
         final mine = inserted.first;
         final also = inserted.last;
         final bobs = await asCaller(
-          account(bob),
-          () async => ok(await orderTable.insert(orderDraft())),
+          caller: account(bob),
+          body: () async => ok(await orderTable.insert(orderDraft())),
         );
         final changed = await asCaller(
-          account(alice),
-          () => orderTable.all.update([
-            KeyedUpdate(mine.id, values: (o) => o.status('shipped')..note('fast')),
-            KeyedUpdate(also.id, values: (o) => o.status('cancelled')..note(null)),
-            KeyedUpdate(bobs.id, values: (o) => o.status('stolen')..note('x')),
+          caller: account(alice),
+          body: () => orderTable.all.update([
+            KeyedUpdate(key: mine.id, values: (o) => o.status('shipped')..note('fast')),
+            KeyedUpdate(key: also.id, values: (o) => o.status('cancelled')..note(null)),
+            KeyedUpdate(key: bobs.id, values: (o) => o.status('stolen')..note('x')),
           ]),
         );
         expect(ok(changed), 2, reason: "bob's row stays out of alice's write");
@@ -140,8 +143,8 @@ void main() {
         expect(rows[bobs.id], 'new null');
         expect(
           () => orderTable.all.update([
-            KeyedUpdate(mine.id, values: (o) => o.status('a')),
-            KeyedUpdate(also.id, values: (o) => o.note('b')),
+            KeyedUpdate(key: mine.id, values: (o) => o.status('a')),
+            KeyedUpdate(key: also.id, values: (o) => o.note('b')),
           ]),
           throwsArgumentError,
           reason: 'every row sets the same columns',
@@ -151,29 +154,32 @@ void main() {
 
     test(
       'adds to a column in the database, losing no concurrent write',
-      () => asCaller(account(alice), () async {
-        final order = ok(await orderTable.insert(orderDraft()));
-        final one = orderTable.where((o) => o.id.eq(order.id));
-        await Future.wait([
-          for (var i = 0; i < 10; i++) one.update((o) => o.incrementTotal(-1)),
-        ]);
-        expect((await orderTable.key(order.id).get())?.total, 90);
-        ok(await one.update((o) => o.status('paid')..incrementTotal(5)));
-        final read = (await orderTable.key(order.id).get())!;
-        expect(read.status, 'paid');
-        expect(read.total, 95);
-        expect(
-          refusalKind(await one.update((o) => o.incrementTotal(1 << 31))),
-          RefusalKind.invalid,
-          reason: 'a sum past the range of the column is refused',
-        );
-      }),
+      () => asCaller(
+        caller: account(alice),
+        body: () async {
+          final order = ok(await orderTable.insert(orderDraft()));
+          final one = orderTable.where((o) => o.id.eq(order.id));
+          await Future.wait([
+            for (var i = 0; i < 10; i++) one.update((o) => o.incrementTotal(-1)),
+          ]);
+          expect((await orderTable.key(order.id).get())?.total, 90);
+          ok(await one.update((o) => o.status('paid')..incrementTotal(5)));
+          final read = (await orderTable.key(order.id).get())!;
+          expect(read.status, 'paid');
+          expect(read.total, 95);
+          expect(
+            refusalKind(await one.update((o) => o.incrementTotal(1 << 31))),
+            RefusalKind.invalid,
+            reason: 'a sum past the range of the column is refused',
+          );
+        },
+      ),
     );
 
     test(
       'writes over the row of the same unique value, keeping its key',
       () async {
-        final first = ok(await noteTable.insert(noteDraft('same body')));
+        final first = ok(await noteTable.insert(noteDraft(body: 'same body')));
         final replaced = ok(
           await noteTable.body('same body').save(NoteDraft(id: NoteId(Identifier.next()), body: 'same body')),
         );
@@ -190,7 +196,7 @@ void main() {
     test(
       'finds a row by a unique column, on the table and on a session',
       () async {
-        final kept = ok(await noteTable.insert(noteDraft('unique body')));
+        final kept = ok(await noteTable.insert(noteDraft(body: 'unique body')));
         expect((await noteTable.body('unique body').get())?.id, kept.id);
         expect(
           (await noteTable.body('unique body').get())?.id,
@@ -204,14 +210,14 @@ void main() {
       'a value its column cannot hold is refused before it is sent, naming its field',
       () async {
         final inserted = await asCaller(
-          account(alice),
-          () => orderTable.insert(orderDraft(total: 1 << 31)),
+          caller: account(alice),
+          body: () => orderTable.insert(orderDraft(total: 1 << 31)),
         );
         expect(refusalKind(inserted), RefusalKind.invalid);
         expect((inserted as Rejected<Order>).refusal.field, 'total');
         final order = await asCaller(
-          account(alice),
-          () async => ok(await orderTable.insert(orderDraft())),
+          caller: account(alice),
+          body: () async => ok(await orderTable.insert(orderDraft())),
         );
         final updated = await orderTable
             .unscoped(testSystem)
@@ -227,12 +233,12 @@ void main() {
 
     test('a note follows its order out, and names only an order', () async {
       final order = await asCaller(
-        account(alice),
-        () async => ok(await orderTable.insert(orderDraft())),
+        caller: account(alice),
+        body: () async => ok(await orderTable.insert(orderDraft())),
       );
-      ok(await noteTable.insert(noteDraft('kept', orderId: order.id)));
+      ok(await noteTable.insert(noteDraft(body: 'kept', orderId: order.id)));
       final stray = await noteTable.insert(
-        noteDraft('stray', orderId: OrderId(Identifier.next())),
+        noteDraft(body: 'stray', orderId: OrderId(Identifier.next())),
       );
       expect(refusalKind(stray), RefusalKind.conflict);
       ok(
@@ -244,8 +250,8 @@ void main() {
     test(
       'a unique refusal is a conflict that names no constraint',
       () async {
-        ok(await noteTable.insert(noteDraft('same')));
-        final duplicate = await noteTable.insert(noteDraft('same'));
+        ok(await noteTable.insert(noteDraft(body: 'same')));
+        final duplicate = await noteTable.insert(noteDraft(body: 'same'));
         expect(refusalKind(duplicate), RefusalKind.conflict);
         expect(
           (duplicate as Rejected<Note>).refusal.message,
@@ -258,13 +264,13 @@ void main() {
       'a value the typed rule of its column refuses is invalid before it is sent',
       () async {
         final negative = await asCaller(
-          account(alice),
-          () => orderTable.insert(orderDraft(total: -1)),
+          caller: account(alice),
+          body: () => orderTable.insert(orderDraft(total: -1)),
         );
         expect(refusalKind(negative), RefusalKind.invalid);
         expect((negative as Rejected<Order>).refusal.field, 'total');
         expect(
-          await asCaller(account(alice), () => orderTable.all.count()),
+          await asCaller(caller: account(alice), body: () => orderTable.all.count()),
           0,
           reason: 'nothing reached the database',
         );
@@ -273,7 +279,7 @@ void main() {
 
     test('a value with SQL in it is stored verbatim', () async {
       const hostile = "x'); DROP TABLE notes; --";
-      ok(await noteTable.insert(noteDraft(hostile)));
+      ok(await noteTable.insert(noteDraft(body: hostile)));
       expect(
         (await noteTable.where((o) => o.body.eq(hostile)).one())?.body,
         hostile,
@@ -287,9 +293,9 @@ void main() {
 
     test('all.insert writes every row or none', () async {
       final result = await noteTable.all.insert([
-        noteDraft('a'),
-        noteDraft('b'),
-        noteDraft('a'),
+        noteDraft(body: 'a'),
+        noteDraft(body: 'b'),
+        noteDraft(body: 'a'),
       ]);
       expect(refusalKind(result), RefusalKind.conflict);
       expect(await noteTable.all.get(), isEmpty);
@@ -300,62 +306,68 @@ void main() {
     test(
       'inserts the missing rows, upserts all or none, deletes by keys',
       () async {
-        await asCaller(account(alice), () async {
-          final first = ok(await orderTable.insert(orderDraft(total: 1)));
-          final again = orderDraft(total: 9);
-          final fresh = OrderDraft(
-            id: OrderId(Identifier.next()),
-            status: 'new',
-            total: 2,
-          );
-          final added = ok(
-            await orderTable.all.insertMissing([
-              OrderDraft(id: first.id, status: 'new', total: 5),
-              fresh,
-            ]),
-          );
-          expect(
-            added.map((order) => order.total).toList(),
-            [2],
-            reason: 'the order whose key is taken is passed over',
-          );
-          final upserted = ok(
-            await orderTable.all.save([
-              OrderDraft(id: first.id, status: 'paid', total: 7),
-              again,
-            ]),
-          );
-          expect(upserted.map((order) => order.total).toSet(), {7, 9});
-          expect((await orderTable.key(first.id).get())!.status, 'paid');
-          expect(
-            ok(await orderTable.keys([first.id, fresh.id, again.id]).delete()),
-            3,
-          );
-          expect(await orderTable.all.count(), 0);
-        });
-        final bobs = await asCaller(
-          account(bob),
-          () async => ok(await orderTable.insert(orderDraft(total: 4))),
-        );
-        await asCaller(account(alice), () async {
-          final mine = orderDraft(total: 1);
-          expect(
-            refusalKind(
-              await orderTable.all.save([
-                mine,
-                OrderDraft(id: bobs.id, status: 'stolen', total: 0),
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            final first = ok(await orderTable.insert(orderDraft(total: 1)));
+            final again = orderDraft(total: 9);
+            final fresh = OrderDraft(
+              id: OrderId(Identifier.next()),
+              status: 'new',
+              total: 2,
+            );
+            final added = ok(
+              await orderTable.all.insertMissing([
+                OrderDraft(id: first.id, status: 'new', total: 5),
+                fresh,
               ]),
-            ),
-            RefusalKind.denied,
-            reason: "an upsert cannot take bob's order",
-          );
-          expect(
-            await orderTable.all.count(),
-            0,
-            reason: 'all or none: her own order was not written either',
-          );
-          expect(ok(await orderTable.keys([bobs.id]).delete()), 0);
-        });
+            );
+            expect(
+              added.map((order) => order.total).toList(),
+              [2],
+              reason: 'the order whose key is taken is passed over',
+            );
+            final upserted = ok(
+              await orderTable.all.save([
+                OrderDraft(id: first.id, status: 'paid', total: 7),
+                again,
+              ]),
+            );
+            expect(upserted.map((order) => order.total).toSet(), {7, 9});
+            expect((await orderTable.key(first.id).get())!.status, 'paid');
+            expect(
+              ok(await orderTable.keys([first.id, fresh.id, again.id]).delete()),
+              3,
+            );
+            expect(await orderTable.all.count(), 0);
+          },
+        );
+        final bobs = await asCaller(
+          caller: account(bob),
+          body: () async => ok(await orderTable.insert(orderDraft(total: 4))),
+        );
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            final mine = orderDraft(total: 1);
+            expect(
+              refusalKind(
+                await orderTable.all.save([
+                  mine,
+                  OrderDraft(id: bobs.id, status: 'stolen', total: 0),
+                ]),
+              ),
+              RefusalKind.denied,
+              reason: "an upsert cannot take bob's order",
+            );
+            expect(
+              await orderTable.all.count(),
+              0,
+              reason: 'all or none: her own order was not written either',
+            );
+            expect(ok(await orderTable.keys([bobs.id]).delete()), 0);
+          },
+        );
       },
     );
 
@@ -363,7 +375,7 @@ void main() {
       'refuses as invalid an upsert of a list that holds one key twice, and '
       'leaves the transaction usable',
       () async {
-        final first = ok(await noteTable.insert(noteDraft('first')));
+        final first = ok(await noteTable.insert(noteDraft(body: 'first')));
         final twice = [
           NoteDraft(id: first.id, body: 'once'),
           NoteDraft(id: first.id, body: 'twice'),
@@ -375,7 +387,7 @@ void main() {
         );
         final inside = await Database.transaction(() async {
           final refused = refusalKind(await noteTable.all.save(twice));
-          ok(await noteTable.insert(noteDraft('after')));
+          ok(await noteTable.insert(noteDraft(body: 'after')));
           return refused;
         });
         expect(inside, RefusalKind.invalid, reason: 'inside a transaction');

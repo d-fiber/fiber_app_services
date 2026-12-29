@@ -85,7 +85,7 @@ sealed class Contact {
   /// account with neither.
   static ReachedContact? reaching(Account account) {
     for (final contact in all) {
-      if (contact.addressOf(account) case final address?) return ReachedContact(contact, address: address);
+      if (contact.addressOf(account) case final address?) return ReachedContact(contact: contact, address: address);
     }
     return null;
   }
@@ -117,10 +117,10 @@ sealed class Contact {
 
   /// [raw] as this contact stores it, or null when it is not an address
   /// of this contact that [role] accepts.
-  String? normalize(AuthClient role, String raw);
+  String? normalize({required AuthClient role, required String raw});
 
   /// The account of the role [role] that holds [address], or null.
-  Future<Account?> holder(String role, String address);
+  Future<Account?> holder({required String role, required String address});
 
   /// The address [account] holds on this contact, or null.
   String? addressOf(Account account);
@@ -130,16 +130,16 @@ sealed class Contact {
 
   /// A new account of [role] whose only address is [address] on this
   /// contact, proven at [now], as a code sent to it just did.
-  Account newAccount(AccountId id, String role, String address, DateTime now);
+  Account newAccount({required AccountId id, required String role, required String address, required DateTime now});
 
   /// Counts [account] as holding a proven address on this contact as of
   /// [now], unless it changed its address meanwhile, and answers the
   /// account as written.
-  Future<WriteResult<List<Account>>> markProven(Account account, DateTime now);
+  Future<WriteResult<List<Account>>> markProven({required Account account, required DateTime now});
 
   /// Gives the account [id] the address [address] on this contact, proven
   /// at [now].
-  Future<WriteResult<int>> replace(AccountId id, String address, DateTime now);
+  Future<WriteResult<int>> replace({required AccountId id, required String address, required DateTime now});
 
   /// The limit of the codes one caller asks for [role] on this contact,
   /// counted apart from the codes of the other contact.
@@ -147,17 +147,17 @@ sealed class Contact {
 
   /// The limits a code sent to [address] for [role] counts on, beyond the
   /// limits of the flow that sends it.
-  List<BucketLimit> limitsOf(AuthClient role, String address);
+  List<BucketLimit> limitsOf({required AuthClient role, required String address});
 
   /// Sends [address] the code [secret] of [purpose] in [role], about
   /// [accountId] once the account exists, through [messages].
   ///
   /// Throws a [StateError] when nothing can carry it: no mail, or no SMS,
   /// is open, a mistake of the project rather than of the caller.
-  Future<void> deliver(
-    AuthMessages messages,
-    AuthClient role,
-    TokenPurpose purpose, {
+  Future<void> deliver({
+    required AuthMessages messages,
+    required AuthClient role,
+    required TokenPurpose purpose,
     required String address,
     required String secret,
     AccountId? accountId,
@@ -177,5 +177,5 @@ final class ReachedContact {
   final String address;
 
   /// The [contact] of the account, at [address].
-  const ReachedContact(this.contact, {required this.address});
+  const ReachedContact({required this.contact, required this.address});
 }

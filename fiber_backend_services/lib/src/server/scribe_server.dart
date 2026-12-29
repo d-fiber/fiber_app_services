@@ -166,7 +166,7 @@ abstract base class ScribeServer {
   /// `MAX_CONCURRENT_REQUESTS` out of bounds, or a `CORS_ORIGINS` that is
   /// not a list of origins, stops the server with a `ConfigurationError`
   /// that names the variable, before a service starts or a migration runs.
-  Future<void> run(ServerMode mode) => runServer(this, mode: mode);
+  Future<void> run(ServerMode mode) => runServer(server: this, mode: mode);
 
   /// Creates or releases nothing, for a server without services.
   static Future<void> _nothing() async {}

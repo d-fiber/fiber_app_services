@@ -92,7 +92,7 @@ abstract final class CapabilitiesStartup {
     if (!Environment.isCurrentSet) Environment.current = Environment.withFile(const {});
     final environment = Environment.current;
     final setup = CapabilitySetup(
-      environment,
+      environment: environment,
       isolates: isolates,
       queues: project.queues,
       crons: project.crons,
@@ -116,7 +116,7 @@ abstract final class CapabilitiesStartup {
         case RegisterModelsStep():
           project.registerModels?.call();
         case RegisterTablesStep(:final tables):
-          registerCapabilityTables(tables, app: project.registerMigrations);
+          registerCapabilityTables(tables: tables, app: project.registerMigrations);
         case MigrateStep():
           await DatabaseCapability.migrate();
       }

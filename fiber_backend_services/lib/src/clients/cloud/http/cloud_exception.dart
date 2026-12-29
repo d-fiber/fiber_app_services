@@ -65,5 +65,5 @@ final class CloudRefusal extends CloudException {
   final int status;
 
   /// A refusal with the HTTP [status], explained by [message].
-  const CloudRefusal(this.status, String message) : super(message);
+  const CloudRefusal({required this.status, required String message}) : super(message);
 }

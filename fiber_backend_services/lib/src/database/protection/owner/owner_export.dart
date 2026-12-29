@@ -60,12 +60,15 @@ Stream<ExportedRow> exportOwnerRows(String ownerId) async* {
     List<Object?>? after;
     while (true) {
       final rows = await Postgres.execute(
-        after == null ? export.first : export.after,
-        [ownerId, ...?after],
+        sql: after == null ? export.first : export.after,
+        parameters: [ownerId, ...?after],
         scope: RowScope.system(),
       );
       for (final found in rows) {
-        yield ExportedRow(schema.name, row: _exported(schema.name, export, found[0]! as Map<String, Object?>));
+        yield ExportedRow(
+          table: schema.name,
+          row: _exported(table: schema.name, export: export, row: found[0]! as Map<String, Object?>),
+        );
       }
       if (rows.length < export.page) break;
       after = rows.last.sublist(1);
@@ -76,7 +79,11 @@ Stream<ExportedRow> exportOwnerRows(String ownerId) async* {
 /// [row] of [table] as [export] gives it: without its secrets, each column
 /// the kit says decrypted with the key of its table and column, since the
 /// person it is about receives it.
-Map<String, Object?> _exported(String table, TableExport export, Map<String, Object?> row) => {
+Map<String, Object?> _exported({
+  required String table,
+  required TableExport export,
+  required Map<String, Object?> row,
+}) => {
   for (final column in export.columns)
     column.name: column.isDecrypted && row[column.name] != null
         ? pgDecrypt(row[column.name], '$table.${column.name}')
@@ -100,5 +107,5 @@ final class ExportedRow {
   final Map<String, Object?> row;
 
   /// The [row] of [table].
-  const ExportedRow(this.table, {required this.row});
+  const ExportedRow({required this.table, required this.row});
 }

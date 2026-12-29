@@ -37,28 +37,32 @@ Object? _throughJson(Object? value) => jsonDecode(jsonEncode(value));
 void main() {
   test('reads back every range it writes, through JSON', () {
     for (final each in [
-      const _RoundTrip(PgRange(1, 10), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
-      const _RoundTrip(PgRange<int>.empty(), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
-      const _RoundTrip(PgRange(null, 5, upperInclusive: true), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
+      const _RoundTrip(range: PgRange(lower: 1, upper: 10), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
+      const _RoundTrip(range: PgRange<int>.empty(), encode: pgEncodeIntRange, decode: pgDecodeIntRange),
+      const _RoundTrip(
+        range: PgRange(lower: null, upper: 5, upperInclusive: true),
+        encode: pgEncodeIntRange,
+        decode: pgDecodeIntRange,
+      ),
       _RoundTrip(
-        PgRange(Decimal.parse('1.50'), Decimal.parse('2.25')),
+        range: PgRange(lower: Decimal.parse('1.50'), upper: Decimal.parse('2.25')),
         encode: pgEncodeNumericRange,
         decode: pgDecodeNumericRange,
       ),
       _RoundTrip(
-        PgRange(DateTime.utc(2026, 10), DateTime.utc(2026, 10, 5)),
+        range: PgRange(lower: DateTime.utc(2026, 10), upper: DateTime.utc(2026, 10, 5)),
         encode: pgEncodeDateRange,
         decode: pgDecodeDateRange,
       ),
       _RoundTrip(
-        PgRange(DateTime.utc(2026, 10, 1, 9, 30), null),
+        range: PgRange(lower: DateTime.utc(2026, 10, 1, 9, 30), upper: null),
         encode: pgEncodeTimestampRange,
         decode: pgDecodeTimestampRange,
       ),
       _RoundTrip(
-        PgRange(
-          DateTime.utc(2026, 10, 1, 9, 0, 0, 500),
-          DateTime.utc(2026, 10, 2),
+        range: PgRange(
+          lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500),
+          upper: DateTime.utc(2026, 10, 2),
           lowerInclusive: false,
         ),
         encode: pgEncodeTimestamptzRange,
@@ -78,16 +82,16 @@ void main() {
   });
 
   test('reads a range as Postgres writes it, in any time zone', () {
-    expect(pgDecodeIntRange('[1,11)'), const PgRange(1, 11));
-    expect(pgDecodeIntRange('(,6)'), const PgRange<int>(null, 6));
+    expect(pgDecodeIntRange('[1,11)'), const PgRange(lower: 1, upper: 11));
+    expect(pgDecodeIntRange('(,6)'), const PgRange<int>(lower: null, upper: 6));
     expect(pgDecodeIntRange('empty').isEmpty, isTrue);
     expect(
       pgDecodeTimestamptzRange(
         '["2026-10-01 11:00:00.5+02","2026-10-02 09:00:00+00")',
       ),
       PgRange(
-        DateTime.utc(2026, 10, 1, 9, 0, 0, 500),
-        DateTime.utc(2026, 10, 2, 9),
+        lower: DateTime.utc(2026, 10, 1, 9, 0, 0, 500),
+        upper: DateTime.utc(2026, 10, 2, 9),
       ),
     );
   });
@@ -113,5 +117,5 @@ final class _RoundTrip {
   final Function encode;
   final Function decode;
 
-  const _RoundTrip(this.range, {required this.encode, required this.decode});
+  const _RoundTrip({required this.range, required this.encode, required this.decode});
 }

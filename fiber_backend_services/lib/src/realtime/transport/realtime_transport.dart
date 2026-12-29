@@ -78,7 +78,7 @@ final class KeptEvents {
   final bool isComplete;
 
   /// The kept [events], every one published since when [isComplete].
-  const KeptEvents(this.events, {required this.isComplete});
+  const KeptEvents({required this.events, required this.isComplete});
 }
 
 /// How a realtime bus reaches the other instances: Valkey in production,
@@ -99,7 +99,7 @@ abstract interface class RealtimeTransport {
   Future<void> get ready;
 
   /// Sends [payload] on [topicId] to every instance, this one included.
-  Future<void> publish(String topicId, String payload);
+  Future<void> publish({required String topicId, required String payload});
 
   /// Keeps [payload] among the last [keep] events of [family], then sends
   /// it on [topicId] to every instance with its place, in one step, and
@@ -107,9 +107,9 @@ abstract interface class RealtimeTransport {
   ///
   /// Keeping and sending go together, so no instance receives an event a
   /// replay would not find, nor finds one no instance received.
-  Future<String> publishKept(
-    String topicId,
-    String payload, {
+  Future<String> publishKept({
+    required String topicId,
+    required String payload,
     required String family,
     required int keep,
   });
@@ -120,11 +120,7 @@ abstract interface class RealtimeTransport {
   /// They are not when events after [after] were dropped to keep the
   /// family to its bound, when a gap was marked since ([markGap]), when more than
   /// [limit] wait, or when the family keeps nothing at all any more.
-  Future<KeptEvents> keptAfter(
-    String family,
-    String after, {
-    required int limit,
-  });
+  Future<KeptEvents> keptAfter({required String family, required String after, required int limit});
 
   /// Marks among the events of [family] that some were never published,
   /// so that a replay across this moment says it is not whole.
@@ -132,7 +128,7 @@ abstract interface class RealtimeTransport {
 
   /// Sends [payload], a change of who is on [topicId], to every instance,
   /// this one included, on a channel of its own.
-  Future<void> publishPresence(String topicId, String payload);
+  Future<void> publishPresence({required String topicId, required String payload});
 
   /// The presences held on [topicId], each a JSON text by the reference of
   /// its socket.
@@ -140,15 +136,11 @@ abstract interface class RealtimeTransport {
 
   /// Holds [entries] on [topicId], JSON texts by the reference of their
   /// socket, and keeps the whole topic [keep] long unless held again.
-  Future<void> holdPresence(
-    String topicId,
-    Map<String, String> entries, {
-    required Duration keep,
-  });
+  Future<void> holdPresence({required String topicId, required Map<String, String> entries, required Duration keep});
 
   /// Removes the presence of the socket [ref] from [topicId], and answers
   /// whether it was there, so that only one instance tells its departure.
-  Future<bool> dropPresence(String topicId, String ref);
+  Future<bool> dropPresence({required String topicId, required String ref});
 
   /// Stops sending and receiving.
   Future<void> dispose();

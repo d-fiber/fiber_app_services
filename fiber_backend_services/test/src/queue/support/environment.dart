@@ -31,7 +31,7 @@ import 'dart:io';
 
 /// The value of the test variable [name], or a failure that says how to
 /// start what it points at.
-String testUrl(String name, String example) {
+String testUrl({required String name, required String example}) {
   final url = Platform.environment[name];
   if (url == null || url.isEmpty) {
     throw StateError(
@@ -44,16 +44,16 @@ String testUrl(String name, String example) {
 }
 
 /// The Valkey of the dev stack.
-String valkeyTestUrl() => testUrl('VALKEY_TEST_URL', 'valkey://:backend@127.0.0.1:56379');
+String valkeyTestUrl() => testUrl(name: 'VALKEY_TEST_URL', example: 'valkey://:backend@127.0.0.1:56379');
 
 /// The SQS emulator of the dev stack.
 String sqsTestUrl() => testUrl(
-  'SQS_TEST_URL',
-  'sqs://us-east-1?endpoint=http://127.0.0.1:59400&create=true',
+  name: 'SQS_TEST_URL',
+  example: 'sqs://us-east-1?endpoint=http://127.0.0.1:59400&create=true',
 );
 
 /// The Pub/Sub emulator of the dev stack.
 String pubSubTestUrl() => testUrl(
-  'PUBSUB_TEST_URL',
-  'pubsub://fiber-test?emulator=127.0.0.1:59401&create=true',
+  name: 'PUBSUB_TEST_URL',
+  example: 'pubsub://fiber-test?emulator=127.0.0.1:59401&create=true',
 );

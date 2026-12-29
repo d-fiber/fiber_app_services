@@ -56,13 +56,13 @@ final class _Output implements Stdout {
   Object? noSuchMethod(Invocation invocation) => null;
 }
 
-Future<T> _capturingOutput<T>(_Output output, {required Future<T> Function() body}) => IOOverrides.runZoned(
+Future<T> _capturingOutput<T>({required _Output output, required Future<T> Function() body}) => IOOverrides.runZoned(
   body,
   stdout: () => output,
   stderr: () => output,
 );
 
-Future<String> _exchange(int port, {required String request}) async {
+Future<String> _exchange({required int port, required String request}) async {
   final socket = await Socket.connect('127.0.0.1', port);
   socket.write(request);
   final received = <int>[];
@@ -112,7 +112,7 @@ final class _Dripped {
   final bool isClosed;
   final Duration elapsed;
 
-  const _Dripped(this.text, {required this.isClosed, required this.elapsed});
+  const _Dripped({required this.text, required this.isClosed, required this.elapsed});
 }
 
 /// Sends [head], then [drop] every 100 ms until the server closes the
@@ -123,11 +123,7 @@ final class _Dripped {
 /// connection is closed, and the error of a write already queued, which
 /// the socket reports on its `done`, is the expected sign of the cut, not
 /// a failure of the test.
-Future<_Dripped> _dripping(
-  int port, {
-  required String head,
-  List<int> drop = const [0x41],
-}) async {
+Future<_Dripped> _dripping({required int port, required String head, List<int> drop = const [0x41]}) async {
   final stopwatch = Stopwatch()..start();
   final socket = await Socket.connect('127.0.0.1', port);
   unawaited(socket.done.then<void>((_) {}, onError: (Object _) {}));
@@ -151,7 +147,7 @@ Future<_Dripped> _dripping(
     socket.destroy();
   }
   return _Dripped(
-    utf8.decode(received, allowMalformed: true),
+    text: utf8.decode(received, allowMalformed: true),
     isClosed: isClosed,
     elapsed: stopwatch.elapsed,
   );
@@ -238,7 +234,7 @@ void main() => group('serve', () {
       final output = _Output();
 
       final reply = await _capturingOutput(
-        output,
+        output: output,
         body: () => send(
           (_) {
             unawaited(
@@ -281,7 +277,7 @@ void main() => group('serve', () {
       addTearDown(() => server.close(force: true));
 
       final exchange = await _dripping(
-        server.port,
+        port: server.port,
         head:
             'POST /_health/live HTTP/1.1\r\nHost: x\r\n'
             'Content-Length: 1000000\r\n\r\n',
@@ -308,7 +304,7 @@ void main() => group('serve', () {
 
       for (final server in [bare, scoped]) {
         final exchange = await _dripping(
-          server.port,
+          port: server.port,
           head:
               'GET /_health/live HTTP/1.1\r\nHost: x\r\n'
               'Transfer-Encoding: chunked\r\n\r\n',
@@ -386,7 +382,7 @@ void main() => group('serve', () {
       addTearDown(() => server.close(force: true));
 
       final answer = await _exchange(
-        server.port,
+        port: server.port,
         request: 'GET / HTTP/1.1\r\nHost: x/admin?\r\nConnection: close\r\n\r\n',
       );
 
@@ -411,7 +407,7 @@ void main() => group('serve', () {
       addTearDown(() => server.close(force: true));
 
       final answer = await _exchange(
-        server.port,
+        port: server.port,
         request:
             'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: Upgrade\r\n'
             'Upgrade: websocket\r\nSec-WebSocket-Version: 13\r\n'
@@ -435,7 +431,7 @@ void main() => group('serve', () {
       addTearDown(() => server.close(force: true));
 
       final answer = await _exchange(
-        server.port,
+        port: server.port,
         request: 'GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n',
       );
 

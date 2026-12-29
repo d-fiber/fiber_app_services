@@ -119,19 +119,19 @@ final class TableSession<
 
   /// A session of [table] on the shared pool, filtered by owner.
   @internal
-  TableSession(TableClient<T, K, W, U, D> table) : this._(table, null);
+  TableSession(TableClient<T, K, W, U, D> table) : this._(table: table, system: null);
 
   /// A session of [table], past the owner filter when [system] is given.
-  TableSession._(super.table, super.system);
+  TableSession._({required super.table, required super.system});
 
   /// This session without the owner filter, for code that [system] proves
   /// serves no account.
   @internal
-  TableSession<T, K, W, U, D> withoutOwnerFilter(System system) => TableSession._(table, system);
+  TableSession<T, K, W, U, D> withoutOwnerFilter(System system) => TableSession._(table: table, system: system);
 
   @override
   AllRows<T, K, W, U, D> get all => AllRows(
-    this,
+    session: this,
     insert: _insert,
     save: _saveAll,
     update: _updateKeyed,
@@ -160,7 +160,7 @@ final class TableSession<
   /// An empty list selects no row. Throws an [ArgumentError] past
   /// [maxBatch] keys.
   FilteredQuery<T, W, U> keys(List<K> keys) {
-    _requireBatch(keys.length, 'keys');
+    _requireBatch(length: keys.length, name: 'keys');
     return all.whereKeys(keys.map(table.keyValues).toList());
   }
 

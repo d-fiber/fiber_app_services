@@ -55,7 +55,7 @@ final class CursorRequest {
     String? after,
     int maxSize = 100,
   }) {
-    checkPageSize(size, maxSize);
+    checkPageSize(size: size, maxSize: maxSize);
     if (after != null && after.length > 4096) {
       throw const Refusal.invalid(
         'the cursor is not one of ours',
@@ -80,7 +80,7 @@ final class CursorRequest {
   }) {
     return CursorRequest(
       after: query['after'],
-      size: readQueryNumber(query, 'size', defaultSize),
+      size: readQueryNumber(query: query, name: 'size', fallback: defaultSize),
       maxSize: maxSize,
     );
   }
@@ -100,10 +100,11 @@ final class CursorPage<T> {
 
   /// The page of [items], followed by the page after [next], or the last
   /// one when [next] is null.
-  const CursorPage(this.items, this.next);
+  const CursorPage({required this.items, required this.next});
 
   /// This page with each item turned by [convert], the same cursor kept.
-  CursorPage<U> map<U>(U Function(T item) convert) => CursorPage(List<U>.unmodifiable(items.map(convert)), next);
+  CursorPage<U> map<U>(U Function(T item) convert) =>
+      CursorPage(items: List<U>.unmodifiable(items.map(convert)), next: next);
 
   /// The page as it goes on the wire, each item turned by [item].
   Map<String, Object?> toJson(Object? Function(T value) item) => {

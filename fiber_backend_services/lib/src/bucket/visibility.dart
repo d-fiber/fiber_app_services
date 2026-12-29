@@ -45,15 +45,15 @@ enum Visibility {
   /// Read without a token, at a stable address that an `<img>`, an email
   /// or a CDN can keep, and cached for an hour: the address of a new
   /// version changes with its checksum.
-  public(cacheControl: 'public, max-age=3600'),
+  public('public, max-age=3600'),
 
   /// Read only through a signed address, short-lived, that the route hands
   /// out once it has checked the caller's right, and never cached.
-  private(cacheControl: 'private, no-store');
+  private('private, no-store');
 
   /// The `Cache-Control` an object of this visibility is written with.
   final String cacheControl;
 
   /// A visibility whose objects are served with [cacheControl].
-  const Visibility({required this.cacheControl});
+  const Visibility(this.cacheControl);
 }

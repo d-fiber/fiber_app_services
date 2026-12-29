@@ -131,11 +131,7 @@ String _keyOf(String presented) => IdempotencyKeys(Valkey.client).keyOf(
 
 Handler _serving(_Orders route) => const Pipeline().addMiddleware(requestScope()).addHandler(Endpoints([route]).call);
 
-Future<Reply> _post(
-  _Orders route, {
-  required String body,
-  String? key,
-}) => send(
+Future<Reply> _post({required _Orders route, required String body, String? key}) => send(
   _serving(route),
   method: 'POST',
   path: '/',
@@ -159,8 +155,8 @@ void main() {
     final route = _Orders();
     final key = _newKey();
 
-    final first = await _post(route, body: 'milk', key: key);
-    final again = await _post(route, body: 'milk', key: key);
+    final first = await _post(route: route, body: 'milk', key: key);
+    final again = await _post(route: route, body: 'milk', key: key);
 
     expect(route.runs, 1);
     expect(first.status, 201);
@@ -174,9 +170,9 @@ void main() {
   test('refuses a key sent again with another body', () async {
     final route = _Orders();
     final key = _newKey();
-    await _post(route, body: 'milk', key: key);
+    await _post(route: route, body: 'milk', key: key);
 
-    final other = await _post(route, body: 'bread', key: key);
+    final other = await _post(route: route, body: 'bread', key: key);
 
     expect(other.status, 409);
     expect(other.body, contains('another body'));
@@ -217,13 +213,13 @@ void main() {
     addTearDown(_initializeUnprefixed);
 
     await Valkey.initialize(_withPrefix('staging-'));
-    final staging = await _post(route, body: 'milk', key: key);
+    final staging = await _post(route: route, body: 'milk', key: key);
     final stored = await Valkey.client.command([
       'KEYS',
       'staging-scribe:idempotency:*',
     ]);
     await Valkey.initialize(_withPrefix('production-'));
-    final production = await _post(route, body: 'bread', key: key);
+    final production = await _post(route: route, body: 'bread', key: key);
 
     expect(staging.status, 201);
     expect(staging.body, 'order 1 of milk');
@@ -236,9 +232,9 @@ void main() {
     final route = _Orders()..hold = Completer();
     final key = _newKey();
 
-    final first = _post(route, body: 'milk', key: key);
+    final first = _post(route: route, body: 'milk', key: key);
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    final second = await _post(route, body: 'milk', key: key);
+    final second = await _post(route: route, body: 'milk', key: key);
     route.hold!.complete();
 
     expect(second.status, 409);
@@ -250,8 +246,8 @@ void main() {
     final route = _Orders();
     final key = _newKey();
 
-    expect((await _post(route, body: 'break', key: key)).status, 500);
-    expect((await _post(route, body: 'break', key: key)).status, 500);
+    expect((await _post(route: route, body: 'break', key: key)).status, 500);
+    expect((await _post(route: route, body: 'break', key: key)).status, 500);
 
     expect(route.runs, 2);
   });
@@ -259,9 +255,9 @@ void main() {
   test('runs every send without a key, and refuses a key too long', () async {
     final route = _Orders();
 
-    await _post(route, body: 'milk');
-    await _post(route, body: 'milk');
-    final long = await _post(route, body: 'milk', key: 'k' * 256);
+    await _post(route: route, body: 'milk');
+    await _post(route: route, body: 'milk');
+    final long = await _post(route: route, body: 'milk', key: 'k' * 256);
 
     expect(route.runs, 2);
     expect(long.status, 400);

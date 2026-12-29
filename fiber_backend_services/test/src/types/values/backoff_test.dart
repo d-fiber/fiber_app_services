@@ -32,7 +32,7 @@ import 'package:test/test.dart';
 
 void main() {
   test('doubles from the first wait up to the longest', () {
-    const backoff = Backoff(Duration(seconds: 10), max: Duration(minutes: 5));
+    const backoff = Backoff(first: Duration(seconds: 10), max: Duration(minutes: 5));
 
     expect(backoff.after(0), const Duration(seconds: 10));
     expect(backoff.after(1), const Duration(seconds: 10));
@@ -41,7 +41,7 @@ void main() {
   });
 
   test('spreads a wait between its half and itself', () {
-    const backoff = Backoff(Duration(seconds: 10), max: Duration(minutes: 5));
+    const backoff = Backoff(first: Duration(seconds: 10), max: Duration(minutes: 5));
 
     for (var each = 0; each < 1000; each++) {
       expect(
@@ -53,7 +53,7 @@ void main() {
 
   test('spreads a wait of a year without throwing', () {
     const year = Duration(days: 365);
-    const backoff = Backoff(year, max: year);
+    const backoff = Backoff(first: year, max: year);
 
     for (var each = 0; each < 1000; each++) {
       expect(
@@ -66,7 +66,7 @@ void main() {
   test(
     'spreads a wait of zero to zero',
     () => expect(
-      const Backoff(Duration.zero, max: Duration.zero).spreadAfter(4),
+      const Backoff(first: Duration.zero, max: Duration.zero).spreadAfter(4),
       Duration.zero,
     ),
   );

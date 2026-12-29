@@ -45,7 +45,7 @@ Uri _testUrl() {
   return Uri.parse(raw);
 }
 
-Future<void> _openssl(Directory directory, List<String> arguments) async {
+Future<void> _openssl({required Directory directory, required List<String> arguments}) async {
   final result = await Process.run(
     'openssl',
     arguments,
@@ -56,9 +56,9 @@ Future<void> _openssl(Directory directory, List<String> arguments) async {
   }
 }
 
-Future<void> _authority(Directory directory, String name) => _openssl(
-  directory,
-  [
+Future<void> _authority({required Directory directory, required String name}) => _openssl(
+  directory: directory,
+  arguments: [
     'req',
     '-x509',
     '-newkey',
@@ -79,35 +79,41 @@ Future<void> _localhostCertificate(Directory directory) async {
   File(
     '${directory.path}/server.ext',
   ).writeAsStringSync('subjectAltName=DNS:localhost\n');
-  await _openssl(directory, [
-    'req',
-    '-newkey',
-    'rsa:2048',
-    '-nodes',
-    '-keyout',
-    'server.key',
-    '-out',
-    'server.csr',
-    '-subj',
-    '/CN=localhost',
-  ]);
-  await _openssl(directory, [
-    'x509',
-    '-req',
-    '-in',
-    'server.csr',
-    '-days',
-    '1',
-    '-CA',
-    'authority.pem',
-    '-CAkey',
-    'authority.key',
-    '-CAcreateserial',
-    '-extfile',
-    'server.ext',
-    '-out',
-    'server.pem',
-  ]);
+  await _openssl(
+    directory: directory,
+    arguments: [
+      'req',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-keyout',
+      'server.key',
+      '-out',
+      'server.csr',
+      '-subj',
+      '/CN=localhost',
+    ],
+  );
+  await _openssl(
+    directory: directory,
+    arguments: [
+      'x509',
+      '-req',
+      '-in',
+      'server.csr',
+      '-days',
+      '1',
+      '-CA',
+      'authority.pem',
+      '-CAkey',
+      'authority.key',
+      '-CAcreateserial',
+      '-extfile',
+      'server.ext',
+      '-out',
+      'server.pem',
+    ],
+  );
 }
 
 void main() {
@@ -117,11 +123,7 @@ void main() {
 
   String pem(String name) => File('${directory.path}/$name.pem').readAsStringSync();
 
-  Future<String> databaseThrough(
-    String host, {
-    String? authority,
-    String sslmode = 'verify-full',
-  }) async {
+  Future<String> databaseThrough({required String host, String? authority, String sslmode = 'verify-full'}) async {
     final url = _testUrl();
     final address = DatabaseUrl.parse(
       '${url.scheme}://${url.userInfo}@$host:${relay.port}${url.path}'
@@ -130,7 +132,7 @@ void main() {
     );
     final pool = DatabasePool(await address.openPool());
     try {
-      final rows = await pool.execute('SELECT current_database()');
+      final rows = await pool.execute(sql: 'SELECT current_database()');
       return rows.single[0]! as String;
     } finally {
       pool.dispose();
@@ -139,8 +141,8 @@ void main() {
 
   setUpAll(() async {
     directory = await Directory.systemTemp.createTemp('scribe_tls_');
-    await _authority(directory, 'authority');
-    await _authority(directory, 'stranger');
+    await _authority(directory: directory, name: 'authority');
+    await _authority(directory: directory, name: 'stranger');
     await _localhostCertificate(directory);
     certificate = SecurityContext()
       ..useCertificateChain('${directory.path}/server.pem')
@@ -151,7 +153,7 @@ void main() {
 
   setUp(() async {
     final url = _testUrl();
-    relay = await PostgresRelay.withTls(url.host, url.port, certificate);
+    relay = await PostgresRelay.withTls(host: url.host, port: url.port, tls: certificate);
   });
 
   tearDown(() => relay.dispose());
@@ -160,7 +162,7 @@ void main() {
     'verifies the certificate against the authority given, and reads',
     () async {
       expect(
-        await databaseThrough('localhost', authority: pem('authority')),
+        await databaseThrough(host: 'localhost', authority: pem('authority')),
         _testUrl().pathSegments.first,
       );
       expect(relay.secured, 1, reason: 'the session ran over TLS');
@@ -169,7 +171,7 @@ void main() {
 
   test('refuses a certificate whose name is not the host', () async {
     await expectLater(
-      databaseThrough('127.0.0.1', authority: pem('authority')),
+      databaseThrough(host: '127.0.0.1', authority: pem('authority')),
       throwsA(
         isA<PostgresUnavailable>().having(
           (failure) => failure.message,
@@ -183,7 +185,7 @@ void main() {
 
   test('refuses a certificate the authority given did not sign', () async {
     await expectLater(
-      databaseThrough('localhost', authority: pem('stranger')),
+      databaseThrough(host: 'localhost', authority: pem('stranger')),
       throwsA(
         isA<PostgresUnavailable>().having(
           (failure) => failure.message,
@@ -193,7 +195,7 @@ void main() {
       ),
     );
     await expectLater(
-      databaseThrough('localhost'),
+      databaseThrough(host: 'localhost'),
       throwsA(
         isA<PostgresUnavailable>().having(
           (failure) => failure.message,
@@ -208,7 +210,7 @@ void main() {
 
   test('encrypts without checking the certificate under require', () async {
     expect(
-      await databaseThrough('127.0.0.1', sslmode: 'require'),
+      await databaseThrough(host: '127.0.0.1', sslmode: 'require'),
       _testUrl().pathSegments.first,
     );
     expect(relay.secured, 1);

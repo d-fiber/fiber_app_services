@@ -39,7 +39,7 @@ const _secret = 'a-session-secret-of-at-least-32-characters';
 
 const _next = 'the-next-session-secret-of-32-characters';
 
-final _keys = SessionKeys(_secret);
+final _keys = SessionKeys(current: _secret);
 
 void main() {
   late FixedClock clock;
@@ -58,7 +58,7 @@ void main() {
   );
 
   test('reads back what it signed', () {
-    final read = AccessToken.verify(token().sign(_keys.signing), _keys);
+    final read = AccessToken.verify(text: token().sign(_keys.signing), keys: _keys);
     expect(read?.accountId, 'account-1');
     expect(read?.role, 'user');
     expect(read?.sessionId, 'session-1');
@@ -66,9 +66,15 @@ void main() {
 
   test('refuses a token signed with another secret, or expired', () {
     final text = token().sign(_keys.signing);
-    expect(AccessToken.verify(text, SessionKeys('${_secret}x')), isNull);
+    expect(
+      AccessToken.verify(
+        text: text,
+        keys: SessionKeys(current: '${_secret}x'),
+      ),
+      isNull,
+    );
     clock.advance(const Duration(minutes: 15));
-    expect(AccessToken.verify(text, _keys), isNull);
+    expect(AccessToken.verify(text: text, keys: _keys), isNull);
   });
 
   test('refuses a token whose claims were changed', () {
@@ -84,7 +90,7 @@ void main() {
       ),
     );
     expect(
-      AccessToken.verify('${parts[0]}.$forged.${parts[2]}', _keys),
+      AccessToken.verify(text: '${parts[0]}.$forged.${parts[2]}', keys: _keys),
       isNull,
     );
   });
@@ -96,20 +102,26 @@ void main() {
       final none = encodeBase64Url(
         utf8.encode(jsonEncode({'alg': 'none', 'typ': 'JWT'})),
       );
-      expect(AccessToken.verify('$none.${parts[1]}.', _keys), isNull);
-      expect(AccessToken.verify('garbage', _keys), isNull);
+      expect(AccessToken.verify(text: '$none.${parts[1]}.', keys: _keys), isNull);
+      expect(AccessToken.verify(text: 'garbage', keys: _keys), isNull);
     },
   );
 
   test('accepts the tokens of the previous secret during a rotation', () {
     final old = token().sign(_keys.signing);
-    final rotated = SessionKeys(_next, previous: _secret);
-    expect(AccessToken.verify(old, rotated)?.accountId, 'account-1');
+    final rotated = SessionKeys(current: _next, previous: _secret);
+    expect(AccessToken.verify(text: old, keys: rotated)?.accountId, 'account-1');
     expect(
-      AccessToken.verify(token().sign(rotated.signing), rotated),
+      AccessToken.verify(text: token().sign(rotated.signing), keys: rotated),
       isNotNull,
     );
-    expect(AccessToken.verify(old, SessionKeys(_next)), isNull);
+    expect(
+      AccessToken.verify(
+        text: old,
+        keys: SessionKeys(current: _next),
+      ),
+      isNull,
+    );
   });
 
   test('names its key in its header, and refuses a header changed', () {
@@ -120,7 +132,7 @@ void main() {
       utf8.encode(jsonEncode({...header as Map<String, Object?>, 'x': 1})),
     );
     expect(
-      AccessToken.verify('$changed.${parts[1]}.${parts[2]}', _keys),
+      AccessToken.verify(text: '$changed.${parts[1]}.${parts[2]}', keys: _keys),
       isNull,
     );
   });

@@ -40,7 +40,7 @@ void main() {
 
   test('seals a text that only its purpose opens', () {
     final seal = JobSeal.parse('k1:${_key(1)}');
-    final sealed = seal.seal(code, 'sms');
+    final sealed = seal.seal(plain: code, purpose: 'sms');
 
     expect(sealed, startsWith('k1.'));
     expect(sealed, isNot(contains('482913')));
@@ -51,12 +51,12 @@ void main() {
   test('seals the same text differently each time', () {
     final seal = JobSeal.parse('k1:${_key(1)}');
 
-    expect(seal.seal(code, 'sms'), isNot(seal.seal(code, 'sms')));
+    expect(seal.seal(plain: code, purpose: 'sms'), isNot(seal.seal(plain: code, purpose: 'sms')));
   });
 
   test('refuses a sealed text altered by one bit', () {
     final seal = JobSeal.parse('k1:${_key(1)}');
-    final bytes = base64Url.decode(seal.seal(code, 'sms').substring(3));
+    final bytes = base64Url.decode(seal.seal(plain: code, purpose: 'sms').substring(3));
     bytes[20] ^= 1;
 
     expect(
@@ -74,12 +74,12 @@ void main() {
   test('opens with every key and seals with the first, after a rotation', () {
     final before = JobSeal.parse('k1:${_key(1)}');
     final after = JobSeal.parse('k2:${_key(2)},k1:${_key(1)}');
-    final old = before.seal(code, 'sms');
+    final old = before.seal(plain: code, purpose: 'sms');
 
     expect(after.open(old, 'sms'), code);
-    expect(after.seal(code, 'sms'), startsWith('k2.'));
+    expect(after.seal(plain: code, purpose: 'sms'), startsWith('k2.'));
     expect(
-      () => before.open(after.seal(code, 'sms'), 'sms'),
+      () => before.open(after.seal(plain: code, purpose: 'sms'), 'sms'),
       throwsA(isA<UnknownSealKey>()),
     );
   });
@@ -100,7 +100,7 @@ void main() {
     expect(
       () => JobSeal.parse(
         'k1:${_key(1)}',
-      ).open(JobSeal.parse('k2:${_key(2)}').seal(code, 'sms'), 'sms'),
+      ).open(JobSeal.parse('k2:${_key(2)}').seal(plain: code, purpose: 'sms'), 'sms'),
       throwsA(isA<UnknownSealKey>()),
     );
     expect(

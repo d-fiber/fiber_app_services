@@ -46,7 +46,7 @@ final class ReceivedRequest {
 
   /// The request [method] on [uri], with [headers] in lower case and
   /// [body] as text.
-  const ReceivedRequest(this.method, this.uri, this.headers, this.body);
+  const ReceivedRequest({required this.method, required this.uri, required this.headers, required this.body});
 
   /// The body, read as a form.
   Map<String, String> get form => Uri.splitQueryString(body);
@@ -84,13 +84,13 @@ final class FakeProvider {
     request.headers.forEach((name, values) => headers[name] = values.join(','));
     received.add(
       ReceivedRequest(
-        request.method,
-        request.uri,
-        headers,
-        await utf8.decodeStream(request),
+        method: request.method,
+        uri: request.uri,
+        headers: headers,
+        body: await utf8.decodeStream(request),
       ),
     );
-    final answer = answers[request.uri.path] ?? const ProviderAnswer(200, body: '{}');
+    final answer = answers[request.uri.path] ?? const ProviderAnswer(status: 200, body: '{}');
     request.response.statusCode = answer.status;
     request.response.write(answer.body);
     await request.response.close();
@@ -109,5 +109,5 @@ final class ProviderAnswer {
   final String body;
 
   /// The answer of [status], with [body].
-  const ProviderAnswer(this.status, {required this.body});
+  const ProviderAnswer({required this.status, required this.body});
 }

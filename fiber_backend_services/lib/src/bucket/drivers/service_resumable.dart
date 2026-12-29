@@ -69,10 +69,10 @@ mixin ServiceResumable implements ResumableObjectStore {
   );
 
   @override
-  Future<void> sendResumable(
-    String key,
-    String handle,
-    Uint8List part, {
+  Future<void> sendResumable({
+    required String key,
+    required String handle,
+    required Uint8List part,
     required int number,
     required int offset,
     required int total,
@@ -94,7 +94,7 @@ mixin ServiceResumable implements ResumableObjectStore {
   }
 
   @override
-  Future<void> abortResumable(String key, String handle) => cloudCall(
+  Future<void> abortResumable({required String key, required String handle}) => cloudCall(
     () => serviceStore.abortResumable(
       key,
       handle,
@@ -107,12 +107,12 @@ mixin ServiceResumable implements ResumableObjectStore {
   /// [end] excluded, which the `get(start:, end:)` of the store's
   /// [ObjectEntry] reads.
   @internal
-  Future<Uint8List?> rangeOf(
-    String key,
-    Visibility visibility,
-    int start,
-    int end,
-  ) => cloudCall(
+  Future<Uint8List?> rangeOf({
+    required String key,
+    required Visibility visibility,
+    required int start,
+    required int end,
+  }) => cloudCall(
     () => serviceStore.getRange(
       key,
       now: Clock.now(),

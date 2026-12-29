@@ -88,7 +88,7 @@ final class ServiceScope {
           slot.checkEmpty();
         }
       case ScopeRun(:final run):
-        return _initializing = _initialize(create, run: run);
+        return _initializing = _initialize(create: create, run: run);
     }
   }
 
@@ -114,7 +114,7 @@ final class ServiceScope {
   /// Runs [create] as the start [run]: the services are ready when it
   /// completes, and what it created is released when it throws, as the
   /// engine decides.
-  Future<void> _initialize(CreateServices create, {required int run}) async {
+  Future<void> _initialize({required CreateServices create, required int run}) async {
     try {
       await create();
       if (ScopeLifecycle.settle(isFailed: false) == ScopeSettled.ready) _isInitialized.set(true);

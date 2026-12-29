@@ -107,7 +107,7 @@ void main() {
     {FileType.mp3, FileType.flac},
   ];
 
-  bool shareASignature(FileType one, FileType other) =>
+  bool shareASignature({required FileType one, required FileType other}) =>
       shared.any((group) => group.contains(one) && group.contains(other));
 
   test('recognizes the first bytes of each type it names', () {
@@ -119,7 +119,9 @@ void main() {
   test('refuses the bytes of every other type', () {
     for (final MapEntry(key: type, value: _) in samples.entries) {
       for (final MapEntry(key: other, value: bytes) in samples.entries) {
-        if (other == type || shareASignature(type, other) || const {FileType.text, FileType.csv}.contains(type)) {
+        if (other == type ||
+            shareASignature(one: type, other: other) ||
+            const {FileType.text, FileType.csv}.contains(type)) {
           continue;
         }
         expect(

@@ -89,11 +89,11 @@ final class AccountCallbacks {
   /// Tells [callbacks] that [accountId] of [role] went through [method],
   /// coming from [previousRole] for a move to another role, building the
   /// event only when one listens.
-  Future<void> tell(
-    Callbacks<AccountEvent> callbacks,
-    String accountId,
-    String role,
-    String method, {
+  Future<void> tell({
+    required Callbacks<AccountEvent> callbacks,
+    required String accountId,
+    required String role,
+    required String method,
     String? previousRole,
   }) => callbacks.tell(
     () => AccountEvent(

@@ -37,7 +37,7 @@ import 'clients.dart';
 
 /// The value of the test variable [name], or a failure that says how to
 /// start what it points at.
-String testUrl(String name, {required String example}) {
+String testUrl({required String name, required String example}) {
   final url = Platform.environment[name];
   if (url == null || url.isEmpty) {
     throw StateError(
@@ -50,19 +50,19 @@ String testUrl(String name, {required String example}) {
 
 /// The SeaweedFS of the dev stack, through its S3 API.
 String s3TestUrl() => testUrl(
-  'S3_TEST_URL',
+  name: 'S3_TEST_URL',
   example: 's3://backend:backend-secret@fiber-test?endpoint=http://127.0.0.1:59402',
 );
 
 /// The Cloud Storage emulator of the dev stack.
-String gcsTestUrl() => testUrl('GCS_TEST_URL', example: 'gs://fiber-test?emulator=127.0.0.1:59403');
+String gcsTestUrl() => testUrl(name: 'GCS_TEST_URL', example: 'gs://fiber-test?emulator=127.0.0.1:59403');
 
 /// Creates the two buckets of [address], [s3TestUrl] by default, when they
 /// do not exist yet.
 Future<void> createS3Buckets([String? address]) async {
   final url = BucketUrl.parse(address ?? s3TestUrl()) as S3BucketUrl;
   for (final bucket in [url.publicBucket, url.privateBucket]) {
-    final response = await _sendToS3(url, method: 'PUT', bucket: bucket);
+    final response = await _sendToS3(url: url, method: 'PUT', bucket: bucket);
     if (response.status != 409) response.ensureSuccess('create $bucket');
   }
 }
@@ -71,7 +71,7 @@ Future<void> createS3Buckets([String? address]) async {
 Future<void> dropS3Buckets(String address) async {
   final url = BucketUrl.parse(address) as S3BucketUrl;
   for (final bucket in [url.publicBucket, url.privateBucket]) {
-    final response = await _sendToS3(url, method: 'DELETE', bucket: bucket);
+    final response = await _sendToS3(url: url, method: 'DELETE', bucket: bucket);
     if (response.status != 404) response.ensureSuccess('drop $bucket');
   }
 }
@@ -116,11 +116,7 @@ Future<void> dropGcsBuckets(String address) async {
 
 /// The answer of SeaweedFS to [method] on [bucket], signed with the keys of
 /// [url].
-Future<CloudResponse> _sendToS3(
-  S3BucketUrl url, {
-  required String method,
-  required String bucket,
-}) async {
+Future<CloudResponse> _sendToS3({required S3BucketUrl url, required String method, required String bucket}) async {
   final signer = kit.AwsRequestSigner(region: url.region, service: 's3', encodePathTwice: false);
   final emptyHash = kit.sha256Hex(const []);
   final client = await CloudClient.initialize();

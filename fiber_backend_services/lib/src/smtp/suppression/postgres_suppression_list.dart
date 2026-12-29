@@ -76,7 +76,7 @@ final class PostgresSuppressionList implements SuppressionList {
   }
 
   @override
-  Future<void> suppress(MailAddress address, String reason) => Postgres.unscopedSql(
+  Future<void> suppress({required MailAddress address, required String reason}) => Postgres.unscopedSql(
     _system,
     kit.suppressionStatements.suppress,
     [fingerprint(address), reason],

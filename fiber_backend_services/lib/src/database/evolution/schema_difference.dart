@@ -59,7 +59,7 @@ final class SchemaDifference {
   final String? sql;
 
   /// The difference [what], closed by [sql].
-  const SchemaDifference(this.what, String this.sql);
+  const SchemaDifference({required this.what, required String this.sql});
 
   /// The difference [what], a full sentence that no SQL closes: it asks for
   /// a decision, or for a change outside the database.
@@ -75,7 +75,7 @@ final class SchemaDifference {
         ? text.substring(2, colon < 0 ? null : colon)
         : text.substring(0, colon < 0 ? null : colon);
     if (colon < 0) return SchemaDifference.note(what);
-    return SchemaDifference(what, text.substring(colon + 2).trim());
+    return SchemaDifference(what: what, sql: text.substring(colon + 2).trim());
   }
 
   @override

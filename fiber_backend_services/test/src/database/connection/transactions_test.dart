@@ -55,12 +55,12 @@ void main() {
             counted.complete();
             await otherCommitted.future;
           }
-          ok(await noteTable.insert(noteDraft('note $seen')));
+          ok(await noteTable.insert(noteDraft(body: 'note $seen')));
         });
         await counted.future;
         await Postgres.serializable(() async {
           final seen = await noteTable.all.count();
-          ok(await noteTable.insert(noteDraft('other $seen')));
+          ok(await noteTable.insert(noteDraft(body: 'other $seen')));
         });
         otherCommitted.complete();
         await first;
@@ -79,7 +79,7 @@ void main() {
     );
 
     test('refuses to write over a row changed since it was read', () async {
-      final read = ok(await noteTable.insert(noteDraft('draft')));
+      final read = ok(await noteTable.insert(noteDraft(body: 'draft')));
       expect(read.version, 1);
       final saved = ok(
         await noteTable.updateIfUnchanged(read, (o) => o.body('reviewed')),
@@ -112,7 +112,7 @@ void main() {
     });
 
     test('a locked row waits for its transaction, or is skipped', () async {
-      final note = ok(await noteTable.insert(noteDraft('locked')));
+      final note = ok(await noteTable.insert(noteDraft(body: 'locked')));
       final held = Completer<void>();
       final release = Completer<void>();
       final first = Postgres.transaction(() async {
@@ -186,14 +186,14 @@ void main() {
     test('a failure rolls everything back, success commits', () async {
       await expectLater(
         Postgres.transaction(() async {
-          ok(await noteTable.insert(noteDraft('kept?')));
+          ok(await noteTable.insert(noteDraft(body: 'kept?')));
           throw StateError('abort');
         }),
         throwsStateError,
       );
       expect(await noteTable.all.get(), isEmpty);
       await Postgres.transaction(() async {
-        ok(await noteTable.insert(noteDraft('kept')));
+        ok(await noteTable.insert(noteDraft(body: 'kept')));
       });
       expect((await noteTable.all.get()).map((note) => note.body), ['kept']);
     });
@@ -202,7 +202,7 @@ void main() {
       await expectLater(
         Postgres.transaction(() async {
           await Postgres.transaction(() async {
-            ok(await noteTable.insert(noteDraft('inner')));
+            ok(await noteTable.insert(noteDraft(body: 'inner')));
           });
           throw StateError('abort');
         }),
@@ -215,11 +215,11 @@ void main() {
       'a write refused inside a transaction leaves it usable, and the rest '
       'commits',
       () async {
-        ok(await noteTable.insert(noteDraft('taken')));
+        ok(await noteTable.insert(noteDraft(body: 'taken')));
         final duplicate = await Postgres.transaction(() async {
-          ok(await noteTable.insert(noteDraft('before')));
-          final refused = await noteTable.insert(noteDraft('taken'));
-          ok(await noteTable.insert(noteDraft('after')));
+          ok(await noteTable.insert(noteDraft(body: 'before')));
+          final refused = await noteTable.insert(noteDraft(body: 'taken'));
+          ok(await noteTable.insert(noteDraft(body: 'after')));
           return refused;
         });
         expect(refusalKind(duplicate), RefusalKind.conflict);
@@ -235,10 +235,10 @@ void main() {
       'a transaction inside another rolls back alone when it throws',
       () async {
         await Postgres.transaction(() async {
-          ok(await noteTable.insert(noteDraft('outer')));
+          ok(await noteTable.insert(noteDraft(body: 'outer')));
           await expectLater(
             Postgres.transaction(() async {
-              ok(await noteTable.insert(noteDraft('inner')));
+              ok(await noteTable.insert(noteDraft(body: 'inner')));
               throw StateError('abort');
             }),
             throwsStateError,
@@ -252,38 +252,44 @@ void main() {
       'all.import and all.save inside a transaction write all or none',
       () async {
         final theirs = await asCaller(
-          account(bob),
-          () async => ok(await orderTable.insert(orderDraft())),
+          caller: account(bob),
+          body: () async => ok(await orderTable.insert(orderDraft())),
         );
-        await asCaller(account(alice), () async {
-          await Postgres.transaction(() async {
-            ok(await orderTable.insert(orderDraft(status: 'kept')));
+        await asCaller(
+          caller: account(alice),
+          body: () async {
+            await Postgres.transaction(() async {
+              ok(await orderTable.insert(orderDraft(status: 'kept')));
+              expect(
+                await orderTable.all.import(
+                  values: [
+                    orderDraft(total: 1),
+                    orderDraft(total: 2),
+                    orderDraft(total: -1),
+                  ],
+                  batchSize: 2,
+                ),
+                isA<Rejected<int>>(),
+                reason: 'a total below zero',
+              );
+              expect(
+                refusalKind(
+                  await orderTable.all.save([
+                    orderDraft(total: 3),
+                    OrderDraft(id: theirs.id, status: 'taken', total: 4),
+                  ]),
+                ),
+                RefusalKind.denied,
+                reason: 'the second order belongs to bob',
+              );
+            });
             expect(
-              await orderTable.all.import([
-                orderDraft(total: 1),
-                orderDraft(total: 2),
-                orderDraft(total: -1),
-              ], batchSize: 2),
-              isA<Rejected<int>>(),
-              reason: 'a total below zero',
+              (await orderTable.all.get()).map((o) => o.status),
+              ['kept'],
+              reason: 'the refused import and upsert wrote nothing',
             );
-            expect(
-              refusalKind(
-                await orderTable.all.save([
-                  orderDraft(total: 3),
-                  OrderDraft(id: theirs.id, status: 'taken', total: 4),
-                ]),
-              ),
-              RefusalKind.denied,
-              reason: 'the second order belongs to bob',
-            );
-          });
-          expect(
-            (await orderTable.all.get()).map((o) => o.status),
-            ['kept'],
-            reason: 'the refused import and upsert wrote nothing',
-          );
-        });
+          },
+        );
       },
     );
 
@@ -305,7 +311,7 @@ void main() {
         var calls = 0;
         void count() => calls++;
         await Postgres.transaction(() async {
-          ok(await noteTable.insert(noteDraft('kept')));
+          ok(await noteTable.insert(noteDraft(body: 'kept')));
           await Postgres.transaction(() async => ZoneTransaction.current!.whenCommitted(count));
           ZoneTransaction.current!.whenCommitted(count);
           expect(calls, 0, reason: 'nothing is committed yet');
@@ -318,7 +324,7 @@ void main() {
       var calls = 0;
       await expectLater(
         Postgres.transaction(() async {
-          ok(await noteTable.insert(noteDraft('undone')));
+          ok(await noteTable.insert(noteDraft(body: 'undone')));
           ZoneTransaction.current!.whenCommitted(() => calls++);
           throw StateError('undo');
         }),
@@ -334,14 +340,17 @@ void main() {
       'forgets every row a test wrote in a rolled back transaction',
       () async {
         final seen = await TestDatabase.rolledBack(
-          () => asCaller(account(alice), () async {
-            ok(await orderTable.insert(OrderDraft.sample()));
-            return orderTable.all.count();
-          }),
+          () => asCaller(
+            caller: account(alice),
+            body: () async {
+              ok(await orderTable.insert(OrderDraft.sample()));
+              return orderTable.all.count();
+            },
+          ),
         );
         expect(seen, 1, reason: 'the body sees its own row');
         expect(
-          await asCaller(account(alice), () => orderTable.all.count()),
+          await asCaller(caller: account(alice), body: () => orderTable.all.count()),
           0,
           reason: 'nothing outlives the transaction',
         );
@@ -352,8 +361,8 @@ void main() {
   group('scope of each statement in a transaction', () {
     Future<String?> ownerSeenBy(RowScope scope) async {
       final result = await Postgres.execute(
-        "SELECT current_setting('fiber.owner', true)",
-        const [],
+        sql: "SELECT current_setting('fiber.owner', true)",
+        parameters: const [],
         scope: scope,
       );
       return result.single[0] as String?;

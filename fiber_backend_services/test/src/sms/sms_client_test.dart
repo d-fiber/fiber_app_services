@@ -38,7 +38,7 @@ final class _Account {
   final String name;
   final String phone;
 
-  const _Account(this.name, this.phone);
+  const _Account({required this.name, required this.phone});
 }
 
 final class _Sender implements SmsSender {
@@ -51,7 +51,7 @@ final class _Sender implements SmsSender {
   void dispose() {}
 }
 
-const _ada = _Account('Ada', '+33 6 12 34 56 78');
+const _ada = _Account(name: 'Ada', phone: '+33 6 12 34 56 78');
 
 SmsClient<_Account> _loginAlert() => SmsClientBuilder<_Account>('login-alert')
   ..to((account) => account.phone)
@@ -120,9 +120,9 @@ void main() {
   test('refuses a national number, an empty text and a long one', () async {
     final outbox = SmsCapability.fake();
     for (final each in [
-      const _Refused('06 12 34 56 78', text: 'Hello'),
-      const _Refused('+33612345678', text: ''),
-      _Refused('+33612345678', text: 'x' * 641),
+      const _Refused(phone: '06 12 34 56 78', text: 'Hello'),
+      const _Refused(phone: '+33612345678', text: ''),
+      _Refused(phone: '+33612345678', text: 'x' * 641),
     ]) {
       final phone = each.phone;
       final text = each.text;
@@ -233,5 +233,5 @@ final class _Refused {
   final String phone;
   final String text;
 
-  const _Refused(this.phone, {required this.text});
+  const _Refused({required this.phone, required this.text});
 }

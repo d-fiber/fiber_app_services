@@ -105,8 +105,8 @@ final class _Database extends Get<void> {
     RequestContext<void> context,
   ) async {
     final replica = await Postgres.readSession(
-      fromReplica: true,
-    ).execute("SELECT current_setting('application_name') AS name");
+      true,
+    ).execute(sql: "SELECT current_setting('application_name') AS name");
     return Ok({
       'replica': replica.single.toColumnMap()['name'],
       'encryption': ColumnKeys.configured,
@@ -158,7 +158,7 @@ final class _App extends ScribeServer {
     if (owner == null) return;
     _ownersBeforeProject = [...Migrations.own, ...Migrations.registered.keys];
     Migrations.register(owner, [
-      Migration('create_runs', 'CREATE TABLE "$owner" AS SELECT 1 AS run'),
+      Migration(name: 'create_runs', sql: 'CREATE TABLE "$owner" AS SELECT 1 AS run'),
     ]);
   }
 

@@ -58,7 +58,7 @@ final class NewCredential {
   ///
   /// A password has no subject of its own: it is stored under the
   /// identifier of the account.
-  const NewCredential(this.provider, {this.subject, this.secret});
+  const NewCredential({required this.provider, this.subject, this.secret});
 }
 
 /// Creates [account] in [role] with [credential], writes the rows of the
@@ -81,14 +81,14 @@ final class NewCredential {
 /// ```dart
 /// final result = await createAccount(role, account, const NewCredential('password', secret: hash), device, fields, 'password');
 /// ```
-Future<SignInResult> createAccount(
-  AuthClient role,
-  Account account,
-  NewCredential? credential,
-  DeviceProof device,
-  Map<String, Object?> fields,
-  String method,
-) async {
+Future<SignInResult> createAccount({
+  required AuthClient role,
+  required Account account,
+  required NewCredential? credential,
+  required DeviceProof device,
+  required Map<String, Object?> fields,
+  required String method,
+}) async {
   final runtime = AuthCapability.runtime;
   try {
     final session = await DatabaseCapability.transaction(() async {
@@ -113,9 +113,9 @@ Future<SignInResult> createAccount(
           );
         }
       }
-      await role.signedUp(account, fields);
+      await role.signedUp(account: account, fields: fields);
       if (role.requiresMfa) return null;
-      final trust = await runtime.devices.trust(account.id, device);
+      final trust = await runtime.devices.trust(accountId: account.id, proof: device);
       final trusted = trust.device;
       final token = trust.token;
       return runtime.sessions.open(
@@ -126,11 +126,11 @@ Future<SignInResult> createAccount(
       );
     });
     final callbacks = AuthCapability.callbacks;
-    await callbacks.tell(callbacks.created, account.id, role.name, method);
-    if (session == null) return (await secondFactorGate(role, account, device, method))!;
-    return SignedIn(session, created: true);
+    await callbacks.tell(callbacks: callbacks.created, accountId: account.id, role: role.name, method: method);
+    if (session == null) return (await secondFactorGate(role: role, account: account, device: device, method: method))!;
+    return SignedIn(session: session, created: true);
   } on _AddressTaken {
-    return const SignInRefused(SignInRefusal.unavailable);
+    return const SignInRefused(reason: SignInRefusal.unavailable);
   }
 }
 

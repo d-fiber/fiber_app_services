@@ -59,7 +59,7 @@ void main() {
 
   test('answers any status the server sends', () async {
     final endpoint = await FakeEndpoint.start(
-      (_) async => const FakeAnswer(404, body: {'code': 'missing'}),
+      (_) async => const FakeAnswer(status: 404, body: {'code': 'missing'}),
     );
     addTearDown(endpoint.dispose);
     final response = await client.send('GET', endpoint.uri('/x'));
@@ -81,11 +81,11 @@ void main() {
       'vendor=opaque',
     )!;
 
-    await TraceContext.run(trace, () => client.send('GET', uri));
+    await TraceContext.run(trace: trace, body: () => client.send('GET', uri));
     await client.send('GET', uri);
     await TraceContext.run(
-      trace,
-      () => client.send('GET', uri, headers: {'traceparent': 'kept'}),
+      trace: trace,
+      body: () => client.send('GET', uri, headers: {'traceparent': 'kept'}),
     );
 
     expect(received, [
@@ -109,7 +109,7 @@ void main() {
   test('throws when the answer takes longer than the timeout', () async {
     final endpoint = await FakeEndpoint.start((_) async {
       await Future<void>.delayed(const Duration(seconds: 1));
-      return const FakeAnswer(200);
+      return const FakeAnswer(status: 200);
     });
     addTearDown(endpoint.dispose);
     expect(
@@ -212,7 +212,7 @@ void main() {
   group('ensureSuccess', () {
     Future<CloudResponse> answer(int status) async {
       final endpoint = await FakeEndpoint.start(
-        (_) async => FakeAnswer(status, body: {'message': 'no'}),
+        (_) async => FakeAnswer(status: status, body: {'message': 'no'}),
       );
       addTearDown(endpoint.dispose);
       return client.send('GET', endpoint.uri('/'));

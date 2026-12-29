@@ -34,8 +34,8 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
-  final admin = testRole('admin');
+  final user = testRole(name: 'user');
+  final admin = testRole(name: 'admin');
 
   setUp(() => openAuth([user, admin]));
   tearDown(closeAuth);
@@ -51,7 +51,10 @@ void main() {
       ),
     );
     final session = (result as SignedIn).session;
-    return _SignedUp(email, device: DeviceProof(device.id, token: session.deviceToken));
+    return _SignedUp(
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
+    );
   }
 
   test('opens a session at once on a device trusted at sign-up', () async {
@@ -251,7 +254,7 @@ void main() {
       expect(await AuthCapability.callerOf(session.accessToken), isNull);
       expect(await AuthCapability.refresh(session.refreshToken), isNull);
       await AuthCapability.unban(session.accountId);
-      final renewed = DeviceProof(device.id, token: session.deviceToken);
+      final renewed = DeviceProof(id: device.id, token: session.deviceToken);
       expect(
         await asRequest(
           () => user.signIn.password(
@@ -303,7 +306,7 @@ void main() {
 
   test('refuses an account its role does not admit', () async {
     final closed = testRole(
-      'closed',
+      name: 'closed',
       admission: const NotAdmitted('region_unavailable'),
     );
     await closeAuth();
@@ -319,7 +322,7 @@ void main() {
     expect(result.detail, 'region_unavailable');
   });
 
-  Future<String> challengeOf(String email, DeviceProof device) async {
+  Future<String> challengeOf({required String email, required DeviceProof device}) async {
     final result = await asRequest(
       () => user.signIn.password(
         email: email,
@@ -336,7 +339,7 @@ void main() {
     final made = await signedUp();
     final email = made.email;
     final device = freshDevice();
-    final challenge = await challengeOf(email, device);
+    final challenge = await challengeOf(email: email, device: device);
     final code = lastCode();
     final wrong = code == '000000' ? '111111' : '000000';
     for (var guess = 0; guess < 5; guess++) {
@@ -365,9 +368,9 @@ void main() {
     final made = await signedUp();
     final email = made.email;
     final device = freshDevice();
-    final first = await challengeOf(email, device);
+    final first = await challengeOf(email: email, device: device);
     final firstCode = lastCode();
-    final second = await challengeOf(email, device);
+    final second = await challengeOf(email: email, device: device);
     expect(
       await asRequest(
         () => user.signIn.confirm(
@@ -395,7 +398,7 @@ void main() {
     final made = await signedUp();
     final email = made.email;
     for (var sent = 0; sent < 5; sent++) {
-      await challengeOf(email, freshDevice());
+      await challengeOf(email: email, device: freshDevice());
     }
     final sixth = await asRequest(
       () => user.signIn.password(
@@ -412,7 +415,7 @@ void main() {
     final made = await signedUp();
     final email = made.email;
     final device = freshDevice();
-    final challenge = await challengeOf(email, device);
+    final challenge = await challengeOf(email: email, device: device);
     final code = lastCode();
     await accountTable.where((o) => o.role.eq('user')..email.eq(email)).update((o) => o.email(freshEmail()));
     expect(
@@ -433,5 +436,5 @@ final class _SignedUp {
   final String email;
   final DeviceProof device;
 
-  const _SignedUp(this.email, {required this.device});
+  const _SignedUp({required this.email, required this.device});
 }

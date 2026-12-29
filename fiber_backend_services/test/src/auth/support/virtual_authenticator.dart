@@ -38,7 +38,7 @@ import 'package:pointycastle/export.dart';
 /// [value] in CBOR, for the booleans, null, integers, byte strings, texts,
 /// lists and maps a test authenticator writes.
 List<int> encodeCbor(Object? value) {
-  List<int> head(int major, int argument) {
+  List<int> head({required int major, required int argument}) {
     if (argument < 24) return [major << 5 | argument];
     if (argument < 0x100) return [major << 5 | 24, argument];
     if (argument < 0x10000) return [major << 5 | 25, argument >> 8, argument & 0xff];
@@ -52,19 +52,19 @@ List<int> encodeCbor(Object? value) {
     false => [0xf4],
     true => [0xf5],
     null => [0xf6],
-    final int number when number >= 0 => head(0, number),
-    final int number => head(1, -1 - number),
-    final Uint8List bytes => [...head(2, bytes.length), ...bytes],
+    final int number when number >= 0 => head(major: 0, argument: number),
+    final int number => head(major: 1, argument: -1 - number),
+    final Uint8List bytes => [...head(major: 2, argument: bytes.length), ...bytes],
     final String text => [
-      ...head(3, utf8.encode(text).length),
+      ...head(major: 3, argument: utf8.encode(text).length),
       ...utf8.encode(text),
     ],
     final List<Object?> list => [
-      ...head(4, list.length),
+      ...head(major: 4, argument: list.length),
       for (final item in list) ...encodeCbor(item),
     ],
     final Map<Object?, Object?> map => [
-      ...head(5, map.length),
+      ...head(major: 5, argument: map.length),
       for (final MapEntry(:key, value: item) in map.entries) ...[
         ...encodeCbor(key),
         ...encodeCbor(item),
@@ -138,7 +138,7 @@ final class VirtualAuthenticator {
       ..._credentialId,
       ...key,
     ];
-    final clientData = _clientData('webauthn.create', options['challenge']!);
+    final clientData = _clientData(type: 'webauthn.create', challenge: options['challenge']!);
     return {
       'id': encodeBase64Url(_credentialId),
       'rawId': encodeBase64Url(_credentialId),
@@ -159,13 +159,10 @@ final class VirtualAuthenticator {
   /// The answer of `navigator.credentials.get` to [options], signed by the
   /// last passkey made, saying the user was verified unless [verified] is
   /// false.
-  Map<String, Object?> get(
-    Map<String, Object?> options, {
-    bool verified = true,
-  }) {
+  Map<String, Object?> get({required Map<String, Object?> options, bool verified = true}) {
     final flags = verified ? 0x05 : 0x01;
     final data = [..._rpIdHash(), flags, ..._count()];
-    final clientData = _clientData('webauthn.get', options['challenge']!);
+    final clientData = _clientData(type: 'webauthn.get', challenge: options['challenge']!);
     final signer = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64))
       ..init(true, PrivateKeyParameter<ECPrivateKey>(_private));
     final signature = signer.generateSignature(
@@ -181,14 +178,14 @@ final class VirtualAuthenticator {
       'response': {
         'clientDataJSON': encodeBase64Url(clientData),
         'authenticatorData': encodeBase64Url(data),
-        'signature': encodeBase64Url(_der(signature.r, signature.s)),
+        'signature': encodeBase64Url(_der(r: signature.r, s: signature.s)),
         'userHandle': encodeBase64Url(_userHandle),
       },
     };
   }
 
   /// The client data of [type] for [challenge] on [origin].
-  List<int> _clientData(String type, Object challenge) => utf8.encode(
+  List<int> _clientData({required String type, required Object challenge}) => utf8.encode(
     jsonEncode({'type': type, 'challenge': challenge, 'origin': origin}),
   );
 
@@ -212,7 +209,7 @@ final class VirtualAuthenticator {
   }
 
   /// The DER `SEQUENCE` of the integers [r] and [s].
-  static List<int> _der(BigInt r, BigInt s) {
+  static List<int> _der({required BigInt r, required BigInt s}) {
     List<int> integer(BigInt value) {
       var bytes = _fixed(value).toList();
       while (bytes.length > 1 && bytes[0] == 0) {

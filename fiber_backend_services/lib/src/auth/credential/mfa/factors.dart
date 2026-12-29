@@ -82,11 +82,13 @@ final class Factors {
 
   /// Whether [code] is the current code of the unconfirmed app of
   /// [accountId], which it confirms when it is.
-  Future<bool> confirm(AccountId accountId, String code) => _accept(accountId, code, isConfirming: true);
+  Future<bool> confirm(AccountId accountId, String code) =>
+      _accept(accountId: accountId, code: code, isConfirming: true);
 
   /// Whether [code] is the current code of the confirmed app of
   /// [accountId], spent from now on.
-  Future<bool> verify(AccountId accountId, String code) => _accept(accountId, code, isConfirming: false);
+  Future<bool> verify({required AccountId accountId, required String code}) =>
+      _accept(accountId: accountId, code: code, isConfirming: false);
 
   /// A new set of recovery codes for [accountId], in place of the ones it
   /// had, as its owner reads them once.
@@ -112,7 +114,7 @@ final class Factors {
   /// Whether [code], typed in upper or lower case, with spaces or dashes,
   /// is a recovery code of [accountId], which is spent: one statement
   /// removes it, so a code presented twice at once opens once.
-  Future<bool> spendRecoveryCode(AccountId accountId, String code) async {
+  Future<bool> spendRecoveryCode({required AccountId accountId, required String code}) async {
     final digest = _kit.recoveryCodeDigest(code);
     if (digest == null) return false;
     final removed = await recoveryCodeTable
@@ -145,7 +147,7 @@ final class Factors {
   /// The step is written only when it is later than the last one accepted,
   /// in the same statement, so a code is accepted once even when presented
   /// twice at once.
-  Future<bool> _accept(AccountId accountId, String code, {required bool isConfirming}) async {
+  Future<bool> _accept({required AccountId accountId, required String code, required bool isConfirming}) async {
     final factor = await accountTotpTable.key(accountId).get();
     final now = Clock.now();
     final step = _kit.accept(

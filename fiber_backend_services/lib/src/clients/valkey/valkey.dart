@@ -120,7 +120,7 @@ abstract final class Valkey {
   static ValkeySubscriber subscribe(
     String pattern,
     void Function(String channel, String payload) onMessage,
-  ) => ValkeySubscriber(client.url, pattern, onMessage);
+  ) => ValkeySubscriber(url: client.url, pattern: pattern, onMessage: onMessage);
 
   /// Closes the client; does nothing before [initialize].
   static Future<void> dispose() async {

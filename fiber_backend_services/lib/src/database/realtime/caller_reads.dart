@@ -78,7 +78,7 @@ abstract final class CallerReads {
   /// other reads asked for in the same turn.
   ///
   /// Throws what the transaction throws, for each read it held.
-  static Future<R> read<R>(Caller caller, Future<R> Function() read) {
+  static Future<R> read<R>({required Caller caller, required Future<R> Function() read}) {
     final waiting = _Read<R>(caller, read);
     if (_waiting.isEmpty) Timer.run(_flush);
     _waiting.add(waiting);
@@ -95,7 +95,7 @@ abstract final class CallerReads {
       );
     } on Object catch (error, stackTrace) {
       for (final read in reads) {
-        read.fail(error, stackTrace);
+        read.fail(error: error, stackTrace: stackTrace);
       }
     }
   }
@@ -119,12 +119,12 @@ final class _Read<R> {
   Future<void> run() async {
     final scope = RequestScope(requestId: 'realtime');
     if (caller is! AnonymousCaller) scope.identify(caller);
-    final answer = await RequestScope.run(scope, _body);
+    final answer = await RequestScope.run(scope: scope, body: _body);
     if (!done.isCompleted) done.complete(answer);
   }
 
   /// Fails the read with [error], unless it already answered.
-  void fail(Object error, StackTrace stackTrace) {
+  void fail({required Object error, required StackTrace stackTrace}) {
     if (!done.isCompleted) done.completeError(error, stackTrace);
   }
 }

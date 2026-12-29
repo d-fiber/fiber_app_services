@@ -49,9 +49,9 @@ Future<SignInResult> passkeyOptionsOf(
   AuthClient role,
   DeviceProof device,
 ) async => (await runSignIn(
-  role,
-  kit.SignInEntry.passkeyOptions(isServed: AuthCapability.runtime.passkeyDomain != null),
-  device,
+  role: role,
+  entry: kit.SignInEntry.passkeyOptions(isServed: AuthCapability.runtime.passkeyDomain != null),
+  device: device,
 ))!;
 
 /// Signs in to [role] with the passkey [credential], the JSON of
@@ -70,14 +70,14 @@ Future<SignInResult> passkeyOptionsOf(
 /// verified its user; an unknown device is trusted, and its owner gets the
 /// notice of a new device. Throws a [StateError] when the project serves
 /// no passkey.
-Future<SignInResult> signInWithPasskey(
-  AuthClient role,
-  Map<String, Object?> credential,
-  DeviceProof device,
-) async => (await runSignIn(
-  role,
-  kit.SignInEntry.passkey(AuthCapability.runtime.passkeyDomain, credential: passkeyJson(credential)),
-  device,
+Future<SignInResult> signInWithPasskey({
+  required AuthClient role,
+  required Map<String, Object?> credential,
+  required DeviceProof device,
+}) async => (await runSignIn(
+  role: role,
+  entry: kit.SignInEntry.passkey(AuthCapability.runtime.passkeyDomain, credential: passkeyJson(credential)),
+  device: device,
 ))!;
 
 /// [credential] in JSON, where a value JSON cannot hold reads as a list,

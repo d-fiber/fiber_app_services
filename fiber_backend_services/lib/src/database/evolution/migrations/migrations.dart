@@ -219,7 +219,7 @@ abstract final class Migrations {
     final concurrent = files.where(
       (file) => file.path.endsWith(_concurrentSuffix),
     );
-    if (concurrent.isEmpty) return Migration(name, texts.join('\n;\n'));
+    if (concurrent.isEmpty) return Migration(name: name, sql: texts.join('\n;\n'));
     if (files.length > 1) {
       throw MigrationError.folder(
         '${concurrent.first.path} runs outside a transaction, so it is the '

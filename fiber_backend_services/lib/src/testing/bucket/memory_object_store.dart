@@ -60,29 +60,34 @@ final class MemoryObjectStore implements ResumableObjectStore {
 
   /// The type the object at [key] in the bucket of [visibility] was
   /// written with, or null.
-  String? contentTypeOf(String key, Visibility visibility) => _objects[_place(visibility, key)]?.contentType;
+  String? contentTypeOf({required String key, required Visibility visibility}) =>
+      _objects[_place(visibility: visibility, key: key)]?.contentType;
 
   /// The bytes a signed address of this store reads, or null once it has
   /// expired or when nothing is there.
   Uint8List? readSigned(Uri address) {
     final expires = DateTime.parse(address.queryParameters['expires']!);
     if (!Clock.now().isBefore(expires)) return null;
-    return _objects[_place(Visibility.private, address.path.substring(1))]?.bytes;
+    return _objects[_place(visibility: Visibility.private, key: address.path.substring(1))]?.bytes;
   }
 
-  Future<void> _write(
-    String key,
-    Uint8List bytes, {
+  Future<void> _write({
+    required String key,
+    required Uint8List bytes,
     required Visibility visibility,
     required String contentType,
     required bool inline,
-  }) async => _objects[_place(visibility, key)] = _Stored(Uint8List.fromList(bytes), contentType: contentType);
+  }) async => _objects[_place(visibility: visibility, key: key)] = _Stored(
+    bytes: Uint8List.fromList(bytes),
+    contentType: contentType,
+  );
 
-  Future<Uint8List?> _read(String key, Visibility visibility) async => _objects[_place(visibility, key)]?.bytes;
+  Future<Uint8List?> _read({required String key, required Visibility visibility}) async =>
+      _objects[_place(visibility: visibility, key: key)]?.bytes;
 
-  Future<void> _remove(Iterable<String> keys, Visibility visibility) async {
+  Future<void> _remove({required Iterable<String> keys, required Visibility visibility}) async {
     for (final key in keys) {
-      _objects.remove(_place(visibility, key));
+      _objects.remove(_place(visibility: visibility, key: key));
     }
   }
 
@@ -90,7 +95,7 @@ final class MemoryObjectStore implements ResumableObjectStore {
   Uri publicUrl(String key) => Uri(scheme: 'memory', host: 'public', path: '/$key');
 
   @override
-  Future<Uri> signedUrl(String key, Duration validity) async => Uri(
+  Future<Uri> signedUrl({required String key, required Duration validity}) async => Uri(
     scheme: 'memory',
     host: 'private',
     path: '/$key',
@@ -111,17 +116,17 @@ final class MemoryObjectStore implements ResumableObjectStore {
   /// object does not hold [total] bytes, and for parts that do not follow
   /// each other from 1 or do not add up to [total], as S3 refuses them.
   @override
-  Future<void> sendResumable(
-    String key,
-    String handle,
-    Uint8List part, {
+  Future<void> sendResumable({
+    required String key,
+    required String handle,
+    required Uint8List part,
     required int number,
     required int offset,
     required int total,
   }) async {
     final parts = _uploads[handle];
     if (parts == null) {
-      if (_objects[_place(Visibility.private, key)]?.bytes.length == total) return;
+      if (_objects[_place(visibility: Visibility.private, key: key)]?.bytes.length == total) return;
       throw StateError('This store no longer knows the upload $handle.');
     }
     parts[number] = Uint8List.fromList(part);
@@ -136,22 +141,22 @@ final class MemoryObjectStore implements ResumableObjectStore {
       throw StateError('The parts hold ${whole.length} bytes of $total.');
     }
     _uploads.remove(handle);
-    _objects[_place(Visibility.private, key)] = _Stored(
-      whole.takeBytes(),
+    _objects[_place(visibility: Visibility.private, key: key)] = _Stored(
+      bytes: whole.takeBytes(),
       contentType: 'application/octet-stream',
     );
   }
 
   @override
-  Future<void> abortResumable(String key, String handle) async => _uploads.remove(handle);
+  Future<void> abortResumable({required String key, required String handle}) async => _uploads.remove(handle);
 
-  Future<Uint8List?> _readRange(
-    String key,
-    Visibility visibility,
-    int start,
-    int end,
-  ) async {
-    final bytes = _objects[_place(visibility, key)]?.bytes;
+  Future<Uint8List?> _readRange({
+    required String key,
+    required Visibility visibility,
+    required int start,
+    required int end,
+  }) async {
+    final bytes = _objects[_place(visibility: visibility, key: key)]?.bytes;
     if (bytes == null) return null;
     return Uint8List.sublistView(
       bytes,
@@ -165,19 +170,20 @@ final class MemoryObjectStore implements ResumableObjectStore {
 
   @override
   ObjectEntry key(String key, {required Visibility visibility}) => ObjectEntry(
-    get: () => _read(key, visibility),
+    get: () => _read(key: key, visibility: visibility),
     save: (bytes, {required contentType, required inline}) =>
-        _write(key, bytes, visibility: visibility, contentType: contentType, inline: inline),
-    getRange: (start, end) => _readRange(key, visibility, start, end),
+        _write(key: key, bytes: bytes, visibility: visibility, contentType: contentType, inline: inline),
+    getRange: (start, end) => _readRange(key: key, visibility: visibility, start: start, end: end),
   );
 
   @override
-  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) =>
-      ObjectEntries(delete: () => _remove(keys, visibility));
+  ObjectEntries keys(Iterable<String> keys, {required Visibility visibility}) => ObjectEntries(
+    () => _remove(keys: keys, visibility: visibility),
+  );
 }
 
 /// The key of [key] of [visibility] in the objects of a [MemoryObjectStore].
-String _place(Visibility visibility, String key) => '${visibility.name}/$key';
+String _place({required Visibility visibility, required String key}) => '${visibility.name}/$key';
 
 /// The bytes of an object of a [MemoryObjectStore], and its media type.
 final class _Stored {
@@ -188,5 +194,5 @@ final class _Stored {
   final String contentType;
 
   /// The [bytes] of an object of [contentType].
-  const _Stored(this.bytes, {required this.contentType});
+  const _Stored({required this.bytes, required this.contentType});
 }

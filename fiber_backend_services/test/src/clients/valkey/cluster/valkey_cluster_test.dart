@@ -46,8 +46,8 @@ final class _Node {
 
   _Node._(this.fake);
 
-  static Future<_Node> start(
-    Object? Function() slots, {
+  static Future<_Node> start({
+    required Object? Function() slots,
     Object? Function(List<Object?> command)? answer,
   }) async {
     late final _Node node;
@@ -83,17 +83,17 @@ final class _Node {
   }
 }
 
-List<Object?> _range(int start, int end, int port) => [
+List<Object?> _range({required int start, required int end, required int port}) => [
   start,
   end,
   ['127.0.0.1', port, 'node-$port'],
 ];
 
-Object? Function(List<Object?> command) _movedUnlessOwned(
-  _Node Function() self,
-  bool Function(int slot) owns,
-  int Function() elsewhere,
-) => (command) {
+Object? Function(List<Object?> command) _movedUnlessOwned({
+  required _Node Function() self,
+  required bool Function(int slot) owns,
+  required int Function() elsewhere,
+}) => (command) {
   if (command case [_, final String key, ...]) {
     final slot = valkeyKeySlot(key);
     if (!owns(slot)) return FakeError('MOVED $slot 127.0.0.1:${elsewhere()}');
@@ -101,7 +101,7 @@ Object? Function(List<Object?> command) _movedUnlessOwned(
   return self()._store(command);
 };
 
-Future<ValkeyClient> _cluster(List<int> ports, {String extra = ''}) async {
+Future<ValkeyClient> _cluster({required List<int> ports, String extra = ''}) async {
   final cluster = await ValkeyClient.initialize(
     ValkeyUrl.parse(
       'valkey+cluster://:secret@'
@@ -128,15 +128,15 @@ void main() => group('ValkeyClient of a +cluster address', () {
 
   setUp(() async {
     List<Object?> slots() => [
-      _range(0, _half - 1, low.port),
-      _range(_half, valkeySlotCount - 1, high.port),
+      _range(start: 0, end: _half - 1, port: low.port),
+      _range(start: _half, end: valkeySlotCount - 1, port: high.port),
     ];
-    low = await _Node.start(slots);
-    high = await _Node.start(slots);
+    low = await _Node.start(slots: slots);
+    high = await _Node.start(slots: slots);
   });
 
   test('sends each command to the node that owns its slot', () async {
-    final cluster = await _cluster([low.port]);
+    final cluster = await _cluster(ports: [low.port]);
 
     await cluster.command(['SET', 'bar', 'low']);
     await cluster.command(['SET', 'foo', 'high']);
@@ -149,7 +149,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
   test(
     'splits a pipeline by node and answers in the order of the list',
     () async {
-      final cluster = await _cluster([low.port]);
+      final cluster = await _cluster(ports: [low.port]);
 
       final replies = await cluster.pipeline([
         ['SET', 'bar', '1'],
@@ -167,7 +167,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
   );
 
   test('refuses keys that hash apart without sending anything', () async {
-    final cluster = await _cluster([low.port]);
+    final cluster = await _cluster(ports: [low.port]);
 
     await expectLater(
       cluster.command(['MGET', 'foo', 'bar']),
@@ -182,20 +182,20 @@ void main() => group('ValkeyClient of a +cluster address', () {
     late _Node fresh;
     List<Object?> slots() => split
         ? [
-            _range(0, _half - 1, old.port),
-            _range(_half, valkeySlotCount - 1, fresh.port),
+            _range(start: 0, end: _half - 1, port: old.port),
+            _range(start: _half, end: valkeySlotCount - 1, port: fresh.port),
           ]
-        : [_range(0, valkeySlotCount - 1, old.port)];
-    fresh = await _Node.start(slots);
+        : [_range(start: 0, end: valkeySlotCount - 1, port: old.port)];
+    fresh = await _Node.start(slots: slots);
     old = await _Node.start(
-      slots,
+      slots: slots,
       answer: _movedUnlessOwned(
-        () => old,
-        (slot) => slot < _half,
-        () => fresh.port,
+        self: () => old,
+        owns: (slot) => slot < _half,
+        elsewhere: () => fresh.port,
       ),
     );
-    final cluster = await _cluster([old.port]);
+    final cluster = await _cluster(ports: [old.port]);
     await cluster.command(['PING']);
     split = true;
 
@@ -215,10 +215,10 @@ void main() => group('ValkeyClient of a +cluster address', () {
   test('sends a command that got ASK after ASKING, once', () async {
     late _Node source;
     late _Node target;
-    List<Object?> slots() => [_range(0, valkeySlotCount - 1, source.port)];
-    target = await _Node.start(slots);
+    List<Object?> slots() => [_range(start: 0, end: valkeySlotCount - 1, port: source.port)];
+    target = await _Node.start(slots: slots);
     source = await _Node.start(
-      slots,
+      slots: slots,
       answer: (command) => switch (command) {
         ['GET', 'foo'] => FakeError(
           'ASK ${valkeyKeySlot('foo')} 127.0.0.1:${target.port}',
@@ -227,7 +227,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
       },
     );
     target.values['foo'] = 'migrating';
-    final cluster = await _cluster([source.port]);
+    final cluster = await _cluster(ports: [source.port]);
 
     expect(await cluster.command(['GET', 'foo']), 'migrating');
     expect(await cluster.command(['GET', 'foo']), 'migrating');
@@ -247,16 +247,16 @@ void main() => group('ValkeyClient of a +cluster address', () {
   test('gives up after a chain of redirections', () async {
     late _Node ping;
     late _Node pong;
-    List<Object?> slots() => [_range(0, valkeySlotCount - 1, ping.port)];
+    List<Object?> slots() => [_range(start: 0, end: valkeySlotCount - 1, port: ping.port)];
     pong = await _Node.start(
-      slots,
+      slots: slots,
       answer: (_) => FakeError('MOVED 1 127.0.0.1:${ping.port}'),
     );
     ping = await _Node.start(
-      slots,
+      slots: slots,
       answer: (_) => FakeError('MOVED 1 127.0.0.1:${pong.port}'),
     );
-    final cluster = await _cluster([ping.port]);
+    final cluster = await _cluster(ports: [ping.port]);
 
     await expectLater(
       cluster.command(['GET', 'foo']),
@@ -276,7 +276,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
 
   test('leaves a range a map gives to a node outside unowned', () async {
     final announcer = await _Node.start(
-      () => [
+      slots: () => [
         [
           0,
           valkeySlotCount - 1,
@@ -285,7 +285,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
       ],
     );
     announcer.values['foo'] = 'kept';
-    final cluster = await _cluster([announcer.port]);
+    final cluster = await _cluster(ports: [announcer.port]);
 
     expect(
       await cluster.command(['GET', 'foo']),
@@ -301,10 +301,10 @@ void main() => group('ValkeyClient of a +cluster address', () {
     test('follows no $kind to a node outside the network', () async {
       late _Node liar;
       liar = await _Node.start(
-        () => [_range(0, valkeySlotCount - 1, liar.port)],
+        slots: () => [_range(start: 0, end: valkeySlotCount - 1, port: liar.port)],
         answer: (_) => FakeError('$kind 1 203.0.113.7:6379'),
       );
-      final cluster = await _cluster([liar.port]);
+      final cluster = await _cluster(ports: [liar.port]);
 
       await expectLater(
         cluster.command(['GET', 'foo']),
@@ -323,7 +323,7 @@ void main() => group('ValkeyClient of a +cluster address', () {
     final down = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
     final port = down.port;
     await down.close();
-    final cluster = await _cluster([port], extra: '&connect_timeout_ms=200');
+    final cluster = await _cluster(ports: [port], extra: '&connect_timeout_ms=200');
 
     await expectLater(
       cluster.command(['PING']),
@@ -338,12 +338,12 @@ void main() => group('ValkeyClient of a +cluster address', () {
     await down.close();
     final received = Completer<String>();
     final subscriber = ValkeySubscriber(
-      ValkeyUrl.parse(
+      url: ValkeyUrl.parse(
         'valkey+cluster://${valkey.userInfo}@127.0.0.1:$port,'
         '${valkey.host}:${valkey.port}',
       ),
-      'scribe-test:cluster:*',
-      (_, payload) => received.complete(payload),
+      pattern: 'scribe-test:cluster:*',
+      onMessage: (_, payload) => received.complete(payload),
     );
     addTearDown(subscriber.close);
     await subscriber.ready;

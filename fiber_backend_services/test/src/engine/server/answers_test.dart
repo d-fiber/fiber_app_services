@@ -59,7 +59,7 @@ void main() {
         await sink.close();
       },
     );
-    final reply = await send(server, 'GET', '/lines');
+    final reply = await send(server: server, method: 'GET', path: '/lines');
     final status = reply.status;
     final body = reply.body;
     expect(status, 200);
@@ -78,7 +78,7 @@ void main() {
       ],
       onRequest: (request) => request.respondFile(200, file.path),
     );
-    final reply = await send(server, 'GET', '/report');
+    final reply = await send(server: server, method: 'GET', path: '/report');
     final status = reply.status;
     final headers = reply.headers;
     final body = reply.body;
@@ -107,9 +107,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'GET',
-      '/lines',
+      server: server,
+      method: 'GET',
+      path: '/lines',
     ).timeout(const Duration(seconds: 10));
     final status = reply.status;
     final body = reply.body;
@@ -134,7 +134,7 @@ void main() {
         onError: (error, _) => errors.add(error),
       );
       await expectLater(
-        send(server, 'GET', '/lines').timeout(const Duration(seconds: 5)),
+        send(server: server, method: 'GET', path: '/lines').timeout(const Duration(seconds: 5)),
         throwsA(isA<HttpException>()),
       );
       expect(errors.map((error) => '$error'), [
@@ -158,9 +158,9 @@ void main() {
       },
     );
     final reply = await send(
-      server,
-      'GET',
-      '/blocks',
+      server: server,
+      method: 'GET',
+      path: '/blocks',
     ).timeout(const Duration(seconds: 10));
     final status = reply.status;
     final body = reply.body;
@@ -229,7 +229,7 @@ void main() {
 
     final statuses = <int>[];
     for (final status in [101, 199, 600, 65736, -4, 99, 1000, 299]) {
-      statuses.add((await send(server, 'GET', '/$status')).status);
+      statuses.add((await send(server: server, method: 'GET', path: '/$status')).status);
     }
 
     expect(statuses, [500, 500, 500, 500, 500, 500, 500, 299]);
@@ -265,9 +265,9 @@ void main() {
 
     for (final path in ['/sync', '/async', '/stream']) {
       final reply = await send(
-        server,
-        'GET',
-        path,
+        server: server,
+        method: 'GET',
+        path: path,
       ).timeout(const Duration(seconds: 3));
       final status = reply.status;
       expect(status, 500, reason: path);

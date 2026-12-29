@@ -127,8 +127,9 @@ final class PubSubBroker implements Broker {
     );
     if (warn) {
       _log.warning(
-        'subscription without a dead-letter policy, redeliveries are not '
-        'counted',
+        message:
+            'subscription without a dead-letter policy, redeliveries are not '
+            'counted',
         fields: {'subscription': '$_prefix$queue'},
       );
     }

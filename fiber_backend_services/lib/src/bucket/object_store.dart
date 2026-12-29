@@ -64,7 +64,7 @@ abstract interface class ObjectStore {
 
   /// An address that reads the private object at [key] until [validity]
   /// has passed, seven days at most.
-  Future<Uri> signedUrl(String key, Duration validity);
+  Future<Uri> signedUrl({required String key, required Duration validity});
 
   /// Closes the connections.
   Future<void> dispose();
@@ -192,10 +192,10 @@ abstract interface class ResumableObjectStore implements ObjectStore {
   /// last one sent again once the object is closed is no failure. Throws a
   /// [StateError] when the store no longer knows the upload, or holds parts
   /// that do not add up to [total].
-  Future<void> sendResumable(
-    String key,
-    String handle,
-    Uint8List part, {
+  Future<void> sendResumable({
+    required String key,
+    required String handle,
+    required Uint8List part,
     required int number,
     required int offset,
     required int total,
@@ -203,7 +203,7 @@ abstract interface class ResumableObjectStore implements ObjectStore {
 
   /// Abandons the upload [handle] of [key], and the parts it holds; one the
   /// store no longer knows is no failure.
-  Future<void> abortResumable(String key, String handle);
+  Future<void> abortResumable({required String key, required String handle});
 }
 
 /// An object being written in parts by [CheckedObjectStore.openUpload].
@@ -227,7 +227,7 @@ abstract interface class ResumableObjectStore implements ObjectStore {
 abstract interface class PartUpload {
   /// Sends [part], the next [uploadPartBytes] of the object, whose SHA-256
   /// in lower-case hexadecimal is [sha256].
-  Future<void> send(Uint8List part, {required String sha256});
+  Future<void> send({required Uint8List part, required String sha256});
 
   /// Sends [part], the last of the object, from one byte to
   /// [uploadPartBytes], and makes the object readable at its key.
@@ -248,7 +248,7 @@ final class ObjectListing {
   final bool isComplete;
 
   /// The [objects] of a page, the last of the bucket when [isComplete].
-  const ObjectListing(this.objects, {required this.isComplete});
+  const ObjectListing({required this.objects, required this.isComplete});
 }
 
 /// An object as the listing of its bucket shows it.
@@ -260,7 +260,7 @@ final class ListedObject {
   final DateTime modified;
 
   /// The object at [key], last written at [modified].
-  const ListedObject(this.key, this.modified);
+  const ListedObject({required this.key, required this.modified});
 }
 
 /// The object of an [ObjectStore] at one key, as [ObjectStore.key] selects
@@ -340,7 +340,7 @@ final class ObjectEntries {
   final Future<void> Function() _delete;
 
   /// The objects `delete` removes.
-  ObjectEntries({required this._delete});
+  ObjectEntries(this._delete);
 
   /// Removes the objects; a key with no object is not an error.
   Future<void> delete() => _delete();

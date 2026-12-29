@@ -60,7 +60,7 @@ sealed class RelationLink<PW extends Where<PW>, P extends JsonModel, X> {
 
   /// What this relation loads for each of [rows], the JSON of rows of [P]
   /// in their order, read past the owner filter with [system] when given.
-  Future<List<X>> _loadFor(List<Map<String, Object?>> rows, System? system);
+  Future<List<X>> _loadFor({required List<Map<String, Object?>> rows, required System? system});
 }
 
 /// A relation between the rows of [P] and the rows of a table of [C] that
@@ -114,24 +114,21 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   );
 
   @override
-  Future<List<X>> _loadFor(
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final found = await _rowsFor(rows, system);
-    return _assemble(rows, found, await _shape.build(_table, found, system));
+  Future<List<X>> _loadFor({required List<Map<String, Object?>> rows, required System? system}) async {
+    final found = await _rowsFor(rows: rows, system: system);
+    return _assemble(rows, found, await _shape.build(table: _table, rows: found, system: system));
   }
 
   /// The JSON of the rows of [_table] related to one of [rows], read with
   /// [system] when given, under [_condition]; none when no row of [rows]
   /// names one.
-  Future<List<Map<String, Object?>>> _rowsFor(
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final values = _valuesIn(rows, _local);
+  Future<List<Map<String, Object?>>> _rowsFor({
+    required List<Map<String, Object?>> rows,
+    required System? system,
+  }) async {
+    final values = _valuesIn(rows: rows, column: _local);
     if (values.isEmpty) return const [];
-    return _table.sessionFor(system).all._amongJson(_remote, values, also: _condition);
+    return _table.sessionFor(system).all._amongJson(column: _remote, values: values, also: _condition);
   }
 
   /// [_parent] with the condition that a related row meeting [conditions]
@@ -139,11 +136,7 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   ///
   /// Throws a [StateError] whose message is [outsideWhere] when this
   /// relation was not named from a `where`.
-  PW _withRelated(
-    List<Condition> conditions, {
-    required String outsideWhere,
-    bool exists = true,
-  }) {
+  PW _withRelated({required List<Condition> conditions, required String outsideWhere, bool exists = true}) {
     final parent = _parent ?? (throw StateError(outsideWhere));
     return parent.addCondition(
       RelatedRows(
@@ -160,7 +153,7 @@ sealed class _TableLink<PW extends Where<PW>, P extends JsonModel, C extends Jso
   /// of [_table], for a `where` on this relation.
   ///
   /// Throws an [ArgumentError] when [filter] writes no condition.
-  Condition _narrowed(Filter<CW> filter) => _and(_condition, filter(_table.columns()).conditions);
+  Condition _narrowed(Filter<CW> filter) => _and(current: _condition, added: filter(_table.columns()).conditions);
 }
 
 /// The rows of a table of [C] that reference a row of [P], each turned
@@ -225,7 +218,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// The related rows are filtered as the query is, under the owner filter
   /// of the caller or past it with the same proof. Throws a [StateError]
   /// when this relation was not named from a `where`.
-  PW some([Filter<CW>? filter]) => _related(filter, exists: true);
+  PW some([Filter<CW>? filter]) => _related(filter: filter, exists: true);
 
   /// The rows of the query that have no related row meeting every
   /// condition [filter] writes, or no related row at all without it.
@@ -235,7 +228,7 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// ```
   ///
   /// Throws a [StateError] when this relation was not named from a `where`.
-  PW none([Filter<CW>? filter]) => _related(filter, exists: false);
+  PW none([Filter<CW>? filter]) => _related(filter: filter, exists: false);
 
   /// How many related rows each row has, read with it by `include`.
   ///
@@ -251,8 +244,8 @@ final class HasMany<PW extends Where<PW>, P extends JsonModel, C extends JsonMod
   /// rows that [filter] writes, which exist, or do not when not [exists].
   ///
   /// Throws a [StateError] when this relation was not named from a `where`.
-  PW _related(Filter<CW>? filter, {required bool exists}) => _withRelated(
-    [if (filter != null) ...filter(_table.columns()).conditions],
+  PW _related({required Filter<CW>? filter, required bool exists}) => _withRelated(
+    conditions: [if (filter != null) ...filter(_table.columns()).conditions],
     outsideWhere: 'some and none are written inside a where.',
     exists: exists,
   );
@@ -345,7 +338,7 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
   ///
   /// Throws a [StateError] when this relation was not named from a `where`.
   PW matches(Filter<CW> filter) => _withRelated(
-    filter(_table.columns()).conditions,
+    conditions: filter(_table.columns()).conditions,
     outsideWhere: 'matches is written inside a where.',
   );
 
@@ -377,7 +370,7 @@ final class BelongsTo<PW extends Where<PW>, P extends JsonModel, C extends JsonM
 
 /// The distinct values that are not null of [column] in [rows], the keys
 /// a relation reads its related rows by.
-List<Object> _valuesIn(List<Map<String, Object?>> rows, String column) => [
+List<Object> _valuesIn({required List<Map<String, Object?>> rows, required String column}) => [
   ...{
     for (final row in rows)
       if (row[column] case final value?) value,

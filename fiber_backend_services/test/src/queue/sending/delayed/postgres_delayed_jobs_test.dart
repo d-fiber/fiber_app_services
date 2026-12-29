@@ -45,7 +45,13 @@ const QueueKeys _keys = QueueKeys('');
 
 /// Parks [body] for [queue] for [quiet] in place of the job of [key], the
 /// way a debounced push outside a transaction does, through the engine.
-Future<void> _debounce(DelayedJobs delayed, String queue, String key, String body, Duration quiet) async {
+Future<void> _debounce({
+  required DelayedJobs delayed,
+  required String queue,
+  required String key,
+  required String body,
+  required Duration quiet,
+}) async {
   final departure = Departure(MemoryBroker(), delayed, _keys);
   await departure.send(queue, [OutgoingJob(Envelope.decode(body).id, body, DebounceGate(key, quiet))], Duration.zero);
 }
@@ -121,11 +127,11 @@ final class _BurstDuringPublish implements Broker {
   @override
   Future<void> publish(String queue, String body) async {
     await _debounce(
-      delayed,
-      queue,
-      'doc',
-      _job('newer'),
-      const Duration(hours: 1),
+      delayed: delayed,
+      queue: queue,
+      key: 'doc',
+      body: _job('newer'),
+      quiet: const Duration(hours: 1),
     );
     await inner.publish(queue, body);
   }
@@ -258,19 +264,19 @@ void main() {
     test('keeps one row per debounce key, carrying the last push', () async {
       for (final id in ['first', 'second', 'third']) {
         await _debounce(
-          delayed,
-          queue,
-          'doc',
-          _job(id),
-          const Duration(hours: 1),
+          delayed: delayed,
+          queue: queue,
+          key: 'doc',
+          body: _job(id),
+          quiet: const Duration(hours: 1),
         );
       }
       await _debounce(
-        delayed,
-        queue,
-        'other',
-        _job('apart'),
-        const Duration(hours: 1),
+        delayed: delayed,
+        queue: queue,
+        key: 'other',
+        body: _job('apart'),
+        quiet: const Duration(hours: 1),
       );
       expect(await _waitingIds(), unorderedEquals(['third', 'apart']));
       expect(await delayed.cancel('first'), isFalse);
@@ -282,7 +288,7 @@ void main() {
       final burst = _BurstDuringPublish(broker);
       final publishing = await PostgresDelayedJobs.initialize(burst);
       burst.delayed = publishing;
-      await _debounce(publishing, queue, 'doc', _job('older'), Duration.zero);
+      await _debounce(delayed: publishing, queue: queue, key: 'doc', body: _job('older'), quiet: Duration.zero);
       expect(await publishing.promote(), 1);
       expect(broker.bodies(queue), [_job('older')]);
       expect(await _waitingIds(), ['newer']);
@@ -308,7 +314,7 @@ void main() {
     late QueueClient<Note> reminders;
 
     QueueClient<Note> remindersQueue() =>
-        textQueue('reminders', (message) async => handled.add('${message.data.text} ${message.attempt}'));
+        textQueue(name: 'reminders', handle: (message) async => handled.add('${message.data.text} ${message.attempt}'));
 
     setUp(() async {
       handled.clear();

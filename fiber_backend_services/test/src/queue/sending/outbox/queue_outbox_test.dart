@@ -60,7 +60,7 @@ final class _SlowBroker implements Broker {
   final MemoryBroker inner;
   final Duration pause;
 
-  _SlowBroker(this.inner, this.pause);
+  _SlowBroker({required this.inner, required this.pause});
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -76,7 +76,7 @@ final class _RefusingBroker implements Broker {
   final MemoryBroker inner;
   final bool refuseDead;
 
-  _RefusingBroker(this.inner, {this.refuseDead = false});
+  _RefusingBroker({required this.inner, this.refuseDead = false});
 
   @override
   Future<void> publish(String queue, String body) async {
@@ -118,7 +118,7 @@ void main() async {
     await Valkey.initialize(valkeyTestUrl());
     await Valkey.client.command(['DEL', _keys.delayed, _keys.delayedIds]);
     broker = MemoryBroker();
-    receipts = textQueue('receipts', (message) async => handled.add(message.data.text));
+    receipts = textQueue(name: 'receipts', handle: (message) async => handled.add(message.data.text));
     await QueueCapability.initializeWith(broker, queues: [receipts]);
     await Postgres.migrate();
   });
@@ -261,7 +261,7 @@ void main() async {
         await receipts.push(const Note('refused'));
         await receipts.push(const Note('fine'));
       });
-      final outbox = await outboxOn(_RefusingBroker(broker));
+      final outbox = await outboxOn(_RefusingBroker(inner: broker));
       expect(await outbox.relay(), 1);
       expect(broker.bodies('receipts').single, contains('fine'));
       expect(await _outboxFailures(), [
@@ -281,7 +281,7 @@ void main() async {
       r'UPDATE __queue_outbox__ SET failures = $1::int',
       [QueueOutbox.maxFailures],
     );
-    expect(await (await outboxOn(_RefusingBroker(broker))).relay(), 1);
+    expect(await (await outboxOn(_RefusingBroker(inner: broker))).relay(), 1);
     expect(broker.bodies('receipts'), isEmpty);
     expect(broker.bodies('receipts-dead').single, contains('refused'));
     expect(await _outboxRows(), 0);
@@ -297,7 +297,7 @@ void main() async {
         [QueueOutbox.maxFailures],
       );
       await expectLater(
-        (await outboxOn(_RefusingBroker(broker, refuseDead: true))).relay(),
+        (await outboxOn(_RefusingBroker(inner: broker, refuseDead: true))).relay(),
         throwsFormatException,
       );
       expect(await _outboxFailures(), [
@@ -308,7 +308,7 @@ void main() async {
 
   test('keeps the row of a turn longer than its timeout, and throws', () async {
     await Postgres.transaction(() => receipts.push(const Note('slow')));
-    final slow = _SlowBroker(broker, const Duration(milliseconds: 600));
+    final slow = _SlowBroker(inner: broker, pause: const Duration(milliseconds: 600));
     final outbox = await QueueOutbox.initialize(
       Departure(slow, await ValkeyDelayedJobs.initialize(Valkey.client, broker: slow, keys: _keys), _keys),
       turnTimeout: const Duration(milliseconds: 200),

@@ -35,7 +35,7 @@ import 'support/cron_harness.dart';
 
 void main() {
   test('refuses a setting written twice, or once the loop has read it', () async {
-    final cron = everyMinute('settled', () async {});
+    final cron = everyMinute(name: 'settled', work: () async {});
     expect(
       () => cron.timeout(const Duration(minutes: 1)),
       throwsA(isA<DuplicateDeclarationError>()),
@@ -61,7 +61,7 @@ void main() {
   test('refuses a number of retries outside 1 to 10', () {
     for (final times in [0, 11]) {
       expect(
-        () => everyMinute('bounded', () async {})..retry(times),
+        () => everyMinute(name: 'bounded', work: () async {})..retry(times),
         throwsArgumentError,
         reason: '$times',
       );
@@ -82,7 +82,7 @@ void main() {
   test(
     'refuses a second failure reaction',
     () => expect(
-      () => everyMinute('twice', () async {})
+      () => everyMinute(name: 'twice', work: () async {})
         ..onFailure((_) async {})
         ..onFailure((_) async {}),
       throwsA(isA<DuplicateDeclarationError>()),
@@ -91,7 +91,7 @@ void main() {
 
   test(
     'refuses a name its locks could not carry',
-    () async => expect(() => everyMinute('Bad Name', () async {}), throwsArgumentError),
+    () async => expect(() => everyMinute(name: 'Bad Name', work: () async {}), throwsArgumentError),
   );
 
   test('refuses at open a cron without a schedule or a work', () async {
@@ -121,11 +121,11 @@ void main() {
 
   test('refuses a second schedule or a second work', () {
     expect(
-      () => everyMinute('rescheduled', () async {})..schedule(Schedule.hourly()),
+      () => everyMinute(name: 'rescheduled', work: () async {})..schedule(Schedule.hourly()),
       throwsA(isA<DuplicateDeclarationError>()),
     );
     expect(
-      () => everyMinute('reworked', () async {})..run((_) async {}),
+      () => everyMinute(name: 'reworked', work: () async {})..run((_) async {}),
       throwsA(isA<DuplicateDeclarationError>()),
     );
   });

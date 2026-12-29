@@ -193,7 +193,7 @@ void main() {
         addTearDown(() => Environment.current = Environment(const {}));
         final handler = const Pipeline().addMiddleware(requestScope()).addHandler(
           (_) {
-            const Logger('test:trace').info('served');
+            const Logger('test:trace').info(message: 'served');
             return Response(body: TraceContext.current!.spanId);
           },
         );

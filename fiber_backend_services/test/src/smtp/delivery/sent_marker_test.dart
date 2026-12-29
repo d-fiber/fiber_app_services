@@ -38,7 +38,7 @@ void main() {
   test('sends an email once when the queue delivers it again', () async {
     final mailer = MemoryMailer();
     SmtpCapability.initializeWith(mailer, from: h.sender);
-    final email = h.hello.render('Ada', to: h.ada);
+    final email = h.hello.render(data: 'Ada', to: h.ada);
     await SmtpCapability.deliver(email);
     await SmtpCapability.deliver(Email.fromJson(email.toJson()));
     expect(mailer.sent, hasLength(1));
@@ -51,7 +51,7 @@ void main() {
       SmtpCapability.initializeWith(mailer, from: h.sender);
       final previous = CacheStore.use(BrokenCacheStore());
       addTearDown(() => CacheStore.use(previous));
-      final email = h.hello.render('Ada', to: h.ada);
+      final email = h.hello.render(data: 'Ada', to: h.ada);
       await SmtpCapability.deliver(email);
       await SmtpCapability.deliver(email);
       expect(mailer.sent, hasLength(2));
@@ -63,7 +63,7 @@ void main() {
       FailingMailer(const MailRefused('550 no such user')),
       from: h.sender,
     );
-    final email = h.hello.render('Ada', to: h.ada);
+    final email = h.hello.render(data: 'Ada', to: h.ada);
     await SmtpCapability.deliver(email);
     expect(await CacheStore.current.key('mail:sent:${email.id}').get(), isNull);
   });

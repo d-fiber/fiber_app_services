@@ -46,7 +46,7 @@ final class DeviceProof {
   ///
   /// Throws an [ArgumentError] when [id] is not 8 to 128 letters, digits,
   /// dashes or underscores.
-  DeviceProof(this.id, {this.token}) {
+  DeviceProof({required this.id, this.token}) {
     if (!RegExp(r'^[A-Za-z0-9_-]{8,128}$').hasMatch(id)) {
       throw ArgumentError.value(
         id,

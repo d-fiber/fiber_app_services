@@ -32,7 +32,7 @@ import 'package:fiber_backend_services/types.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final ada = MailAddress('ada@example.com');
+  final ada = MailAddress(email: 'ada@example.com');
 
   SmtpClientBuilder<String> welcome() => SmtpClientBuilder<String>('welcome')
     ..subject((name) => 'Welcome $name')
@@ -40,19 +40,19 @@ void main() {
 
   test('renders its subject, text and HTML from the data', () {
     final template = welcome()..html((name) => '<p>Hello $name</p>');
-    final email = template.render('Ada', to: ada);
+    final email = template.render(data: 'Ada', to: ada);
     expect(email.subject, 'Welcome Ada');
     expect(email.text, 'Hello Ada');
     expect(email.html, '<p>Hello Ada</p>');
     expect(email.to.single, ada);
-    expect(welcome().render('Ada', to: ada).html, isNull);
+    expect(welcome().render(data: 'Ada', to: ada).html, isNull);
   });
 
   test('refuses to render without a subject or a text', () {
     expect(
       () => SmtpClientBuilder<String>('untitled')
         ..text((_) => 'Hello')
-        ..render('Ada', to: ada),
+        ..render(data: 'Ada', to: ada),
       throwsA(
         isA<StateError>().having(
           (error) => error.message,
@@ -64,20 +64,20 @@ void main() {
     expect(
       () => SmtpClientBuilder<String>('empty')
         ..subject((_) => 'Hello')
-        ..render('Ada', to: ada),
+        ..render(data: 'Ada', to: ada),
       throwsStateError,
     );
   });
 
   test('renders the copies, blind copies and unsubscribe address', () {
-    final grace = MailAddress('grace@example.com');
-    final auditor = MailAddress('auditor@example.com');
+    final grace = MailAddress(email: 'grace@example.com');
+    final auditor = MailAddress(email: 'auditor@example.com');
     final template = welcome()
       ..unsubscribe(
         (name) => Uri.parse('https://app.example.com/unsubscribe?name=$name'),
       );
 
-    final email = template.render('Ada', to: ada, cc: [grace], bcc: [auditor]);
+    final email = template.render(data: 'Ada', to: ada, cc: [grace], bcc: [auditor]);
 
     expect(email.to, [ada]);
     expect(email.cc, [grace]);
@@ -86,7 +86,7 @@ void main() {
       email.unsubscribe,
       Uri.parse('https://app.example.com/unsubscribe?name=Ada'),
     );
-    expect(welcome().render('Ada', to: ada).unsubscribe, isNull);
+    expect(welcome().render(data: 'Ada', to: ada).unsubscribe, isNull);
   });
 
   test(
@@ -114,7 +114,7 @@ void main() {
         ..html((_) => ''),
       throwsA(isA<DuplicateDeclarationError>()),
     );
-    final used = welcome()..render('Ada', to: ada);
+    final used = welcome()..render(data: 'Ada', to: ada);
     expect(() => used.html((_) => ''), throwsStateError);
   });
 
@@ -136,7 +136,7 @@ void main() {
   test('carries its name and tag into each email', () {
     const tag = _Tag.onboarding;
     final template = welcome()..tag(tag);
-    final email = template.render('Ada', to: ada);
+    final email = template.render(data: 'Ada', to: ada);
     expect(email.template, 'welcome');
     expect(email.tag, 'onboarding');
     expect(
@@ -158,17 +158,17 @@ void main() {
       final template = welcome()
         ..html((name) => '<p>Hello $name</p>')
         ..translation(
-          french,
+          language: french,
           subject: (name) => 'Bienvenue $name',
           text: (name) => 'Bonjour $name',
         );
-      final translated = template.render('Ada', to: ada, language: french);
+      final translated = template.render(data: 'Ada', to: ada, language: french);
       expect(translated.subject, 'Bienvenue Ada');
       expect(translated.text, 'Bonjour Ada');
       expect(translated.html, null);
       expect(translated.language, french);
       final fallback = template.render(
-        'Ada',
+        data: 'Ada',
         to: ada,
         language: MailLanguage.german,
       );
@@ -177,8 +177,8 @@ void main() {
       expect(fallback.language, null);
       expect(
         () => welcome()
-          ..translation(french, subject: (_) => 's', text: (_) => 't')
-          ..translation(french, subject: (_) => 's', text: (_) => 't'),
+          ..translation(language: french, subject: (_) => 's', text: (_) => 't')
+          ..translation(language: french, subject: (_) => 's', text: (_) => 't'),
         throwsA(isA<DuplicateDeclarationError>()),
       );
     },

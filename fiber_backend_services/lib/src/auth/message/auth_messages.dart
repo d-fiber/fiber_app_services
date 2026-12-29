@@ -75,9 +75,9 @@ final class AuthMessages {
   /// Nothing is sent, and it answers false, when [canSend] refuses. The
   /// email goes through the template the role gives for [purpose], and
   /// through the queue of the mail.
-  Future<bool> send(
-    AuthClient role,
-    TokenPurpose purpose, {
+  Future<bool> send({
+    required AuthClient role,
+    required TokenPurpose purpose,
     required String email,
     required String secret,
     AccountId? accountId,
@@ -92,9 +92,9 @@ final class AuthMessages {
             role: role.name,
             email: email,
             secret: secret,
-            link: _linkOf(purpose, secret),
+            link: _linkOf(purpose: purpose, secret: secret),
           ),
-          to: MailAddress(email),
+          to: MailAddress(email: email),
         );
     return true;
   }
@@ -109,9 +109,9 @@ final class AuthMessages {
   /// The words are the role's; the line `@<host> #<code>` ends them when
   /// the application has an address, so a phone offers the code to that
   /// site only.
-  Future<void> sendSms(
-    AuthClient role,
-    TokenPurpose purpose, {
+  Future<void> sendSms({
+    required AuthClient role,
+    required TokenPurpose purpose,
     required String phone,
     required String secret,
     AccountId? accountId,
@@ -136,11 +136,7 @@ final class AuthMessages {
   /// the address and the user agent of the request in progress, and answers
   /// whether it was sent: false when the role muted the kind, the mail is
   /// closed or the account has no email.
-  Future<bool> notify(
-    AuthClient role,
-    Account account,
-    AuthNoticeKind kind,
-  ) async {
+  Future<bool> notify({required AuthClient role, required Account account, required AuthNoticeKind kind}) async {
     final email = account.email;
     if (email == null || !SmtpCapability.sends || !role.sendsNotice(kind)) return false;
     final scope = RequestScope.current;
@@ -155,14 +151,14 @@ final class AuthMessages {
             ip: scope?.ip,
             userAgent: scope?.userAgent,
           ),
-          to: MailAddress(email),
+          to: MailAddress(email: email),
         );
     return true;
   }
 
   /// The page of the application that spends [secret] for [purpose], or
   /// null for a code or without an address.
-  Uri? _linkOf(TokenPurpose purpose, String secret) {
+  Uri? _linkOf({required TokenPurpose purpose, required String secret}) {
     final base = appUrl;
     if (base == null) return null;
     final link = kit.authLink(purpose.name, basePath: base.path, secret: secret);

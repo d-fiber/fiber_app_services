@@ -35,8 +35,8 @@ import '../../support/clients.dart';
 
 void main() {
   const list = PostgresSuppressionList();
-  final ada = MailAddress('ada@example.com');
-  final bob = MailAddress('bob@example.com');
+  final ada = MailAddress(email: 'ada@example.com');
+  final bob = MailAddress(email: 'bob@example.com');
 
   setUp(() async {
     await TestDatabase.initialize();
@@ -50,23 +50,23 @@ void main() {
 
   test('holds back an address once refused, whatever its case', () async {
     expect(await list.suppressedAmong([ada, bob]), isEmpty);
-    await list.suppress(ada, '550 [redacted] unknown');
-    await list.suppress(ada, 'a second refusal changes nothing');
+    await list.suppress(address: ada, reason: '550 [redacted] unknown');
+    await list.suppress(address: ada, reason: 'a second refusal changes nothing');
     expect(await list.suppressedAmong([ada, bob]), {ada});
     expect(
-      await list.suppressedAmong([MailAddress('ADA@example.com')]),
+      await list.suppressedAmong([MailAddress(email: 'ADA@example.com')]),
       hasLength(1),
     );
   });
 
   test('lets an address through again once lifted', () async {
-    await list.suppress(ada, '550 [redacted] unknown');
+    await list.suppress(address: ada, reason: '550 [redacted] unknown');
     await list.lift(ada);
     expect(await list.suppressedAmong([ada]), isEmpty);
   });
 
   test('keeps a fingerprint and the reason, never the address', () async {
-    await list.suppress(ada, '550 [redacted] unknown');
+    await list.suppress(address: ada, reason: '550 [redacted] unknown');
     final rows = await Postgres.unscopedSql(
       const System.trusted('test'),
       'SELECT address_hash, reason FROM __mail_suppressions__',

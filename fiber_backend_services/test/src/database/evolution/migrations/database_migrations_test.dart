@@ -50,7 +50,7 @@ void main() {
     test('an applied migration whose SQL changed stops the start-up', () async {
       Migrations.reset();
       Migrations.register('test', const [
-        Migration('createorderTable', 'SELECT 1'),
+        Migration(name: 'createorderTable', sql: 'SELECT 1'),
       ]);
       await expectLater(
         Postgres.migrate(),
@@ -62,12 +62,15 @@ void main() {
 
     for (final each in [
       _Drift(
-        'a migration inserted before an applied one',
-        migrations: [const Migration('inserted', 'SELECT 1'), ...shopMigrations],
+        label: 'a migration inserted before an applied one',
+        migrations: [
+          const Migration(name: 'inserted', sql: 'SELECT 1'),
+          ...shopMigrations,
+        ],
         message: 'was applied as "createorderTable", and is now "inserted"',
       ),
       const _Drift(
-        'a migration removed from the end',
+        label: 'a migration removed from the end',
         migrations: <Migration>[],
         message: 'was applied as "createorderTable", and its list stops before it',
       ),
@@ -101,5 +104,5 @@ final class _Drift {
   final List<Migration> migrations;
   final String message;
 
-  const _Drift(this.label, {required this.migrations, required this.message});
+  const _Drift({required this.label, required this.migrations, required this.message});
 }

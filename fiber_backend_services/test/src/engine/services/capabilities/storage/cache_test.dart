@@ -59,7 +59,7 @@ final class _Call implements CacheCall {
   final List<Object?> zones = [];
   int computed = 0;
 
-  _Call(this.store, {this.value = 1, this.failure});
+  _Call({required this.store, this.value = 1, this.failure});
 
   void _check(String what) {
     if (refused.contains(what)) throw _Refused(what);
@@ -135,7 +135,7 @@ final class _Call implements CacheCall {
   void log(CacheLine line) => lines.add('${line.level.name} ${line.message} ${line.fields['operation'] ?? ''}');
 }
 
-Future<Object> _fill(_Call call, {String id = '1', String? seen}) => CacheHandle.fill(
+Future<Object> _fill({required _Call call, String id = '1', String? seen}) => CacheHandle.fill(
   call,
   namespace: 'ns',
   id: id,
@@ -155,7 +155,7 @@ void main() {
 
   test('serves an entry of the generation of its namespace, and misses the others', () {
     final store = <String, String>{};
-    final call = _Call(store);
+    final call = _Call(store: store);
 
     final looks = CacheHandle.look(
       now: _nine,
@@ -186,12 +186,12 @@ void main() {
 
   test('computes once for the callers of a key, in the zone of the first, and writes the value', () async {
     final store = <String, String>{};
-    final first = _Call(store, value: 7);
-    final second = _Call(store, value: 8);
+    final first = _Call(store: store, value: 7);
+    final second = _Call(store: store, value: 8);
 
     final values = await Future.wait([
-      runZoned(() => _fill(first), zoneValues: {#request: 'first'}),
-      runZoned(() => _fill(second), zoneValues: {#request: 'second'}),
+      runZoned(() => _fill(call: first), zoneValues: {#request: 'first'}),
+      runZoned(() => _fill(call: second), zoneValues: {#request: 'second'}),
     ]);
 
     expect(values.map((value) => (value as _Value).n).toList(), [7, 7]);
@@ -205,9 +205,9 @@ void main() {
   test('throws the very error of the computation, and gives the lock back', () async {
     final store = <String, String>{};
     final failure = StateError('source down');
-    final call = _Call(store, failure: failure);
+    final call = _Call(store: store, failure: failure);
 
-    final thrown = await _fill(call, id: '2').then<Object?>((_) => null, onError: (Object error) => error);
+    final thrown = await _fill(call: call, id: '2').then<Object?>((_) => null, onError: (Object error) => error);
 
     expect(identical(thrown, failure), isTrue);
     expect(store.containsKey('l:{ns/2}'), isFalse);
@@ -216,9 +216,9 @@ void main() {
 
   test('computes without the lock when the store refuses it, and logs why', () async {
     final store = <String, String>{};
-    final call = _Call(store, value: 3)..refused.add('claim');
+    final call = _Call(store: store, value: 3)..refused.add('claim');
 
-    final value = await _fill(call, id: '3');
+    final value = await _fill(call: call, id: '3');
 
     expect((value as _Value).n, 3);
     expect(call.lines, ['warning cache store failed, answering as a miss lock']);
@@ -226,7 +226,7 @@ void main() {
   });
 
   test('throws the exception of the store a write met', () async {
-    final call = _Call({})..refused.add('delete');
+    final call = _Call(store: {})..refused.add('delete');
 
     final writes = CacheHandle.save(
       call,

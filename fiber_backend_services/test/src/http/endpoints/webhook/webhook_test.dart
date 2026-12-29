@@ -110,11 +110,7 @@ final class _Standard extends Webhook<Map<String, Object?>> {
   }
 }
 
-Future<Reply> _deliver(
-  Endpoint<Object?> route, {
-  required String body,
-  String? delivery,
-}) {
+Future<Reply> _deliver({required Endpoint<Object?> route, required String body, String? delivery}) {
   final router = RouteTable([
     ScribeRoute('/hooks', endpoints: Endpoints([route])),
   ]);
@@ -142,11 +138,8 @@ var _deliveries = 0;
 
 String _newDelivery() => 'delivery-${DateTime.now().microsecondsSinceEpoch}-${_deliveries++}';
 
-String _keyOf(
-  String secret, {
-  required String delivery,
-  required String body,
-}) => 'scribe:webhook:$secret:${sha256.convert(utf8.encode('$delivery\n$body'))}';
+String _keyOf({required String secret, required String delivery, required String body}) =>
+    'scribe:webhook:$secret:${sha256.convert(utf8.encode('$delivery\n$body'))}';
 
 final class _Valve {
   final ServerSocket _server;
@@ -341,9 +334,9 @@ void main() {
     );
 
     test('answers 400 to a signed body nested too deep or too wide', () async {
-      final deep = await _deliver(_Events(), body: '{"a":${'[' * 128}${']' * 128}}');
+      final deep = await _deliver(route: _Events(), body: '{"a":${'[' * 128}${']' * 128}}');
       final wide = await _deliver(
-        _Events(),
+        route: _Events(),
         body: jsonEncode({for (var i = 0; i < 1001; i++) 'k$i': i}),
       );
 
@@ -374,7 +367,7 @@ void main() {
         final route = _Counted();
 
         final reply = await _deliver(
-          route,
+          route: route,
           body: '{"a":${'[' * 128}${']' * 128}}',
           delivery: 'deep-${DateTime.now().microsecondsSinceEpoch}',
         );
@@ -389,8 +382,8 @@ void main() {
       final route = _Counted();
       final delivery = _newDelivery();
 
-      final first = await _deliver(route, body: '{}', delivery: delivery);
-      final retry = await _deliver(route, body: '{}', delivery: delivery);
+      final first = await _deliver(route: route, body: '{}', delivery: delivery);
+      final retry = await _deliver(route: route, body: '{}', delivery: delivery);
 
       expect(first.body, '{"handled":true}');
       expect(retry.status, 200);
@@ -406,13 +399,13 @@ void main() {
         addTearDown(_initializeUnprefixed);
 
         await Valkey.initialize(_withPrefix('staging-'));
-        final staging = await _deliver(route, body: '{}', delivery: delivery);
+        final staging = await _deliver(route: route, body: '{}', delivery: delivery);
         final stored = await Valkey.client.command([
           'EXISTS',
-          'staging-${_keyOf('HMAC_SECRET', delivery: delivery, body: '{}')}',
+          'staging-${_keyOf(secret: 'HMAC_SECRET', delivery: delivery, body: '{}')}',
         ]);
         await Valkey.initialize(_withPrefix('production-'));
-        final production = await _deliver(route, body: '{}', delivery: delivery);
+        final production = await _deliver(route: route, body: '{}', delivery: delivery);
 
         expect(staging.body, '{"handled":true}');
         expect(
@@ -433,8 +426,8 @@ void main() {
       final route = _Counted();
       final delivery = _newDelivery();
 
-      final failed = await _deliver(route, body: '{"fail":true}', delivery: delivery);
-      final retry = await _deliver(route, body: '{}', delivery: delivery);
+      final failed = await _deliver(route: route, body: '{"fail":true}', delivery: delivery);
+      final retry = await _deliver(route: route, body: '{}', delivery: delivery);
 
       expect(failed.status, 500);
       expect(retry.body, '{"handled":true}');
@@ -446,10 +439,10 @@ void main() {
       final first = _newDelivery();
       final next = _newDelivery();
 
-      await _deliver(route, body: '{"event":"refund-1"}', delivery: first);
-      await _deliver(route, body: '{"event":"refund-1"}', delivery: next);
+      await _deliver(route: route, body: '{"event":"refund-1"}', delivery: first);
+      await _deliver(route: route, body: '{"event":"refund-1"}', delivery: next);
       final real = await _deliver(
-        route,
+        route: route,
         body: '{"event":"payment-2"}',
         delivery: next,
       );
@@ -463,12 +456,12 @@ void main() {
       final delivery = _newDelivery();
 
       final refused = await _deliver(
-        route,
+        route: route,
         body: '{"refuse":true}',
         delivery: delivery,
       );
       final retry = await _deliver(
-        route,
+        route: route,
         body: '{"refuse":true}',
         delivery: delivery,
       );
@@ -483,13 +476,13 @@ void main() {
       final delivery = _newDelivery();
       await Valkey.client.command([
         'SET',
-        _keyOf('HMAC_SECRET', delivery: delivery, body: '{}'),
+        _keyOf(secret: 'HMAC_SECRET', delivery: delivery, body: '{}'),
         'handling',
         'EX',
         '60',
       ]);
 
-      final reply = await _deliver(route, body: '{}', delivery: delivery);
+      final reply = await _deliver(route: route, body: '{}', delivery: delivery);
 
       expect(reply.status, 409);
       expect(route.calls, 0);
@@ -554,7 +547,7 @@ void main() {
       addTearDown(Logger.reset);
 
       final reply = await _deliver(
-        _ShutsValkey(valve),
+        route: _ShutsValkey(valve),
         body: '{}',
         delivery: _newDelivery(),
       );

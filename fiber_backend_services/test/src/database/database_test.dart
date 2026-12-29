@@ -44,8 +44,8 @@ void main() => group('Postgres', () {
     Migrations.reset();
     Migrations.register('scribe_test', const [
       Migration(
-        'create_scribe_test_notes',
-        'CREATE TABLE scribe_test_notes (id text PRIMARY KEY, body text NOT NULL)',
+        name: 'create_scribe_test_notes',
+        sql: 'CREATE TABLE scribe_test_notes (id text PRIMARY KEY, body text NOT NULL)',
       ),
     ]);
     await Postgres.initialize(_databaseUrl);

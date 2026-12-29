@@ -61,7 +61,7 @@ final class MailAddress {
   /// The address [email], shown as [name] when given.
   ///
   /// Throws an [ArgumentError] when either could break out of its header.
-  MailAddress(String email, {this.name}) : email = email.trim() {
+  MailAddress({required String email, this.name}) : email = email.trim() {
     if (kit.mailAddressProblem(this.email, name: name) case final problem?) {
       throw ArgumentError(problem);
     }
@@ -72,7 +72,7 @@ final class MailAddress {
   /// Throws an [ArgumentError] when [text] is neither.
   factory MailAddress.parse(String text) {
     final parts = kit.splitMailAddress(text);
-    return MailAddress(parts.email, name: parts.name);
+    return MailAddress(email: parts.email, name: parts.name);
   }
 
   /// The address in [text], `Name <address>` or a bare address, or null
@@ -87,7 +87,7 @@ final class MailAddress {
   static MailAddress? tryParse(String text) {
     final parts = kit.splitMailAddress(text);
     return kit.mailAddressProblem(parts.email, name: parts.name) == null
-        ? MailAddress(parts.email, name: parts.name)
+        ? MailAddress(email: parts.email, name: parts.name)
         : null;
   }
 

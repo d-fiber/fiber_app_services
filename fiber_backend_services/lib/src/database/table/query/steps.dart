@@ -54,7 +54,7 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     extends QueryBase<T, W, U, Query<T, W, U>> {
   /// The query of every row of `session`.
   @internal
-  Query(TableSession<T, Object, W, U, Object> session) : super._(_QueryState(session));
+  Query(TableSession<T, Object, W, U, Object> session) : super._(_QueryState(session: session));
 
   /// A query on [state], for the steps that stay at this one.
   const Query._(super.state) : super._();
@@ -84,7 +84,7 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     Field<W, Object?> Function(W o) column, {
     bool descending = false,
     Nulls? nulls,
-  }) => SortedQuery._(_ordering(column, descending, nulls));
+  }) => SortedQuery._(_ordering(column: column, descending: descending, nulls: nulls));
 
   /// This query, allowed to update or delete every row it reaches.
   ///
@@ -109,7 +109,7 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
     final condition = keys.isEmpty
         ? const MatchesNothing()
         : columns.length == 1
-        ? Membership(columns.single, keys.map((key) => key.single).toList())
+        ? Membership(column: columns.single, values: keys.map((key) => key.single).toList())
         : Disjunction(keys.map<Condition>((key) => Conjunction(_keyConditions(key))).toList());
     return FilteredQuery._(_state.copyWith(condition: condition));
   }
@@ -128,15 +128,15 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   /// it was read has another version, so the write finds no row instead of
   /// overwriting that change.
   @internal
-  FilteredQuery<T, W, U> whereKeyAndVersion(
-    List<Object?> values,
-    String column,
-    int version,
-  ) => FilteredQuery._(
+  FilteredQuery<T, W, U> whereKeyAndVersion({
+    required List<Object?> values,
+    required String column,
+    required int version,
+  }) => FilteredQuery._(
     _state.copyWith(
       condition: Conjunction([
         ..._keyConditions(values),
-        Comparison(column, ComparisonOperator.equal, version),
+        Comparison(column: column, comparator: ComparisonOperator.equal, value: version),
       ]),
     ),
   );
@@ -145,7 +145,7 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   /// [values].
   List<Condition> _keyConditions(List<Object?> values) => [
     for (var index = 0; index < _session.table.keyColumns.length; index++)
-      Comparison(_session.table.keyColumns[index], ComparisonOperator.equal, values[index]),
+      Comparison(column: _session.table.keyColumns[index], comparator: ComparisonOperator.equal, value: values[index]),
   ];
 
   /// The JSON of the rows whose [column] holds one of [values], also
@@ -153,12 +153,12 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   /// the related rows a relation reads for every row of a query at once.
   ///
   /// Throws an [UnsafeQueryError] when more match.
-  Future<List<Map<String, Object?>>> _amongJson(
-    String column,
-    List<Object?> values, {
+  Future<List<Map<String, Object?>>> _amongJson({
+    required String column,
+    required List<Object?> values,
     Condition? also,
   }) async {
-    final among = Membership(column, values);
+    final among = Membership(column: column, values: values);
     final query = FilteredQuery<T, W, U>._(
       _state.copyWith(condition: also == null ? among : among & also),
     );
@@ -170,12 +170,8 @@ final class Query<T extends JsonModel, W extends Where<W>, U extends Updates<U>>
   ///
   /// One `count(*)` grouped by [column], which [RelatedCount] reads for
   /// every row of a query at once.
-  Future<Map<Object?, int>> _amongCounts(
-    String column,
-    List<Object?> values, {
-    Condition? also,
-  }) {
-    final among = Membership(column, values);
+  Future<Map<Object?, int>> _amongCounts({required String column, required List<Object?> values, Condition? also}) {
+    final among = Membership(column: column, values: values);
     return AmongQuery<T, W, U>._(_state.copyWith(condition: also == null ? among : among & also), column).counts();
   }
 }
@@ -227,7 +223,7 @@ final class FilteredQuery<T extends JsonModel, W extends Where<W>, U extends Upd
     bool descending = false,
     Nulls? nulls,
   }) => FilteredSortedQuery._(
-    _ordering(column, descending, nulls),
+    _ordering(column: column, descending: descending, nulls: nulls),
   );
 }
 
@@ -270,11 +266,11 @@ final class SortedQuery<T extends JsonModel, W extends Where<W>, U extends Updat
   /// before.
   ///
   /// The column only decides between rows the earlier orders leave equal.
-  SortedQuery<T, W, U> order(
-    Field<W, Object?> Function(W o) column, {
+  SortedQuery<T, W, U> order({
+    required Field<W, Object?> Function(W o) column,
     bool descending = false,
     Nulls? nulls,
-  }) => _next(_ordering(column, descending, nulls));
+  }) => _next(_ordering(column: column, descending: descending, nulls: nulls));
 }
 
 /// The rows of a table that match a condition, in an order: it reads,
@@ -316,9 +312,9 @@ final class FilteredSortedQuery<T extends JsonModel, W extends Where<W>, U exten
   /// before.
   ///
   /// The column only decides between rows the earlier orders leave equal.
-  FilteredSortedQuery<T, W, U> order(
-    Field<W, Object?> Function(W o) column, {
+  FilteredSortedQuery<T, W, U> order({
+    required Field<W, Object?> Function(W o) column,
     bool descending = false,
     Nulls? nulls,
-  }) => _next(_ordering(column, descending, nulls));
+  }) => _next(_ordering(column: column, descending: descending, nulls: nulls));
 }

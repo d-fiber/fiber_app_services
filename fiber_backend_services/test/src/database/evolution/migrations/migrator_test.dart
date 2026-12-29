@@ -58,7 +58,7 @@ void main() {
       directUrl: direct == null ? null : '$direct&schema=$schema&query_timeout_ms=300',
     );
     Migrations.register('slow', const [
-      Migration('wait', 'SELECT pg_sleep(0.8); CREATE TABLE waited (id int)'),
+      Migration(name: 'wait', sql: 'SELECT pg_sleep(0.8); CREATE TABLE waited (id int)'),
     ]);
     await Postgres.migrate();
     final rows = await Postgres.unscopedSql(
@@ -88,25 +88,26 @@ void main() {
     );
     Migrations.register('settings', const [
       Migration(
-        'session_settings',
-        "SET search_path TO pg_catalog; SET fiber.scope TO 'system'",
+        name: 'session_settings',
+        sql: "SET search_path TO pg_catalog; SET fiber.scope TO 'system'",
       ),
       Migration.concurrently(
         'session_settings_outside',
         "SET search_path TO pg_catalog; SET fiber.role TO 'admin'",
       ),
-      Migration('create_after', 'CREATE TABLE created_after (id int)'),
+      Migration(name: 'create_after', sql: 'CREATE TABLE created_after (id int)'),
     ]);
     await Postgres.migrate();
     final sessions = await Future.wait([
       for (var i = 0; i < 2; i++)
         Postgres.plain(
-          "SELECT current_setting('search_path'), "
-          "coalesce(current_setting('fiber.scope', true), '') "
-          "|| coalesce(current_setting('fiber.role', true), ''), "
-          "to_regclass('created_after')::text, "
-          'pg_sleep(0.2)',
-          const [],
+          sql:
+              "SELECT current_setting('search_path'), "
+              "coalesce(current_setting('fiber.scope', true), '') "
+              "|| coalesce(current_setting('fiber.role', true), ''), "
+              "to_regclass('created_after')::text, "
+              'pg_sleep(0.2)',
+          parameters: const [],
         ),
     ]);
     for (final result in sessions) {
@@ -146,14 +147,14 @@ void main() {
     );
     Migrations.register('failing', const [
       Migration.concurrently('outside', 'SELECT 1'),
-      Migration('broken', 'SELECT 1 / 0'),
+      Migration(name: 'broken', sql: 'SELECT 1 / 0'),
     ]);
     await expectLater(Postgres.migrate(), throwsA(anything));
     final sessions = await Future.wait([
       for (var i = 0; i < 2; i++)
         Postgres.plain(
-          "SELECT current_setting('statement_timeout'), pg_sleep(0.1)",
-          const [],
+          sql: "SELECT current_setting('statement_timeout'), pg_sleep(0.1)",
+          parameters: const [],
         ),
     ]);
     for (final result in sessions) {
@@ -169,10 +170,13 @@ void main() {
     'builds an index concurrently, and drops what a failed build left invalid',
     () async {
       Migrations.register('concurrent', const [
-        Migration('create_codes', '''
+        Migration(
+          name: 'create_codes',
+          sql: '''
 CREATE TABLE codes (code text NOT NULL);
 INSERT INTO codes VALUES ('a'), ('a');
-'''),
+''',
+        ),
         Migration.concurrently(
           'index_codes',
           'CREATE UNIQUE INDEX CONCURRENTLY IF NOT EXISTS codes_code ON codes (code)',

@@ -204,7 +204,7 @@ void main() {
         request.respond(204);
       },
     );
-    final reply = await send(server, 'GET', '/feed');
+    final reply = await send(server: server, method: 'GET', path: '/feed');
     final status = reply.status;
     expect(status, 204);
     expect(opens, [false]);

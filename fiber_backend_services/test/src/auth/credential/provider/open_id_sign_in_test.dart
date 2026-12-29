@@ -36,7 +36,7 @@ import '../../support/fake_open_id.dart';
 
 void main() {
   final staff = AuthClientBuilder('staff')..openId('keycloak');
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   late FakeOpenId provider;
   final events = <AccountEvent>[];
 
@@ -61,27 +61,25 @@ void main() {
     await provider.dispose();
   });
 
-  String token(String subject, String nonce, {String? email}) => signEs256Token({
-    'iss': provider.realIssuer,
-    'aud': 'back-office',
-    'sub': subject,
-    'email': ?email,
-    'email_verified': email != null,
-    'nonce': nonce,
-    'exp': DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch ~/ 1000,
-  });
+  String token({required String subject, required String nonce, String? email}) => signEs256Token(
+    claims: {
+      'iss': provider.realIssuer,
+      'aud': 'back-office',
+      'sub': subject,
+      'email': ?email,
+      'email_verified': email != null,
+      'nonce': nonce,
+      'exp': DateTime.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch ~/ 1000,
+    },
+  );
 
-  Future<SignInResult> signIn(
-    AuthClient role,
-    String subject, {
-    String? email,
-  }) async {
+  Future<SignInResult> signIn({required AuthClient role, required String subject, String? email}) async {
     final device = freshDevice();
-    final nonce = await issuedNonce(role, device);
+    final nonce = await issuedNonce(role: role, device: device);
     return asRequest(
       () => role.signIn.openId(
-        'keycloak',
-        token(subject, nonce, email: email),
+        provider: 'keycloak',
+        idToken: token(subject: subject, nonce: nonce, email: email),
         nonce: nonce,
         device: device,
       ),
@@ -91,9 +89,9 @@ void main() {
   test('creates the account of a new person, then signs them in', () async {
     final subject = 'staff-${Identifier.next()}';
     final email = freshEmail();
-    final first = await signIn(staff, subject, email: email);
+    final first = await signIn(role: staff, subject: subject, email: email);
     expect((first as SignedIn).created, isTrue);
-    final again = await signIn(staff, subject, email: email);
+    final again = await signIn(role: staff, subject: subject, email: email);
     expect((again as SignedIn).created, false);
     expect(again.session.accountId, first.session.accountId);
     final credential = await credentialTable.where((o) => o.accountId.eq(first.session.accountId)).one();
@@ -103,19 +101,19 @@ void main() {
   });
 
   test('refuses the provider in a role that does not name it', () async {
-    final result = await signIn(user, 'staff-${Identifier.next()}');
+    final result = await signIn(role: user, subject: 'staff-${Identifier.next()}');
     expect((result as SignInRefused).reason, SignInRefusal.invalidCredentials);
     expect(provider.discoveries, 0);
   });
 
   test('refuses the same token and nonce presented a second time', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(staff, device);
-    final signed = token('staff-${Identifier.next()}', nonce);
+    final nonce = await issuedNonce(role: staff, device: device);
+    final signed = token(subject: 'staff-${Identifier.next()}', nonce: nonce);
     Future<SignInResult> present() => asRequest(
       () => staff.signIn.openId(
-        'keycloak',
-        signed,
+        provider: 'keycloak',
+        idToken: signed,
         nonce: nonce,
         device: device,
       ),
@@ -131,7 +129,7 @@ void main() {
     'answers that the provider is unavailable when it cannot be discovered',
     () async {
       provider.issuer = 'https://evil.example/realms/staff';
-      final result = await signIn(staff, 'staff-${Identifier.next()}');
+      final result = await signIn(role: staff, subject: 'staff-${Identifier.next()}');
       expect(
         (result as SignInRefused).reason,
         SignInRefusal.providerUnavailable,
@@ -144,7 +142,7 @@ void main() {
     provider.discoveryBody = '<html>maintenance</html>';
 
     // Act
-    final result = await signIn(staff, 'staff-${Identifier.next()}');
+    final result = await signIn(role: staff, subject: 'staff-${Identifier.next()}');
 
     // Assert
     expect((result as SignInRefused).reason, SignInRefusal.providerUnavailable);

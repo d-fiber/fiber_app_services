@@ -67,7 +67,7 @@ final class ObserverChain implements CronObserver {
         await observer.hear(news);
       } on Object catch (error, stackTrace) {
         _log.error(
-          'observer failed',
+          message: 'observer failed',
           fields: {
             ...news.attempt.fields,
             'observer': '${observer.runtimeType}',

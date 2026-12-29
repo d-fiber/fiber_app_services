@@ -92,8 +92,8 @@ final class DatabasePools {
   /// [StateError] names the hosts of the address that did not answer.
   /// The main pool is the one the readiness probe of the engine checks
   /// with `SELECT 1` once it answered.
-  static Future<DatabasePools> initialize(
-    DatabaseUrl address, {
+  static Future<DatabasePools> initialize({
+    required DatabaseUrl address,
     DatabaseUrl? direct,
     DatabaseUrl? replica,
   }) async {
@@ -138,11 +138,9 @@ final class DatabasePools {
   /// The pool a read outside any transaction runs on, with the settings it
   /// sets: the replica when [fromReplica] and there is one, [main]
   /// otherwise.
-  ReadPool forRead({
-    required bool fromReplica,
-  }) => switch (_replica) {
-    final replica? when fromReplica => ReadPool(replica, settings: _replicaSettings),
-    _ => ReadPool(main, settings: _mainSettings),
+  ReadPool forRead(bool fromReplica) => switch (_replica) {
+    final replica? when fromReplica => ReadPool(pool: replica, settings: _replicaSettings),
+    _ => ReadPool(pool: main, settings: _mainSettings),
   };
 
   /// Whether [dispose] closed these pools.
@@ -162,7 +160,7 @@ final class DatabasePools {
   static Future<DatabasePool> _answering(DatabaseUrl address) async {
     final pool = DatabasePool(await address.openPool());
     try {
-      await pool.execute('SELECT 1');
+      await pool.execute(sql: 'SELECT 1');
     } on Object catch (error) {
       pool.dispose();
       throw StateError(
@@ -183,5 +181,5 @@ final class ReadPool {
   final LocalSettings settings;
 
   /// The read on [pool], under [settings].
-  const ReadPool(this.pool, {required this.settings});
+  const ReadPool({required this.pool, required this.settings});
 }

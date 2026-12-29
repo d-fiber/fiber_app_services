@@ -85,11 +85,11 @@ abstract final class DatabaseStatements {
     } finally {
       final elapsed = stopwatch.elapsed;
       final scope = RequestScope.current;
-      scope?.tally('db_queries', 1);
-      scope?.tally('db_ms', elapsed.inMicroseconds / 1000);
+      scope?.tally(name: 'db_queries', amount: 1);
+      scope?.tally(name: 'db_ms', amount: elapsed.inMicroseconds / 1000);
       if (elapsed >= (InitializedPools.current?.slowQuery ?? _defaultSlowQuery)) {
         _log.warning(
-          'slow query',
+          message: 'slow query',
           fields: {
             'table': ?table,
             'verb': verbOf(sql),
@@ -115,7 +115,7 @@ abstract final class DatabaseStatements {
   static void recordBypass(System system, String? table, String sql) {
     final scope = RequestScope.current;
     _log.info(
-      'owner filter bypassed',
+      message: 'owner filter bypassed',
       fields: {
         'origin': system.origin,
         'table': ?table,
@@ -163,7 +163,7 @@ abstract final class DatabaseStatements {
         trusted: trusted,
       );
     }
-    final read = InitializedPools.require().forRead(fromReplica: fromReplica);
+    final read = InitializedPools.require().forRead(fromReplica);
     final answer = await ZoneTransaction.once(
       read.pool,
       [...read.settings, ...scope.settings],
@@ -203,8 +203,8 @@ abstract final class DatabaseStatements {
   }) async {
     final transaction = ZoneTransaction.current;
     if (transaction != null) return transaction.statement(null, sql, parameters: parameters, types: types);
-    final read = InitializedPools.require().forRead(fromReplica: fromReplica);
-    if (read.settings.isEmpty) return read.pool.execute(sql, parameters: parameters, types: types);
+    final read = InitializedPools.require().forRead(fromReplica);
+    if (read.settings.isEmpty) return read.pool.execute(sql: sql, parameters: parameters, types: types);
     final answer = await ZoneTransaction.once(read.pool, read.settings, sql, parameters: parameters, types: types);
     if (answer != null) return answer;
     return ZoneTransaction.open(
@@ -216,9 +216,8 @@ abstract final class DatabaseStatements {
 
   /// The session a read runs on: the replica when [fromReplica] is true,
   /// one is open and no transaction runs, [session] otherwise.
-  static DatabaseSession readSession({required bool fromReplica}) => fromReplica && ZoneTransaction.current == null
-      ? InitializedPools.require().forRead(fromReplica: true).pool
-      : session;
+  static DatabaseSession readSession({required bool fromReplica}) =>
+      fromReplica && ZoneTransaction.current == null ? InitializedPools.require().forRead(true).pool : session;
 
   /// The rows of [answer], keyed by column name.
   static List<Row> rowsOf(PostgresAnswer answer) => answer.map((row) => Row(row.toColumnMap())).toList();

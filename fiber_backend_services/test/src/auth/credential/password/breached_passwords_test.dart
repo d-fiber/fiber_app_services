@@ -49,7 +49,7 @@ String _digest(String password) => sha1.convert(utf8.encode(password)).toString(
 void main() {
   late FakeProvider range;
   final careful = AuthClientBuilder('careful')..rejectBreachedPasswords();
-  final user = testRole('user');
+  final user = testRole(name: 'user');
 
   setUp(() async {
     range = await FakeProvider.start();
@@ -57,7 +57,7 @@ void main() {
     final suffix = _suffix(_leaked);
     final padded = _suffix('a padded suffix');
     range.answers['/range/$prefix'] = ProviderAnswer(
-      200,
+      status: 200,
       body:
           'AAAAABBBBBCCCCCDDDDDEEEEEFFFFF00000:3\r\n'
           '$suffix:52\r\n'
@@ -71,7 +71,7 @@ void main() {
     await range.dispose();
   });
 
-  Future<SignInResult> signUp(AuthClient role, String password) => asRequest(
+  Future<SignInResult> signUp({required AuthClient role, required String password}) => asRequest(
     () => role.signUp.password(
       email: freshEmail(),
       password: password,
@@ -82,13 +82,13 @@ void main() {
   test(
     'refuses a leaked password, sending only the start of its hash',
     () async {
-      final refused = await signUp(careful, _leaked);
+      final refused = await signUp(role: careful, password: _leaked);
       expect((refused as SignInRefused).reason, SignInRefusal.breachedPassword);
       final request = range.received.single;
       expect(request.uri.path, '/range/${_prefix(_leaked)}');
       expect(request.headers['add-padding'], 'true');
       expect(
-        await signUp(careful, 'a password nobody leaked'),
+        await signUp(role: careful, password: 'a password nobody leaked'),
         isA<SignedIn>(),
       );
     },
@@ -96,17 +96,17 @@ void main() {
 
   test(
     'reads a padded suffix, counted zero, as not leaked',
-    () async => expect(await signUp(careful, 'a padded suffix'), isA<SignedIn>()),
+    () async => expect(await signUp(role: careful, password: 'a padded suffix'), isA<SignedIn>()),
   );
 
   test('asks nothing for a role that does not check', () async {
-    expect(await signUp(user, _leaked), isA<SignedIn>());
+    expect(await signUp(role: user, password: _leaked), isA<SignedIn>());
     expect(range.received, isEmpty);
   });
 
   test('lets a password through when the service does not answer', () async {
     await range.dispose();
-    expect(await signUp(careful, _leaked), isA<SignedIn>());
+    expect(await signUp(role: careful, password: _leaked), isA<SignedIn>());
   });
 
   test(
@@ -122,10 +122,10 @@ void main() {
       );
       await asRequest(() => careful.passwords.requestReset(email));
       final link = await lastResetLink();
-      final refused = await careful.passwords.reset(link, _leaked);
+      final refused = await careful.passwords.reset(link: link, password: _leaked);
       expect((refused as ChangeRefused).reason, ChangeRefusal.breachedPassword);
       expect(
-        await careful.passwords.reset(link, 'another unleaked one'),
+        await careful.passwords.reset(link: link, password: 'another unleaked one'),
         isA<Changed>(),
       );
     },

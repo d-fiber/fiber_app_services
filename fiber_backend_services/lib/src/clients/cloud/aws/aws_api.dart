@@ -81,7 +81,7 @@ final class AwsApi {
     required String service,
     AwsCredentialChain? credentials,
     CloudClient? client,
-  }) => _initialize(region, service, credentials, client, s3: false);
+  }) => _initialize(region: region, service: service, credentials: credentials, client: client, s3: false);
 
   /// The API of S3 in [region], whose paths are encoded once and whose
   /// calls carry the hash of their body in a signed header.
@@ -89,15 +89,15 @@ final class AwsApi {
     required String region,
     AwsCredentialChain? credentials,
     CloudClient? client,
-  }) => _initialize(region, 's3', credentials, client, s3: true);
+  }) => _initialize(region: region, service: 's3', credentials: credentials, client: client, s3: true);
 
   /// The API of [service] in [region], with [credentials] and [client],
   /// or new ones.
-  static Future<AwsApi> _initialize(
-    String region,
-    String service,
-    AwsCredentialChain? credentials,
-    CloudClient? client, {
+  static Future<AwsApi> _initialize({
+    required String region,
+    required String service,
+    required AwsCredentialChain? credentials,
+    required CloudClient? client,
     required bool s3,
   }) async => AwsApi._(
     region,
@@ -131,9 +131,9 @@ final class AwsApi {
   /// await api.send('GET', uri, maxBytes: 5 * 1024 * 1024);
   /// await api.send('PUT', uri, body: bytes, payloadHash: checksum);
   /// ```
-  Future<CloudResponse> send(
-    String method,
-    Uri uri, {
+  Future<CloudResponse> send({
+    required String method,
+    required Uri uri,
     Map<String, String> headers = const {},
     List<int>? body,
     Duration? timeout,
@@ -153,7 +153,7 @@ final class AwsApi {
         unsigned: traceHeaders(headers),
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 
   /// Releases the connections of the client and of the credentials chain.

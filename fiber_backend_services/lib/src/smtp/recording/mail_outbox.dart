@@ -74,7 +74,8 @@ final class MailOutbox {
   ///
   /// `SmtpClient.send` calls it in place of the queue once the outbox is installed.
   @internal
-  void record<T>(SmtpClient<T> template, T data, Email email) => _sent.add(SentMail<T>(template, data, email));
+  void record<T>({required SmtpClient<T> template, required T data, required Email email}) =>
+      _sent.add(SentMail<T>(template: template, data: data, email: email));
 }
 
 /// One email of a [MailOutbox]: the template, its data, and the email it
@@ -91,7 +92,7 @@ final class SentMail<T> {
   final Email email;
 
   /// The [email] [template] made of [data].
-  const SentMail(this.template, this.data, this.email);
+  const SentMail({required this.template, required this.data, required this.email});
 
   /// Its recipient, the one `SmtpClient.send` was given.
   MailAddress get to => email.to.single;

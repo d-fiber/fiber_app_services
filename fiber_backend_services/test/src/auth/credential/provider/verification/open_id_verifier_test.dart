@@ -51,7 +51,7 @@ void main() {
     Clock.use(clock.now);
     provider = await FakeOpenId.start();
     verifier = await IdTokenVerifier.initialize(
-      IdentityProvider.openId('keycloak', provider.realIssuer),
+      provider: IdentityProvider.openId('keycloak', provider.realIssuer),
       audiences: const {'back-office'},
     );
   });
@@ -71,16 +71,19 @@ void main() {
     'exp': clock.now().add(const Duration(minutes: 5)).millisecondsSinceEpoch ~/ 1000,
   };
 
-  String unsigned(Map<String, Object?> header, String signature) =>
+  String unsigned({required Map<String, Object?> header, required String signature}) =>
       '${encodeBase64Url(utf8.encode(jsonEncode(header)))}.'
       '${encodeBase64Url(utf8.encode(jsonEncode(claims())))}.$signature';
 
   test('accepts RS256 and ES256 tokens of the keys it discovered', () async {
     final rsa = await verifier.verify(
-      signTestToken(claims(), keyId: openIdRsaKey),
+      token: signTestToken(claims(), keyId: openIdRsaKey),
       nonce: _nonce,
     );
-    final ec = await verifier.verify(signEs256Token(claims()), nonce: _nonce);
+    final ec = await verifier.verify(
+      token: signEs256Token(claims: claims()),
+      nonce: _nonce,
+    );
     expect(rsa?.subject, 'staff-42');
     expect(ec?.subject, 'staff-42');
     expect(rsa?.provider.name, 'openid:keycloak');
@@ -89,21 +92,24 @@ void main() {
   });
 
   test('refuses a token with no algorithm or an HMAC one', () async {
-    final none = unsigned({'alg': 'none', 'kid': openIdRsaKey}, '');
+    final none = unsigned(header: {'alg': 'none', 'kid': openIdRsaKey}, signature: '');
     final input = none.substring(0, none.length - 1);
     final modulus = decodeBase64Url(testJwk(openIdRsaKey)['n']! as String);
     final hmac = Hmac(sha256, modulus).convert(utf8.encode(input)).bytes;
-    final confused = unsigned({
-      'alg': 'HS256',
-      'kid': openIdRsaKey,
-    }, encodeBase64Url(hmac));
-    expect(await verifier.verify(none, nonce: _nonce), isNull);
-    expect(await verifier.verify(confused, nonce: _nonce), isNull);
+    final confused = unsigned(
+      header: {
+        'alg': 'HS256',
+        'kid': openIdRsaKey,
+      },
+      signature: encodeBase64Url(hmac),
+    );
+    expect(await verifier.verify(token: none, nonce: _nonce), isNull);
+    expect(await verifier.verify(token: confused, nonce: _nonce), isNull);
   });
 
   test('refuses a header that names a critical extension', () async {
     final token = signEs256Token(
-      claims(),
+      claims: claims(),
       header: const {
         'alg': 'ES256',
         'kid': openIdEcKey,
@@ -111,33 +117,36 @@ void main() {
         'b64': false,
       },
     );
-    expect(await verifier.verify(token, nonce: _nonce), isNull);
+    expect(await verifier.verify(token: token, nonce: _nonce), isNull);
   });
 
   test('never checks a signature with a key of another algorithm', () async {
     final ecUnderRsa = signEs256Token(
-      claims(),
+      claims: claims(),
       header: const {'alg': 'ES256', 'kid': openIdRsaKey},
     );
     final rsaUnderEc = signTestToken(claims(), keyId: openIdEcKey);
-    expect(await verifier.verify(ecUnderRsa, nonce: _nonce), isNull);
-    expect(await verifier.verify(rsaUnderEc, nonce: _nonce), isNull);
+    expect(await verifier.verify(token: ecUnderRsa, nonce: _nonce), isNull);
+    expect(await verifier.verify(token: rsaUnderEc, nonce: _nonce), isNull);
   });
 
   test('refuses a token that names the issuer otherwise', () async {
-    final token = signEs256Token(claims(issuer: '${provider.realIssuer}/'));
-    expect(await verifier.verify(token, nonce: _nonce), isNull);
+    final token = signEs256Token(claims: claims(issuer: '${provider.realIssuer}/'));
+    expect(await verifier.verify(token: token, nonce: _nonce), isNull);
   });
 
   test('keeps only the algorithms the discovery announces', () async {
     provider.algorithms = const ['RS256', 'HS256'];
     expect(
-      await verifier.verify(signEs256Token(claims()), nonce: _nonce),
+      await verifier.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       isNull,
     );
     expect(
       await verifier.verify(
-        signTestToken(claims(), keyId: openIdRsaKey),
+        token: signTestToken(claims(), keyId: openIdRsaKey),
         nonce: _nonce,
       ),
       isNotNull,
@@ -153,13 +162,16 @@ void main() {
       ];
       expect(
         await verifier.verify(
-          signTestToken(claims(), keyId: openIdRsaKey),
+          token: signTestToken(claims(), keyId: openIdRsaKey),
           nonce: _nonce,
         ),
         isNull,
       );
       expect(
-        await verifier.verify(signEs256Token(claims()), nonce: _nonce),
+        await verifier.verify(
+          token: signEs256Token(claims: claims()),
+          nonce: _nonce,
+        ),
         isNull,
       );
     },
@@ -169,20 +181,26 @@ void main() {
     provider.keys = [testJwk(openIdRsaKey)];
     expect(
       await verifier.verify(
-        signTestToken(claims(), keyId: openIdRsaKey),
+        token: signTestToken(claims(), keyId: openIdRsaKey),
         nonce: _nonce,
       ),
       isNotNull,
     );
     provider.keys = [testEcJwk(openIdEcKey)];
     expect(
-      await verifier.verify(signEs256Token(claims()), nonce: _nonce),
+      await verifier.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       isNull,
       reason: 'the keys were fetched less than a minute ago',
     );
     clock.advance(const Duration(seconds: 61));
     expect(
-      await verifier.verify(signEs256Token(claims()), nonce: _nonce),
+      await verifier.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       isNotNull,
     );
     expect(provider.keyFetches, 2);
@@ -191,7 +209,10 @@ void main() {
   test('answers out of reach for a discovery of another issuer', () async {
     provider.issuer = 'https://evil.example/realms/staff';
     await expectLater(
-      verifier.verify(signEs256Token(claims()), nonce: _nonce),
+      verifier.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       throwsA(isA<CloudUnavailable>()),
     );
     expect(provider.keyFetches, 0);
@@ -200,7 +221,10 @@ void main() {
   test('answers out of reach for keys served over plain http', () async {
     provider.jwksUri = 'http://keys.example/realms/staff/keys';
     await expectLater(
-      verifier.verify(signEs256Token(claims()), nonce: _nonce),
+      verifier.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       throwsA(isA<CloudUnavailable>()),
     );
   });
@@ -210,7 +234,10 @@ void main() {
     () async {
       provider.algorithms = const ['HS256', 'none'];
       await expectLater(
-        verifier.verify(signEs256Token(claims()), nonce: _nonce),
+        verifier.verify(
+          token: signEs256Token(claims: claims()),
+          nonce: _nonce,
+        ),
         throwsA(isA<CloudUnavailable>()),
       );
     },
@@ -218,12 +245,15 @@ void main() {
 
   test('answers out of reach for an issuer with no discovery', () async {
     final lost = await IdTokenVerifier.initialize(
-      IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
+      provider: IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
       audiences: const {'back-office'},
     );
     addTearDown(lost.dispose);
     await expectLater(
-      lost.verify(signEs256Token(claims()), nonce: _nonce),
+      lost.verify(
+        token: signEs256Token(claims: claims()),
+        nonce: _nonce,
+      ),
       throwsA(isA<CloudUnavailable>()),
     );
   });
@@ -232,16 +262,22 @@ void main() {
     'answers out of reach again within the minute after the keys failed to come',
     () async {
       final lost = await IdTokenVerifier.initialize(
-        IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
+        provider: IdentityProvider.openId('lost', '${provider.realIssuer}-gone'),
         audiences: const {'back-office'},
       );
       addTearDown(lost.dispose);
       await expectLater(
-        lost.verify(signEs256Token(claims()), nonce: _nonce),
+        lost.verify(
+          token: signEs256Token(claims: claims()),
+          nonce: _nonce,
+        ),
         throwsA(isA<CloudUnavailable>()),
       );
       await expectLater(
-        lost.verify(signEs256Token(claims()), nonce: _nonce),
+        lost.verify(
+          token: signEs256Token(claims: claims()),
+          nonce: _nonce,
+        ),
         throwsA(isA<CloudUnavailable>()),
         reason: 'a provider out of reach is not a wrong token',
       );

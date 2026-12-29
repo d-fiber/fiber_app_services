@@ -98,7 +98,7 @@ final class ServerIsolate {
     final events = other._events.sendPort;
     await Isolate.spawn(
       _serveIsolate,
-      _IsolateStart(server, port: port, isolates: isolates, events: events, engineAddress: engineAddress),
+      _IsolateStart(server: server, port: port, isolates: isolates, events: events, engineAddress: engineAddress),
       onError: events,
       onExit: events,
       debugName: 'server',
@@ -126,7 +126,7 @@ final class ServerIsolate {
           _serving.completeError(failure, failure.stackTrace);
         } else {
           _log.error(
-            'an isolate of the server failed',
+            message: 'an isolate of the server failed',
             error: failure,
             stackTrace: failure.stackTrace,
           );
@@ -139,7 +139,7 @@ final class ServerIsolate {
             StateError('an isolate of the server ended before it served'),
           );
         } else if (!_stopping) {
-          _log.error('an isolate of the server ended, so the process ends');
+          _log.error(message: 'an isolate of the server ended, so the process ends');
           exit(1);
         }
     }
@@ -166,7 +166,7 @@ Future<void> _serveIsolate(_IsolateStart start) async {
   final boot = ServerBoot(server);
   final environment = boot.initializeEnvironment();
   await boot.initializeServices(environment: environment, address: mode.address, port: port, isolates: isolates);
-  final serving = boot.attach(engineAddress, address: mode.address, port: port);
+  final serving = boot.attach(engineAddress: engineAddress, address: mode.address, port: port);
   Metrics.appended = serving.metrics;
   final commands = ReceivePort();
   events.send(commands.sendPort);
@@ -193,8 +193,8 @@ final class _IsolateStart {
   /// The address of the engine of the first isolate, which this one attaches to.
   final int engineAddress;
 
-  const _IsolateStart(
-    this.server, {
+  const _IsolateStart({
+    required this.server,
     required this.port,
     required this.isolates,
     required this.events,

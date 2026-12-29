@@ -101,7 +101,7 @@ final class StreamedUpload {
   ///
   /// Every early return and every error abandons the upload in parts, so
   /// that only a completed one leaves an object.
-  Future<UploadResult> run(Stream<List<int>> body, String? blurHash) async {
+  Future<UploadResult> run({required Stream<List<int>> body, required String? blurHash}) async {
     final stream = kit.UploadStream(
       kind: _type.name,
       largest: _maxSize.bytes,
@@ -135,7 +135,7 @@ final class StreamedUpload {
         case kit.UploadStreamWhole(isOfType: false):
           return UploadRefusals.notOfType(_type);
         case kit.UploadStreamWhole(:final bytes):
-          await writeObject(_path, bytes, checksum: file.checksum, type: _type, visibility: _visibility);
+          await writeObject(path: _path, bytes: bytes, checksum: file.checksum, type: _type, visibility: _visibility);
         case kit.UploadStreamInParts(:final then, :final complete):
           if (then != null) await _send(then);
           final upload = _upload ??= await _open();
@@ -143,7 +143,7 @@ final class StreamedUpload {
       }
       written = true;
       return await indexObjectWritten(
-        _path,
+        path: _path,
         previous: previous,
         type: _type,
         size: file.stored,
@@ -161,7 +161,7 @@ final class StreamedUpload {
   /// first part.
   Future<void> _send(Uint8List part) async {
     final upload = _upload ??= await _open();
-    await upload.send(part, sha256: await sha256Hex(part));
+    await upload.send(part: part, sha256: await sha256Hex(part));
   }
 
   /// The refusal of the upload the kit turned down for [rejection].
@@ -188,7 +188,7 @@ final class StreamedUpload {
       await _upload?.abort();
     } on Object catch (error) {
       _log.warning(
-        'upload not abandoned',
+        message: 'upload not abandoned',
         fields: {'key': _path, 'error': '${error.runtimeType}'},
       );
     }

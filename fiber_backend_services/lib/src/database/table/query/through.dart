@@ -62,12 +62,9 @@ final class Through<PW extends Where<PW>, P extends JsonModel, J extends JsonMod
   const Through._(this._joins, this._target);
 
   @override
-  Future<List<List<T>>> _loadFor(
-    List<Map<String, Object?>> rows,
-    System? system,
-  ) async {
-    final joins = await _joins._rowsFor(rows, system);
-    final targets = await _target._loadFor(joins, system);
+  Future<List<List<T>>> _loadFor({required List<Map<String, Object?>> rows, required System? system}) async {
+    final joins = await _joins._rowsFor(rows: rows, system: system);
+    final targets = await _target._loadFor(rows: joins, system: system);
     final byParent = <Object?, List<T>>{};
     for (var index = 0; index < joins.length; index++) {
       final join = joins[index];

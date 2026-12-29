@@ -89,8 +89,8 @@ final class SmtpMailer implements Mailer {
   /// minutes, and fifty seconds leave room for the files read before, and
   /// for the second send the delivery makes to the recipients left after a
   /// refusal of the others.
-  static Future<SmtpMailer> initialize(
-    MailUrl url, {
+  static Future<SmtpMailer> initialize({
+    required MailUrl url,
     Duration timeout = const Duration(seconds: 30),
     Duration limit = const Duration(seconds: 50),
     @visibleForTesting bool acceptAnyCertificate = false,
@@ -123,7 +123,7 @@ final class SmtpMailer implements Mailer {
       await _handle.send(
         sender: email.from!.email,
         recipients: recipients.map((address) => address.email).toList(),
-        email: mimeEmail(email),
+        email: mimeEmail(email: email),
         files: files,
       );
     } on SmtpSendRefused catch (refusal) {

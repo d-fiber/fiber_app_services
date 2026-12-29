@@ -93,7 +93,7 @@ final class ProviderKeySet {
 
   /// The keys of [provider], fetched through [client], by default one that
   /// gives up after ten seconds.
-  static Future<ProviderKeySet> initialize(IdentityProvider provider, {CloudClient? client}) async =>
+  static Future<ProviderKeySet> initialize({required IdentityProvider provider, CloudClient? client}) async =>
       ProviderKeySet._(provider, client ?? await CloudClient.initialize(timeout: const Duration(seconds: 10)));
 
   /// Releases the connections of the client.
@@ -103,8 +103,8 @@ final class ProviderKeySet {
   /// client identifiers are [audiences], allowing [skew] between the
   /// clocks: checked with the keys while they hold, or, when [isFresh],
   /// with the keys [refresh] just fetched.
-  IdTokenVerdict check(
-    String token, {
+  IdTokenVerdict check({
+    required String token,
     required String nonce,
     required Iterable<String> audiences,
     required Duration skew,
@@ -152,7 +152,7 @@ final class ProviderKeySet {
     while (step is KeyFetchStep) {
       final CloudResponse response;
       try {
-        response = await _get(Uri.parse(step.uri), step.what);
+        response = await _get(uri: Uri.parse(step.uri), what: step.what);
       } on Object {
         _cache.settle(body: null);
         rethrow;
@@ -161,7 +161,10 @@ final class ProviderKeySet {
     }
     switch (step) {
       case KeyUnavailableStep(:final message, :final reason):
-        _log.warning('identity provider discovery refused', fields: {'provider': provider.name, 'reason': ?reason});
+        _log.warning(
+          message: 'identity provider discovery refused',
+          fields: {'provider': provider.name, 'reason': ?reason},
+        );
         throw CloudUnavailable(message);
       default:
         return;
@@ -173,7 +176,7 @@ final class ProviderKeySet {
   ///
   /// Throws a [CloudUnavailable] for any failure, a refusal included: to a
   /// sign-in, a provider that answers 404 is out of reach all the same.
-  Future<CloudResponse> _get(Uri uri, String what) async {
+  Future<CloudResponse> _get({required Uri uri, required String what}) async {
     try {
       final response = await _client.send(
         'GET',

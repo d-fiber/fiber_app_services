@@ -298,8 +298,8 @@ final class _FrameSession implements DatabaseSession {
   _FrameSession(this._transaction);
 
   @override
-  Future<PostgresAnswer> execute(
-    String sql, {
+  Future<PostgresAnswer> execute({
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool simple = false,

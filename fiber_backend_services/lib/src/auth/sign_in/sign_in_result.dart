@@ -51,7 +51,7 @@ final class SignedIn extends SignInResult {
   /// A sign-in that opened [session], for an account [created] by it or
   /// not, with the [recoveryCodes] of an authenticator app it just
   /// confirmed.
-  const SignedIn(this.session, {this.created = false, this.recoveryCodes});
+  const SignedIn({required this.session, this.created = false, this.recoveryCodes});
 }
 
 /// The options a passkey needs to sign in, which the client hands to
@@ -109,11 +109,7 @@ final class MfaEnrollmentRequired extends SignInResult {
   final Uri uri;
 
   /// A sign-in that waits for the first code of the app of [secret].
-  const MfaEnrollmentRequired(
-    this.challenge, {
-    required this.secret,
-    required this.uri,
-  });
+  const MfaEnrollmentRequired({required this.challenge, required this.secret, required this.uri});
 }
 
 /// The identity is proven, but the device must confirm the code sent to
@@ -161,7 +157,7 @@ final class SignInRefused extends SignInResult {
 
   /// A refusal for [reason], with [retryAfter] when trying again later may
   /// work, and [detail] when the ban or the role gave a word.
-  const SignInRefused(this.reason, {this.retryAfter, this.detail}) : limiterUnavailable = false;
+  const SignInRefused({required this.reason, this.retryAfter, this.detail}) : limiterUnavailable = false;
 
   /// The refusal of a limit that refused the call with [decision], a
   /// [SignInRefusal.tooManyAttempts] that keeps its wait and whether the

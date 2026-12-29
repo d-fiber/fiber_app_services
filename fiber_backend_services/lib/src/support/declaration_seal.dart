@@ -63,7 +63,7 @@ final class DeclarationSeal {
 
   /// The seal of the [kind] named [name], which says [sealed] once sealed,
   /// written before [until] when given.
-  DeclarationSeal(this.kind, this.name, {required this.sealed, this.until});
+  DeclarationSeal({required this.kind, required this.name, required this.sealed, this.until});
 
   /// Whether the declaration is in use.
   bool get isSealed => _isSealed;
@@ -76,7 +76,7 @@ final class DeclarationSeal {
   ///
   /// Throws a [StateError] once sealed, and a [DuplicateDeclarationError]
   /// for a setting given twice.
-  void check(String setting, Object? current) {
+  void check({required String setting, required Object? current}) {
     if (_isSealed) {
       final before = until == null ? '' : ', before $until';
       throw StateError(
@@ -85,7 +85,7 @@ final class DeclarationSeal {
       );
     }
     if (current != null) {
-      throw DuplicateDeclarationError('$setting of the $kind', name);
+      throw DuplicateDeclarationError(kind: '$setting of the $kind', name: name);
     }
   }
 }

@@ -50,7 +50,8 @@ import 'package:fiber_backend_services/src/support/same_secret.dart';
 String sha256Hex(String text) => kit.sha256Hex(utf8.encode(text));
 
 /// The HMAC-SHA256 of [text] keyed with [key], in hexadecimal.
-String hmacHex(String key, String text) => kit.hmacSha256Hex(utf8.encode(text), key: utf8.encode(key));
+String hmacHex({required String key, required String text}) =>
+    kit.hmacSha256Hex(utf8.encode(text), key: utf8.encode(key));
 
 /// A key of 32 bytes for [purpose], derived from [secret] with HKDF-SHA256
 /// (RFC 5869), extracted under the salt `scribe-auth`.
@@ -65,10 +66,11 @@ String hmacHex(String key, String text) => kit.hmacSha256Hex(utf8.encode(text), 
 /// ```dart
 /// deriveKey(sessionSecret, 'access-token v1').length; // 32
 /// ```
-List<int> deriveKey(String secret, String purpose) => kit.deriveKey(secret, purpose);
+List<int> deriveKey({required String secret, required String purpose}) => kit.deriveKey(secret, purpose);
 
 /// Whether the digest [presented] is [stored], compared in constant time.
 ///
 /// A [stored] digest that is null or empty matches nothing, so a row read
 /// without its secret column refuses every secret.
-bool sameDigest(String? stored, String presented) => stored != null && sameSecret(stored, presented);
+bool sameDigest({required String? stored, required String presented}) =>
+    stored != null && sameSecret(stored, presented);

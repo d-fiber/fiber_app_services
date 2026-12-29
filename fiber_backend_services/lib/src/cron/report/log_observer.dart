@@ -73,7 +73,7 @@ final class LogObserver implements CronObserver {
         return;
       case TryRetried(:final attempt, :final failure, :final retryAt):
         _log.warning(
-          'attempt failed, retried later',
+          message: 'attempt failed, retried later',
           fields: {
             ...attempt.fields,
             'reason': '${failure.error}',
@@ -95,15 +95,15 @@ final class LogObserver implements CronObserver {
     };
     switch (outcome) {
       case Succeeded():
-        _log.info('occurrence ran', fields: fields);
+        _log.info(message: 'occurrence ran', fields: fields);
       case TimedOut():
         _log.error(
-          'occurrence timed out, its work is asked to stop',
+          message: 'occurrence timed out, its work is asked to stop',
           fields: fields,
         );
       case Failed(:final error, :final stackTrace):
         _log.error(
-          'occurrence failed',
+          message: 'occurrence failed',
           fields: fields,
           error: error,
           stackTrace: stackTrace,
@@ -119,9 +119,9 @@ final class LogObserver implements CronObserver {
     if (skip.error case final error?) {
       _log.failure(message, fields, error, skip.stackTrace ?? StackTrace.empty);
     } else if (skip.reason == CronSkip.paused) {
-      _log.info(message, fields: fields);
+      _log.info(message: message, fields: fields);
     } else {
-      _log.warning(message, fields: fields);
+      _log.warning(message: message, fields: fields);
     }
   }
 

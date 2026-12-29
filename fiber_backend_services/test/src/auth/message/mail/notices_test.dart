@@ -33,7 +33,7 @@ import 'package:test/test.dart';
 import '../../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final kiosk = AuthClientBuilder('kiosk')..trustNewDevices();
   final quiet = AuthClientBuilder('quiet')
     ..trustNewDevices()
@@ -53,25 +53,25 @@ void main() {
       ),
     ) as SignedIn).session;
     forgetSentMails();
-    return _SignedUp(email, device: DeviceProof(device.id, token: session.deviceToken));
+    return _SignedUp(
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
+    );
   }
 
-  Future<SignInResult> signIn(
-    AuthClient role,
-    String email,
-    DeviceProof device,
-  ) => RequestScope.run(
-    RequestScope(
-      requestId: Identifier.next(),
-      ip: '198.51.100.${freshDevice().id.codeUnits.last % 200}',
-      userAgent: 'Scribe/2.0 (notice test)',
-    ),
-    () => role.signIn.password(
-      email: email,
-      password: 'a good password',
-      device: device,
-    ),
-  );
+  Future<SignInResult> signIn({required AuthClient role, required String email, required DeviceProof device}) =>
+      RequestScope.run(
+        scope: RequestScope(
+          requestId: Identifier.next(),
+          ip: '198.51.100.${freshDevice().id.codeUnits.last % 200}',
+          userAgent: 'Scribe/2.0 (notice test)',
+        ),
+        body: () => role.signIn.password(
+          email: email,
+          password: 'a good password',
+          device: device,
+        ),
+      );
 
   test(
     'tells the owner of a session opened on a new device without code',
@@ -79,14 +79,14 @@ void main() {
       final made = await signedUp(kiosk);
       final email = made.email;
       final trusted = made.device;
-      expect(await signIn(kiosk, email, freshDevice()), isA<SignedIn>());
+      expect(await signIn(role: kiosk, email: email, device: freshDevice()), isA<SignedIn>());
       final notice = sentNotices().single;
       expect(notice.kind, AuthNoticeKind.newDevice);
       expect(notice.email, email);
       expect(notice.userAgent, 'Scribe/2.0 (notice test)');
       expect(notice.ip, startsWith('198.51.100.'));
       forgetSentMails();
-      expect(await signIn(kiosk, email, trusted), isA<SignedIn>());
+      expect(await signIn(role: kiosk, email: email, device: trusted), isA<SignedIn>());
       expect(sentNotices(), isEmpty, reason: 'a trusted device is no news');
     },
   );
@@ -95,7 +95,7 @@ void main() {
     final made = await signedUp(user);
     final email = made.email;
     final device = freshDevice();
-    final pending = await signIn(user, email, device) as ChallengeRequired;
+    final pending = await signIn(role: user, email: email, device: device) as ChallengeRequired;
     final code = sentMails().last.secret;
     expect(
       await asRequest(
@@ -113,7 +113,7 @@ void main() {
   test('keeps a muted notice quiet', () async {
     final made = await signedUp(quiet);
     final email = made.email;
-    expect(await signIn(quiet, email, freshDevice()), isA<SignedIn>());
+    expect(await signIn(role: quiet, email: email, device: freshDevice()), isA<SignedIn>());
     expect(sentNotices(), isEmpty);
   });
 
@@ -123,7 +123,7 @@ void main() {
     await asRequest(() => user.passwords.requestReset(email));
     final link = await lastResetLink();
     expect(
-      await user.passwords.reset(link, 'another good one'),
+      await user.passwords.reset(link: link, password: 'another good one'),
       isA<Changed>(),
     );
     expect(sentNotices().map((n) => [n.kind, n.email]), [
@@ -137,5 +137,5 @@ final class _SignedUp {
   final String email;
   final DeviceProof device;
 
-  const _SignedUp(this.email, {required this.device});
+  const _SignedUp({required this.email, required this.device});
 }

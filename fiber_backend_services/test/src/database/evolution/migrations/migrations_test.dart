@@ -62,8 +62,8 @@ void main() {
 
   group('Migrations', () {
     test('keeps the order owners registered in', () {
-      Migrations.register('storage', const [Migration('a', 'SELECT 1')]);
-      Migrations.register('app', const [Migration('b', 'SELECT 1')]);
+      Migrations.register('storage', const [Migration(name: 'a', sql: 'SELECT 1')]);
+      Migrations.register('app', const [Migration(name: 'b', sql: 'SELECT 1')]);
       expect(Migrations.registered.keys, ['storage', 'app']);
     });
 
@@ -76,8 +76,8 @@ void main() {
     });
 
     test('gives a migration a checksum that follows its SQL', () {
-      const a = Migration('a', 'SELECT 1');
-      const b = Migration('a', 'SELECT 2');
+      const a = Migration(name: 'a', sql: 'SELECT 1');
+      const b = Migration(name: 'a', sql: 'SELECT 2');
       expect(a.checksum, hasLength(64));
       expect(a.checksum, isNot(b.checksum));
     });
@@ -94,7 +94,7 @@ void main() {
       // Act
       final mismatches = [
         for (final sql in scripts)
-          if (Migration('m', sql).checksum != crypto.sha256.convert(utf8.encode(sql)).toString()) sql,
+          if (Migration(name: 'm', sql: sql).checksum != crypto.sha256.convert(utf8.encode(sql)).toString()) sql,
       ];
 
       // Assert
@@ -141,7 +141,7 @@ void main() {
 
       expect(
         Migrations.read(folder).single.checksum,
-        const Migration('create_todos', sql).checksum,
+        const Migration(name: 'create_todos', sql: sql).checksum,
       );
     });
 

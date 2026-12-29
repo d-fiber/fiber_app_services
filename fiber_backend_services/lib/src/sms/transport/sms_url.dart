@@ -80,7 +80,7 @@ abstract final class SmsUrl {
       base: twilio.endpoint,
     ),
     final SnsAddress sns => await SnsSender.initialize(
-      await AwsApi.initialize(
+      api: await AwsApi.initialize(
         region: sns.region,
         service: 'sns',
         credentials: await AwsCredentialChain.initialize(

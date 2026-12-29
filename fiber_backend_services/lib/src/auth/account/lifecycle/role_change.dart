@@ -51,7 +51,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```dart
 /// final result = await moveToRole(AccountId(id), Auth.admin);
 /// ```
-Future<AccountChange> moveToRole(AccountId accountId, AuthClient role) async {
+Future<AccountChange> moveToRole({required AccountId accountId, required AuthClient role}) async {
   if (!identical(AuthCapability.runtime.roles[role.name], role)) {
     throw ArgumentError.value(role.name, 'role', 'is not an open role');
   }

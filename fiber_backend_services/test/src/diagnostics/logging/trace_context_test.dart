@@ -114,7 +114,7 @@ void main() {
   test('is current only inside run', () {
     final trace = TraceContext.start();
 
-    expect(TraceContext.run(trace, () => TraceContext.current), same(trace));
+    expect(TraceContext.run(trace: trace, body: () => TraceContext.current), same(trace));
     expect(TraceContext.current, isNull);
   });
 

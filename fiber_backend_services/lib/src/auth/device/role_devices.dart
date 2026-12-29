@@ -60,11 +60,11 @@ final class RoleDevices {
   /// A device of another account is left as it is, with its sessions, so a
   /// route that passes the identifier its caller sent cannot sign anyone
   /// else out; an identifier that is not one scribe writes answers false.
-  Future<bool> remove(AccountId accountId, DeviceId deviceId) async {
+  Future<bool> remove({required AccountId accountId, required DeviceId deviceId}) async {
     if (!Identifier.isValid(deviceId) || !await _ofRole(accountId)) return false;
     final runtime = AuthCapability.runtime;
-    await runtime.sessions.revokeDevice(accountId, deviceId);
-    return runtime.devices.remove(accountId, deviceId);
+    await runtime.sessions.revokeDevice(accountId: accountId, deviceId: deviceId);
+    return runtime.devices.remove(accountId: accountId, deviceId: deviceId);
   }
 
   /// Whether [accountId] names an account of this role.

@@ -89,7 +89,7 @@ app_numbers{n="e16"} 12345678901234568.0
 # TYPE app_empty counter
 ''';
 
-PrometheusSeries gauge(String name, double value) => PrometheusSeries([name], [value]);
+PrometheusSeries gauge({required String name, required double value}) => PrometheusSeries([name], [value]);
 
 final List<PrometheusFamily> families = [
   const PrometheusFamily(
@@ -158,26 +158,26 @@ final List<PrometheusFamily> families = [
     bounds: const [],
     labels: const ['n'],
     series: [
-      gauge('third', 1 / 3),
-      gauge('big', 1000000000000000),
-      gauge('bigger', 1e21),
-      gauge('tiny', 1e-7),
-      gauge('small', 0.000001),
-      gauge('mid', 123456.789),
-      gauge('nan', double.nan),
-      gauge('inf', double.infinity),
-      gauge('ninf', double.negativeInfinity),
-      gauge('nzero', -0),
-      gauge('max', double.maxFinite),
-      gauge('min', 5e-324),
-      gauge('e20', 1.5e20),
-      gauge('e21', 1.5e21),
-      gauge('neg', -1e-9),
-      gauge('whole', 42),
-      gauge('big_frac', 1e15 + 0.5),
-      gauge('p17', 0.1 + 0.2),
-      gauge('n999', 999999999999999),
-      gauge('e16', 12345678901234568),
+      gauge(name: 'third', value: 1 / 3),
+      gauge(name: 'big', value: 1000000000000000),
+      gauge(name: 'bigger', value: 1e21),
+      gauge(name: 'tiny', value: 1e-7),
+      gauge(name: 'small', value: 0.000001),
+      gauge(name: 'mid', value: 123456.789),
+      gauge(name: 'nan', value: double.nan),
+      gauge(name: 'inf', value: double.infinity),
+      gauge(name: 'ninf', value: double.negativeInfinity),
+      gauge(name: 'nzero', value: -0),
+      gauge(name: 'max', value: double.maxFinite),
+      gauge(name: 'min', value: 5e-324),
+      gauge(name: 'e20', value: 1.5e20),
+      gauge(name: 'e21', value: 1.5e21),
+      gauge(name: 'neg', value: -1e-9),
+      gauge(name: 'whole', value: 42),
+      gauge(name: 'big_frac', value: 1e15 + 0.5),
+      gauge(name: 'p17', value: 0.1 + 0.2),
+      gauge(name: 'n999', value: 999999999999999),
+      gauge(name: 'e16', value: 12345678901234568),
     ],
   ),
   const PrometheusFamily(
@@ -190,7 +190,7 @@ final List<PrometheusFamily> families = [
   ),
 ];
 
-PrometheusFamily counter(List<String> values, List<double> numbers) => PrometheusFamily(
+PrometheusFamily counter({required List<String> values, required List<double> numbers}) => PrometheusFamily(
   name: 'app_total',
   help: 'A.',
   kind: PrometheusKind.counter,
@@ -258,13 +258,13 @@ void main() {
   test('refuses a series without its numbers or its values', () {
     expect(
       () => renderPrometheus([
-        counter(['a'], []),
+        counter(values: ['a'], numbers: []),
       ]),
       throwsArgumentError,
     );
     expect(
       () => renderPrometheus([
-        counter([], [1]),
+        counter(values: [], numbers: [1]),
       ]),
       throwsA(isA<KitFailure>()),
     );

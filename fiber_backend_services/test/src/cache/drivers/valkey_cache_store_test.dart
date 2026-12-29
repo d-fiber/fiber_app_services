@@ -67,8 +67,8 @@ void main() {
 
       expect(await first.key(key).get(), 'a');
       expect(await second.key(key).get(), 'b');
-      expect(await first.claim('$key:lock', 'x', hold), isTrue);
-      expect(await second.claim('$key:lock', 'y', hold), isTrue);
+      expect(await first.claim(key: '$key:lock', token: 'x', hold: hold), isTrue);
+      expect(await second.claim(key: '$key:lock', token: 'y', hold: hold), isTrue);
       await second.keys([key]).delete();
       expect(await first.key(key).get(), 'a');
       expect(await client.command(['GET', 'project-a-$key']), 'a');
@@ -103,12 +103,12 @@ void main() {
 
     test('writes the value and frees the lock of its holder', () async {
       final lock = DistributedLock(
-        'lock:$key',
+        key: 'lock:$key',
         hold: const Duration(seconds: 5),
       );
       expect(await lock.claim(), isTrue);
 
-      final released = await lock.releaseAfter(CacheWrite(key, value: 'value', ttl: const Duration(minutes: 1)));
+      final released = await lock.releaseAfter(CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)));
 
       expect(released, isTrue);
       expect(await client.command(['GET', key]), 'value');
@@ -118,16 +118,16 @@ void main() {
 
     test('writes nothing and keeps a lock another holder took', () async {
       final first = DistributedLock(
-        'lock:$key',
+        key: 'lock:$key',
         hold: const Duration(seconds: 5),
       );
       final second = DistributedLock(
-        'lock:$key',
+        key: 'lock:$key',
         hold: const Duration(seconds: 5),
       );
       expect(await second.claim(), isTrue);
 
-      final released = await first.releaseAfter(CacheWrite(key, value: 'value', ttl: const Duration(minutes: 1)));
+      final released = await first.releaseAfter(CacheWrite(key: key, value: 'value', ttl: const Duration(minutes: 1)));
 
       expect(released, isFalse);
       expect(await client.command(['GET', key]), isNull);

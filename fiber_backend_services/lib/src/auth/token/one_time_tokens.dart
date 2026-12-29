@@ -91,7 +91,7 @@ final class OneTimeTokens {
     AccountId? accountId,
     String? payload,
   }) async {
-    final issued = _issue(kit.TokenKind.code, purpose);
+    final issued = _issue(kind: kit.TokenKind.code, purpose: purpose);
     final challenge = PendingTokenId(issued.id);
     await _replace(
       PendingTokenDraft(
@@ -106,7 +106,7 @@ final class OneTimeTokens {
         expiresAt: issued.expiresAt,
       ),
     );
-    return IssuedCode(challenge, code: issued.presented);
+    return IssuedCode(challenge: challenge, code: issued.presented);
   }
 
   /// A challenge shaped like the ones [code] answers, which names no code.
@@ -120,13 +120,13 @@ final class OneTimeTokens {
   /// [target], `<id>.<secret>`.
   ///
   /// The links of that role, purpose and address sent before stop working.
-  Future<String> link(
-    AccountId accountId,
-    String role,
-    TokenPurpose purpose,
-    String target,
-  ) async {
-    final issued = _issue(kit.TokenKind.link, purpose);
+  Future<String> link({
+    required AccountId accountId,
+    required String role,
+    required TokenPurpose purpose,
+    required String target,
+  }) async {
+    final issued = _issue(kind: kit.TokenKind.link, purpose: purpose);
     await _replace(
       PendingTokenDraft(
         id: PendingTokenId(issued.id),
@@ -155,7 +155,7 @@ final class OneTimeTokens {
     required String deviceKey,
     String? payload,
   }) async {
-    final issued = _issue(kit.TokenKind.link, purpose);
+    final issued = _issue(kind: kit.TokenKind.link, purpose: purpose);
     await _replace(
       PendingTokenDraft(
         id: PendingTokenId(issued.id),
@@ -215,7 +215,7 @@ final class OneTimeTokens {
     required String deviceKey,
     AccountId? accountId,
   }) async {
-    final issued = _issue(kit.TokenKind.challenge, purpose);
+    final issued = _issue(kind: kit.TokenKind.challenge, purpose: purpose);
     await _replace(
       PendingTokenDraft(
         id: PendingTokenId(issued.id),
@@ -237,8 +237,8 @@ final class OneTimeTokens {
   ///
   /// The removal is one statement that only one caller can win, so two
   /// requests that present the same challenge at once spend it once.
-  Future<PendingToken?> spendChallenge(
-    String challenge, {
+  Future<PendingToken?> spendChallenge({
+    required String challenge,
     required String role,
     required TokenPurpose purpose,
     required String deviceKey,
@@ -263,9 +263,9 @@ final class OneTimeTokens {
   /// Spends the code [code] of the challenge [id], sent in [role] for one
   /// of [purposes] to the device [deviceKey], and answers its token, or
   /// null, as [spend] does.
-  Future<PendingToken?> spendCode(
-    PendingTokenId id,
-    String code, {
+  Future<PendingToken?> spendCode({
+    required PendingTokenId id,
+    required String code,
     required String role,
     required Set<TokenPurpose> purposes,
     required String deviceKey,
@@ -300,14 +300,14 @@ final class OneTimeTokens {
 
   /// Spends the link token [link] of [purpose], `<id>.<secret>`, as
   /// [spend] does, or answers null when [link] has no identifier.
-  Future<PendingToken?> spendLink(String link, TokenPurpose purpose) => _judge(
+  Future<PendingToken?> spendLink({required String link, required TokenPurpose purpose}) => _judge(
     kit.TokenSpend.link(link, purposes: [purpose.name], key: _key, now: Clock.now()),
   );
 
   /// Removes every token of [accountId] for one of [purposes], once what
   /// they were sent for no longer holds, such as the codes and reset links
   /// of a password just replaced; no purpose removes nothing.
-  Future<void> revoke(AccountId accountId, Set<TokenPurpose> purposes) async {
+  Future<void> revoke({required AccountId accountId, required Set<TokenPurpose> purposes}) async {
     if (purposes.isEmpty) return;
     await pendingTokenTable.where((o) => o.accountId.eq(accountId)..purpose.isIn(purposes)).delete();
   }
@@ -319,7 +319,7 @@ final class OneTimeTokens {
   };
 
   /// A new token of [kind] for [purpose], made by the engine now.
-  kit.IssuedToken _issue(kit.TokenKind kind, TokenPurpose purpose) =>
+  kit.IssuedToken _issue({required kit.TokenKind kind, required TokenPurpose purpose}) =>
       kit.issueToken(kind, purpose: purpose.name, key: _key, now: Clock.now());
 
   /// Runs the guess [spend] of the engine on the table: reserves the
@@ -428,5 +428,5 @@ final class IssuedCode {
   final String code;
 
   /// The [challenge] that checks [code].
-  const IssuedCode(this.challenge, {required this.code});
+  const IssuedCode({required this.challenge, required this.code});
 }

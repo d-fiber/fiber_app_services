@@ -85,8 +85,8 @@ final class AccessToken {
   ///
   /// The reason is not given: a caller with a bad token learns nothing it
   /// could use to make a better one.
-  static AccessToken? verify(String text, SessionKeys keys) {
-    final claims = keys.verify(text, Clock.now());
+  static AccessToken? verify({required String text, required SessionKeys keys}) {
+    final claims = keys.verify(token: text, now: Clock.now());
     if (claims == null) return null;
     return AccessToken(
       accountId: AccountId(claims.subject),

@@ -34,7 +34,7 @@ import 'package:fiber_backend_services/testing.dart';
 import 'support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final staff = AuthClientBuilder('staff')..requireMfa();
 
   setUp(() => openAuth([user, staff]));
@@ -108,7 +108,7 @@ void main() {
         email: email,
         password: 'a good password',
         device: DeviceProof(
-          device.id,
+          id: device.id,
           token: first.deviceToken,
         ),
       ),
@@ -216,7 +216,7 @@ void main() {
     test('refuses a role that was not opened', () async {
       final tokens = await signedUp();
       await expectLater(
-        AuthCapability.changeRole(tokens.accountId, testRole('ghost')),
+        AuthCapability.changeRole(tokens.accountId, testRole(name: 'ghost')),
         throwsArgumentError,
       );
     });

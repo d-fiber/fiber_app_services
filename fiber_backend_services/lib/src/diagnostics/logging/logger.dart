@@ -165,38 +165,40 @@ final class Logger {
   static bool isEnabled(LogLevel level) => level.index >= _minimum.index;
 
   /// Writes a [LogLevel.debug] line.
-  void debug(String message, {Map<String, Object?> fields = const {}}) => log(LogLevel.debug, message, fields: fields);
+  void debug({required String message, Map<String, Object?> fields = const {}}) =>
+      log(level: LogLevel.debug, message: message, fields: fields);
 
   /// Writes a [LogLevel.info] line.
-  void info(String message, {Map<String, Object?> fields = const {}}) => log(LogLevel.info, message, fields: fields);
+  void info({required String message, Map<String, Object?> fields = const {}}) =>
+      log(level: LogLevel.info, message: message, fields: fields);
 
   /// Writes a [LogLevel.warning] line.
-  void warning(String message, {Map<String, Object?> fields = const {}}) =>
-      log(LogLevel.warning, message, fields: fields);
+  void warning({required String message, Map<String, Object?> fields = const {}}) =>
+      log(level: LogLevel.warning, message: message, fields: fields);
 
   /// Writes a [LogLevel.error] line, with the [error] and its [stackTrace].
-  void error(
-    String message, {
+  void error({
+    required String message,
     Map<String, Object?> fields = const {},
     Object? error,
     StackTrace? stackTrace,
   }) => log(
-    LogLevel.error,
-    message,
+    level: LogLevel.error,
+    message: message,
     fields: fields,
     error: error,
     stackTrace: stackTrace,
   );
 
   /// Writes a [LogLevel.critical] line, with the [error] and its [stackTrace].
-  void critical(
-    String message, {
+  void critical({
+    required String message,
     Map<String, Object?> fields = const {},
     Object? error,
     StackTrace? stackTrace,
   }) => log(
-    LogLevel.critical,
-    message,
+    level: LogLevel.critical,
+    message: message,
     fields: fields,
     error: error,
     stackTrace: stackTrace,
@@ -217,9 +219,9 @@ final class Logger {
   /// log.log(LogLevel.info, 'retried', fields: {'request_id': 'x'});
   /// // {..., "request_id": "<the scope's>", "field_request_id": "x"}
   /// ```
-  void log(
-    LogLevel level,
-    String message, {
+  void log({
+    required LogLevel level,
+    required String message,
     Map<String, Object?> fields = const {},
     Object? error,
     StackTrace? stackTrace,

@@ -111,7 +111,7 @@ abstract final class BucketCapability {
   /// does, passes. Throws an [ArgumentError] when another template starts
   /// with [head], since the keys of the two could meet.
   @internal
-  static void claim(String head, String template) {
+  static void claim({required String head, required String template}) {
     final claimed = _state.roots.putIfAbsent(head, () => template);
     if (claimed != template) {
       throw ArgumentError.value(
@@ -133,7 +133,7 @@ abstract final class BucketCapability {
   /// Throws a [ConfigurationError] when [url] or [publicUrl] is not usable,
   /// and a [StateError] when a bucket does not answer.
   static Future<void> initialize(String url, {String? publicUrl}) async => initializeWith(
-    await storeFor(BucketUrl.parse(url)),
+    store: await storeFor(BucketUrl.parse(url)),
     publicBase: switch (publicUrl) {
       null || '' => null,
       final raw => _publicBaseOf(raw),
@@ -145,7 +145,7 @@ abstract final class BucketCapability {
   ///
   /// Throws a [StateError], once [store] is closed, when a bucket does not
   /// answer.
-  static Future<void> initializeWith(ObjectStore store, {Uri? publicBase}) async {
+  static Future<void> initializeWith({required ObjectStore store, Uri? publicBase}) async {
     try {
       for (final visibility in Visibility.values) {
         await store.key('__probe__', visibility: visibility).get();
@@ -157,7 +157,7 @@ abstract final class BucketCapability {
     _state.store = store;
     _state.publicBase = publicBase;
     registerTables();
-    _log.info('initialized', fields: {'public_base': '${publicBase ?? 'bucket'}'});
+    _log.info(message: 'initialized', fields: {'public_base': '${publicBase ?? 'bucket'}'});
     _isInitialized.set(true);
   }
 
@@ -181,8 +181,8 @@ abstract final class BucketCapability {
 
   /// The store [url] names.
   static Future<ObjectStore> storeFor(BucketUrl url) => switch (url) {
-    S3BucketUrl() => S3ObjectStore.initialize(url),
-    GcsBucketUrl() => GcsObjectStore.initialize(url),
+    S3BucketUrl() => S3ObjectStore.initialize(url: url),
+    GcsBucketUrl() => GcsObjectStore.initialize(url: url),
   };
 
   /// The store, once initialized.
@@ -239,8 +239,8 @@ abstract final class BucketCapability {
     RangeError.checkValueInInterval(limit, 1, 1000, 'limit');
     return switch (store) {
       final CheckedObjectStore checked => reconcileSlice(
-        checked,
-        bucket,
+        store: checked,
+        bucket: bucket,
         after: after,
         limit: limit,
         grace: grace,
@@ -271,7 +271,7 @@ abstract final class BucketCapability {
     List<String> keys,
   ) {
     RangeError.checkValueInInterval(keys.length, 0, 1000, 'keys');
-    return removeOrphanKeys(store, bucket, keys);
+    return removeOrphanKeys(store: store, bucket: bucket, keys: keys);
   }
 
   /// Closes the store; nothing before [initialize].

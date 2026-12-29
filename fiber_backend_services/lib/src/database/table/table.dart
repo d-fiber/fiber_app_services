@@ -291,5 +291,6 @@ final class TableClient<
   void onDeleted(FutureOr<void> Function(DeletedRow<T> change) reaction) => _reactions.onDeleted(reaction);
 
   /// The reactions declared on this table, created at the first one.
-  TableReactions<T> get _reactions => Reactions.of(schema.name, schema, read, textColumns);
+  TableReactions<T> get _reactions =>
+      Reactions.of(table: schema.name, schema: schema, read: read, textColumns: textColumns);
 }

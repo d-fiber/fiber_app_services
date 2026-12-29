@@ -30,22 +30,23 @@
 import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:test/test.dart';
 
-ColumnSchema _column(String name, String type, {bool primary = false, bool notNull = false}) => ColumnSchema(
-  name: name,
-  sqlType: type,
-  catalogType: type,
-  notNull: primary || notNull,
-  primary: primary,
-);
+ColumnSchema _column({required String name, required String type, bool primary = false, bool notNull = false}) =>
+    ColumnSchema(
+      name: name,
+      sqlType: type,
+      catalogType: type,
+      notNull: primary || notNull,
+      primary: primary,
+    );
 
 TableAccess _notes({String? deletedAt}) => TableAccess(
   TableSchema(
     'notes',
     [
-      _column('id', 'uuid', primary: true),
-      _column('owner_id', 'uuid', notNull: true),
-      _column('rank', 'integer', notNull: true),
-      ?(deletedAt == null ? null : _column(deletedAt, 'timestamptz')),
+      _column(name: 'id', type: 'uuid', primary: true),
+      _column(name: 'owner_id', type: 'uuid', notNull: true),
+      _column(name: 'rank', type: 'integer', notNull: true),
+      ?(deletedAt == null ? null : _column(name: deletedAt, type: 'timestamptz')),
     ],
     owner: 'owner_id',
     deletedAt: deletedAt,
@@ -112,13 +113,13 @@ void main() {
 
     test('refuses a cursor it did not give, a lock outside a transaction and a bad name', () {
       // Arrange
-      QueryAnswer compile(QueryEnd end, {String column = 'rank'}) =>
+      QueryAnswer compile({required QueryEnd end, String column = 'rank'}) =>
           (QueryWriter(_notes(), _member, end, unscoped: false, transaction: false)..compare(column, 0, 1)).compile();
 
       // Act
-      final forged = compile(const QueryRows(limit: 2, isKeyset: true, after: 'nope'));
-      final locked = compile(const QueryRows(limit: 2, lock: QueryLock.forUpdate));
-      final named = compile(const QueryExists(), column: 'Rank');
+      final forged = compile(end: const QueryRows(limit: 2, isKeyset: true, after: 'nope'));
+      final locked = compile(end: const QueryRows(limit: 2, lock: QueryLock.forUpdate));
+      final named = compile(end: const QueryExists(), column: 'Rank');
 
       // Assert
       expect(forged, isA<QueryForgedCursor>());

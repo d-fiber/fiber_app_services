@@ -102,8 +102,8 @@ final class BucketClient {
   /// The guard that refuses a setting given twice, or once this
   /// declaration served a call.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'bucket',
-    name,
+    kind: 'bucket',
+    name: name,
     sealed: 'is in use',
   );
 
@@ -177,15 +177,15 @@ final class BucketClient {
     if (bytes.length > maxSize.bytes) return TooLarge(maxSize);
     final type = FileType.forName(filename, types);
     if (type == null) return UploadRefusals.notAccepted;
-    if (UploadRefusals.ofPreview(type, blurHash) case final refusal?) return refusal;
+    if (UploadRefusals.ofPreview(type: type, blurHash: blurHash) case final refusal?) return refusal;
     if (!type.matches(bytes)) return UploadRefusals.notOfType(type);
     final kept = _keepsMetadata ? bytes : await withoutMetadata(type, bytes);
     if (kept == null) return UploadRefusals.metadataUnreadable;
     final previous = await findObject(path);
     final checksum = await sha256Hex(kept);
-    await writeObject(path, kept, checksum: checksum, type: type, visibility: visibility);
+    await writeObject(path: path, bytes: kept, checksum: checksum, type: type, visibility: visibility);
     return indexObjectWritten(
-      path,
+      path: path,
       previous: previous,
       type: type,
       size: kept.length,
@@ -238,9 +238,9 @@ final class BucketClient {
   ///   length: request.contentLength,
   /// );
   /// ```
-  Future<UploadResult> uploadStream(
-    Stream<List<int>> body,
-    List<String> arguments, {
+  Future<UploadResult> uploadStream({
+    required Stream<List<int>> body,
+    required List<String> arguments,
     required String filename,
     int? length,
     String? blurHash,
@@ -249,7 +249,7 @@ final class BucketClient {
     if (length != null && length > maxSize.bytes) return TooLarge(maxSize);
     final type = FileType.forName(filename, types);
     if (type == null) return UploadRefusals.notAccepted;
-    if (UploadRefusals.ofPreview(type, blurHash) case final refusal?) return refusal;
+    if (UploadRefusals.ofPreview(type: type, blurHash: blurHash) case final refusal?) return refusal;
     final store = BucketCapability.store;
     final readsWhole = type == FileType.text || type == FileType.csv;
     if (store is! CheckedObjectStore || readsWhole) {
@@ -268,7 +268,7 @@ final class BucketClient {
       maxSize: maxSize,
       length: length,
       isCleaned: !_keepsMetadata && carriesMetadata(type),
-    ).run(body, blurHash);
+    ).run(body: body, blurHash: blurHash);
   }
 
   /// The object at the key [arguments] give, which [BucketKey.get] reads
@@ -323,7 +323,7 @@ final class BucketClient {
         '${template.source} is public: its url needs no signature',
       );
     }
-    return BucketCapability.store.signedUrl(_keyOf(arguments), validity);
+    return BucketCapability.store.signedUrl(key: _keyOf(arguments), validity: validity);
   }
 
   /// Removes the file at the key [arguments] give, the bytes first and the
@@ -351,11 +351,8 @@ final class BucketClient {
   ///
   /// Throws an [ArgumentError] for as many arguments as the template takes,
   /// or more.
-  Future<Page<StoredObject>> list(
-    List<String> arguments,
-    PageRequest request,
-  ) async {
-    final page = await objectsUnder(_prefixOf(arguments), request);
+  Future<Page<StoredObject>> list({required List<String> arguments, required PageRequest request}) async {
+    final page = await objectsUnder(prefix: _prefixOf(arguments), request: request);
     return page.map(BucketCapability.addressed);
   }
 
@@ -364,7 +361,7 @@ final class BucketClient {
     final prefix = _prefixOf(arguments);
     var removed = 0;
     while (true) {
-      final batch = await firstObjectsUnder(prefix, 500);
+      final batch = await firstObjectsUnder(prefix: prefix, count: 500);
       if (batch.isEmpty) return removed;
       for (final visibility in Visibility.values) {
         final keys = [
@@ -455,7 +452,7 @@ final class BucketClientBuilder extends BucketClient {
   /// another declaration, a [DuplicateDeclarationError] when this
   /// declaration has a template already, and a [StateError] once it served
   /// a call.
-  void public(String template) => _place(template, Visibility.public);
+  void public(String template) => _place(template: template, visibility: Visibility.public);
 
   /// Stores each file at [template], read only through the signed addresses
   /// of [signedUrl].
@@ -465,7 +462,7 @@ final class BucketClientBuilder extends BucketClient {
   /// ```
   ///
   /// Throws as [public] does.
-  void private(String template) => _place(template, Visibility.private);
+  void private(String template) => _place(template: template, visibility: Visibility.private);
 
   /// Accepts files of [types] only, each at most [maxSize].
   ///
@@ -480,7 +477,7 @@ final class BucketClientBuilder extends BucketClient {
   /// [DuplicateDeclarationError] when this declaration accepts types
   /// already, and a [StateError] once it served a call.
   void accept(List<FileType> types, {required Size maxSize}) {
-    _seal.check('accepted types', _types);
+    _seal.check(setting: 'accepted types', current: _types);
     if (types.isEmpty) throw ArgumentError.value(types, 'types', 'is empty');
     _types = List.unmodifiable(types);
     _maxSize = maxSize;
@@ -501,16 +498,16 @@ final class BucketClientBuilder extends BucketClient {
   /// Throws a [DuplicateDeclarationError] when given twice, and a
   /// [StateError] once this declaration served a call.
   void keepMetadata() {
-    _seal.check('metadata', _keepsMetadata ? true : null);
+    _seal.check(setting: 'metadata', current: _keepsMetadata ? true : null);
     _keepsMetadata = true;
   }
 
   /// Takes [template] and [visibility], once [template] is parsed and its
   /// first segment claimed among the declarations.
-  void _place(String template, Visibility visibility) {
-    _seal.check('template', _template);
+  void _place({required String template, required Visibility visibility}) {
+    _seal.check(setting: 'template', current: _template);
     final parsed = KeyTemplate.parse(template);
-    BucketCapability.claim(parsed.segments.first, template);
+    BucketCapability.claim(head: parsed.segments.first, template: template);
     _template = parsed;
     _visibility = visibility;
   }

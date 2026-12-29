@@ -108,20 +108,25 @@ Future<SignInResult> openSession(
   required DeviceCheck check,
   required String method,
 }) async => (await runSignIn(
-  role,
-  kit.SignInEntry.open(signInAccount(account)!, check: _check(check), method: method),
-  device,
+  role: role,
+  entry: kit.SignInEntry.open(signInAccount(account)!, check: _check(check), method: method),
+  device: device,
   account: account,
 ))!;
 
 /// The second factor [account] must give before a session of [role] opens
 /// on [device], or null when it needs none, as [openSession] asks it.
-Future<SignInResult?> secondFactorGate(
-  AuthClient role,
-  Account account,
-  DeviceProof device,
-  String method,
-) => runSignIn(role, kit.SignInEntry.gate(signInAccount(account)!, method: method), device, account: account);
+Future<SignInResult?> secondFactorGate({
+  required AuthClient role,
+  required Account account,
+  required DeviceProof device,
+  required String method,
+}) => runSignIn(
+  role: role,
+  entry: kit.SignInEntry.gate(signInAccount(account)!, method: method),
+  device: device,
+  account: account,
+);
 
 /// [check] as the kit reads it.
 kit.SignInCheck _check(DeviceCheck check) => switch (check) {

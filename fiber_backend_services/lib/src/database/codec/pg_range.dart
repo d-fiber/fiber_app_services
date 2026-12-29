@@ -77,14 +77,10 @@ final class PgRange<T extends Object> {
   ///
   /// An open side is never inclusive, as Postgres writes it, so that a
   /// range read back equals the one written.
-  const PgRange(
-    this.lower,
-    this.upper, {
-    bool lowerInclusive = true,
-    bool upperInclusive = false,
-  }) : lowerInclusive = lower != null && lowerInclusive,
-       upperInclusive = upper != null && upperInclusive,
-       isEmpty = false;
+  const PgRange({required this.lower, required this.upper, bool lowerInclusive = true, bool upperInclusive = false})
+    : lowerInclusive = lower != null && lowerInclusive,
+      upperInclusive = upper != null && upperInclusive,
+      isEmpty = false;
 
   /// The range that holds no value.
   const PgRange.empty() : lower = null, upper = null, lowerInclusive = false, upperInclusive = false, isEmpty = true;
@@ -109,35 +105,37 @@ final class PgRange<T extends Object> {
 }
 
 /// The range of integers of an `int4range` or `int8range` value.
-PgRange<int> pgDecodeIntRange(Object? value) => _decode(value, int.parse);
+PgRange<int> pgDecodeIntRange(Object? value) => _decode(value: value, bound: int.parse);
 
 /// [value] as an `int4range` or `int8range` value.
-String pgEncodeIntRange(PgRange<int> value) => _encode(value, (bound) => '$bound');
+String pgEncodeIntRange(PgRange<int> value) => _encode(value: value, bound: (bound) => '$bound');
 
 /// The range of a `numrange` value, its bounds exact decimals.
-PgRange<Decimal> pgDecodeNumericRange(Object? value) => _decode(value, Decimal.parse);
+PgRange<Decimal> pgDecodeNumericRange(Object? value) => _decode(value: value, bound: Decimal.parse);
 
 /// [value] as a `numrange` value.
-String pgEncodeNumericRange(PgRange<Decimal> value) => _encode(value, (bound) => bound.toString());
+String pgEncodeNumericRange(PgRange<Decimal> value) => _encode(value: value, bound: (bound) => bound.toString());
 
 /// The range of days of a `daterange` value, each at midnight UTC.
-PgRange<DateTime> pgDecodeDateRange(Object? value) => _decodeTimes(value, PostgresRangeKind.days);
+PgRange<DateTime> pgDecodeDateRange(Object? value) => _decodeTimes(value: value, kind: PostgresRangeKind.days);
 
 /// [value] as a `daterange` value.
-String pgEncodeDateRange(PgRange<DateTime> value) => _encode(value, pgEncodeDate);
+String pgEncodeDateRange(PgRange<DateTime> value) => _encode(value: value, bound: pgEncodeDate);
 
 /// The range of a `tsrange` value, its times taken as UTC.
-PgRange<DateTime> pgDecodeTimestampRange(Object? value) => _decodeTimes(value, PostgresRangeKind.timestamps);
+PgRange<DateTime> pgDecodeTimestampRange(Object? value) =>
+    _decodeTimes(value: value, kind: PostgresRangeKind.timestamps);
 
 /// [value] as a `tsrange` value.
-String pgEncodeTimestampRange(PgRange<DateTime> value) => _encode(value, pgEncodeTimestamp);
+String pgEncodeTimestampRange(PgRange<DateTime> value) => _encode(value: value, bound: pgEncodeTimestamp);
 
 /// The range of a `tstzrange` value, in UTC whatever the time zone of the
 /// session that wrote it.
-PgRange<DateTime> pgDecodeTimestamptzRange(Object? value) => _decodeTimes(value, PostgresRangeKind.instants);
+PgRange<DateTime> pgDecodeTimestamptzRange(Object? value) =>
+    _decodeTimes(value: value, kind: PostgresRangeKind.instants);
 
 /// [value] as a `tstzrange` value.
-String pgEncodeTimestamptzRange(PgRange<DateTime> value) => _encode(value, pgEncodeTimestamptz);
+String pgEncodeTimestamptzRange(PgRange<DateTime> value) => _encode(value: value, bound: pgEncodeTimestamptz);
 
 /// A range as Postgres writes it: `[` or `(`, a lower bound, a comma, an
 /// upper bound, `]` or `)`; each bound empty, bare, or in double quotes with
@@ -151,10 +149,7 @@ final RegExp _range = RegExp(
 ///
 /// Throws a [FormatException] for any other text, and for a bound at
 /// `infinity`.
-PgRange<T> _decode<T extends Object>(
-  Object? value,
-  T Function(String bound) bound,
-) {
+PgRange<T> _decode<T extends Object>({required Object? value, required T Function(String bound) bound}) {
   final text = value! as String;
   if (text == 'empty') return PgRange<T>.empty();
   final match = _range.firstMatch(text);
@@ -169,8 +164,8 @@ PgRange<T> _decode<T extends Object>(
   }
 
   return PgRange<T>(
-    read(match[2]!),
-    read(match[3]!),
+    lower: read(match[2]!),
+    upper: read(match[3]!),
     lowerInclusive: match[1] == '[',
     upperInclusive: match[4] == ']',
   );
@@ -178,13 +173,13 @@ PgRange<T> _decode<T extends Object>(
 
 /// The range of days or of instants of [kind] Postgres writes as [value],
 /// read by the kit, its lower bound first.
-PgRange<DateTime> _decodeTimes(Object? value, PostgresRangeKind kind) {
+PgRange<DateTime> _decodeTimes({required Object? value, required PostgresRangeKind kind}) {
   final range = readPostgresRange(value! as String, kind: kind);
   if (range.isEmpty) return const PgRange<DateTime>.empty();
   final lower = range.lower;
   return PgRange<DateTime>(
-    lower,
-    range.upper,
+    lower: lower,
+    upper: range.upper,
     lowerInclusive: range.lowerInclusive,
     upperInclusive: range.upperInclusive,
   );
@@ -192,10 +187,7 @@ PgRange<DateTime> _decodeTimes(Object? value, PostgresRangeKind kind) {
 
 /// [value] as the text Postgres reads for a range, each bound written by
 /// [bound] and quoted.
-String _encode<T extends Object>(
-  PgRange<T> value,
-  String Function(T bound) bound,
-) {
+String _encode<T extends Object>({required PgRange<T> value, required String Function(T bound) bound}) {
   if (value.isEmpty) return 'empty';
   String write(T? raw) => raw == null ? '' : '"${bound(raw)}"';
   return '${value.lowerInclusive ? '[' : '('}${write(value.lower)},'

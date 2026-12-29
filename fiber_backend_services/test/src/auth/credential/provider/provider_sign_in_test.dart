@@ -41,8 +41,8 @@ String _tamperedSignature(String token) {
 }
 
 void main() {
-  final user = testRole('user');
-  final admin = testRole('admin');
+  final user = testRole(name: 'user');
+  final admin = testRole(name: 'admin');
   late FakeKeys keys;
 
   setUp(() async {
@@ -59,32 +59,28 @@ void main() {
     await keys.dispose();
   });
 
-  String googleToken(
-    String subject,
-    String nonce, {
-    String? email,
-    bool verified = true,
-  }) => signTestToken({
-    'iss': 'https://accounts.google.com',
-    'aud': 'client-1',
-    'sub': subject,
-    'email': ?email,
-    'email_verified': verified,
-    'nonce': nonce,
-    'exp': DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch ~/ 1000,
-  });
+  String googleToken({required String subject, required String nonce, String? email, bool verified = true}) =>
+      signTestToken({
+        'iss': 'https://accounts.google.com',
+        'aud': 'client-1',
+        'sub': subject,
+        'email': ?email,
+        'email_verified': verified,
+        'nonce': nonce,
+        'exp': DateTime.now().add(const Duration(minutes: 30)).millisecondsSinceEpoch ~/ 1000,
+      });
 
-  Future<SignInResult> google(
-    AuthClient role,
-    String subject, {
+  Future<SignInResult> google({
+    required AuthClient role,
+    required String subject,
     String? email,
     bool verified = true,
   }) async {
     final device = freshDevice();
-    final nonce = await issuedNonce(role, device);
+    final nonce = await issuedNonce(role: role, device: device);
     return asRequest(
       () => role.signIn.google(
-        googleToken(subject, nonce, email: email, verified: verified),
+        googleToken(subject: subject, nonce: nonce, email: email, verified: verified),
         nonce: nonce,
         device: device,
       ),
@@ -96,12 +92,12 @@ void main() {
     () async {
       final email = freshEmail();
       final subject = 'google-${Identifier.next()}';
-      final first = await google(user, subject, email: email);
+      final first = await google(role: user, subject: subject, email: email);
       expect((first as SignedIn).created, isTrue);
       final account = await accountTable.key(first.session.accountId).get();
       expect(account?.email, email);
       expect(account?.emailVerifiedAt != null, true);
-      final again = await google(user, subject, email: email);
+      final again = await google(role: user, subject: subject, email: email);
       expect((again as SignedIn).created, false);
       expect(again.session.accountId, first.session.accountId);
     },
@@ -110,8 +106,8 @@ void main() {
   test('opens one account per role for the same person', () async {
     final email = freshEmail();
     final subject = 'google-${Identifier.next()}';
-    final asUser = await google(user, subject, email: email);
-    final asAdmin = await google(admin, subject, email: email);
+    final asUser = await google(role: user, subject: subject, email: email);
+    final asAdmin = await google(role: admin, subject: subject, email: email);
     expect((asAdmin as SignedIn).created, isTrue);
     expect(
       asAdmin.session.accountId,
@@ -130,8 +126,8 @@ void main() {
     ) as SignedIn).session;
     await AuthCapability.verifyEmail(sentMails().single.secret);
     final result = await google(
-      user,
-      'google-${Identifier.next()}',
+      role: user,
+      subject: 'google-${Identifier.next()}',
       email: email,
     );
     expect((result as SignedIn).session.accountId, signedUp.accountId);
@@ -147,8 +143,8 @@ void main() {
       ),
     );
     final result = await google(
-      user,
-      'google-${Identifier.next()}',
+      role: user,
+      subject: 'google-${Identifier.next()}',
       email: email,
     );
     expect((result as SignInRefused).reason, SignInRefusal.invalidCredentials);
@@ -167,8 +163,8 @@ void main() {
       ) as SignedIn).session;
       await AuthCapability.verifyEmail(sentMails().single.secret);
       final result = await google(
-        user,
-        'google-${Identifier.next()}',
+        role: user,
+        subject: 'google-${Identifier.next()}',
         email: email,
         verified: false,
       );
@@ -184,8 +180,8 @@ void main() {
 
   test('refuses a token signed by anyone but the provider', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
-    final token = googleToken('google-x', nonce, email: freshEmail());
+    final nonce = await issuedNonce(role: user, device: device);
+    final token = googleToken(subject: 'google-x', nonce: nonce, email: freshEmail());
     final parts = token.split('.');
     final result = await asRequest(
       () => user.signIn.google(
@@ -203,10 +199,10 @@ void main() {
 
   test('never opens a provider the project has no client for', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
+    final nonce = await issuedNonce(role: user, device: device);
     final apple = await asRequest(
       () => user.signIn.apple(
-        googleToken('x', nonce),
+        idToken: googleToken(subject: 'x', nonce: nonce),
         nonce: nonce,
         device: device,
       ),
@@ -216,11 +212,11 @@ void main() {
 
   test('refuses a token copied without the nonce of its sign-in', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
-    final other = await issuedNonce(user, freshDevice());
+    final nonce = await issuedNonce(role: user, device: device);
+    final other = await issuedNonce(role: user, device: freshDevice());
     final result = await asRequest(
       () => user.signIn.google(
-        googleToken('google-${Identifier.next()}', nonce, email: freshEmail()),
+        googleToken(subject: 'google-${Identifier.next()}', nonce: nonce, email: freshEmail()),
         nonce: other,
         device: device,
       ),
@@ -230,8 +226,8 @@ void main() {
 
   test('issues a nonce of 43 characters, new at each call', () async {
     final device = freshDevice();
-    final first = await issuedNonce(user, device);
-    final second = await issuedNonce(user, device);
+    final first = await issuedNonce(role: user, device: device);
+    final second = await issuedNonce(role: user, device: device);
     expect(first.length, 43);
     expect(second.length, 43);
     expect(first, isNot(second));
@@ -239,8 +235,8 @@ void main() {
 
   test('refuses the same token and nonce presented a second time', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
-    final token = googleToken('google-${Identifier.next()}', nonce);
+    final nonce = await issuedNonce(role: user, device: device);
+    final token = googleToken(subject: 'google-${Identifier.next()}', nonce: nonce);
     final first = await asRequest(
       () => user.signIn.google(token, nonce: nonce, device: device),
     );
@@ -253,8 +249,8 @@ void main() {
 
   test('opens one session when the same pair arrives twice at once', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
-    final token = googleToken('google-${Identifier.next()}', nonce);
+    final nonce = await issuedNonce(role: user, device: device);
+    final token = googleToken(subject: 'google-${Identifier.next()}', nonce: nonce);
     final results = await Future.wait([
       for (var attempt = 0; attempt < 2; attempt++)
         asRequest(
@@ -268,7 +264,7 @@ void main() {
     const drawn = 'a-nonce-the-client-drew-once';
     final result = await asRequest(
       () => user.signIn.google(
-        googleToken('google-${Identifier.next()}', drawn),
+        googleToken(subject: 'google-${Identifier.next()}', nonce: drawn),
         nonce: drawn,
         device: freshDevice(),
       ),
@@ -277,10 +273,10 @@ void main() {
   });
 
   test('refuses a nonce issued to another device', () async {
-    final nonce = await issuedNonce(user, freshDevice());
+    final nonce = await issuedNonce(role: user, device: freshDevice());
     final result = await asRequest(
       () => user.signIn.google(
-        googleToken('google-${Identifier.next()}', nonce),
+        googleToken(subject: 'google-${Identifier.next()}', nonce: nonce),
         nonce: nonce,
         device: freshDevice(),
       ),
@@ -290,10 +286,10 @@ void main() {
 
   test('refuses a nonce issued for another role', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(admin, device);
+    final nonce = await issuedNonce(role: admin, device: device);
     final result = await asRequest(
       () => user.signIn.google(
-        googleToken('google-${Identifier.next()}', nonce),
+        googleToken(subject: 'google-${Identifier.next()}', nonce: nonce),
         nonce: nonce,
         device: device,
       ),
@@ -303,12 +299,12 @@ void main() {
 
   test('refuses a nonce past its ten minutes', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
+    final nonce = await issuedNonce(role: user, device: device);
     final later = DateTime.now().toUtc().add(const Duration(minutes: 11));
     Clock.use(() => later);
     final result = await asRequest(
       () => user.signIn.google(
-        googleToken('google-${Identifier.next()}', nonce),
+        googleToken(subject: 'google-${Identifier.next()}', nonce: nonce),
         nonce: nonce,
         device: device,
       ),
@@ -318,8 +314,8 @@ void main() {
 
   test('keeps the nonce when the token does not verify', () async {
     final device = freshDevice();
-    final nonce = await issuedNonce(user, device);
-    final token = googleToken('google-${Identifier.next()}', nonce);
+    final nonce = await issuedNonce(role: user, device: device);
+    final token = googleToken(subject: 'google-${Identifier.next()}', nonce: nonce);
     final forged = await asRequest(
       () => user.signIn.google(
         _tamperedSignature(token),
@@ -346,7 +342,7 @@ void main() {
         'google',
         Uri.parse('http://127.0.0.1:9/keys'),
       );
-      final result = await google(user, 'google-${Identifier.next()}');
+      final result = await google(role: user, subject: 'google-${Identifier.next()}');
       expect(
         (result as SignInRefused).reason,
         SignInRefusal.providerUnavailable,

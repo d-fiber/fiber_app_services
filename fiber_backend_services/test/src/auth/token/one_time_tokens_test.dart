@@ -35,7 +35,7 @@ import 'package:test/test.dart';
 import '../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   final tokens = OneTimeTokens('a-token-secret-of-at-least-32-characters!!');
 
   setUp(() => openAuth([user]));
@@ -48,13 +48,14 @@ void main() {
     deviceKey: device,
   );
 
-  Future<PendingToken?> spend(PendingTokenId id, String code, String device) => tokens.spendCode(
-    id,
-    code,
-    role: 'user',
-    purposes: const {TokenPurpose.emailSignIn},
-    deviceKey: device,
-  );
+  Future<PendingToken?> spend({required PendingTokenId id, required String code, required String device}) =>
+      tokens.spendCode(
+        id: id,
+        code: code,
+        role: 'user',
+        purposes: const {TokenPurpose.emailSignIn},
+        deviceKey: device,
+      );
 
   String wrongFor(String code) => code == '000000' ? '111111' : '000000';
 
@@ -64,7 +65,7 @@ void main() {
     final code = issued.code;
     await pendingTokenTable.where((o) => o.id.eq(id)).update((o) => o.attempts(OneTimeTokens.maxAttempts));
     expect(
-      await spend(id, code, 'device-a'),
+      await spend(id: id, code: code, device: 'device-a'),
       isNull,
       reason: 'a token whose attempts are spent compares no more secrets',
     );
@@ -75,7 +76,7 @@ void main() {
     final id = issued.challenge;
     final code = issued.code;
     final guesses = [for (var i = 0; i < 30; i++) wrongFor(code), code];
-    final answers = await Future.wait(guesses.map((guess) => spend(id, guess, 'device-b')).toList());
+    final answers = await Future.wait(guesses.map((guess) => spend(id: id, code: guess, device: 'device-b')).toList());
     expect(
       answers.whereType<PendingToken>(),
       isEmpty,
@@ -89,10 +90,10 @@ void main() {
     final id = issued.challenge;
     final code = issued.code;
     for (var i = 0; i < OneTimeTokens.maxAttempts; i++) {
-      await spend(id, wrongFor(code), 'another-device');
+      await spend(id: id, code: wrongFor(code), device: 'another-device');
     }
     expect((await pendingTokenTable.key(id).get())?.attempts, 0);
-    expect(await spend(id, code, 'device-c'), isNotNull);
+    expect(await spend(id: id, code: code, device: 'device-c'), isNotNull);
   });
 
   test('takes a right ticket however often it is checked at once', () async {

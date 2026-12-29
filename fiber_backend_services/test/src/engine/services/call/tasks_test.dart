@@ -44,10 +44,10 @@ final class Settled {
   /// The answer or the failure.
   final List<int> bytes;
 
-  Settled(this.outcome, this.bytes);
+  Settled({required this.outcome, required this.bytes});
 }
 
-Future<Settled> runTask(int lane, int deadlineMs, List<int> payload) async {
+Future<Settled> runTask({required int lane, required int deadlineMs, required List<int> payload}) async {
   final answer = await ServiceMailbox.call(
     probeTask,
     (arguments) => arguments
@@ -56,7 +56,7 @@ Future<Settled> runTask(int lane, int deadlineMs, List<int> payload) async {
       ..bytes(payload),
   );
   final outcome = answer.u8();
-  return Settled(outcome, outcome == 2 ? const [] : answer.bytes());
+  return Settled(outcome: outcome, bytes: outcome == 2 ? const [] : answer.bytes());
 }
 
 Future<void> serveThenEnd(SendPort events) async {
@@ -79,7 +79,7 @@ void main() {
       return [...task.payload, 9];
     });
 
-    final settled = await runTask(1, 5000, [1, 2]);
+    final settled = await runTask(lane: 1, deadlineMs: 5000, payload: [1, 2]);
 
     expect(settled.outcome, 0);
     expect(settled.bytes, [1, 2, 9]);
@@ -89,7 +89,7 @@ void main() {
   test('settles a task whose handler throws as a failure with the text of the error', () async {
     ServiceMailbox.serve(2, (_) async => throw StateError('the job broke'));
 
-    final settled = await runTask(2, 5000, const []);
+    final settled = await runTask(lane: 2, deadlineMs: 5000, payload: const []);
 
     expect(settled.outcome, 1);
     expect(utf8.decode(settled.bytes), contains('the job broke'));
@@ -102,7 +102,7 @@ void main() {
       return Completer<List<int>>().future;
     });
 
-    final settled = await runTask(3, 100, const []);
+    final settled = await runTask(lane: 3, deadlineMs: 100, payload: const []);
     final task = await seen.future;
     await task.cancelled.timeout(const Duration(seconds: 5));
 
@@ -117,7 +117,7 @@ void main() {
     });
 
     final settled = await Future.wait([
-      for (var index = 0; index < 300; index++) runTask(4, 10000, [index % 256]),
+      for (var index = 0; index < 300; index++) runTask(lane: 4, deadlineMs: 10000, payload: [index % 256]),
     ]);
 
     expect(settled.map((one) => one.outcome).toSet(), {0});
@@ -128,7 +128,7 @@ void main() {
     ServiceMailbox.serve(5, (task) => task.payload)
       ..leave()
       ..leave();
-    final settled = await runTask(5, 150, const [1]);
+    final settled = await runTask(lane: 5, deadlineMs: 150, payload: const [1]);
 
     expect(settled.outcome, 2);
   });
@@ -146,7 +146,7 @@ void main() {
     await Isolate.spawn(serveThenEnd, events.sendPort);
     expect(await heard.moveNext() && heard.current == 'serving', isTrue);
     final attempts = <int>[];
-    final running = runTask(7, 10000, [4]);
+    final running = runTask(lane: 7, deadlineMs: 10000, payload: [4]);
     expect(await heard.moveNext() && heard.current == 'took', isTrue);
 
     ServiceMailbox.serve(7, (task) {

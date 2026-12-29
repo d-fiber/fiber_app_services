@@ -76,7 +76,7 @@ enum TargetSession {
   ///
   /// Throws a [ConfigurationError] naming [variable], the variable the
   /// address comes from, for a value libpq does not know.
-  static TargetSession parse(String? value, {required String variable}) {
+  static TargetSession parse({required String? value, required String variable}) {
     if (value == null) return any;
     for (final target in values) {
       if (target.name == value) return target;

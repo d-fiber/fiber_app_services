@@ -121,7 +121,7 @@ final class PasswordHasher {
   ///
   /// The derived bytes are compared in constant time. A malformed [encoded]
   /// answers false.
-  Future<bool> verify(String password, String encoded) => _bounded(
+  Future<bool> verify({required String password, required String encoded}) => _bounded(
     () => Isolate.run(() => kit.verifyPassword(password, encoded)),
   );
 
@@ -130,7 +130,7 @@ final class PasswordHasher {
   /// password.
   Future<void> verifyNothing(String password) async {
     final decoy = _decoy ??= await hash('decoy ${_random.nextInt(1 << 30)}');
-    await verify(password, decoy);
+    await verify(password: password, encoded: decoy);
   }
 
   /// Whether [encoded] was made with parameters other than this hasher's.

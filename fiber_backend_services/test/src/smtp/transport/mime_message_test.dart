@@ -35,10 +35,10 @@ import 'package:fiber_backend_services/src/engine/kit.dart' show mimeSegments;
 import 'package:fiber_backend_services/src/smtp/transport/mime_message.dart';
 import 'package:test/test.dart';
 
-String _message(Email email, {DateTime? at}) {
+String _message({required Email email, DateTime? at}) {
   final files = mimeFiles(email);
   final message = StringBuffer();
-  final segments = mimeSegments(mimeEmail(email, at: at));
+  final segments = mimeSegments(mimeEmail(email: email, at: at));
   for (var index = 0; index < segments.length; index++) {
     final segment = segments[index];
     message.write(segment);
@@ -54,13 +54,13 @@ String _message(Email email, {DateTime? at}) {
 
 void main() {
   final email = Email(
-    to: [MailAddress('ada@example.com')],
+    to: [MailAddress(email: 'ada@example.com')],
     subject: 'Votre code de connexion à Fiber, valable dix minutes seulement',
     text: 'Bonjour,\n.\nvotre code est 123456.',
     html: '<p>Bonjour</p>',
-    from: MailAddress('no-reply@fiber.dev', name: 'Équipe Fiber'),
+    from: MailAddress(email: 'no-reply@fiber.dev', name: 'Équipe Fiber'),
   );
-  final message = _message(email, at: DateTime.utc(2026, 10, 1, 7, 5, 9));
+  final message = _message(email: email, at: DateTime.utc(2026, 10, 1, 7, 5, 9));
   final lines = message.split('\r\n');
 
   test('ends every line with CRLF and keeps them short', () {
@@ -89,13 +89,13 @@ void main() {
 
   test('names the copies in Cc and never a blind copy', () {
     final copied = _message(
-      Email(
-        to: [MailAddress('ada@example.com')],
-        cc: [MailAddress('grace@example.com', name: 'Grace')],
-        bcc: [MailAddress('auditor@example.com')],
+      email: Email(
+        to: [MailAddress(email: 'ada@example.com')],
+        cc: [MailAddress(email: 'grace@example.com', name: 'Grace')],
+        bcc: [MailAddress(email: 'auditor@example.com')],
         subject: 'News',
         text: 'Hi',
-        from: MailAddress('no-reply@fiber.dev'),
+        from: MailAddress(email: 'no-reply@fiber.dev'),
       ),
     );
 
@@ -107,12 +107,12 @@ void main() {
 
   test('says undisclosed recipients when only blind copies are left', () {
     final blind = _message(
-      Email(
+      email: Email(
         to: const [],
-        bcc: [MailAddress('auditor@example.com')],
+        bcc: [MailAddress(email: 'auditor@example.com')],
         subject: 'News',
         text: 'Hi',
-        from: MailAddress('no-reply@fiber.dev'),
+        from: MailAddress(email: 'no-reply@fiber.dev'),
       ),
     );
 
@@ -124,11 +124,11 @@ void main() {
     'offers one-click unsubscribe for https, the header alone for mailto',
     () {
       String withAddress(String address) => _message(
-        Email(
-          to: [MailAddress('ada@example.com')],
+        email: Email(
+          to: [MailAddress(email: 'ada@example.com')],
           subject: 'News',
           text: 'Hi',
-          from: MailAddress('no-reply@fiber.dev'),
+          from: MailAddress(email: 'no-reply@fiber.dev'),
           unsubscribe: Uri.parse(address),
         ),
       );
@@ -158,7 +158,7 @@ void main() {
     expect(message, contains('Date: Thu, 01 Oct 2026 07:05:09 +0000'));
     expect(message, contains('Message-ID: <${email.id}@fiber.dev>'));
     expect(
-      _message(email),
+      _message(email: email),
       contains('Message-ID: <${email.id}@fiber.dev>'),
       reason: 'every try of an email carries the same Message-ID',
     );
@@ -167,18 +167,18 @@ void main() {
   test('says its language when it has one', () {
     expect(message, isNot(contains('Content-Language')));
     final french = Email(
-      to: [MailAddress('ada@example.com')],
+      to: [MailAddress(email: 'ada@example.com')],
       subject: 'Bonjour',
       text: 'Bonjour',
-      from: MailAddress('no-reply@fiber.dev'),
+      from: MailAddress(email: 'no-reply@fiber.dev'),
       language: MailLanguage.french,
     );
-    expect(_message(french), contains('Content-Language: fr\r\n'));
+    expect(_message(email: french), contains('Content-Language: fr\r\n'));
   });
 
   test('wraps the bodies and each file in a mixed message', () {
     final mixed = _message(
-      email.withAttachments([
+      email: email.withAttachments([
         MailAttachment(
           Uint8List.fromList(utf8.encode('%PDF-1.7')),
           filename: 'facture été.pdf',
@@ -192,7 +192,7 @@ void main() {
     expect(mixed, contains(base64.encode(utf8.encode('%PDF-1.7'))));
     expect(message, isNot(contains('multipart/mixed')));
     final plain = _message(
-      email.withAttachments([
+      email: email.withAttachments([
         MailAttachment(
           Uint8List(3),
           filename: 'invoice.pdf',
@@ -213,7 +213,7 @@ void main() {
     );
 
     expect(
-      _message(tagged),
+      _message(email: tagged),
       contains('X-SES-MESSAGE-TAGS: tag=onboarding\r\n'),
     );
     expect(message, isNot(contains('X-SES-MESSAGE-TAGS')));

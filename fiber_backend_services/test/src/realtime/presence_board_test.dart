@@ -55,48 +55,48 @@ final class _HeldBack implements RealtimeTransport {
   _HeldBack(this._inner);
 
   @override
-  Future<void> holdPresence(
-    String topicId,
-    Map<String, String> entries, {
+  Future<void> holdPresence({
+    required String topicId,
+    required Map<String, String> entries,
     required Duration keep,
   }) async {
     holding.add(topicId);
     await gate?.future;
-    await _inner.holdPresence(topicId, entries, keep: keep);
+    await _inner.holdPresence(topicId: topicId, entries: entries, keep: keep);
   }
 
   @override
   Future<void> get ready => _inner.ready;
 
   @override
-  Future<void> publish(String topicId, String payload) => _inner.publish(topicId, payload);
+  Future<void> publish({required String topicId, required String payload}) =>
+      _inner.publish(topicId: topicId, payload: payload);
 
   @override
-  Future<String> publishKept(
-    String topicId,
-    String payload, {
+  Future<String> publishKept({
+    required String topicId,
+    required String payload,
     required String family,
     required int keep,
-  }) => _inner.publishKept(topicId, payload, family: family, keep: keep);
+  }) => _inner.publishKept(topicId: topicId, payload: payload, family: family, keep: keep);
 
   @override
-  Future<KeptEvents> keptAfter(
-    String family,
-    String after, {
-    required int limit,
-  }) => _inner.keptAfter(family, after, limit: limit);
+  Future<KeptEvents> keptAfter({required String family, required String after, required int limit}) =>
+      _inner.keptAfter(family: family, after: after, limit: limit);
 
   @override
   Future<void> markGap(String family, {required int keep}) => _inner.markGap(family, keep: keep);
 
   @override
-  Future<void> publishPresence(String topicId, String payload) => _inner.publishPresence(topicId, payload);
+  Future<void> publishPresence({required String topicId, required String payload}) =>
+      _inner.publishPresence(topicId: topicId, payload: payload);
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) => _inner.presenceOn(topicId);
 
   @override
-  Future<bool> dropPresence(String topicId, String ref) => _inner.dropPresence(topicId, ref);
+  Future<bool> dropPresence({required String topicId, required String ref}) =>
+      _inner.dropPresence(topicId: topicId, ref: ref);
 
   @override
   Future<void> dispose() => _inner.dispose();
@@ -110,7 +110,7 @@ void main() {
     transport = MemoryTransport(
       TransportListener(
         onMessage: (_, _, _) {},
-        onPresence: (topicId, payload) => board.received(topicId, payload),
+        onPresence: (topicId, payload) => board.received(topicId: topicId, payload: payload),
         onGap: () {},
       ),
     );
@@ -120,17 +120,30 @@ void main() {
 
   test('removes a presence that lapsed and tells its departure once', () async {
     final lapsed = DateTime.now().subtract(const Duration(minutes: 1)).millisecondsSinceEpoch;
-    await transport.holdPresence('room:1', {
-      'ghost': '{"key":"bob","state":null,"until":$lapsed}',
-    }, keep: const Duration(minutes: 1));
+    await transport.holdPresence(
+      topicId: 'room:1',
+      entries: {
+        'ghost': '{"key":"bob","state":null,"until":$lapsed}',
+      },
+      keep: const Duration(minutes: 1),
+    );
     final changes = <PresenceChange>[];
     board.changes('room:1').listen(changes.add);
 
     final members = await board.join(
-      Presence(Topic('room', '1'), key: 'ana'),
-      'ref-ana',
+      presence: Presence(
+        topic: Topic(name: 'room', key: '1'),
+        key: 'ana',
+      ),
+      ref: 'ref-ana',
     );
-    await board.join(Presence(Topic('room', '1'), key: 'cleo'), 'ref-cleo');
+    await board.join(
+      presence: Presence(
+        topic: Topic(name: 'room', key: '1'),
+        key: 'cleo',
+      ),
+      ref: 'ref-cleo',
+    );
     await pumpEventQueue();
 
     expect(members.keys, ['ref-ana']);
@@ -148,9 +161,9 @@ void main() {
     board.changes('room:1').listen(changes.add);
 
     board
-      ..received('room:1', '{"join":{"ref":1}}')
-      ..received('room:1', 'not json')
-      ..received('room:1', '{"leave":{"ref":"a","key":"ana"}}');
+      ..received(topicId: 'room:1', payload: '{"join":{"ref":1}}')
+      ..received(topicId: 'room:1', payload: 'not json')
+      ..received(topicId: 'room:1', payload: '{"leave":{"ref":"a","key":"ana"}}');
     await pumpEventQueue();
 
     expect(changes.single, isA<PresenceLeave>());
@@ -169,7 +182,13 @@ void main() {
     final slow = await PresenceBoard.initialize(held);
     addTearDown(slow.dispose);
     for (final room in ['1', '2', '3']) {
-      await slow.join(Presence(Topic('room', room), key: 'ana'), 'ref-$room');
+      await slow.join(
+        presence: Presence(
+          topic: Topic(name: 'room', key: room),
+          key: 'ana',
+        ),
+        ref: 'ref-$room',
+      );
     }
     held
       ..holding.clear()
@@ -192,14 +211,17 @@ void main() {
   test('refuses a state over 1 KiB and a key no topic holds', () {
     expect(
       () => Presence(
-        Topic('room', '1'),
+        topic: Topic(name: 'room', key: '1'),
         key: 'ana',
         state: 'x' * Presence.maxStateBytes,
       ),
       throwsArgumentError,
     );
     expect(
-      () => Presence(Topic('room', '1'), key: 'ana smith'),
+      () => Presence(
+        topic: Topic(name: 'room', key: '1'),
+        key: 'ana smith',
+      ),
       throwsArgumentError,
     );
   });

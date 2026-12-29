@@ -31,7 +31,7 @@ import 'package:fiber_backend_services/src/engine/kit.dart';
 import 'package:fiber_backend_services/src/engine/services.dart' show PostgresEncryption;
 import 'package:test/test.dart';
 
-Matcher _refusal(String variable, String expected, {bool scheme = false}) => isA<AddressRefusal>()
+Matcher _refusal({required String variable, required String expected, bool scheme = false}) => isA<AddressRefusal>()
     .having((r) => r.variable, 'variable', variable)
     .having((r) => r.expected, 'expected', expected)
     .having((r) => r.unsupportedScheme, 'unsupportedScheme', scheme);
@@ -80,7 +80,7 @@ void main() {
         'postgres://u:p@db/app?pool=1',
         variable: 'DATABASE_READ_URL',
       ),
-      throwsA(_refusal('DATABASE_READ_URL', 'a pool from 2 to 100')),
+      throwsA(_refusal(variable: 'DATABASE_READ_URL', expected: 'a pool from 2 to 100')),
     );
     expect(
       () => readDatabaseAddress(
@@ -89,8 +89,8 @@ void main() {
       ),
       throwsA(
         _refusal(
-          'DATABASE_CA_CERT',
-          'a certificate used with sslmode=verify-full',
+          variable: 'DATABASE_CA_CERT',
+          expected: 'a certificate used with sslmode=verify-full',
         ),
       ),
     );
@@ -98,8 +98,8 @@ void main() {
       () => readDatabaseAddress('mysql://app:pw@db/main'),
       throwsA(
         _refusal(
-          'DATABASE_URL',
-          'postgres:// or postgresql://',
+          variable: 'DATABASE_URL',
+          expected: 'postgres:// or postgresql://',
           scheme: true,
         ),
       ),
@@ -122,8 +122,9 @@ void main() {
       () => readMailAddress('smtp://u:p@134744072:25?tls=none'),
       throwsA(
         _refusal(
-          'MAIL_URL',
-          'tls=none only for a server on this machine, so that no password '
+          variable: 'MAIL_URL',
+          expected:
+              'tls=none only for a server on this machine, so that no password '
               'crosses a network in the clear',
         ),
       ),
@@ -153,7 +154,7 @@ void main() {
     expect(
       () => readSmsAddress('brevo://k@?sender=S&endpoint=http://example.com'),
       throwsA(
-        _refusal('SMS_URL', 'an https endpoint, or http on this machine'),
+        _refusal(variable: 'SMS_URL', expected: 'an https endpoint, or http on this machine'),
       ),
     );
   });
@@ -171,7 +172,7 @@ void main() {
     expect(pubsub.emulator, '127.0.0.1:8085');
     expect(
       () => readQueueAddress('sqs://eu-west-3?create=yes'),
-      throwsA(_refusal('QUEUE_URL', 'create=true or create=false')),
+      throwsA(_refusal(variable: 'QUEUE_URL', expected: 'create=true or create=false')),
     );
   });
 
@@ -187,7 +188,7 @@ void main() {
     expect(readBucketAddress('gs://files'), isA<GcsAddress>());
     expect(
       () => readBucketAddress('s3://key@files?region=x'),
-      throwsA(_refusal('BUCKET_URL', 'key:secret@ before the name')),
+      throwsA(_refusal(variable: 'BUCKET_URL', expected: 'key:secret@ before the name')),
     );
   });
 

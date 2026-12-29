@@ -51,9 +51,9 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```dart
 /// final result = await signInWithPassword(role, 'ada@example.com', 'a long password', device);
 /// ```
-Future<SignInResult> signInWithPassword(
-  AuthClient role,
-  String email,
-  String password,
-  DeviceProof device,
-) async => (await runSignIn(role, kit.SignInEntry.password(email), device, password: password))!;
+Future<SignInResult> signInWithPassword({
+  required AuthClient role,
+  required String email,
+  required String password,
+  required DeviceProof device,
+}) async => (await runSignIn(role: role, entry: kit.SignInEntry.password(email), device: device, password: password))!;

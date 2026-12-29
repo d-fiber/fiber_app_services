@@ -54,7 +54,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// an `invalid` failure naming the field, before anything is sent.
   ///
   /// Throws an [ArgumentError] when [values] sets no column.
-  Future<WriteResult<int>> update(U Function(U o) values) async => _count(_updateStatement(values));
+  Future<WriteResult<int>> update(U Function(U o) values) async => _count(_updateStatement(values: values));
 
   /// [update], answering the rows as stored.
   ///
@@ -64,28 +64,28 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   ///     .updateReturning((o) => o.status('shipped'));
   /// ```
   Future<WriteResult<List<T>>> updateReturning(U Function(U o) values) async =>
-      _returning(_updateStatement(values, isReturning: true));
+      _returning(_updateStatement(values: values, isReturning: true));
 
   /// Gives the rows of this query to the account [owner], and answers how
   /// many changed hands; the code a generated `transferTo` calls through
-  /// [GeneratedFilteredQuery.transferOwnership].
+  /// [GeneratedFilteredQueryExtension.transferOwnership].
   ///
   /// The rows are those the query reaches to write: the caller's own, or
   /// every row on an unscoped session. The update itself runs past the
   /// owner filter, proved by [system], since the row-level security would
   /// refuse the caller a row that is no longer its own; it is journaled as
   /// a bypass.
-  Future<WriteResult<int>> _transferOwner(System system, Object owner) async {
+  Future<WriteResult<int>> _transferOwner({required System system, required Object owner}) async {
     final column = _session.table.owner;
     final values = [
       TableSession.encodeJson({?column: owner}),
     ];
-    final statement = _writeStatement(const QueryWrites(AccessWrite.transfer), values);
+    final statement = _writeStatement(write: const QueryWrites(AccessWrite.transfer), values: values);
     final past = _session.table.withoutOwnerFilter(system);
     return statement.then(
       (statement) => WriteFailure.capture(
         _session.table.schema.name,
-        () async => statement == null ? 0 : (await past.executeCompiled(statement)).affectedRows,
+        () async => statement == null ? 0 : (await past.executeCompiled(compiled: statement)).affectedRows,
       ),
     );
   }
@@ -94,7 +94,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// hold or of a caller who owns nothing.
   ///
   /// Throws an [ArgumentError] when [values] sets no column.
-  WriteResult<QueryCompiled?> _updateStatement(U Function(U o) values, {bool isReturning = false}) {
+  WriteResult<QueryCompiled?> _updateStatement({required U Function(U o) values, bool isReturning = false}) {
     _session.refuseView();
     final U updates;
     try {
@@ -105,13 +105,13 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
     final assignments = updates.values;
     final increments = updates.increments;
     return _writeStatement(
-      QueryWrites(
+      write: QueryWrites(
         AccessWrite.update,
         columns: assignments.keys.toList(growable: false),
         increments: increments.keys.toList(growable: false),
         isReturning: isReturning,
       ),
-      [TableSession.encodeJson(assignments), ...increments.values],
+      values: [TableSession.encodeJson(assignments), ...increments.values],
     );
   }
 
@@ -120,11 +120,13 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// On a table with a `deletedAt` column, the rows are marked deleted, with
   /// the time, and stay in the table: reads leave them out, [restore] gives
   /// them back, and [purge] removes them for good.
-  Future<WriteResult<int>> delete() => _count(_writeStatement(const QueryWrites(AccessWrite.delete), const []));
+  Future<WriteResult<int>> delete() =>
+      _count(_writeStatement(write: const QueryWrites(AccessWrite.delete), values: const []));
 
   /// Removes the rows of this query from the table for good, and answers
   /// how many, those marked deleted included when it says [withDeleted].
-  Future<WriteResult<int>> purge() => _count(_writeStatement(const QueryWrites(AccessWrite.purge), const []));
+  Future<WriteResult<int>> purge() =>
+      _count(_writeStatement(write: const QueryWrites(AccessWrite.purge), values: const []));
 
   /// [delete], answering the rows as they were, or as marked deleted on a
   /// table with a `deletedAt` column.
@@ -135,7 +137,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   ///     .deleteReturning();
   /// ```
   Future<WriteResult<List<T>>> deleteReturning() async =>
-      _returning(_writeStatement(const QueryWrites(AccessWrite.delete, isReturning: true), const []));
+      _returning(_writeStatement(write: const QueryWrites(AccessWrite.delete, isReturning: true), values: const []));
 
   /// The rows [statement] writes, read back as stored, or its refusal.
   Future<WriteResult<List<T>>> _returning(
@@ -145,7 +147,7 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
       _session.table.schema.name,
       () async => statement == null
           ? <T>[]
-          : (await _session.executeCompiled(statement)).map((row) => _session.read(row)).toList(),
+          : (await _session.executeCompiled(compiled: statement)).map((row) => _session.read(row)).toList(),
     ),
   );
 
@@ -153,13 +155,14 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   Future<WriteResult<int>> _count(WriteResult<QueryCompiled?> statement) async => statement.then(
     (statement) => WriteFailure.capture(
       _session.table.schema.name,
-      () async => statement == null ? 0 : (await _session.executeCompiled(statement)).affectedRows,
+      () async => statement == null ? 0 : (await _session.executeCompiled(compiled: statement)).affectedRows,
     ),
   );
 
   /// Gives back the rows of this query that were marked deleted, and
   /// answers how many; nothing on a table without a `deletedAt` column.
-  Future<WriteResult<int>> restore() => _count(_writeStatement(const QueryWrites(AccessWrite.restore), const []));
+  Future<WriteResult<int>> restore() =>
+      _count(_writeStatement(write: const QueryWrites(AccessWrite.restore), values: const []));
 
   /// The statement of [write] on the rows of this query, its values
   /// [values] named first, compiled by the kit in one call; the refusal of
@@ -170,8 +173,8 @@ base mixin _Writes<T extends JsonModel, W extends Where<W>, U extends Updates<U>
   /// without owner, an [ArgumentError] for a write that sets nothing, and
   /// an `UnscopedAccessError` for a table that belongs to its owners
   /// written outside a request by a session that proved nothing.
-  WriteResult<QueryCompiled?> _writeStatement(QueryWrites write, List<Object?> values) =>
-      switch (_compile(write, values: values)) {
+  WriteResult<QueryCompiled?> _writeStatement({required QueryWrites write, required List<Object?> values}) =>
+      switch (_compile(end: write, values: values)) {
         QueryDenied(:final message) => Rejected(Refusal.denied(message)),
         QueryNothing() => const Written(null),
         final answer => Written(compiledOf(answer)),

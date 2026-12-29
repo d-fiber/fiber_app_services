@@ -185,7 +185,7 @@ abstract final class SmsCapability {
     _state.limit = maxWait ?? limit;
     _state.seal = seal ?? JobSeal.ephemeral();
     _state.allowed = allow;
-    _log.info('initialized', fields: {'allow': ?allow});
+    _log.info(message: 'initialized', fields: {'allow': ?allow});
     _isInitialized.set(true);
   }
 
@@ -278,7 +278,7 @@ abstract final class SmsCapability {
             answer = kit.SmsDeliveryAnswer.unavailable(unavailable.message);
           }
         case kit.SmsDeliveryWriteMarker(:final key, :final lifetime):
-          answer = await _writeMarker(key, lifetime);
+          answer = await _writeMarker(key: key, lifetime: lifetime);
         case kit.SmsDeliveryEnd(:final isRethrown):
           if (isRethrown) Error.throwWithStackTrace(failure!, failedAt!);
           return;
@@ -299,7 +299,7 @@ abstract final class SmsCapability {
   }
 
   /// Writes the marker [key] for [lifetime], answering how it went.
-  static Future<kit.SmsDeliveryAnswer> _writeMarker(String key, Duration lifetime) async {
+  static Future<kit.SmsDeliveryAnswer> _writeMarker({required String key, required Duration lifetime}) async {
     try {
       await CacheStore.current.key(key).save('1', ttl: lifetime);
       return const kit.SmsDeliveryAnswer.nothing();
@@ -310,8 +310,8 @@ abstract final class SmsCapability {
 
   /// Writes [line] to the journal of the SMS.
   static void _write(kit.SmsDeliveryLog line) => switch (line.level) {
-    kit.SmsDeliveryLevel.info => _log.info(line.message, fields: line.fields),
-    kit.SmsDeliveryLevel.warning => _log.warning(line.message, fields: line.fields),
+    kit.SmsDeliveryLevel.info => _log.info(message: line.message, fields: line.fields),
+    kit.SmsDeliveryLevel.warning => _log.warning(message: line.message, fields: line.fields),
   };
 
   /// Whether a message sent now goes somewhere: the SMS are initialized, or a

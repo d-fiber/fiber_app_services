@@ -175,7 +175,8 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) => _call(method, uri, headers, body, timeout, maxBytes, poll: false);
+  }) =>
+      _call(method: method, uri: uri, headers: headers, body: body, timeout: timeout, maxBytes: maxBytes, poll: false);
 
   /// Sends a call that the server holds open on purpose, such as an SQS
   /// receive waiting for messages, as [send] does but on connections of
@@ -200,7 +201,7 @@ final class CloudClient {
     List<int>? body,
     Duration? timeout,
     int? maxBytes,
-  }) => _call(method, uri, headers, body, timeout, maxBytes, poll: true);
+  }) => _call(method: method, uri: uri, headers: headers, body: body, timeout: timeout, maxBytes: maxBytes, poll: true);
 
   /// Whether [dispose] ran, after which every call throws.
   bool get isDisposed => _http.isDisposed;
@@ -210,13 +211,13 @@ final class CloudClient {
 
   /// Sends [method] to [uri], through the connections of [poll] when
   /// [poll] is true, as [send] describes.
-  Future<CloudResponse> _call(
-    String method,
-    Uri uri,
-    Map<String, String> headers,
-    List<int>? body,
-    Duration? timeout,
-    int? maxBytes, {
+  Future<CloudResponse> _call({
+    required String method,
+    required Uri uri,
+    required Map<String, String> headers,
+    required List<int>? body,
+    required Duration? timeout,
+    required int? maxBytes,
     required bool poll,
   }) async {
     final traced = {...headers, ...traceHeaders(headers)};
@@ -231,7 +232,7 @@ final class CloudClient {
         poll: poll,
       ),
     );
-    return CloudResponse(answer.status, answer.headers, answer.body);
+    return CloudResponse(status: answer.status, headers: answer.headers, bytes: answer.body);
   }
 }
 
@@ -262,7 +263,7 @@ Future<T> cloudCall<T>(Future<T> Function() call) async {
   } on CloudHttpTimedOut catch (failure) {
     throw CloudTimeout(failure.message);
   } on CloudHttpRefused catch (failure) {
-    throw CloudRefusal(failure.status, failure.message);
+    throw CloudRefusal(status: failure.status, message: failure.message);
   } on CloudHttpUnavailable catch (failure) {
     throw CloudUnavailable(failure.message);
   } on CloudConfigurationMissing catch (failure) {
@@ -285,7 +286,7 @@ final class CloudResponse {
   final Uint8List bytes;
 
   /// An answer of [status], with [headers] and [bytes].
-  const CloudResponse(this.status, this.headers, this.bytes);
+  const CloudResponse({required this.status, required this.headers, required this.bytes});
 
   /// Whether the status is in the 2xx range.
   bool get isSuccess => status >= 200 && status < 300;
@@ -304,7 +305,7 @@ final class CloudResponse {
     if (status == 429 || status >= 500) {
       throw CloudUnavailable('$operation answered $status: $detail');
     }
-    throw CloudRefusal(status, '$operation answered $status: $detail');
+    throw CloudRefusal(status: status, message: '$operation answered $status: $detail');
   }
 
   /// The start of the body, for an error message.

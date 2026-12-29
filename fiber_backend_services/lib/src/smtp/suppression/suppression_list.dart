@@ -59,7 +59,7 @@ abstract interface class SuppressionList {
 
   /// Holds back [address] from now on, refused for [reason], a reply of the
   /// service with every address masked.
-  Future<void> suppress(MailAddress address, String reason);
+  Future<void> suppress({required MailAddress address, required String reason});
 
   /// Lets [address] receive emails again.
   Future<void> lift(MailAddress address);

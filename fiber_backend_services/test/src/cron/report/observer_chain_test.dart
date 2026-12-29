@@ -40,7 +40,7 @@ final class _Recorder implements CronObserver {
   final String name;
   final List<String> heard;
 
-  _Recorder(this.name, this.heard);
+  _Recorder({required this.name, required this.heard});
 
   @override
   Future<void> hear(CronNews news) async => heard.add(switch (news) {
@@ -62,8 +62,8 @@ void main() {
   test('tells each observer in its order, for every kind of news', () async {
     final heard = <String>[];
     final chain = ObserverChain([
-      _Recorder('log', heard),
-      _Recorder('state', heard),
+      _Recorder(name: 'log', heard: heard),
+      _Recorder(name: 'state', heard: heard),
     ]);
     final attempt = CronTry(
       CronClientBuilder('chained')
@@ -101,7 +101,7 @@ void main() {
       Logger.configure(sink: log.call);
       addTearDown(Logger.reset);
       final heard = <String>[];
-      final chain = ObserverChain([const _Faulty(), _Recorder('state', heard)]);
+      final chain = ObserverChain([const _Faulty(), _Recorder(name: 'state', heard: heard)]);
       final attempt = CronTry(
         CronClientBuilder('faulty')
           ..schedule(Schedule.every(const Duration(minutes: 1)))

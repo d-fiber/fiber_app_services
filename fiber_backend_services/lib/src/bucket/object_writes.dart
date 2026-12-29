@@ -50,9 +50,9 @@ import 'package:meta/meta.dart';
 /// handing [checksum], their SHA-256, to a store that signs it rather than
 /// hash them again.
 @internal
-Future<void> writeObject(
-  ObjectKey path,
-  Uint8List bytes, {
+Future<void> writeObject({
+  required ObjectKey path,
+  required Uint8List bytes,
   required String checksum,
   required FileType type,
   required Visibility visibility,
@@ -76,8 +76,8 @@ Future<void> writeObject(
 ///
 /// Throws a [StateError] when the index refuses the row: the bytes stay.
 @internal
-Future<UploadResult> indexObjectWritten(
-  ObjectKey path, {
+Future<UploadResult> indexObjectWritten({
+  required ObjectKey path,
   required IndexedObject? previous,
   required FileType type,
   required int size,

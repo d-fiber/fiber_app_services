@@ -42,19 +42,19 @@ void main() async {
 
   objectStoreConformity(
     'S3ObjectStore on SeaweedFS',
-    () => S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
+    () => S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
     overHttp: true,
     enforcesAccess: true,
   );
 
   partUploadTests(
-    'S3ObjectStore on SeaweedFS',
-    () => S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
+    name: 'S3ObjectStore on SeaweedFS',
+    initialize: () => S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl),
   );
 
   test('refuses a request signed with the wrong secret', () async {
     final wrong = s3TestUrl().replaceFirst('backend-secret', 'not-the-secret');
-    final store = await S3ObjectStore.initialize(BucketUrl.parse(wrong) as S3BucketUrl);
+    final store = await S3ObjectStore.initialize(url: BucketUrl.parse(wrong) as S3BucketUrl);
     addTearDown(store.dispose);
     expect(
       () => store.key('any', visibility: Visibility.private).get(),
@@ -63,7 +63,7 @@ void main() async {
   });
 
   test('reads an object only up to the size its caller declared', () async {
-    final store = await S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
+    final store = await S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
     final key = 'bounded/${Identifier.next()}';
     addTearDown(() async {
       await store.keys([key], visibility: Visibility.private).delete();
@@ -84,7 +84,7 @@ void main() async {
   });
 
   test('writes with the hash its caller computed', () async {
-    final store = await S3ObjectStore.initialize(BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
+    final store = await S3ObjectStore.initialize(url: BucketUrl.parse(s3TestUrl()) as S3BucketUrl);
     final key = 'hashed/${Identifier.next()}';
     addTearDown(() async {
       await store.keys([key], visibility: Visibility.private).delete();

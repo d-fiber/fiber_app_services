@@ -80,7 +80,7 @@ Handler _guarded() {
       .addHandler(router.call);
 }
 
-Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
+Handler _basicGuarded({required Future<void> held, required void Function() checked}) {
   final router = RouteTable([
     ScribeRoute('/me', endpoints: Endpoints([_Me()])),
   ]);
@@ -100,8 +100,8 @@ Handler _basicGuarded(Future<void> held, {required void Function() checked}) {
 
 String _basicOf(String password) => 'Basic ${base64Encode(utf8.encode('ana:$password'))}';
 
-Future<List<int>> _statuses(
-  Handler handler, {
+Future<List<int>> _statuses({
+  required Handler handler,
   required String method,
   required String path,
   required int calls,
@@ -126,7 +126,7 @@ void main() {
     'blocks an address after twenty wrong secrets, the right one too',
     () async {
       final wrong = await _statuses(
-        _serving(),
+        handler: _serving(),
         method: 'POST',
         path: '/job',
         calls: 20,
@@ -149,7 +149,7 @@ void main() {
   test('checks at most twenty passwords of one address sent at once', () async {
     final held = Completer<void>();
     var checked = 0;
-    final handler = _basicGuarded(held.future, checked: () => checked++);
+    final handler = _basicGuarded(held: held.future, checked: () => checked++);
 
     final calls = [
       for (var i = 0; i < 30; i++)
@@ -164,10 +164,10 @@ void main() {
   });
 
   test('gives back the count of a password that holds', () async {
-    final handler = _basicGuarded(Future<void>.value(), checked: () {});
+    final handler = _basicGuarded(held: Future<void>.value(), checked: () {});
 
     final statuses = await _statuses(
-      handler,
+      handler: handler,
       method: 'GET',
       path: '/me',
       calls: 25,
@@ -182,7 +182,7 @@ void main() {
     'blocks an address after twenty wrong tokens, before reading one',
     () async {
       final wrong = await _statuses(
-        _guarded(),
+        handler: _guarded(),
         method: 'GET',
         path: '/me',
         calls: 20,
@@ -202,10 +202,10 @@ void main() {
   );
 
   test('never charges a request that presents no credentials', () async {
-    final bare = await _statuses(_guarded(), method: 'GET', path: '/me', calls: 25);
-    final noSecret = await _statuses(_serving(), method: 'POST', path: '/job', calls: 25);
+    final bare = await _statuses(handler: _guarded(), method: 'GET', path: '/me', calls: 25);
+    final noSecret = await _statuses(handler: _serving(), method: 'POST', path: '/job', calls: 25);
     final unreadable = await _statuses(
-      _guarded(),
+      handler: _guarded(),
       method: 'GET',
       path: '/me',
       calls: 25,
@@ -235,7 +235,7 @@ void main() {
     ]);
     final handler = const Pipeline().addMiddleware(requestScope()).addHandler(router.call);
 
-    final statuses = await _statuses(handler, method: 'GET', path: '/me', calls: 25);
+    final statuses = await _statuses(handler: handler, method: 'GET', path: '/me', calls: 25);
 
     expect(statuses, everyElement(401));
     expect(
@@ -248,7 +248,7 @@ void main() {
     'refuses a blocked address even when it presents no credentials',
     () async {
       await _statuses(
-        _guarded(),
+        handler: _guarded(),
         method: 'GET',
         path: '/me',
         calls: 20,
@@ -295,15 +295,15 @@ void main() {
 
   test('never charges a proven caller, nor a route open to anyone', () async {
     await _statuses(
-      _serving(),
+      handler: _serving(),
       method: 'POST',
       path: '/job',
       calls: 3,
       headers: {'x-internal-secret': 's3cret'},
     );
-    await _statuses(_serving(), method: 'GET', path: '/open', calls: 3);
+    await _statuses(handler: _serving(), method: 'GET', path: '/open', calls: 3);
     await _statuses(
-      _guarded(),
+      handler: _guarded(),
       method: 'GET',
       path: '/me',
       calls: 3,

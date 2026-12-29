@@ -54,12 +54,12 @@ sealed class _SelectionSource {
   /// or [placeholder] while recording.
   ///
   /// Throws a [StateError] when this source has no such aggregate.
-  A aggregate<A>(
-    int index,
-    _Aggregate aggregate,
-    A Function(Object? value) decode,
-    A placeholder,
-  );
+  A aggregate<A>({
+    required int index,
+    required _Aggregate aggregate,
+    required A Function(Object? value) decode,
+    required A placeholder,
+  });
 }
 
 /// The source of the first run, which records what the function asks
@@ -78,17 +78,17 @@ final class _Recording extends _SelectionSource {
 
   @override
   Object? valueOf(String name) => switch (groupKeys) {
-    final keys? => _keyOf(keys, name),
+    final keys? => _keyOf(keys: keys, name: name),
     null => throw const _ReadsRows(),
   };
 
   @override
-  A aggregate<A>(
-    int index,
-    _Aggregate aggregate,
-    A Function(Object? value) decode,
-    A placeholder,
-  ) => placeholder;
+  A aggregate<A>({
+    required int index,
+    required _Aggregate aggregate,
+    required A Function(Object? value) decode,
+    required A placeholder,
+  }) => placeholder;
 }
 
 /// The source of a run over one row of a select that reads values per
@@ -107,12 +107,12 @@ final class _FromRow extends _SelectionSource {
   Object? valueOf(String name) => row[name];
 
   @override
-  A aggregate<A>(
-    int index,
-    _Aggregate aggregate,
-    A Function(Object? value) decode,
-    A placeholder,
-  ) => throw StateError(
+  A aggregate<A>({
+    required int index,
+    required _Aggregate aggregate,
+    required A Function(Object? value) decode,
+    required A placeholder,
+  }) => throw StateError(
     'A select that reads values per row cannot read the '
     '${aggregate.label} of all of them: read it in another select, or '
     'groupBy a column.',
@@ -133,11 +133,11 @@ final class _FromAggregates extends _SelectionSource {
 
   /// The run over [values], the aggregates [recorded] asked for read in
   /// the same order, with the [groupKeys] of the group when grouped.
-  const _FromAggregates(this.values, this.recorded, [this.groupKeys]);
+  const _FromAggregates({required this.values, required this.recorded, this.groupKeys});
 
   @override
   Object? valueOf(String name) => switch (groupKeys) {
-    final keys? => _keyOf(keys, name),
+    final keys? => _keyOf(keys: keys, name: name),
     null => throw StateError(
       'A select asked for the value of $name on one row and not on the '
       'others: it must ask for the same values every time.',
@@ -145,12 +145,12 @@ final class _FromAggregates extends _SelectionSource {
   };
 
   @override
-  A aggregate<A>(
-    int index,
-    _Aggregate aggregate,
-    A Function(Object? value) decode,
-    A placeholder,
-  ) {
+  A aggregate<A>({
+    required int index,
+    required _Aggregate aggregate,
+    required A Function(Object? value) decode,
+    required A placeholder,
+  }) {
     if (index >= values.length || recorded[index].asked != aggregate.asked) {
       throw StateError(
         'A select asked for the ${aggregate.label} on one row and not on '
@@ -165,7 +165,7 @@ final class _FromAggregates extends _SelectionSource {
 ///
 /// Throws a [StateError] when the groups are not made by [name], which has
 /// then no single value per group.
-Object? _keyOf(Map<String, Object?> keys, String name) {
+Object? _keyOf({required Map<String, Object?> keys, required String name}) {
   if (keys.containsKey(name)) return keys[name];
   throw StateError(
     'A group has no single value of $name: add '

@@ -40,7 +40,7 @@ void main() {
       // Arrange
       final project = QueueClientBuilder<Never>('setup-project')..handle((_) async {});
       final setup = CapabilitySetup(
-        Environment(const {}),
+        environment: Environment(const {}),
         isolates: 1,
         queues: [project],
       );
@@ -58,7 +58,7 @@ void main() {
         ..schedule(Schedule.every(const Duration(minutes: 1)))
         ..run((_) async {});
       final setup = CapabilitySetup(
-        Environment(const {}),
+        environment: Environment(const {}),
         isolates: 1,
         crons: [project],
       );

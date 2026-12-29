@@ -38,7 +38,7 @@ const String _makerPassword = 'the password of the maker';
 const String _ownerPassword = 'the password of the owner';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
   late FixedClock clock;
 
   setUp(() async {
@@ -75,20 +75,20 @@ void main() {
     await asRequest(
       () => user.mfa.confirmTotp(
         caller,
-        totpCodeOf(started.secret, clock.now()),
+        totpCodeOf(secret: started.secret, at: clock.now()),
       ),
     );
     forgetSentMails();
     return _Made(
-      email,
-      device: DeviceProof(device.id, token: session.deviceToken),
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
       session: session,
     );
   }
 
   Future<AccountChange> resetByOwner(String email) async {
     await asRequest(() => user.passwords.requestReset(email));
-    return user.passwords.reset(await lastResetLink(), _ownerPassword);
+    return user.passwords.reset(link: await lastResetLink(), password: _ownerPassword);
   }
 
   test(
@@ -188,7 +188,7 @@ void main() {
       await asRequest(() => open.passwords.requestReset(email));
       final link = await lastResetLink();
       duringAdmission = () async => expect(
-        await open.passwords.reset(link, _ownerPassword),
+        await open.passwords.reset(link: link, password: _ownerPassword),
         isA<Changed>(),
       );
       final result = await asRequest(
@@ -215,5 +215,5 @@ final class _Made {
   final DeviceProof device;
   final SessionTokens session;
 
-  const _Made(this.email, {required this.device, required this.session});
+  const _Made({required this.email, required this.device, required this.session});
 }

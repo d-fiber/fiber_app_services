@@ -94,11 +94,8 @@ final class Devices {
   /// A known device whose token is missing or wrong is logged and answers
   /// [ImpersonatedDevice]; a known device whose trust ran out answers
   /// [UnknownDevice], as does a device never seen.
-  Future<DeviceStanding> standing(
-    AccountId accountId,
-    DeviceProof proof,
-  ) async {
-    final device = await _find(accountId, proof.id);
+  Future<DeviceStanding> standing({required AccountId accountId, required DeviceProof proof}) async {
+    final device = await _find(accountId: accountId, key: proof.id);
     final standing = kit.deviceStanding(
       Clock.now(),
       stored: device == null ? null : kit.StoredDevice(device.tokenHash ?? '', trustedUntil: device.trustedUntil),
@@ -111,7 +108,7 @@ final class Devices {
         return const UnknownDevice();
       case kit.DeviceStanding.impersonated:
         _log.warning(
-          'device token did not match',
+          message: 'device token did not match',
           fields: {'account': accountId},
         );
         return const ImpersonatedDevice();
@@ -124,14 +121,11 @@ final class Devices {
   /// Every trust draws a new token of 32 random bytes, so the token the
   /// client held before stops working. Throws a [StateError] when the row
   /// cannot be written.
-  Future<DeviceTrust> trust(
-    AccountId accountId,
-    DeviceProof proof,
-  ) async {
+  Future<DeviceTrust> trust({required AccountId accountId, required DeviceProof proof}) async {
     final now = Clock.now();
     final drawn = kit.newDeviceTrust(now);
     final token = drawn.token;
-    final existing = await _find(accountId, proof.id);
+    final existing = await _find(accountId: accountId, key: proof.id);
     final device = DeviceDraft(
       id: existing?.id ?? DeviceId(Identifier.next()),
       accountId: accountId,
@@ -142,7 +136,7 @@ final class Devices {
     );
     final written = existing == null ? await deviceTable.insert(device) : await deviceTable.save(device);
     return switch (written) {
-      Written(:final value) => DeviceTrust(value, token: token),
+      Written(:final value) => DeviceTrust(device: value, token: token),
       Rejected(:final refusal) => throw StateError(
         'A device could not be written: ${refusal.message}',
       ),
@@ -162,14 +156,14 @@ final class Devices {
   ///
   /// The sessions opened on it go with it, through the foreign key of
   /// `__sessions__`.
-  Future<bool> remove(AccountId accountId, DeviceId deviceId) async =>
+  Future<bool> remove({required AccountId accountId, required DeviceId deviceId}) async =>
       switch (await deviceTable.where((o) => o.id.eq(deviceId)..accountId.eq(accountId)).delete()) {
         Written(:final value) => value > 0,
         Rejected() => false,
       };
 
   /// The device of [accountId] that the client calls [key], or null.
-  Future<Device?> _find(AccountId accountId, String key) =>
+  Future<Device?> _find({required AccountId accountId, required String key}) =>
       deviceTable.where((o) => o.accountId.eq(accountId)..key.eq(key)).one();
 }
 
@@ -182,5 +176,5 @@ final class DeviceTrust {
   final String token;
 
   /// The [device] trusted, whose client holds [token].
-  const DeviceTrust(this.device, {required this.token});
+  const DeviceTrust({required this.device, required this.token});
 }

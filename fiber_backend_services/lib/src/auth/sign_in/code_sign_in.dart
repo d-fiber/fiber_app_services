@@ -53,21 +53,21 @@ import 'package:fiber_backend_services/src/engine/kit.dart' as kit;
 /// ```dart
 /// await sendCode(role, Contact.phone, '+33612345678', device, const {});
 /// ```
-Future<SignInResult> sendCode(
-  AuthClient role,
-  Contact contact,
-  String raw,
-  DeviceProof device,
-  Map<String, Object?> fields,
-) async {
-  final payload = pendingSignUp(null, fields);
+Future<SignInResult> sendCode({
+  required AuthClient role,
+  required Contact contact,
+  required String raw,
+  required DeviceProof device,
+  required Map<String, Object?> fields,
+}) async {
+  final payload = pendingSignUp(hash: null, fields: fields);
   final entry = kit.SignInEntry.sendCode(
     contact == Contact.phone ? kit.SignInContact.phone : kit.SignInContact.email,
-    address: contact.normalize(role, raw),
+    address: contact.normalize(role: role, raw: raw),
     isFieldsKept: payload != null,
     isSmsSendable: AuthCapability.runtime.messages.canSendSms,
   );
-  return (await runSignIn(role, entry, device, payload: payload))!;
+  return (await runSignIn(role: role, entry: entry, device: device, payload: payload))!;
 }
 
 /// Confirms the [challenge] of [role] with [code], from the [device] it was
@@ -89,9 +89,15 @@ Future<SignInResult> sendCode(
 /// that a sign-in of whoever made the account, under way meanwhile, keeps
 /// none. A sign-up asks the admission of the role again, since the account
 /// it answered for did not exist yet.
-Future<SignInResult> confirmCode(
-  AuthClient role,
-  String challenge,
-  String code,
-  DeviceProof device,
-) async => (await runSignIn(role, const kit.SignInEntry.confirm(), device, challenge: challenge, secret: code))!;
+Future<SignInResult> confirmCode({
+  required AuthClient role,
+  required String challenge,
+  required String code,
+  required DeviceProof device,
+}) async => (await runSignIn(
+  role: role,
+  entry: const kit.SignInEntry.confirm(),
+  device: device,
+  challenge: challenge,
+  secret: code,
+))!;

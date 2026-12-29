@@ -35,11 +35,11 @@ import 'package:fiber_backend_services/types.dart';
 import 'package:fiber_observable/fiber_observable.dart';
 
 void main() {
-  final ada = MailAddress('ada@example.com', name: 'Ada');
+  final ada = MailAddress(email: 'ada@example.com', name: 'Ada');
 
   void openMail() => SmtpCapability.initializeWith(
     MemoryMailer(),
-    from: MailAddress('no-reply@fiber.dev'),
+    from: MailAddress(email: 'no-reply@fiber.dev'),
   );
 
   tearDown(SmtpCapability.reset);
@@ -51,12 +51,12 @@ void main() {
       subject: 'Hello',
       text: 'Hi',
       html: '<p>Hi</p>',
-      replyTo: MailAddress('help@example.com'),
+      replyTo: MailAddress(email: 'help@example.com'),
       template: 'welcome',
       tag: 'onboarding',
       language: MailLanguage.french,
-      cc: [MailAddress('grace@example.com')],
-      bcc: [MailAddress('auditor@example.com')],
+      cc: [MailAddress(email: 'grace@example.com')],
+      bcc: [MailAddress(email: 'auditor@example.com')],
       unsubscribe: Uri.parse('https://app.example.com/u?t=abc'),
     );
     final back = Email.fromJson(email.toJson());

@@ -91,14 +91,14 @@ void main() {
   Future<SessionTokens> signedUp() async {
     final id = Identifier.next().substring(24);
     final result = await RequestScope.run(
-      RequestScope(
+      scope: RequestScope(
         requestId: Identifier.next(),
         ip: '10.${random.nextInt(256)}.${random.nextInt(256)}.${random.nextInt(256)}',
       ),
-      () => user.signUp.password(
+      body: () => user.signUp.password(
         email: 'person-$id@example.com',
         password: 'a good password',
-        device: DeviceProof('device-$id'),
+        device: DeviceProof(id: 'device-$id'),
       ),
     );
     return (result as SignedIn).session;

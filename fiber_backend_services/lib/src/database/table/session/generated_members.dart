@@ -44,7 +44,7 @@ part of 'table_session.dart';
 /// TableSession<Order, OrderId, OrderWhere, OrderUpdate, OrderDraft> unscoped(System system) =>
 ///     pastOwnerFilter(system);
 /// ```
-extension GeneratedTableClient<
+extension GeneratedTableClientExtension<
   T extends JsonModel,
   K extends Object,
   W extends Where<W>,
@@ -62,24 +62,25 @@ extension GeneratedTableClient<
   ///
   /// Throws a [TypeError] on a table without a version column.
   Future<WriteResult<T>> updateAtVersion(K key, int version, U Function(U o) values) =>
-      TableSession(this)._updateAtVersion(key, version, values);
+      TableSession(this)._updateAtVersion(key: key, version: version, values: values);
 
   /// Deletes the row of key [key] when its version column still holds
   /// [version]; a `conflict` failure when it changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<void>> deleteAtVersion(K key, int version) => TableSession(this)._deleteAtVersion(key, version);
+  Future<WriteResult<void>> deleteAtVersion(K key, int version) =>
+      TableSession(this)._deleteAtVersion(key: key, version: version);
 }
 
 /// What the generated code of a table calls on one of its sessions: the
-/// writes that check the version of a row, as [GeneratedTableClient] does
+/// writes that check the version of a row, as [GeneratedTableClientExtension] does
 /// on the table.
 ///
 /// ```dart
 /// Future<WriteResult<Note>> updateIfUnchanged(Note row, NoteUpdate Function(NoteUpdate o) values) =>
 ///     updateAtVersion(row.id, row.version, values);
 /// ```
-extension GeneratedTableSession<
+extension GeneratedTableSessionExtension<
   T extends JsonModel,
   K extends Object,
   W extends Where<W>,
@@ -93,11 +94,11 @@ extension GeneratedTableSession<
   ///
   /// Throws a [TypeError] on a table without a version column.
   Future<WriteResult<T>> updateAtVersion(K key, int version, U Function(U o) values) =>
-      _updateAtVersion(key, version, values);
+      _updateAtVersion(key: key, version: version, values: values);
 
   /// Deletes the row of key [key] when its version column still holds
   /// [version]; a `conflict` failure when it changed or was deleted since.
   ///
   /// Throws a [TypeError] on a table without a version column.
-  Future<WriteResult<void>> deleteAtVersion(K key, int version) => _deleteAtVersion(key, version);
+  Future<WriteResult<void>> deleteAtVersion(K key, int version) => _deleteAtVersion(key: key, version: version);
 }

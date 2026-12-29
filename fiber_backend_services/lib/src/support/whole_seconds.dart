@@ -42,7 +42,7 @@ import 'dart:math';
 /// const Duration(milliseconds: 1500).wholeSeconds; // 2
 /// const Duration(minutes: 1).wholeSeconds; // 60
 /// ```
-extension WholeSeconds on Duration {
+extension WholeSecondsExtension on Duration {
   /// This duration in whole seconds, rounded up, and one for a duration of
   /// zero or less.
   int get wholeSeconds => max(1, (inMicroseconds / Duration.microsecondsPerSecond).ceil());

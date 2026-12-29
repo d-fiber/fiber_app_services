@@ -66,12 +66,12 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
   /// The column [name] of [where], whose JSON [decode] reads and whose
   /// values [encode] writes, or travel as they are when it is null.
   Field._(
-    super.where,
-    super.name,
     V Function(Object? json) decode,
-    Object? Function(V value)? encode,
-  ) : _decode = decode,
-      _encode = encode;
+    Object? Function(V value)? encode, {
+    required super.where,
+    required super.name,
+  }) : _decode = decode,
+       _encode = encode;
 
   /// The value of this column in [json], as `to_jsonb` writes it.
   @internal
@@ -79,23 +79,28 @@ base class Field<W extends Where<W>, V> extends _Column<W> {
 
   /// The rows whose value equals the value of the column [other] of the
   /// same row; a null on either side matches nothing.
-  W eqColumn(Field<W, V> other) => _where._add(ColumnComparison(name, ComparisonOperator.equal, other.name));
+  W eqColumn(Field<W, V> other) =>
+      _where._add(ColumnComparison(left: name, comparator: ComparisonOperator.equal, right: other.name));
 
   /// The rows whose value differs from the value of the column [other] of
   /// the same row; a null on either side matches nothing.
   W neqColumn(Field<W, V> other) => _where._add(
-    ColumnComparison(name, ComparisonOperator.notEqual, other.name),
+    ColumnComparison(left: name, comparator: ComparisonOperator.notEqual, right: other.name),
   );
 
   /// The rows whose value equals [value], or is null when [value] is null.
   W eq(V value) => _where._add(
-    value == null ? NullCheck(name, isNull: true) : Comparison(name, ComparisonOperator.equal, _sql(value)),
+    value == null
+        ? NullCheck(column: name, isNull: true)
+        : Comparison(column: name, comparator: ComparisonOperator.equal, value: _sql(value)),
   );
 
   /// The rows whose value differs from [value], or is not null when [value]
   /// is null.
   W neq(V value) => _where._add(
-    value == null ? NullCheck(name, isNull: false) : Comparison(name, ComparisonOperator.notEqual, _sql(value)),
+    value == null
+        ? NullCheck(column: name, isNull: false)
+        : Comparison(column: name, comparator: ComparisonOperator.notEqual, value: _sql(value)),
   );
 
   /// The rows whose value is one of [values].
@@ -119,8 +124,8 @@ final class NullableField<W extends Where<W>, V> extends Field<W, V?> with _Null
     V? Function(Object? json) decode,
     Object? Function(V value)? encode,
   ) : super._(
-        where,
-        name,
+        where: where,
+        name: name,
         decode,
         encode == null ? null : (value) => encode(value as V),
       );
@@ -149,22 +154,22 @@ final class NullableField<W extends Where<W>, V> extends Field<W, V?> with _Null
 base class OrderedField<W extends Where<W>, V> extends Field<W, V> {
   /// The column [name] of [where], whose JSON [decode] reads and whose
   /// values [encode] writes.
-  OrderedField._(super.where, super.name, super.decode, super.encode) : super._();
+  OrderedField._(super.decode, super.encode, {required super.where, required super.name}) : super._();
 
   /// The rows whose value is above [value].
-  W gt(V value) => _where._add(Comparison(name, ComparisonOperator.greater, _sql(value)));
+  W gt(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.greater, value: _sql(value)));
 
   /// The rows whose value is at least [value].
   W gte(V value) => _where._add(
-    Comparison(name, ComparisonOperator.greaterOrEqual, _sql(value)),
+    Comparison(column: name, comparator: ComparisonOperator.greaterOrEqual, value: _sql(value)),
   );
 
   /// The rows whose value is below [value].
-  W lt(V value) => _where._add(Comparison(name, ComparisonOperator.less, _sql(value)));
+  W lt(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.less, value: _sql(value)));
 
   /// The rows whose value is at most [value].
   W lte(V value) => _where._add(
-    Comparison(name, ComparisonOperator.lessOrEqual, _sql(value)),
+    Comparison(column: name, comparator: ComparisonOperator.lessOrEqual, value: _sql(value)),
   );
 
   /// The rows whose value is above the value of the column [other] of the
@@ -174,20 +179,21 @@ base class OrderedField<W extends Where<W>, V> extends Field<W, V> {
   /// orderTable.where((o) => o.paidAt.gtColumn(o.dueAt))   // paid late
   /// ```
   W gtColumn(OrderedField<W, V> other) => _where._add(
-    ColumnComparison(name, ComparisonOperator.greater, other.name),
+    ColumnComparison(left: name, comparator: ComparisonOperator.greater, right: other.name),
   );
 
   /// The rows whose value is at least the value of the column [other].
   W gteColumn(OrderedField<W, V> other) => _where._add(
-    ColumnComparison(name, ComparisonOperator.greaterOrEqual, other.name),
+    ColumnComparison(left: name, comparator: ComparisonOperator.greaterOrEqual, right: other.name),
   );
 
   /// The rows whose value is below the value of the column [other].
-  W ltColumn(OrderedField<W, V> other) => _where._add(ColumnComparison(name, ComparisonOperator.less, other.name));
+  W ltColumn(OrderedField<W, V> other) =>
+      _where._add(ColumnComparison(left: name, comparator: ComparisonOperator.less, right: other.name));
 
   /// The rows whose value is at most the value of the column [other].
   W lteColumn(OrderedField<W, V> other) => _where._add(
-    ColumnComparison(name, ComparisonOperator.lessOrEqual, other.name),
+    ColumnComparison(left: name, comparator: ComparisonOperator.lessOrEqual, right: other.name),
   );
 }
 
@@ -201,8 +207,8 @@ base class NullableOrderedField<W extends Where<W>, V> extends OrderedField<W, V
     V? Function(Object? json) decode,
     Object? Function(V value)? encode,
   ) : super._(
-        where,
-        name,
+        where: where,
+        name: name,
         decode,
         encode == null ? null : (value) => encode(value as V),
       );

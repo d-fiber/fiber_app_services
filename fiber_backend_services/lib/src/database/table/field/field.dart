@@ -110,7 +110,7 @@ abstract base class Where<W extends Where<W>> {
     String name,
     V Function(Object? json) decode, [
     Object? Function(V value)? encode,
-  ]) => Field._(_self, columnName(name), decode, encode);
+  ]) => Field._(where: _self, name: columnName(name), decode, encode);
 
   /// A column compared for equality only, that accepts null.
   @protected
@@ -126,7 +126,7 @@ abstract base class Where<W extends Where<W>> {
     String name,
     V Function(Object? json) decode, [
     Object? Function(V value)? encode,
-  ]) => OrderedField._(_self, columnName(name), decode, encode);
+  ]) => OrderedField._(where: _self, name: columnName(name), decode, encode);
 
   /// A column that has an order and accepts null.
   @protected
@@ -141,7 +141,7 @@ abstract base class Where<W extends Where<W>> {
   TextField<W, V> text<V extends String>(
     String name,
     V Function(Object? json) decode,
-  ) => TextField._(_self, columnName(name), decode, null);
+  ) => TextField._(where: _self, name: columnName(name), decode, null);
 
   /// A text column of [V] that accepts null.
   @protected
@@ -160,11 +160,11 @@ abstract base class Where<W extends Where<W>> {
 
   /// A column of a list of [E] that accepts null.
   @protected
-  NullableArrayField<W, E> nullableArray<E>(
-    String name,
-    List<E>? Function(Object? json) decode, [
+  NullableArrayField<W, E> nullableArray<E>({
+    required String name,
+    required List<E>? Function(Object? json) decode,
     Object? Function(E value)? encodeItem,
-  ]) => NullableArrayField._(_self, columnName(name), decode, encodeItem);
+  }) => NullableArrayField._(_self, columnName(name), decode, encodeItem);
 
   /// A `jsonb` column of [V], a map, a list or a model.
   @protected
@@ -179,15 +179,13 @@ abstract base class Where<W extends Where<W>> {
 
   /// A column that has no comparison, such as JSON or a point.
   @protected
-  OpaqueField<W> opaque(String name) => OpaqueField._(_self, columnName(name));
+  OpaqueField<W> opaque(String name) => OpaqueField._(where: _self, name: columnName(name));
 
   /// An encrypted column compared for equality through its blind index,
   /// held in the column [index], whose values [blind] writes.
   @protected
-  BlindField<W, V> blind<V extends String>(
-    String index,
-    String Function(V value) blind,
-  ) => BlindField._(_self, columnName(index), blind);
+  BlindField<W, V> blind<V extends String>({required String index, required String Function(V value) blind}) =>
+      BlindField._(where: _self, name: columnName(index), blind);
 
   /// An encrypted column compared through its blind index, that accepts
   /// null.
@@ -195,18 +193,18 @@ abstract base class Where<W extends Where<W>> {
   NullableBlindField<W, V> nullableBlind<V extends String>(
     String index,
     String Function(V value) blind,
-  ) => NullableBlindField._(_self, columnName(index), blind);
+  ) => NullableBlindField._(where: _self, name: columnName(index), blind);
 
   /// A column that has no comparison and accepts null.
   @protected
-  NullableOpaqueField<W> nullableOpaque(String name) => NullableOpaqueField._(_self, columnName(name));
+  NullableOpaqueField<W> nullableOpaque(String name) => NullableOpaqueField._(where: _self, name: columnName(name));
 
   /// Adds the condition that at least one of the conditions [group] writes
   /// holds.
   ///
   /// Throws an [ArgumentError] when [group] writes no condition.
   W any(Filter<W> group) {
-    final conditions = _grouped(group, 'An any');
+    final conditions = _grouped(group: group, word: 'An any');
     return _add(
       conditions.length == 1 ? conditions.single : Disjunction(conditions),
     );
@@ -221,7 +219,7 @@ abstract base class Where<W extends Where<W>> {
   ///
   /// Throws an [ArgumentError] when [group] writes no condition.
   W not(Filter<W> group) {
-    final conditions = _grouped(group, 'A not');
+    final conditions = _grouped(group: group, word: 'A not');
     return _add(
       Negation(
         conditions.length == 1 ? conditions.single : Conjunction(conditions),
@@ -233,7 +231,7 @@ abstract base class Where<W extends Where<W>> {
   /// [any] or [not], which [word] names in the error.
   ///
   /// Throws an [ArgumentError] when [group] writes no condition.
-  List<Condition> _grouped(Filter<W> group, String word) {
+  List<Condition> _grouped({required Filter<W> group, required String word}) {
     final inner = fresh();
     group(inner);
     if (inner._conditions.isEmpty) {
@@ -273,14 +271,14 @@ sealed class _Column<W extends Where<W>> {
   final String name;
 
   /// The column [name] of [where], whose conditions it adds there.
-  _Column(W where, this.name) : _where = where;
+  _Column({required W where, required this.name}) : _where = where;
 
   /// Adds the condition that the value is one of [values], already
   /// written as parameters; an empty list matches nothing.
   ///
   /// Throws an [ArgumentError] past [Field.maxInValues] values.
   W _isOneOf(List<Object?> values) => _where._add(
-    _bounded(values).isEmpty ? const MatchesNothing() : Membership(name, values),
+    _bounded(values).isEmpty ? const MatchesNothing() : Membership(column: name, values: values),
   );
 }
 
@@ -305,10 +303,10 @@ List<Object?> _bounded(List<Object?> values) {
 /// The null checks of a column that accepts null.
 base mixin _NullChecks<W extends Where<W>> on _Column<W> {
   /// The rows whose value is null.
-  W isNull() => _where._add(NullCheck(name, isNull: true));
+  W isNull() => _where._add(NullCheck(column: name, isNull: true));
 
   /// The rows whose value is not null.
-  W isNotNull() => _where._add(NullCheck(name, isNull: false));
+  W isNotNull() => _where._add(NullCheck(column: name, isNull: false));
 }
 
 /// [value] as the text of a `jsonb` parameter, a model by its `toJson` and a

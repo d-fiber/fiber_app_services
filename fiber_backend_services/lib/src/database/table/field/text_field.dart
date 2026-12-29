@@ -41,7 +41,7 @@ base mixin _TextConditions<W extends Where<W>> on _Column<W> {
   ///
   /// `%`, `_` and `\` in [prefix] are escaped, so a caller's input never
   /// becomes a pattern.
-  W startsWith(String prefix) => _where._add(Prefix(name, prefix));
+  W startsWith(String prefix) => _where._add(Prefix(column: name, prefix: prefix));
 
   /// The rows whose value holds [text] anywhere, taken literally.
   ///
@@ -77,7 +77,7 @@ base mixin _TextConditions<W extends Where<W>> on _Column<W> {
 /// ```
 final class TextField<W extends Where<W>, V extends String> extends OrderedField<W, V> with _TextConditions<W> {
   /// The text column [name] of [where], whose JSON [decode] reads.
-  TextField._(super.where, super.name, super.decode, super.encode) : super._();
+  TextField._(super.decode, super.encode, {required super.where, required super.name}) : super._();
 }
 
 /// A text column that accepts null, searched as a [TextField] is; a null

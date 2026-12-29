@@ -115,11 +115,12 @@ final class _Host implements QueueSendingHost {
   void log(QueueSendingLine line) => lines.add(line);
 }
 
-String _member(String queue, String id) => '{"queue":"$queue","body":${_quoted(envelopeBody(id, 1, '{"n":1}'))}}';
+String _member({required String queue, required String id}) =>
+    '{"queue":"$queue","body":${_quoted(envelopeBody(id, 1, '{"n":1}'))}}';
 
 String _quoted(String text) => '"${text.replaceAll(r'\', r'\\').replaceAll('"', r'\"')}"';
 
-Future<QueueSendingHandle> _sending(_Host host, {required bool isDurable}) async {
+Future<QueueSendingHandle> _sending({required _Host host, required bool isDurable}) async {
   final sending = await QueueSendingHandle.initialize(
     host,
     isDurable: isDurable,
@@ -134,8 +135,9 @@ void main() {
   group('in Valkey', () {
     test('publishes the due members and removes them with the unreadable ones', () async {
       // Arrange
-      final host = _Host()..claims.add([_member('mail', 'j1'), 'not json', _member('mail', 'j2')]);
-      final sending = await _sending(host, isDurable: false);
+      final host = _Host()
+        ..claims.add([_member(queue: 'mail', id: 'j1'), 'not json', _member(queue: 'mail', id: 'j2')]);
+      final sending = await _sending(host: host, isDurable: false);
 
       // Act
       final promoted = await sending.promote();
@@ -152,9 +154,9 @@ void main() {
       // Arrange
       final failure = StateError('valkey broke');
       final host = _Host()
-        ..claims.add([_member('mail', 'j1')])
+        ..claims.add([_member(queue: 'mail', id: 'j1')])
         ..removeFailure = failure;
-      final sending = await _sending(host, isDurable: false);
+      final sending = await _sending(host: host, isDurable: false);
 
       // Act
       final thrown = await sending.promote().then<Object?>((_) => null, onError: (Object error) => error);
@@ -167,9 +169,9 @@ void main() {
       // Arrange
       final failure = StateError('valkey broke');
       final host = _Host()
-        ..claims.add([_member('mail', 'j1')])
+        ..claims.add([_member(queue: 'mail', id: 'j1')])
         ..removeFailure = failure;
-      final sending = await _sending(host, isDurable: false)
+      final sending = await _sending(host: host, isDurable: false)
         ..start(isOutbox: false);
 
       // Act
@@ -191,7 +193,7 @@ void main() {
 
   test('throws what the host threw for its session', () async {
     // Arrange
-    final sending = await _sending(_Host(), isDurable: true);
+    final sending = await _sending(host: _Host(), isDurable: true);
 
     // Act
     final thrown = await sending.relay().then<Object?>((_) => null, onError: (Object error) => error);
@@ -225,7 +227,7 @@ void main() {
     test('relays the committed jobs, parks a delayed one and holds back a refused one', () async {
       // Arrange
       final host = _Host(pool)..refused.add('refused');
-      final sending = await _sending(host, isDurable: true);
+      final sending = await _sending(host: host, isDurable: true);
       final now = envelopeBody('j1', 1, '{}');
       final later = envelopeBody('j2', 1, '{}');
       final refused = envelopeBody('j3', 1, '{}');
@@ -250,7 +252,7 @@ void main() {
     test('publishes the due delayed jobs and counts a failure on a refused one', () async {
       // Arrange
       final host = _Host(pool)..refused.add('refused');
-      final sending = await _sending(host, isDurable: true);
+      final sending = await _sending(host: host, isDurable: true);
       await pool.execute(
         'INSERT INTO __queue_delayed__ (queue, job_id, body, due_at) VALUES '
         "('mail', 'j1', 'b1', now()), ('refused', 'j2', 'b2', now()), ('mail', 'j3', 'b3', now() + interval '1 hour')",

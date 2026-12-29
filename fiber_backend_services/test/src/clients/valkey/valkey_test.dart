@@ -236,9 +236,9 @@ void main() {
         final gate = await _Gate.open();
         addTearDown(gate.dispose);
         final subscriber = ValkeySubscriber(
-          ValkeyUrl.parse(gate.url),
-          'scribe-test:*',
-          (_, _) {},
+          url: ValkeyUrl.parse(gate.url),
+          pattern: 'scribe-test:*',
+          onMessage: (_, _) {},
         );
         addTearDown(subscriber.close);
 
@@ -260,9 +260,9 @@ void main() {
 
     test('is not ready once closed', () async {
       final subscriber = ValkeySubscriber(
-        _onePool(),
-        'scribe-test:*',
-        (_, _) {},
+        url: _onePool(),
+        pattern: 'scribe-test:*',
+        onMessage: (_, _) {},
       );
       await subscriber.ready;
 

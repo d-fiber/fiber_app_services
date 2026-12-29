@@ -157,18 +157,19 @@ abstract final class DatabaseCapability {
   static Future<Map<String, int>> purgeExpired(
     System system, {
     int batchSize = 1000,
-  }) => Postgres.purgeExpired(system, batchSize: batchSize);
+  }) => Postgres.purgeExpired(system: system, batchSize: batchSize);
 
   /// The number of rows of the table of [schema] as Postgres last counted
   /// them, past the owner filter that [system] proves; -1 before the table
   /// was ever analyzed.
-  static Future<int> estimatedRows(System system, TableSchema schema) => Postgres.estimatedRows(system, schema);
+  static Future<int> estimatedRows(System system, TableSchema schema) =>
+      Postgres.estimatedRows(system: system, schema: schema);
 
   /// Refreshes the materialized [view], past the owner filter that
   /// [system] proves.
   ///
   /// Throws a [StateError] when [view] is not a materialized view.
-  static Future<void> refresh(System system, TableSchema view) => Postgres.refresh(system, view);
+  static Future<void> refresh(System system, TableSchema view) => Postgres.refresh(system: system, view: view);
 
   /// The last [limit] changes of the row [key] of the audited [table],
   /// newest first, past the owner filter that [system] proves.
@@ -184,7 +185,7 @@ abstract final class DatabaseCapability {
     String table,
     Object key, {
     int limit = 1000,
-  }) => Postgres.history(system, table, key, limit: limit);
+  }) => Postgres.history(system: system, table: table, key: key, limit: limit);
 
   /// How many changes of the tables wait for their reactions, and how many
   /// failed every attempt, for a route that reports them.
@@ -200,7 +201,7 @@ abstract final class DatabaseCapability {
   static Stream<ExportedRow> exportOwner(
     System system,
     String ownerId,
-  ) => Postgres.exportOwner(system, ownerId);
+  ) => Postgres.exportOwner(system: system, ownerId: ownerId);
 
   /// Runs [sql], with `$1`-style [parameters], past the owner filter that
   /// [system] proves, and answers its rows.

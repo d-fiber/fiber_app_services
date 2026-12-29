@@ -107,13 +107,13 @@ final class PostgresDelayedJobs implements DelayedJobs {
   @override
   Future<void> park(String queue, String body, Duration delay) async {
     final statement = QueueStatement.park(queue, body, delay: delay);
-    await Postgres.internalSql(statement.sql, statement.parameters);
+    await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
   }
 
   @override
   Future<bool> cancel(String id) async {
     final statement = QueueStatement.cancelDelayed(id);
-    final rows = await Postgres.internalSql(statement.sql, statement.parameters);
+    final rows = await Postgres.internalSql(sql: statement.sql, parameters: statement.parameters);
     return rows.isNotEmpty;
   }
 

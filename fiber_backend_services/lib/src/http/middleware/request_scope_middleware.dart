@@ -100,18 +100,21 @@ Middleware requestScope() {
       userAgent: agent == null || agent.length <= 256 ? agent : agent.substring(0, 256),
     );
     return TraceContext.run(
-      trace,
-      () => RequestScope.run(scope, () async {
-        try {
-          return await handler(context);
-        } on WebSocketAccepted {
-          rethrow;
-        } on Refusal catch (refusal) {
-          return Failure(refusal).toResponse();
-        } on Object catch (error, stackTrace) {
-          return failedRequest(context.request, error: error, stackTrace: stackTrace);
-        }
-      }),
+      trace: trace,
+      body: () => RequestScope.run(
+        scope: scope,
+        body: () async {
+          try {
+            return await handler(context);
+          } on WebSocketAccepted {
+            rethrow;
+          } on Refusal catch (refusal) {
+            return Failure(refusal).toResponse();
+          } on Object catch (error, stackTrace) {
+            return failedRequest(context.request, error: error, stackTrace: stackTrace);
+          }
+        },
+      ),
     );
   };
 }

@@ -60,7 +60,7 @@ final class _Job extends Internal<Map<String, Object?>> {
   });
 }
 
-Future<Reply> _job(String method, {String? secret}) {
+Future<Reply> _job({required String method, String? secret}) {
   final router = RouteTable([
     ScribeRoute('/job', endpoints: Endpoints([_Job()])),
   ]);
@@ -75,7 +75,7 @@ Future<Reply> _job(String method, {String? secret}) {
 
 const _account = AuthenticatedCaller(id: 'ana', role: 'member');
 
-Handler _serving(AllowedCaller caller, {bool signedIn = false}) {
+Handler _serving({required AllowedCaller caller, bool signedIn = false}) {
   final router = RouteTable([
     ScribeRoute('/who', endpoints: Endpoints([_Who(caller)])),
   ]);
@@ -90,16 +90,13 @@ Handler _serving(AllowedCaller caller, {bool signedIn = false}) {
       .addHandler(router.call);
 }
 
-Future<Reply> _ask(
-  AllowedCaller caller, {
-  bool signedIn = false,
-  Map<String, String> headers = const {},
-}) => send(
-  _serving(caller, signedIn: signedIn),
-  method: 'GET',
-  path: '/who',
-  headers: headers,
-);
+Future<Reply> _ask({required AllowedCaller caller, bool signedIn = false, Map<String, String> headers = const {}}) =>
+    send(
+      _serving(caller: caller, signedIn: signedIn),
+      method: 'GET',
+      path: '/who',
+      headers: headers,
+    );
 
 void main() {
   setUpAll(() {
@@ -108,14 +105,14 @@ void main() {
 
   group('callers', () {
     test('lets anyone through a route that allows anonymous', () async {
-      final reply = await _ask(AllowedCaller.anonymous);
+      final reply = await _ask(caller: AllowedCaller.anonymous);
 
       expect(reply.status, 200);
       expect(reply.body, 'AnonymousCaller');
     });
 
     test('answers 401 to a caller the route does not allow', () async {
-      final reply = await _ask(AllowedCaller.authenticated);
+      final reply = await _ask(caller: AllowedCaller.authenticated);
 
       expect(reply.status, 401);
       expect(reply.body, contains('"kind":"unauthenticated"'));
@@ -126,7 +123,7 @@ void main() {
     });
 
     test('takes the account a middleware recorded', () async {
-      final reply = await _ask(AllowedCaller.authenticated, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.authenticated, signedIn: true);
 
       expect(reply.status, 200);
       expect(reply.body, 'AuthenticatedCaller');
@@ -134,11 +131,11 @@ void main() {
 
     test('takes a service that proves the internal secret', () async {
       final right = await _ask(
-        AllowedCaller.service,
+        caller: AllowedCaller.service,
         headers: {'x-internal-secret': 's3cret'},
       );
       final wrong = await _ask(
-        AllowedCaller.service,
+        caller: AllowedCaller.service,
         headers: {'x-internal-secret': 's3crex'},
       );
 
@@ -149,10 +146,10 @@ void main() {
 
     test('takes a webhook whose signature verify accepts', () async {
       final signed = await _ask(
-        AllowedCaller.webhook,
+        caller: AllowedCaller.webhook,
         headers: {'x-signature': 'signed'},
       );
-      final unsigned = await _ask(AllowedCaller.webhook);
+      final unsigned = await _ask(caller: AllowedCaller.webhook);
 
       expect(signed.body, 'WebhookCaller');
       expect(unsigned.status, 401);
@@ -164,7 +161,7 @@ void main() {
     );
 
     test('refuses an account on a route for services', () async {
-      final reply = await _ask(AllowedCaller.service, signedIn: true);
+      final reply = await _ask(caller: AllowedCaller.service, signedIn: true);
 
       expect(reply.status, 401);
     });
@@ -172,7 +169,7 @@ void main() {
 
   group('Internal', () {
     test('answers a POST that carries the internal secret', () async {
-      final reply = await _job('POST', secret: 's3cret');
+      final reply = await _job(method: 'POST', secret: 's3cret');
 
       expect(reply.status, 200);
       expect(jsonDecode(reply.body), {
@@ -182,9 +179,9 @@ void main() {
     });
 
     test('refuses a POST without the secret, and other methods', () async {
-      expect((await _job('POST')).status, 401);
-      expect((await _job('POST', secret: 'guess')).status, 401);
-      expect((await _job('GET', secret: 's3cret')).status, 405);
+      expect((await _job(method: 'POST')).status, 401);
+      expect((await _job(method: 'POST', secret: 'guess')).status, 401);
+      expect((await _job(method: 'GET', secret: 's3cret')).status, 405);
       expect(_Job().caller, AllowedCaller.service);
     });
   });

@@ -45,13 +45,13 @@ void main() {
       "o'brien@example.com",
       r"a.b!c#d$e%f&g'h*i+j/k=l?m^n_o`p{q|r}s~t-u@example.com",
     ]) {
-      expect(MailAddress(email).email, email);
+      expect(MailAddress(email: email).email, email);
     }
   });
 
   test('refuses an address outside ASCII, which needs SMTPUTF8', () {
     for (final email in ['ada@exämple.com', 'adä@example.com']) {
-      expect(() => MailAddress(email), throwsArgumentError, reason: email);
+      expect(() => MailAddress(email: email), throwsArgumentError, reason: email);
     }
   });
 

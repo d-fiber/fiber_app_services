@@ -43,7 +43,7 @@ void main() {
     Logger.configure(sink: LogRecorder().call);
     await TestDatabase.initialize(withReplica: true);
     Migrations.register('test', [
-      Migration('create_teams', teamTable.schema.createSql),
+      Migration(name: 'create_teams', sql: teamTable.schema.createSql),
     ]);
     await Postgres.migrate();
   });
@@ -59,21 +59,21 @@ void main() {
     () async {
       expect(
         await Postgres.readSession(
-          fromReplica: true,
-        ).execute("SELECT current_setting('application_name')").then((rows) => rows.single[0]),
+          true,
+        ).execute(sql: "SELECT current_setting('application_name')").then((rows) => rows.single[0]),
         'backend-replica',
       );
       expect(
         await Postgres.readSession(
-          fromReplica: false,
-        ).execute("SELECT current_setting('application_name')").then((rows) => rows.single[0]),
+          false,
+        ).execute(sql: "SELECT current_setting('application_name')").then((rows) => rows.single[0]),
         'backend',
       );
       expect(
         await Postgres.transaction(
           () => Postgres.readSession(
-            fromReplica: true,
-          ).execute("SELECT current_setting('application_name')").then((rows) => rows.single[0]),
+            true,
+          ).execute(sql: "SELECT current_setting('application_name')").then((rows) => rows.single[0]),
         ),
         'backend',
         reason: 'a transaction reads its own writes, on the database',

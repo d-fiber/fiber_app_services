@@ -32,10 +32,10 @@ import 'dart:convert';
 import 'package:fiber_backend_services/fiber_backend_services.dart';
 import 'package:test/test.dart';
 
-String _key(int byte, [int length = 32]) => base64.encode(List.filled(length, byte));
+String _key({required int byte, int length = 32}) => base64.encode(List.filled(length, byte));
 
 void main() {
-  setUp(() => ColumnKeys.use('k1:${_key(1)}'));
+  setUp(() => ColumnKeys.use('k1:${_key(byte: 1)}'));
   tearDown(ColumnKeys.reset);
 
   test('reads back what it encrypts, never the same text twice', () {
@@ -46,14 +46,14 @@ void main() {
   });
 
   for (final each in [
-    const _Planted('a plain text', stored: 'planted by hand', hidden: 'planted by hand'),
-    const _Planted('an empty text', stored: '', hidden: null),
-    const _Planted('a prefix alone', stored: 'fiber1.', hidden: null),
-    const _Planted('a key without a body', stored: 'fiber1.k1.', hidden: null),
-    const _Planted('a body too short for its nonce', stored: 'fiber1.k1.AAAA', hidden: null),
-    const _Planted('a body that is not base64', stored: 'fiber1.k1.not base64!', hidden: 'not base64'),
+    const _Planted(label: 'a plain text', stored: 'planted by hand', hidden: 'planted by hand'),
+    const _Planted(label: 'an empty text', stored: '', hidden: null),
+    const _Planted(label: 'a prefix alone', stored: 'fiber1.', hidden: null),
+    const _Planted(label: 'a key without a body', stored: 'fiber1.k1.', hidden: null),
+    const _Planted(label: 'a body too short for its nonce', stored: 'fiber1.k1.AAAA', hidden: null),
+    const _Planted(label: 'a body that is not base64', stored: 'fiber1.k1.not base64!', hidden: 'not base64'),
     const _Planted(
-      'a key named by a planted text',
+      label: 'a key named by a planted text',
       stored: 'fiber1.sk_live_planted_token.AAAA',
       hidden: 'sk_live_planted_token',
     ),
@@ -89,7 +89,7 @@ void main() {
     'refuses to encrypt without a key, and to decrypt with an unknown one',
     () {
       final stored = pgEncrypt('secret', 'orders.token');
-      ColumnKeys.use('k2:${_key(2)}');
+      ColumnKeys.use('k2:${_key(byte: 2)}');
       expect(() => pgDecrypt(stored, 'orders.token'), throwsStateError);
       ColumnKeys.reset();
       expect(() => pgEncrypt('secret', 'orders.token'), throwsStateError);
@@ -97,10 +97,10 @@ void main() {
   );
 
   for (final MapEntry(key: label, value: spec) in {
-    'an entry without an identifier': _key(1),
+    'an entry without an identifier': _key(byte: 1),
     'a key that is not base64': 'k1:not base64!',
-    'a key of 16 bytes': 'k1:${_key(1, 16)}',
-    'a key given twice': 'k1:${_key(1)},k1:${_key(2)}',
+    'a key of 16 bytes': 'k1:${_key(byte: 1, length: 16)}',
+    'a key given twice': 'k1:${_key(byte: 1)},k1:${_key(byte: 2)}',
   }.entries) {
     test(
       'refuses $label',
@@ -119,5 +119,5 @@ final class _Planted {
   final String stored;
   final String? hidden;
 
-  const _Planted(this.label, {required this.stored, required this.hidden});
+  const _Planted({required this.label, required this.stored, required this.hidden});
 }

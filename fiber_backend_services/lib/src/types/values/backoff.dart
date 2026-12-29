@@ -69,7 +69,7 @@ final class Backoff {
   ///
   /// Each caller checks its own bounds: a [max] shorter than [first] makes
   /// every wait [max].
-  const Backoff(this.first, {required this.max});
+  const Backoff({required this.first, required this.max});
 
   /// The wait after [failures] failures in a row: [first] doubled
   /// `failures - 1` times, up to [max].

@@ -48,7 +48,7 @@ part of 'field.dart';
 /// ```
 final class OpaqueField<W extends Where<W>> extends _Column<W> {
   /// The column [name] of [where].
-  OpaqueField._(super.where, super.name);
+  OpaqueField._({required super.where, required super.name});
 }
 
 /// A column that has no comparison and accepts null.
@@ -56,7 +56,7 @@ final class OpaqueField<W extends Where<W>> extends _Column<W> {
 /// Its only conditions are `isNull` and `isNotNull`.
 final class NullableOpaqueField<W extends Where<W>> extends _Column<W> with _NullChecks<W> {
   /// The column [name] of [where].
-  NullableOpaqueField._(super.where, super.name);
+  NullableOpaqueField._({required super.where, required super.name});
 }
 
 /// An encrypted column found by equality through its blind index.
@@ -80,10 +80,10 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
   final String Function(V value) _blind;
 
   /// The blind index column [name] of [where], whose values [blind] writes.
-  BlindField._(super.where, super.name, String Function(V value) blind) : _blind = blind;
+  BlindField._(String Function(V value) blind, {required super.where, required super.name}) : _blind = blind;
 
   /// The rows whose value equals [value].
-  W eq(V value) => _where._add(Comparison(name, ComparisonOperator.equal, _blind(value)));
+  W eq(V value) => _where._add(Comparison(column: name, comparator: ComparisonOperator.equal, value: _blind(value)));
 
   /// The rows whose value is one of [values].
   ///
@@ -96,5 +96,5 @@ base class BlindField<W extends Where<W>, V extends String> extends _Column<W> {
 final class NullableBlindField<W extends Where<W>, V extends String> extends BlindField<W, V> with _NullChecks<W> {
   /// The blind index column [name] of [where] that accepts null, whose
   /// values [blind] writes.
-  NullableBlindField._(super.where, super.name, super.blind) : super._();
+  NullableBlindField._(super.blind, {required super.where, required super.name}) : super._();
 }

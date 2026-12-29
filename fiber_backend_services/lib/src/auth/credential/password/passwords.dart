@@ -66,7 +66,7 @@ final class Passwords {
   /// written or sent is written to the journal, never to the caller, and a
   /// server stopped in between loses it; its owner asks again.
   Future<RateDecision> requestReset(String email) async {
-    final run = ChangeRun(kit.ChangeEntry.requestReset, role: role, text: email);
+    final run = ChangeRun(entry: kit.ChangeEntry.requestReset, role: role, text: email);
     await run.run();
     return run.decision ?? const Allowed(0);
   }
@@ -93,7 +93,7 @@ final class Passwords {
   /// ```dart
   /// final result = await Auth.user.passwords.reset(body.token, body.password);
   /// ```
-  Future<AccountChange> reset(String link, String password) =>
+  Future<AccountChange> reset({required String link, required String password}) =>
       runChange(kit.ChangeEntry.resetPassword, role: role, text: password, link: link);
 
   /// Replaces the password of the account of [caller] when [current] is
@@ -140,6 +140,6 @@ final class Passwords {
   /// ```dart
   /// await Auth.user.passwords.set(context.caller.account!, 'a long password');
   /// ```
-  Future<AccountChange> set(AuthenticatedCaller caller, String password) =>
+  Future<AccountChange> set({required AuthenticatedCaller caller, required String password}) =>
       runChange(kit.ChangeEntry.setPassword, role: role, caller: caller, text: password);
 }

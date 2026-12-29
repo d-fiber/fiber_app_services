@@ -57,7 +57,7 @@ void main() {
 
     test('refuses two bookings of one room that overlap', () async {
       final room = ArticleId(Identifier.next());
-      BookingDraft at(int from, int to, {ArticleId? in_}) => BookingDraft(
+      BookingDraft at({required int from, required int to, ArticleId? in_}) => BookingDraft(
         id: BookingId(Identifier.next()),
         startsAt: DateTime.utc(2026, 10, 3, from),
         endsAt: DateTime.utc(2026, 10, 3, to),
@@ -65,20 +65,20 @@ void main() {
         cardId: 'card_1',
         roomId: in_ ?? room,
         slot: PgRange(
-          DateTime.utc(2026, 10, 3, from),
-          DateTime.utc(2026, 10, 3, to),
+          lower: DateTime.utc(2026, 10, 3, from),
+          upper: DateTime.utc(2026, 10, 3, to),
         ),
       );
-      ok(await bookingTable.insert(at(9, 11)));
+      ok(await bookingTable.insert(at(from: 9, to: 11)));
       expect(
-        refusalKind(await bookingTable.insert(at(10, 12))),
+        refusalKind(await bookingTable.insert(at(from: 10, to: 12))),
         RefusalKind.conflict,
         reason: 'the room is taken from 10 to 11',
       );
-      ok(await bookingTable.insert(at(11, 12)));
+      ok(await bookingTable.insert(at(from: 11, to: 12)));
       ok(
         await bookingTable.insert(
-          at(10, 12, in_: ArticleId(Identifier.next())),
+          at(from: 10, to: 12, in_: ArticleId(Identifier.next())),
         ),
       );
       await Postgres.verify([bookingTable.schema]);
@@ -156,10 +156,13 @@ void main() {
         Logger.configure(sink: journal.call, format: LogFormat.json);
         addTearDown(() => Logger.configure(sink: LogRecorder().call));
         final scope = RequestScope(requestId: 'req-counted')..identify(account(alice));
-        await RequestScope.run(scope, () async {
-          await orderTable.all.count();
-          await Postgres.unscopedSql(testSystem, 'SELECT pg_sleep(0.6)');
-        });
+        await RequestScope.run(
+          scope: scope,
+          body: () async {
+            await orderTable.all.count();
+            await Postgres.unscopedSql(testSystem, 'SELECT pg_sleep(0.6)');
+          },
+        );
         expect(scope.tallies['db_queries'], 2);
         expect(scope.tallies['db_ms'], greaterThan(600));
         final slow = [

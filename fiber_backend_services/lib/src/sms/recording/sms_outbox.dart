@@ -61,7 +61,8 @@ final class SmsOutbox {
   /// as the template's.
   List<SentSms<T>> sent<T>(SmsClient<T> template) => [
     for (final caught in _sent)
-      if (identical(caught.sender, template)) SentSms<T>(template, caught.data as T, caught.message),
+      if (identical(caught.sender, template))
+        SentSms<T>(template: template, data: caught.data as T, message: caught.message),
   ];
 
   /// Every message sent, by a template or by `auth`, oldest first.
@@ -75,12 +76,12 @@ final class SmsOutbox {
   /// `SmsClient.send` calls it in place of the queue once the outbox is
   /// installed.
   @internal
-  void record<T>(SmsClient<T> template, T data, SmsMessage message) =>
-      _sent.add(_Caught(template, data: data, message: message));
+  void record<T>({required SmsClient<T> template, required T data, required SmsMessage message}) =>
+      _sent.add(_Caught(sender: template, data: data, message: message));
 
   /// Records [message], a code `auth` wrote without a template.
   @internal
-  void recordCode(SmsMessage message) => _sent.add(_Caught(null, data: null, message: message));
+  void recordCode(SmsMessage message) => _sent.add(_Caught(sender: null, data: null, message: message));
 }
 
 /// One SMS of an [SmsOutbox]: the template, its data, and the message it
@@ -97,7 +98,7 @@ final class SentSms<T> {
   final SmsMessage message;
 
   /// The [message] [template] made of [data].
-  const SentSms(this.template, this.data, this.message);
+  const SentSms({required this.template, required this.data, required this.message});
 
   /// Its number, in the form E.164.
   String get to => message.to;
@@ -119,5 +120,5 @@ final class _Caught {
   final SmsMessage message;
 
   /// The [message] [sender] made of [data].
-  const _Caught(this.sender, {required this.data, required this.message});
+  const _Caught({required this.sender, required this.data, required this.message});
 }

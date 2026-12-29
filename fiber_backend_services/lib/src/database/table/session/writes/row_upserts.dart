@@ -56,7 +56,7 @@ base mixin _RowUpserts<
   /// ```dart
   /// await tagTable.save(TagDraft(id: TagId('sale'), label: 'Sale'));
   /// ```
-  Future<WriteResult<T>> save(D value) => _saveOn(table.keyColumns, value);
+  Future<WriteResult<T>> save(D value) => _saveOn(columns: table.keyColumns, value: value);
 
   /// Writes [value], replacing the row that holds the same value in the
   /// unique [column], which keeps its key; [save] when [column] is the
@@ -64,7 +64,7 @@ base mixin _RowUpserts<
   ///
   /// The conflict target carries `WHERE column IS NOT NULL`, so that a
   /// unique index limited to the values that are not null serves as well.
-  Future<WriteResult<T>> _saveOnColumn(String column, D value) => _saveOn([column], value);
+  Future<WriteResult<T>> _saveOnColumn(String column, D value) => _saveOn(columns: [column], value: value);
 
   /// Writes [values], replacing the rows with the same key, all or none,
   /// and answers the rows as stored.
@@ -96,7 +96,7 @@ base mixin _RowUpserts<
 
   /// Writes [value], replacing the row that holds the same values in the
   /// [columns], the key or one unique column.
-  Future<WriteResult<T>> _saveOn(List<String> columns, D value) async {
+  Future<WriteResult<T>> _saveOn({required List<String> columns, required D value}) async {
     refuseView();
     final Map<String, Object?> owned;
     switch (_claimedRow(value)) {
@@ -106,9 +106,9 @@ base mixin _RowUpserts<
         owned = row;
     }
     final result = await _runWritten(
-      table.access.upsert(caller, unscoped: system != null, conflict: columns, columns: _set([owned])),
-      [TableSession.encodeJson(owned)],
-      (result) => result,
+      written: table.access.upsert(caller, unscoped: system != null, conflict: columns, columns: _set([owned])),
+      values: [TableSession.encodeJson(owned)],
+      answer: (result) => result,
       returning: ' RETURNING ${rowExpression()} AS row',
     );
     return switch (result) {

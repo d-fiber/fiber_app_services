@@ -55,17 +55,17 @@ base mixin _KeyedWrites<
   ) async {
     if (changes.isEmpty) return const Written(0);
     refuseView();
-    _requireBatch(changes.length, 'changes');
+    _requireBatch(length: changes.length, name: 'changes');
     final List<Map<String, Object?>> rows;
     try {
-      rows = changes.map((change) => _keyedUpdate(change.key, change.values)).toList();
+      rows = changes.map((change) => _keyedUpdate(key: change.key, values: change.values)).toList();
     } on ColumnValueError catch (error) {
       return Rejected(TableSession.refusalOf(error));
     }
     return _runWritten(
-      table.access.keys.update(caller, unscoped: system != null, columns: _set(rows)),
-      [TableSession.encodeJson(rows)],
-      (result) => result.affectedRows,
+      written: table.access.keys.update(caller, unscoped: system != null, columns: _set(rows)),
+      values: [TableSession.encodeJson(rows)],
+      answer: (result) => result.affectedRows,
     );
   }
 
@@ -74,7 +74,7 @@ base mixin _KeyedWrites<
   ///
   /// Throws a [ColumnValueError] for a value its column cannot hold, and an
   /// [ArgumentError] when [values] adds to a column.
-  Map<String, Object?> _keyedUpdate(K key, U Function(U o) values) {
+  Map<String, Object?> _keyedUpdate({required K key, required U Function(U o) values}) {
     final updates = values(table.updates());
     if (updates.increments.isNotEmpty) {
       throw ArgumentError('An all.update sets values, it adds to none.');

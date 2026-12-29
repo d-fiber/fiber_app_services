@@ -49,14 +49,11 @@ Future<void> _clearValkey() async {
 void main() {
   final handled = <String>[];
 
-  Future<QueueClientBuilder<Note>> open(
-    String prefix, {
-    Duration? unique,
-  }) async {
+  Future<QueueClientBuilder<Note>> open({required String prefix, Duration? unique}) async {
     await QueueCapability.reset();
     final queue = textQueue(
-      'prefixed-notes',
-      (message) async => handled.add(message.data.text),
+      name: 'prefixed-notes',
+      handle: (message) async => handled.add(message.data.text),
     );
     if (unique != null) queue.unique((job) => job.text, within: unique);
     await QueueCapability.initializeWith(
@@ -81,30 +78,30 @@ void main() {
   });
 
   test('leaves a due delayed job to the queues of its own prefix', () async {
-    final first = await open(_first);
+    final first = await open(prefix: _first);
     await first.push(
       const Note('first environment'),
       delay: const Duration(milliseconds: 20),
     );
     await Future<void>.delayed(const Duration(milliseconds: 100));
-    await open(_second);
+    await open(prefix: _second);
     expect(await QueueCapability.drain(), 0);
     expect(
       handled,
       isEmpty,
       reason: 'the second prefix published a job of the first',
     );
-    await open(_first);
+    await open(prefix: _first);
     expect(await QueueCapability.drain(), 1);
     expect(handled, ['first environment']);
   });
 
   test('keeps the unique keys of two prefixes apart', () async {
     const within = Duration(minutes: 1);
-    final first = await open(_first, unique: within);
+    final first = await open(prefix: _first, unique: within);
     await first.push(const Note('account 1'));
     expect(await QueueCapability.drain(), 1);
-    final second = await open(_second, unique: within);
+    final second = await open(prefix: _second, unique: within);
     await second.push(const Note('account 1'));
     expect(
       await QueueCapability.drain(),

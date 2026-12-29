@@ -67,7 +67,7 @@ Future<void> main(List<String> arguments) async {
   final stops = <SendPort>[];
   for (var index = 1; index < isolates; index++) {
     final ready = ReceivePort();
-    await Isolate.spawn(attach, AttachStart(server.address, ready: ready.sendPort));
+    await Isolate.spawn(attach, AttachStart(address: server.address, ready: ready.sendPort));
     stops.add(await ready.first as SendPort);
   }
   stdout.writeln(server.port);
@@ -101,7 +101,7 @@ final class AttachStart {
   final SendPort ready;
 
   /// The start of an isolate on the server at [address], ready on [ready].
-  const AttachStart(this.address, {required this.ready});
+  const AttachStart({required this.address, required this.ready});
 }
 
 /// Attaches the isolate it runs on to the server at the address of

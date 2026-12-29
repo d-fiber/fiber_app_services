@@ -42,8 +42,8 @@ void main() {
   test('takes the value of an enum of the project as a tag', () {
     for (final tag in _Tag.values) {
       final email = (template()..tag(tag)).render(
-        'Ada',
-        to: MailAddress('ada@example.com'),
+        data: 'Ada',
+        to: MailAddress(email: 'ada@example.com'),
       );
       expect(email.tag, tag.name);
     }

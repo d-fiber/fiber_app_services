@@ -45,23 +45,17 @@ void main() {
     addTearDown(() => directory.delete(recursive: true));
   });
 
-  String sealed(
-    String value,
-    String variable, [
-    String environment = 'production',
-  ]) => sealValue(
+  String sealed({required String value, required String variable, String environment = 'production'}) => sealValue(
     value,
     variable: variable,
     environment: environment,
     publicKey: keys.publicKey,
   );
 
-  void writeSealed(
-    Map<String, String> values, [
-    String environment = 'production',
-  ]) => File('${directory.path}/$sealedFileName').writeAsStringSync(
-    jsonEncode({'environment': environment, 'values': values}),
-  );
+  void writeSealed({required Map<String, String> values, String environment = 'production'}) =>
+      File('${directory.path}/$sealedFileName').writeAsStringSync(
+        jsonEncode({'environment': environment, 'values': values}),
+      );
 
   Map<String, String> read(Map<String, String> variables) => sealedVariables(variables, directory: directory);
 
@@ -70,23 +64,29 @@ void main() {
   test('gives nothing without a sealed file', () => expect(read(withKey), isEmpty));
 
   test('opens each value of the file with the key of its environment', () {
-    writeSealed({
-      'MAIL_FROM': sealed('hello@example.com', 'MAIL_FROM'),
-      'PORT': sealed('9090', 'PORT'),
-    });
+    writeSealed(
+      values: {
+        'MAIL_FROM': sealed(value: 'hello@example.com', variable: 'MAIL_FROM'),
+        'PORT': sealed(value: '9090', variable: 'PORT'),
+      },
+    );
 
     expect(read(withKey), {'MAIL_FROM': 'hello@example.com', 'PORT': '9090'});
   });
 
   test('leaves the variables absent without the key', () {
-    writeSealed({'PORT': sealed('9090', 'PORT')});
+    writeSealed(
+      values: {'PORT': sealed(value: '9090', variable: 'PORT')},
+    );
 
     expect(read({}), isEmpty);
     expect(read({'SCRIBE_PRIVATE_KEY_PRODUCTION': '  '}), isEmpty);
   });
 
   test('reads nothing of a file sealed for another environment', () {
-    writeSealed({'PORT': sealed('9090', 'PORT')});
+    writeSealed(
+      values: {'PORT': sealed(value: '9090', variable: 'PORT')},
+    );
 
     expect(
       read({
@@ -102,7 +102,9 @@ void main() {
   });
 
   test('stops on a value that does not open, naming it but not its value', () {
-    writeSealed({'PORT': sealed('9090', 'HTTP_PORT')});
+    writeSealed(
+      values: {'PORT': sealed(value: '9090', variable: 'HTTP_PORT')},
+    );
 
     expect(
       () => read(withKey),
@@ -122,7 +124,9 @@ void main() {
   });
 
   test('stops on a key that is not one, naming its variable', () {
-    writeSealed({'PORT': sealed('9090', 'PORT')});
+    writeSealed(
+      values: {'PORT': sealed(value: '9090', variable: 'PORT')},
+    );
 
     expect(
       () => read({'SCRIBE_PRIVATE_KEY_PRODUCTION': 'short'}),

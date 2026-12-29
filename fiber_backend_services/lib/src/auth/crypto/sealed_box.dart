@@ -51,13 +51,13 @@ final class SealedBox {
   final SecretBox _box;
 
   /// A box keyed by [secret] for [purpose], whose key is derived from both.
-  SealedBox(String secret, String purpose) : _box = SecretBox(secret, purpose);
+  SealedBox({required String secret, required String purpose}) : _box = SecretBox(secret, purpose);
 
   /// [plain] sealed for [context], in base64url: the nonce, the ciphertext
   /// and the tag.
-  String seal(List<int> plain, String context) => _box.seal(plain, context);
+  String seal({required List<int> plain, required String context}) => _box.seal(plain, context);
 
   /// The bytes [sealed] holds for [context], or null when it does not open:
   /// altered, sealed for another context, or under another key.
-  List<int>? open(String sealed, String context) => _box.open(sealed, context);
+  List<int>? open({required String sealed, required String context}) => _box.open(sealed, context);
 }

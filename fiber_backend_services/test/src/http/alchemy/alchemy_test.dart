@@ -49,7 +49,7 @@ final _site = p.join(Directory.current.path, 'test', 'src', 'http', 'alchemy', '
 /// of a VPN may take no connection. Each address is tried in turn, and the
 /// list is read again for up to 20 seconds until one of them reaches the
 /// server.
-Future<String> _getFromNetwork(Handler handler, {required String path}) async {
+Future<String> _getFromNetwork({required Handler handler, required String path}) async {
   final server = await serve(handler, address: InternetAddress.anyIPv4, port: 0);
   final client = HttpClient()..connectionTimeout = const Duration(seconds: 2);
   final deadline = DateTime.now().add(const Duration(seconds: 20));
@@ -254,7 +254,7 @@ void main() {
 
     test(
       'leaves a request from another address to the project',
-      () async => expect(await _getFromNetwork(handler, path: '/_alchemy/'), 'project'),
+      () async => expect(await _getFromNetwork(handler: handler, path: '/_alchemy/'), 'project'),
     );
 
     test('answers HEAD without a body', () async {
@@ -288,7 +288,7 @@ void main() {
 
       expect(missing.status, HttpStatus.notFound);
       expect(otherHost.status, HttpStatus.notFound);
-      expect(await _getFromNetwork(handler, path: '/_alchemy/'), missingBody);
+      expect(await _getFromNetwork(handler: handler, path: '/_alchemy/'), missingBody);
     });
   });
 
@@ -452,7 +452,7 @@ void main() {
     test(
       'keeps the API from another machine',
       () async => expect(
-        await _getFromNetwork(handler, path: '/_alchemy/api/variables'),
+        await _getFromNetwork(handler: handler, path: '/_alchemy/api/variables'),
         'project',
       ),
     );

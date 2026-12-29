@@ -51,10 +51,10 @@ final class EmailContact extends Contact {
   AuthNoticeKind get changeNotice => AuthNoticeKind.emailChanged;
 
   @override
-  String? normalize(AuthClient role, String raw) => normalizeEmail(raw);
+  String? normalize({required AuthClient role, required String raw}) => normalizeEmail(raw);
 
   @override
-  Future<Account?> holder(String role, String address) =>
+  Future<Account?> holder({required String role, required String address}) =>
       accountTable.where((o) => o.role.eq(role)..email.eq(address)).one();
 
   @override
@@ -64,47 +64,37 @@ final class EmailContact extends Contact {
   DateTime? provenAt(Account account) => account.emailVerifiedAt;
 
   @override
-  Account newAccount(
-    AccountId id,
-    String role,
-    String address,
-    DateTime now,
-  ) => Account(
-    id: id,
-    role: role,
-    email: address,
-    emailVerifiedAt: now,
-    createdAt: now,
-  );
+  Account newAccount({required AccountId id, required String role, required String address, required DateTime now}) =>
+      Account(
+        id: id,
+        role: role,
+        email: address,
+        emailVerifiedAt: now,
+        createdAt: now,
+      );
 
   @override
-  Future<WriteResult<List<Account>>> markProven(
-    Account account,
-    DateTime now,
-  ) => accountTable
+  Future<WriteResult<List<Account>>> markProven({required Account account, required DateTime now}) => accountTable
       .where((o) => o.id.eq(account.id)..email.eq(account.email))
       .updateReturning((o) => o.emailVerifiedAt(now));
 
   @override
-  Future<WriteResult<int>> replace(
-    AccountId id,
-    String address,
-    DateTime now,
-  ) => accountTable.where((o) => o.id.eq(id)).update((o) => o.email(address)..emailVerifiedAt(now));
+  Future<WriteResult<int>> replace({required AccountId id, required String address, required DateTime now}) =>
+      accountTable.where((o) => o.id.eq(id)).update((o) => o.email(address)..emailVerifiedAt(now));
 
   @override
   RateLimit callerLimit(AuthClient role) => AuthLimits.emailCodeCaller(role.name);
 
   @override
-  List<BucketLimit> limitsOf(AuthClient role, String address) => [
-    BucketLimit(AuthLimits.emailCodeTarget(role.name), bucket: AuthLimits.targetBucket(address)),
+  List<BucketLimit> limitsOf({required AuthClient role, required String address}) => [
+    BucketLimit(limit: AuthLimits.emailCodeTarget(role.name), bucket: AuthLimits.targetBucket(address)),
   ];
 
   @override
-  Future<void> deliver(
-    AuthMessages messages,
-    AuthClient role,
-    TokenPurpose purpose, {
+  Future<void> deliver({
+    required AuthMessages messages,
+    required AuthClient role,
+    required TokenPurpose purpose,
     required String address,
     required String secret,
     AccountId? accountId,
@@ -116,8 +106,8 @@ final class EmailContact extends Contact {
       );
     }
     await messages.send(
-      role,
-      purpose,
+      role: role,
+      purpose: purpose,
       email: address,
       secret: secret,
       accountId: accountId,

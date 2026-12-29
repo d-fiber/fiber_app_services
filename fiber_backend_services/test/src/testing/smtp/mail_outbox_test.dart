@@ -39,7 +39,7 @@ final class _Account {
 void main() {
   tearDown(SmtpCapability.reset);
 
-  final ada = MailAddress('ada@example.com');
+  final ada = MailAddress(email: 'ada@example.com');
   final welcome = SmtpClientBuilder<_Account>('welcome')
     ..subject((_) => 'Welcome')
     ..text((account) => 'Your account ${account.id} is ready.');

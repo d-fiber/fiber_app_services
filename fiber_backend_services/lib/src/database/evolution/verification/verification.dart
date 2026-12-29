@@ -77,10 +77,7 @@ const Logger _log = Logger('database:verify');
 /// that compare the owner as text, is written to the log as a warning
 /// rather than named. A failure of a statement outside the transaction of
 /// a copy fails the verification.
-Future<List<SchemaDifference>> differencesOf(
-  DatabasePool pool,
-  List<TableSchema> schemas,
-) async {
+Future<List<SchemaDifference>> differencesOf({required DatabasePool pool, required List<TableSchema> schemas}) async {
   final verification = SchemaVerification(
     schemas,
     columnKeys: ColumnKeys.configured,
@@ -90,17 +87,17 @@ Future<List<SchemaDifference>> differencesOf(
   while (step is VerificationRun) {
     final groups = step.groups;
     step = verification.next([
-      for (final group in groups) await _answer(pool, group),
+      for (final group in groups) await _answer(pool: pool, group: group),
     ]);
   }
   final done = step as VerificationDone;
   for (final warning in done.warnings) {
-    _log.warning(warning.message, fields: warning.fields);
+    _log.warning(message: warning.message, fields: warning.fields);
   }
   return done.differences
       .map(
         (difference) => switch (difference.sql) {
-          final sql? => SchemaDifference(difference.what, sql),
+          final sql? => SchemaDifference(what: difference.what, sql: sql),
           null => SchemaDifference.note(difference.what),
         },
       )
@@ -110,18 +107,15 @@ Future<List<SchemaDifference>> differencesOf(
 /// The rows of each statement of [group], run on [pool], in a transaction
 /// of their own when the group asks for one; null when the server refuses
 /// a statement of that transaction.
-Future<VerificationAnswer> _answer(
-  DatabasePool pool,
-  VerificationGroup group,
-) async {
-  if (!group.transaction) return _rows(pool, group.statements);
+Future<VerificationAnswer> _answer({required DatabasePool pool, required VerificationGroup group}) async {
+  if (!group.transaction) return _rows(session: pool, statements: group.statements);
   final lease = await pool.lease();
   final session = _Lent(lease);
   var discard = false;
   try {
     await lease.execute('BEGIN', simple: true);
     try {
-      return await _rows(session, group.statements);
+      return await _rows(session: session, statements: group.statements);
     } on PostgresServerError {
       return null;
     } finally {
@@ -144,8 +138,8 @@ final class _Lent implements DatabaseSession {
   _Lent(this._lease);
 
   @override
-  Future<PostgresAnswer> execute(
-    String sql, {
+  Future<PostgresAnswer> execute({
+    required String sql,
     List<Object?> parameters = const [],
     List<int> types = const [],
     bool simple = false,
@@ -163,25 +157,22 @@ final class _Lent implements DatabaseSession {
 
 /// The rows of each of [statements], run one after the other on
 /// [session], every cell the text the statement selects.
-Future<List<List<List<String?>>>> _rows(
-  DatabaseSession session,
-  List<VerificationStatement> statements,
-) async => [
-  for (final statement in statements) await _run(session, statement),
+Future<List<List<List<String?>>>> _rows({
+  required DatabaseSession session,
+  required List<VerificationStatement> statements,
+}) async => [
+  for (final statement in statements) await _run(session: session, statement: statement),
 ];
 
 /// The rows [statement] reads on [session]; none for statements sent by
 /// the simple protocol.
-Future<List<List<String?>>> _run(
-  DatabaseSession session,
-  VerificationStatement statement,
-) async {
+Future<List<List<String?>>> _run({required DatabaseSession session, required VerificationStatement statement}) async {
   if (statement.simple) {
-    await session.execute(statement.sql, simple: true);
+    await session.execute(sql: statement.sql, simple: true);
     return const [];
   }
   final answer = await session.execute(
-    statement.sql,
+    sql: statement.sql,
     parameters: statement.parameters,
     types: statement.parameters.map((_) => PostgresTypes.text).toList(),
   );

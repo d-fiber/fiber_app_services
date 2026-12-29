@@ -102,7 +102,7 @@ void main() {
   });
 
   group('once open', () {
-    final role = testRole('sealed');
+    final role = testRole(name: 'sealed');
 
     setUp(() => openAuth([role]));
     tearDown(closeAuth);
@@ -137,7 +137,10 @@ void main() {
       () => expectLater(
         () => AuthCapability.initialize(
           testSettings(),
-          roles: [testRole('twin'), testRole('twin')],
+          roles: [
+            testRole(name: 'twin'),
+            testRole(name: 'twin'),
+          ],
         ),
         throwsA(isA<DuplicateDeclarationError>()),
       ),

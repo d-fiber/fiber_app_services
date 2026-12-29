@@ -51,7 +51,7 @@ void main() => test(
       await server.stdout.transform(utf8.decoder).transform(const LineSplitter()).first,
     );
     final answered = await Future.wait([
-      for (var connection = 0; connection < 64; connection++) _pipeline(port, 2000),
+      for (var connection = 0; connection < 64; connection++) _pipeline(port: port, count: 2000),
     ]).timeout(const Duration(seconds: 90));
     expect(answered, everyElement(2000));
     await server.stdin.close();
@@ -64,7 +64,7 @@ void main() => test(
 ///
 /// Pipelining keeps the connection full without waiting for each answer,
 /// which loads the server as hard as a native load generator would.
-Future<int> _pipeline(int port, int count) async {
+Future<int> _pipeline({required int port, required int count}) async {
   final socket = await Socket.connect('127.0.0.1', port);
   final request = utf8.encode(
     'GET /todos/1 HTTP/1.1\r\nHost: localhost\r\n\r\n',

@@ -49,7 +49,7 @@ import 'package:fiber_backend_services/src/diagnostics/logging/logger.dart';
 ///   _log.failure('job not acknowledged', {'queue': queue}, error, stackTrace);
 /// }
 /// ```
-extension FailureLog on Logger {
+extension FailureLogExtension on Logger {
   /// Logs [message] with [fields] for a call that threw [error].
   ///
   /// An [Exception] is logged as a warning naming it in `reason`; anything
@@ -63,9 +63,9 @@ extension FailureLog on Logger {
     StackTrace stackTrace,
   ) {
     if (error is Exception) {
-      warning(message, fields: {...fields, 'reason': '$error'});
+      warning(message: message, fields: {...fields, 'reason': '$error'});
     } else {
-      this.error(message, fields: fields, error: error, stackTrace: stackTrace);
+      this.error(message: message, fields: fields, error: error, stackTrace: stackTrace);
     }
   }
 }

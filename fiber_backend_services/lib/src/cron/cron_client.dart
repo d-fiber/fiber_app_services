@@ -123,8 +123,8 @@ final class CronClient {
   /// The guard that refuses a setting given twice, or after
   /// `CronCapability.initialize` read this cron.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'cron',
-    name,
+    kind: 'cron',
+    name: name,
     sealed: 'is already open',
     until: 'CronCapability.initialize',
   );
@@ -254,7 +254,7 @@ final class CronClientBuilder extends CronClient {
   /// Throws a [DuplicateDeclarationError] for a second schedule, and a
   /// [StateError] once the cron is open.
   void schedule(Schedule schedule) {
-    _seal.check('schedule', _schedule);
+    _seal.check(setting: 'schedule', current: _schedule);
     _schedule = schedule;
   }
 
@@ -271,7 +271,7 @@ final class CronClientBuilder extends CronClient {
   /// Throws a [DuplicateDeclarationError] for a second work, and a
   /// [StateError] once the cron is open.
   void run(Future<void> Function(CronRun run) work) {
-    _seal.check('work', _work);
+    _seal.check(setting: 'work', current: _work);
     _work = work;
   }
 
@@ -292,7 +292,7 @@ final class CronClientBuilder extends CronClient {
   ///
   /// Throws an [ArgumentError] for a [limit] that is not positive.
   void timeout(Duration limit) {
-    _seal.check('timeout', _timeout);
+    _seal.check(setting: 'timeout', current: _timeout);
     if (limit <= Duration.zero) {
       throw ArgumentError.value(limit, 'limit', 'must be positive');
     }
@@ -316,7 +316,7 @@ final class CronClientBuilder extends CronClient {
   ///
   /// Throws an [ArgumentError] unless [times] is between 1 and 10.
   void retry(int times) {
-    _seal.check('retry', _retry);
+    _seal.check(setting: 'retry', current: _retry);
     _retry = CronRetry(times);
   }
 
@@ -336,7 +336,7 @@ final class CronClientBuilder extends CronClient {
   ///
   /// Throws an [ArgumentError] for a [window] that is not positive.
   void catchUp(Duration window) {
-    _seal.check('catch-up', _catchUp);
+    _seal.check(setting: 'catch-up', current: _catchUp);
     if (window <= Duration.zero) {
       throw ArgumentError.value(window, 'window', 'must be positive');
     }
@@ -359,7 +359,7 @@ final class CronClientBuilder extends CronClient {
   ///
   /// Throws an [ArgumentError] for a [max] that is not positive.
   void jitter(Duration max) {
-    _seal.check('jitter', _jitter);
+    _seal.check(setting: 'jitter', current: _jitter);
     _jitter = Jitter(max);
   }
 
@@ -379,7 +379,7 @@ final class CronClientBuilder extends CronClient {
   ///
   /// Throws a [DuplicateDeclarationError] for a second reaction.
   void onFailure(Future<void> Function(CronEvent failure) reaction) {
-    _seal.check('failure reaction', _onFailure);
+    _seal.check(setting: 'failure reaction', current: _onFailure);
     _onFailure = reaction;
   }
 }

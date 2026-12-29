@@ -106,8 +106,8 @@ final class SmtpClient<T> {
   /// The guard that refuses a setting given twice, or after this template
   /// sent an email.
   late final DeclarationSeal _seal = DeclarationSeal(
-    'template',
-    name,
+    kind: 'template',
+    name: name,
     sealed: 'has sent an email',
   );
 
@@ -163,7 +163,7 @@ final class SmtpClient<T> {
     MailLanguage? language,
   }) async {
     final rendered = render(
-      data,
+      data: data,
       to: to,
       cc: cc,
       bcc: bcc,
@@ -177,7 +177,7 @@ final class SmtpClient<T> {
             await MailAttachment.resolve(attachments),
           );
     final outbox = SmtpCapability.outbox;
-    if (outbox != null) return outbox.record(this, data, email);
+    if (outbox != null) return outbox.record(template: this, data: data, email: email);
     await SmtpCapability.queue.push(email);
   }
 
@@ -199,8 +199,8 @@ final class SmtpClient<T> {
   Email preview({MailLanguage? language}) {
     final sample = _sample ?? (throw StateError('The template $name has no sample.'));
     return _email(
-      sample(),
-      to: MailAddress('preview@example.com'),
+      data: sample(),
+      to: MailAddress(email: 'preview@example.com'),
       language: language,
     );
   }
@@ -210,8 +210,8 @@ final class SmtpClient<T> {
   /// [send] calls it before it queues the email; it seals this template.
   /// Throws a [StateError] when this template has no subject or no text.
   @internal
-  Email render(
-    T data, {
+  Email render({
+    required T data,
     required MailAddress to,
     List<MailAddress> cc = const [],
     List<MailAddress> bcc = const [],
@@ -220,7 +220,7 @@ final class SmtpClient<T> {
   }) {
     _seal.seal();
     return _email(
-      data,
+      data: data,
       to: to,
       cc: cc,
       bcc: bcc,
@@ -234,8 +234,8 @@ final class SmtpClient<T> {
   /// otherwise.
   ///
   /// Throws a [StateError] when this template has no subject or no text.
-  Email _email(
-    T data, {
+  Email _email({
+    required T data,
     required MailAddress to,
     List<MailAddress> cc = const [],
     List<MailAddress> bcc = const [],
@@ -314,7 +314,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second subject, and a
   /// [StateError] once this template has sent an email.
   void subject(String Function(T data) subject) {
-    _seal.check('subject', _subject);
+    _seal.check(setting: 'subject', current: _subject);
     _subject = subject;
   }
 
@@ -332,7 +332,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second text, and a
   /// [StateError] once this template has sent an email.
   void text(String Function(T data) text) {
-    _seal.check('text', _text);
+    _seal.check(setting: 'text', current: _text);
     _text = text;
   }
 
@@ -350,7 +350,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second HTML, and a
   /// [StateError] once this template has sent an email.
   void html(String Function(T data) html) {
-    _seal.check('html', _html);
+    _seal.check(setting: 'html', current: _html);
     _html = html;
   }
 
@@ -367,7 +367,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// for a second tag, and a [StateError] once this template has sent an
   /// email.
   void tag(MailTag tag) {
-    _seal.check('tag', _tag);
+    _seal.check(setting: 'tag', current: _tag);
     checkTag(tag);
     _tag = tag;
   }
@@ -389,14 +389,14 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   ///
   /// Throws a [DuplicateDeclarationError] for a second translation in
   /// [language], and a [StateError] once this template has sent an email.
-  void translation(
-    MailLanguage language, {
+  void translation({
+    required MailLanguage language,
     required String Function(T data) subject,
     required String Function(T data) text,
     String Function(T data)? html,
   }) {
-    _seal.check('translation in $language', _translations[language]);
-    _translations[language] = _Translation(subject, text, html);
+    _seal.check(setting: 'translation in $language', current: _translations[language]);
+    _translations[language] = _Translation(subject: subject, text: text, html: html);
   }
 
   /// Attaches to every email of this template the file [attachment] builds
@@ -412,7 +412,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   ///
   /// Throws a [StateError] once this template has sent an email.
   void attach(MailAttachment Function(T data) attachment) {
-    _seal.check('attachment', null);
+    _seal.check(setting: 'attachment', current: null);
     _attachments.add(attachment);
   }
 
@@ -439,7 +439,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// address is not `https` or `mailto`, or would break its header, throws
   /// an [ArgumentError].
   void unsubscribe(Uri Function(T data) unsubscribe) {
-    _seal.check('unsubscribe', _unsubscribe);
+    _seal.check(setting: 'unsubscribe', current: _unsubscribe);
     _unsubscribe = unsubscribe;
   }
 
@@ -453,7 +453,7 @@ final class SmtpClientBuilder<T> extends SmtpClient<T> {
   /// Throws a [DuplicateDeclarationError] for a second sample, and a
   /// [StateError] once this template has sent an email.
   void sample(T Function() sample) {
-    _seal.check('sample', _sample);
+    _seal.check(setting: 'sample', current: _sample);
     _sample = sample;
   }
 }
@@ -470,5 +470,5 @@ final class _Translation<T> {
   final String Function(T data)? html;
 
   /// The [subject], [text] and [html] of the translation.
-  const _Translation(this.subject, this.text, this.html);
+  const _Translation({required this.subject, required this.text, required this.html});
 }

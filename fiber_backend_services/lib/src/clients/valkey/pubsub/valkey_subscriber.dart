@@ -85,23 +85,19 @@ final class ValkeySubscriber {
   /// which nobody has to await: it is never reported as an unhandled
   /// error. [onResubscribed] runs after each subscription that follows a
   /// break.
-  ValkeySubscriber(
-    this.url,
-    this.pattern,
-    this.onMessage, {
-    this.onResubscribed,
-  }) : _subscription = engine.ValkeySubscriber(
-         url,
-         pattern,
-         (channel, payload) => _deliver(onMessage, channel, payload),
-         onResubscribed: onResubscribed,
-         onBroken: (error) => _log.log(
-           LogLevel.warning,
-           'subscription broke, reconnecting',
-           fields: {'pattern': pattern},
-           error: error,
-         ),
-       );
+  ValkeySubscriber({required this.url, required this.pattern, required this.onMessage, this.onResubscribed})
+    : _subscription = engine.ValkeySubscriber(
+        url,
+        pattern,
+        (channel, payload) => _deliver(onMessage: onMessage, channel: channel, payload: payload),
+        onResubscribed: onResubscribed,
+        onBroken: (error) => _log.log(
+          level: LogLevel.warning,
+          message: 'subscription broke, reconnecting',
+          fields: {'pattern': pattern},
+          error: error,
+        ),
+      );
 
   /// How often an idle subscription asks Valkey for a sign of life, so that a
   /// connection a network device dropped without a word is noticed.
@@ -136,16 +132,16 @@ final class ValkeySubscriber {
 
   /// Hands a message to [onMessage], logging what it throws, so that a
   /// listener that fails on one message does not stop the subscription.
-  static void _deliver(
-    void Function(String channel, String payload) onMessage,
-    String channel,
-    String payload,
-  ) {
+  static void _deliver({
+    required void Function(String channel, String payload) onMessage,
+    required String channel,
+    required String payload,
+  }) {
     try {
       onMessage(channel, payload);
     } on Object catch (error, stack) {
       _log.error(
-        'subscriber failed on a message',
+        message: 'subscriber failed on a message',
         fields: {'channel': channel},
         error: error,
         stackTrace: stack,

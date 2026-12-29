@@ -75,11 +75,11 @@ void objectStoreConformity(
     await store.dispose();
   });
 
-  Future<void> put(Visibility visibility, [Uint8List? content]) =>
+  Future<void> put({required Visibility visibility, Uint8List? content}) =>
       store.key(key, visibility: visibility).save(content ?? bytes, contentType: 'application/pdf', inline: true);
 
   test('reads back byte for byte what it wrote', () async {
-    await put(Visibility.private);
+    await put(visibility: Visibility.private);
     expect(await store.key(key, visibility: Visibility.private).get(), bytes);
   });
 
@@ -89,13 +89,13 @@ void objectStoreConformity(
   );
 
   test('keeps the two buckets apart', () async {
-    await put(Visibility.private);
+    await put(visibility: Visibility.private);
     expect(await store.key(key, visibility: Visibility.public).get(), isNull);
   });
 
   test('replaces an object written again at the same key', () async {
-    await put(Visibility.public);
-    await put(Visibility.public, Uint8List.fromList([1, 2, 3]));
+    await put(visibility: Visibility.public);
+    await put(visibility: Visibility.public, content: Uint8List.fromList([1, 2, 3]));
     expect(await store.key(key, visibility: Visibility.public).get(), [1, 2, 3]);
   });
 
@@ -113,9 +113,9 @@ void objectStoreConformity(
     final handle = await resumable.openResumable(key);
     for (var round = 0; round < (takesPartsAgain ? 2 : 1); round++) {
       await resumable.sendResumable(
-        key,
-        handle,
-        file.sublist(0, part),
+        key: key,
+        handle: handle,
+        part: file.sublist(0, part),
         number: 1,
         offset: 0,
         total: file.length,
@@ -123,9 +123,9 @@ void objectStoreConformity(
     }
     for (var round = 0; round < 2; round++) {
       await resumable.sendResumable(
-        key,
-        handle,
-        file.sublist(part),
+        key: key,
+        handle: handle,
+        part: file.sublist(part),
         number: 2,
         offset: part,
         total: file.length,
@@ -155,28 +155,28 @@ void objectStoreConformity(
     }
     final handle = await resumable.openResumable(key);
     await resumable.sendResumable(
-      key,
-      handle,
-      Uint8List.fromList(List.filled(uploadPartBytes, 1)),
+      key: key,
+      handle: handle,
+      part: Uint8List.fromList(List.filled(uploadPartBytes, 1)),
       number: 1,
       offset: 0,
       total: uploadPartBytes + 1,
     );
-    await resumable.abortResumable(key, handle);
-    await resumable.abortResumable(key, handle);
+    await resumable.abortResumable(key: key, handle: handle);
+    await resumable.abortResumable(key: key, handle: handle);
 
     expect(await store.key(key, visibility: Visibility.private).get(), isNull);
   });
 
   test('removes an object, and a key without one without failing', () async {
-    await put(Visibility.public);
+    await put(visibility: Visibility.public);
     await store.keys([key, '$key-absent'], visibility: Visibility.public).delete();
     expect(await store.key(key, visibility: Visibility.public).get(), isNull);
   });
 
   if (overHttp) {
     test('serves a public object without a token, with its type', () async {
-      await put(Visibility.public);
+      await put(visibility: Visibility.public);
       final fetched = await _fetch(store.publicUrl(key));
       expect(fetched.status, 200);
       expect(fetched.type, startsWith('application/pdf'));
@@ -184,9 +184,9 @@ void objectStoreConformity(
     });
 
     test('serves a private object at its signed address', () async {
-      await put(Visibility.private);
+      await put(visibility: Visibility.private);
       final fetched = await _fetch(
-        await store.signedUrl(key, const Duration(minutes: 5)),
+        await store.signedUrl(key: key, validity: const Duration(minutes: 5)),
       );
       expect(fetched.status, 200);
       expect(fetched.body, bytes);
@@ -195,7 +195,7 @@ void objectStoreConformity(
 
   if (overHttp && enforcesAccess) {
     test('does not serve a private object at a public address', () async {
-      await put(Visibility.private);
+      await put(visibility: Visibility.private);
       final publicAddress = store.publicUrl(key);
       final privateAddress = publicAddress.replace(
         path: publicAddress.path.replaceFirst('-public/', '-private/'),
@@ -205,8 +205,8 @@ void objectStoreConformity(
     });
 
     test('stops serving a signed address once it has expired', () async {
-      await put(Visibility.private);
-      final address = await store.signedUrl(key, const Duration(seconds: 1));
+      await put(visibility: Visibility.private);
+      final address = await store.signedUrl(key: key, validity: const Duration(seconds: 1));
       await Future<void>.delayed(const Duration(milliseconds: 2500));
       final fetched = await _fetch(address);
       expect(fetched.status, isNot(200));
@@ -222,7 +222,7 @@ Future<_Fetched> _fetch(Uri address) async {
     final response = await (await client.getUrl(address)).close();
     final body = <int>[];
     await response.forEach(body.addAll);
-    return _Fetched(response.statusCode, type: response.headers.contentType?.mimeType, body: body);
+    return _Fetched(status: response.statusCode, type: response.headers.contentType?.mimeType, body: body);
   } finally {
     client.close(force: true);
   }
@@ -240,5 +240,5 @@ final class _Fetched {
   final List<int> body;
 
   /// The answer of [status], of [type], holding [body].
-  const _Fetched(this.status, {required this.type, required this.body});
+  const _Fetched({required this.status, required this.type, required this.body});
 }

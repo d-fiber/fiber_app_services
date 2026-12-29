@@ -65,7 +65,7 @@ RateLimit _limit({
   failOpen: failOpen,
 );
 
-Future<void> _exhaust(ValkeyRateLimiter limiter, RateLimit limit) async {
+Future<void> _exhaust({required ValkeyRateLimiter limiter, required RateLimit limit}) async {
   for (var call = 0; call < limit.limit; call++) {
     await limiter.hit(limit, 'bucket');
   }
@@ -170,7 +170,7 @@ void main() {
 
   test('refuses the call over the limit for the penalty', () async {
     final limit = _limit();
-    await _exhaust(limiter, limit);
+    await _exhaust(limiter: limiter, limit: limit);
     final retryAfter = _retryAfter(await limiter.hit(limit, 'bucket'));
     expect(retryAfter, greaterThan(const Duration(milliseconds: 250)));
     expect(retryAfter, lessThanOrEqualTo(limit.penalty));
@@ -178,7 +178,7 @@ void main() {
 
   test('does not count calls made while blocked', () async {
     final limit = _limit(penalty: const Duration(seconds: 2));
-    await _exhaust(limiter, limit);
+    await _exhaust(limiter: limiter, limit: limit);
     final first = _retryAfter(await limiter.hit(limit, 'bucket'));
     for (var call = 0; call < 5; call++) {
       await limiter.hit(limit, 'bucket');
@@ -221,7 +221,7 @@ void main() {
 
   test('gives the allowance back over the window', () async {
     final limit = _limit(limit: 2, window: const Duration(milliseconds: 400));
-    await _exhaust(limiter, limit);
+    await _exhaust(limiter: limiter, limit: limit);
     await Future<void>.delayed(const Duration(milliseconds: 230));
     expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
   });
@@ -293,7 +293,7 @@ void main() {
   group('peek', () {
     test('refuses once the allowance is spent, before any block', () async {
       final limit = _limit(limit: 2);
-      await _exhaust(limiter, limit);
+      await _exhaust(limiter: limiter, limit: limit);
       expect(await limiter.peek(limit, 'bucket'), isA<Limited>());
       expect(await limiter.peek(limit, 'other'), isA<Allowed>());
     });
@@ -319,7 +319,7 @@ void main() {
   group('refund', () {
     test('gives back one call let through', () async {
       final limit = _limit(limit: 2);
-      await _exhaust(limiter, limit);
+      await _exhaust(limiter: limiter, limit: limit);
       await limiter.refund(limit, 'bucket');
       expect(await limiter.hit(limit, 'bucket'), isA<Allowed>());
       expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
@@ -334,7 +334,7 @@ void main() {
         await limiter.peek(limit, 'bucket'),
         isA<Allowed>().having((d) => d.remaining, 'remaining', 2),
       );
-      await _exhaust(limiter, limit);
+      await _exhaust(limiter: limiter, limit: limit);
       expect(await limiter.hit(limit, 'bucket'), isA<Limited>());
     });
 

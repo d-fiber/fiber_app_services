@@ -46,7 +46,7 @@ abstract base class ProgrammingError extends Error {
 /// Two declarations under a name that must be unique.
 final class DuplicateDeclarationError extends ProgrammingError {
   /// An error for a second [kind] declared under [name].
-  DuplicateDeclarationError(String kind, String name)
+  DuplicateDeclarationError({required String kind, required String name})
     : super('A $kind named "$name" is already declared. Names are unique.');
 }
 

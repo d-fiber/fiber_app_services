@@ -91,12 +91,15 @@ final class IdTokenVerifier {
   ///
   /// [client] fetches the keys; by default, one that gives up after ten
   /// seconds.
-  static Future<IdTokenVerifier> initialize(
-    IdentityProvider provider, {
+  static Future<IdTokenVerifier> initialize({
+    required IdentityProvider provider,
     required Set<String> audiences,
     CloudClient? client,
-  }) async =>
-      IdTokenVerifier._(provider, await ProviderKeySet.initialize(provider, client: client), audiences: audiences);
+  }) async => IdTokenVerifier._(
+    provider,
+    await ProviderKeySet.initialize(provider: provider, client: client),
+    audiences: audiences,
+  );
 
   /// The identity [token] proves for the sign-in of [nonce], or null when
   /// it proves nothing.
@@ -107,14 +110,11 @@ final class IdTokenVerifier {
   /// the provider does not sign with. Throws a [CloudUnavailable] when the
   /// provider's keys cannot be fetched or its discovery document cannot be
   /// used.
-  Future<VerifiedIdentity?> verify(
-    String token, {
-    required String nonce,
-  }) async {
-    var verdict = _keys.check(token, nonce: nonce, audiences: audiences, skew: skew);
+  Future<VerifiedIdentity?> verify({required String token, required String nonce}) async {
+    var verdict = _keys.check(token: token, nonce: nonce, audiences: audiences, skew: skew);
     if (verdict is UnknownIdTokenKey) {
       if (!await _keys.refresh()) return null;
-      verdict = _keys.check(token, nonce: nonce, audiences: audiences, skew: skew, isFresh: true);
+      verdict = _keys.check(token: token, nonce: nonce, audiences: audiences, skew: skew, isFresh: true);
     }
     return switch (verdict) {
       VerifiedIdToken() => VerifiedIdentity(

@@ -57,7 +57,11 @@ void main() {
       final ready = ReceivePort();
       final exit = ReceivePort();
       exits.add(exit);
-      await Isolate.spawn(_attachWorker, _WorkerStart(address, ready: ready.sendPort), onExit: exit.sendPort);
+      await Isolate.spawn(
+        _attachWorker,
+        _WorkerStart(address: address, ready: ready.sendPort),
+        onExit: exit.sendPort,
+      );
       stops.add(await ready.first as SendPort);
     }
     final client = HttpClient()..maxConnectionsPerHost = 64;
@@ -135,7 +139,7 @@ final class _WorkerStart {
   final int address;
   final SendPort ready;
 
-  const _WorkerStart(this.address, {required this.ready});
+  const _WorkerStart({required this.address, required this.ready});
 }
 
 void _attachWorker(_WorkerStart start) {

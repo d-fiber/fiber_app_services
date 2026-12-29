@@ -48,7 +48,7 @@ void main() {
   setUp(() async {
     final url = _testUrl();
     directory = await Directory.systemTemp.createTemp('scribe_socket_');
-    relay = await PostgresRelay.onSocket(directory.path, url.host, url.port);
+    relay = await PostgresRelay.onSocket(directory: directory.path, host: url.host, port: url.port);
   });
 
   tearDown(() async {
@@ -64,7 +64,7 @@ void main() {
     );
     final pool = DatabasePool(await address.openPool());
     try {
-      final rows = await pool.execute('SELECT current_database()');
+      final rows = await pool.execute(sql: 'SELECT current_database()');
       expect(rows.single[0], url.pathSegments.first);
     } finally {
       pool.dispose();

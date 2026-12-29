@@ -71,7 +71,7 @@ final class AccountChanges {
   Future<AccountChange> requestEmailChange(
     AuthenticatedCaller caller,
     String email,
-  ) => _request(caller, email, Contact.email);
+  ) => _request(caller: caller, raw: email, contact: Contact.email);
 
   /// Replaces the email of the account of [caller] with the address the
   /// code of [challenge] proved, as [code] confirms.
@@ -81,11 +81,11 @@ final class AccountChanges {
   /// [AuthNoticeKind.emailChanged], and the pending codes and links sent to
   /// it stop working, since they prove an address the account no longer
   /// holds.
-  Future<AccountChange> confirmEmailChange(
-    AuthenticatedCaller caller,
-    String challenge,
-    String code,
-  ) => _confirm(caller, challenge, code, Contact.email);
+  Future<AccountChange> confirmEmailChange({
+    required AuthenticatedCaller caller,
+    required String challenge,
+    required String code,
+  }) => _confirm(caller: caller, challenge: challenge, code: code, contact: Contact.email);
 
   /// Sends a code by SMS to [phone] that proves it before it replaces the
   /// phone of the account of [caller], or gives the account its first one.
@@ -94,10 +94,8 @@ final class AccountChanges {
   /// the prefixes of the role; the SMS counts on the limits of its number
   /// and on the hourly budget of the role. Throws a [StateError] when no
   /// SMS can be sent.
-  Future<AccountChange> requestPhoneChange(
-    AuthenticatedCaller caller,
-    String phone,
-  ) => _request(caller, phone, Contact.phone);
+  Future<AccountChange> requestPhoneChange({required AuthenticatedCaller caller, required String phone}) =>
+      _request(caller: caller, raw: phone, contact: Contact.phone);
 
   /// Replaces the phone of the account of [caller] with the number the
   /// code of [challenge] proved, as [code] confirms.
@@ -105,11 +103,11 @@ final class AccountChanges {
   /// The number counts as verified, the other sessions of the account
   /// close, and the email of the account, when it has one, receives the
   /// notice [AuthNoticeKind.phoneChanged].
-  Future<AccountChange> confirmPhoneChange(
-    AuthenticatedCaller caller,
-    String challenge,
-    String code,
-  ) => _confirm(caller, challenge, code, Contact.phone);
+  Future<AccountChange> confirmPhoneChange({
+    required AuthenticatedCaller caller,
+    required String challenge,
+    required String code,
+  }) => _confirm(caller: caller, challenge: challenge, code: code, contact: Contact.phone);
 
   /// Deletes the account of [caller], with its credentials, devices,
   /// sessions, bans and pending tokens, and tells
@@ -125,26 +123,34 @@ final class AccountChanges {
   /// the role and within its limits.
   ///
   /// A malformed address reaches the kit as none, which refuses it.
-  Future<AccountChange> _request(AuthenticatedCaller caller, String raw, Contact contact) => runChange(
+  Future<AccountChange> _request({
+    required AuthenticatedCaller caller,
+    required String raw,
+    required Contact contact,
+  }) => runChange(
     kit.ChangeEntry.requestContactChange,
     role: role,
     caller: caller,
     contact: _kitContact(contact),
-    text: contact.normalize(role, raw),
+    text: contact.normalize(role: role, raw: raw),
   );
 
   /// Spends the code of [challenge] that proves a new address of [contact]
   /// for the session of [caller], as the kit orders it, writes the address
   /// and tells whom it concerns.
-  Future<AccountChange> _confirm(AuthenticatedCaller caller, String challenge, String code, Contact contact) =>
-      runChange(
-        kit.ChangeEntry.confirmContactChange,
-        role: role,
-        caller: caller,
-        contact: _kitContact(contact),
-        challenge: challenge,
-        code: code,
-      );
+  Future<AccountChange> _confirm({
+    required AuthenticatedCaller caller,
+    required String challenge,
+    required String code,
+    required Contact contact,
+  }) => runChange(
+    kit.ChangeEntry.confirmContactChange,
+    role: role,
+    caller: caller,
+    contact: _kitContact(contact),
+    challenge: challenge,
+    code: code,
+  );
 }
 
 /// [contact] as the kit names it.

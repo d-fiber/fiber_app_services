@@ -39,17 +39,17 @@ import '../support/fake_smtp_server.dart';
 import '../support/mail_environment.dart';
 
 Future<SmtpMailer> _mailer(String url) => SmtpMailer.initialize(
-  MailUrl.parse(url),
+  url: MailUrl.parse(url),
   timeout: const Duration(seconds: 5),
   acceptAnyCertificate: true,
 );
 
-Email _email(String subject, {String to = 'ada@example.com'}) => Email(
-  to: [MailAddress(to, name: 'Ada Lovelace')],
+Email _email({required String subject, String to = 'ada@example.com'}) => Email(
+  to: [MailAddress(email: to, name: 'Ada Lovelace')],
   subject: subject,
   text: 'Votre code est 123456.\n.\nÀ bientôt.',
   html: '<p>Votre code est <b>123456</b>.</p>',
-  from: MailAddress('no-reply@fiber.dev', name: 'Équipe Fiber'),
+  from: MailAddress(email: 'no-reply@fiber.dev', name: 'Équipe Fiber'),
 );
 
 void main() {
@@ -59,12 +59,12 @@ void main() {
       final subject = 'Copies ${Identifier.next()}';
       await (await _mailer(smtpTestUrl())).send(
         Email(
-          to: [MailAddress('ada@example.com')],
-          cc: [MailAddress('grace@example.com', name: 'Grace')],
-          bcc: [MailAddress('secret-auditor@example.com')],
+          to: [MailAddress(email: 'ada@example.com')],
+          cc: [MailAddress(email: 'grace@example.com', name: 'Grace')],
+          bcc: [MailAddress(email: 'secret-auditor@example.com')],
           subject: subject,
           text: 'Monthly news.',
-          from: MailAddress('no-reply@fiber.dev'),
+          from: MailAddress(email: 'no-reply@fiber.dev'),
           unsubscribe: Uri.parse('https://app.example.com/unsubscribe?t=abc'),
         ),
       );
@@ -101,7 +101,7 @@ void main() {
     'delivers over STARTTLS, with authentication, both bodies intact',
     () async {
       final subject = 'Code de connexion ${Identifier.next()}';
-      await (await _mailer(smtpTestUrl())).send(_email(subject));
+      await (await _mailer(smtpTestUrl())).send(_email(subject: subject));
       final received = await receivedWithSubject(subject);
       expect(received['Subject'], subject);
       expect(received['Text'], contains('À bientôt.'));
@@ -117,7 +117,7 @@ void main() {
   test('delivers a file as an attachment, its accented name intact', () async {
     final subject = 'Facture ${Identifier.next()}';
     await (await _mailer(smtpTestUrl())).send(
-      _email(subject).withAttachments([
+      _email(subject: subject).withAttachments([
         MailAttachment(
           Uint8List.fromList(utf8.encode('%PDF-1.7 a receipt')),
           filename: 'facture été.pdf',
@@ -140,7 +140,7 @@ void main() {
       final plain = Uri.parse(
         smtpTestUrl(),
       ).replace(userInfo: '', queryParameters: {'tls': 'none'});
-      await (await _mailer('$plain')).send(_email(subject));
+      await (await _mailer('$plain')).send(_email(subject: subject));
       expect((await receivedWithSubject(subject))['Subject'], subject);
     },
   );
@@ -150,7 +150,7 @@ void main() {
     () async => expect(
       () async => (await _mailer(
         smtpTestUrl(),
-      )).send(_email('Refused', to: 'eve@refused.test')),
+      )).send(_email(subject: 'Refused', to: 'eve@refused.test')),
       throwsA(
         isA<MailRefused>().having(
           (refusal) => refusal.recipients.map((to) => to.email).toList(),
@@ -166,12 +166,12 @@ void main() {
     () async {
       final subject = 'Untrusted ${Identifier.next()}';
       final mailer = await SmtpMailer.initialize(
-        MailUrl.parse(smtpTestUrl()),
+        url: MailUrl.parse(smtpTestUrl()),
         timeout: const Duration(seconds: 5),
       );
       addTearDown(mailer.dispose);
       await expectLater(
-        mailer.send(_email(subject)),
+        mailer.send(_email(subject: subject)),
         throwsA(
           isA<MailUnavailable>().having(
             (failure) => failure.message,
@@ -186,7 +186,7 @@ void main() {
   test(
     'reports a server it cannot reach as unavailable',
     () async => expect(
-      () async => (await _mailer('smtp://127.0.0.1:1?tls=none')).send(_email('Nowhere')),
+      () async => (await _mailer('smtp://127.0.0.1:1?tls=none')).send(_email(subject: 'Nowhere')),
       throwsA(isA<MailUnavailable>()),
     ),
   );
@@ -196,7 +196,7 @@ void main() {
     addTearDown(server.dispose);
     final url = server.url.replaceFirst('smtp://', 'smtp://user:secret@').replaceFirst('?tls=none', '');
     await expectLater(
-      (await _mailer(url)).send(_email('Downgrade')),
+      (await _mailer(url)).send(_email(subject: 'Downgrade')),
       throwsA(isA<MailUnavailable>()),
       reason: 'a server without STARTTLS is a setting to fix, not a bad email',
     );
@@ -214,13 +214,13 @@ void main() {
     );
     addTearDown(server.dispose);
     final mailer = await SmtpMailer.initialize(
-      MailUrl.parse(server.url),
+      url: MailUrl.parse(server.url),
       limit: const Duration(seconds: 1),
     );
     addTearDown(mailer.dispose);
     final stopwatch = Stopwatch()..start();
     await expectLater(
-      mailer.send(_email('Slow')),
+      mailer.send(_email(subject: 'Slow')),
       throwsA(isA<MailUnavailable>()),
     );
     expect(stopwatch.elapsed, lessThan(const Duration(milliseconds: 1500)));
@@ -238,12 +238,12 @@ void main() {
       await silent.close();
     });
     final mailer = await SmtpMailer.initialize(
-      MailUrl.parse('smtps://127.0.0.1:${silent.port}'),
+      url: MailUrl.parse('smtps://127.0.0.1:${silent.port}'),
       timeout: const Duration(seconds: 1),
     );
     final stopwatch = Stopwatch()..start();
     await expectLater(
-      mailer.send(_email('Silent')).timeout(const Duration(seconds: 10), onTimeout: () {}),
+      mailer.send(_email(subject: 'Silent')).timeout(const Duration(seconds: 10), onTimeout: () {}),
       throwsA(isA<MailUnavailable>()),
     );
     expect(stopwatch.elapsed, lessThan(const Duration(seconds: 5)));
@@ -260,7 +260,7 @@ void main() {
     addTearDown(server.dispose);
     final url = server.url.replaceFirst('?tls=none', '');
     await expectLater(
-      (await _mailer(url)).send(_email('Injected')),
+      (await _mailer(url)).send(_email(subject: 'Injected')),
       throwsA(
         isA<MailUnavailable>().having(
           (failure) => failure.message,
@@ -274,7 +274,7 @@ void main() {
   group('a 5xx from the server', () {
     late FakeSmtpServer server;
 
-    Future<void> start(String verb, String reply) async {
+    Future<void> start({required String verb, required String reply}) async {
       server = await FakeSmtpServer.start(
         answer: (line) => line.toUpperCase().startsWith(verb) ? reply : null,
       );
@@ -284,18 +284,18 @@ void main() {
     String withPassword() => server.url.replaceFirst('smtp://', 'smtp://user:secret@');
 
     test('on the password is unavailable, and sends nothing', () async {
-      await start('AUTH', '535 5.7.8 bad credentials\r\n');
+      await start(verb: 'AUTH', reply: '535 5.7.8 bad credentials\r\n');
       await expectLater(
-        (await _mailer(withPassword())).send(_email('Password')),
+        (await _mailer(withPassword())).send(_email(subject: 'Password')),
         throwsA(isA<MailUnavailable>()),
       );
       expect(server.received.where((line) => line.startsWith('MAIL')), isEmpty);
     });
 
     test('on the sender is unavailable', () async {
-      await start('MAIL', '550 5.7.1 sender not allowed\r\n');
+      await start(verb: 'MAIL', reply: '550 5.7.1 sender not allowed\r\n');
       await expectLater(
-        (await _mailer(server.url)).send(_email('Sender')),
+        (await _mailer(server.url)).send(_email(subject: 'Sender')),
         throwsA(isA<MailUnavailable>()),
       );
     });
@@ -304,15 +304,15 @@ void main() {
       server = await FakeSmtpServer.start(greeting: '554 no service\r\n');
       addTearDown(server.dispose);
       await expectLater(
-        (await _mailer(server.url)).send(_email('Greeting')),
+        (await _mailer(server.url)).send(_email(subject: 'Greeting')),
         throwsA(isA<MailUnavailable>()),
       );
     });
 
     test('on the message is a refusal for good that names it', () async {
-      await start('.', '554 5.6.0 message refused\r\n');
+      await start(verb: '.', reply: '554 5.6.0 message refused\r\n');
       await expectLater(
-        (await _mailer(server.url)).send(_email('Message')),
+        (await _mailer(server.url)).send(_email(subject: 'Message')),
         throwsA(
           isA<MailRefused>().having(
             (refusal) => refusal.message,
@@ -325,11 +325,11 @@ void main() {
 
     test('keeps the addresses the server quotes out of its message', () async {
       await start(
-        'RCPT',
-        '550 5.1.1 <ada@example.com>: Recipient address rejected\r\n',
+        verb: 'RCPT',
+        reply: '550 5.1.1 <ada@example.com>: Recipient address rejected\r\n',
       );
       await expectLater(
-        (await _mailer(server.url)).send(_email('Quoted')),
+        (await _mailer(server.url)).send(_email(subject: 'Quoted')),
         throwsA(
           isA<MailRefused>().having(
             (refusal) => refusal.message,
@@ -344,16 +344,16 @@ void main() {
     });
 
     test('on the start of the message is a refusal for good', () async {
-      await start('DATA', '554 5.5.1 no valid recipients\r\n');
+      await start(verb: 'DATA', reply: '554 5.5.1 no valid recipients\r\n');
       await expectLater(
-        (await _mailer(server.url)).send(_email('Data')),
+        (await _mailer(server.url)).send(_email(subject: 'Data')),
         throwsA(isA<MailRefused>()),
       );
     });
   });
 
   group('a session kept between two emails', () {
-    Iterable<String> starting(FakeSmtpServer server, String verb) =>
+    Iterable<String> starting({required FakeSmtpServer server, required String verb}) =>
         server.received.where((line) => line.startsWith(verb));
 
     test('carries the next email without saying hello again', () async {
@@ -362,11 +362,11 @@ void main() {
       final mailer = await _mailer(server.url);
       addTearDown(mailer.dispose);
 
-      await mailer.send(_email('First'));
-      await mailer.send(_email('Second'));
+      await mailer.send(_email(subject: 'First'));
+      await mailer.send(_email(subject: 'Second'));
 
       expect(server.messages, hasLength(2));
-      expect(starting(server, 'EHLO'), hasLength(1));
+      expect(starting(server: server, verb: 'EHLO'), hasLength(1));
     });
 
     test('is replaced when it fails before the message', () async {
@@ -378,11 +378,11 @@ void main() {
       final mailer = await _mailer(server.url);
       addTearDown(mailer.dispose);
 
-      await mailer.send(_email('First'));
-      await mailer.send(_email('Second'));
+      await mailer.send(_email(subject: 'First'));
+      await mailer.send(_email(subject: 'Second'));
 
       expect(server.messages, hasLength(2));
-      expect(starting(server, 'EHLO'), hasLength(2));
+      expect(starting(server: server, verb: 'EHLO'), hasLength(2));
     });
 
     test('is not tried again once the message was sent', () async {
@@ -394,14 +394,14 @@ void main() {
       final mailer = await _mailer(server.url);
       addTearDown(mailer.dispose);
 
-      await mailer.send(_email('First'));
+      await mailer.send(_email(subject: 'First'));
       await expectLater(
-        mailer.send(_email('Second')),
+        mailer.send(_email(subject: 'Second')),
         throwsA(isA<MailUnavailable>()),
       );
 
       expect(server.messages, hasLength(2));
-      expect(starting(server, 'MAIL'), hasLength(2));
+      expect(starting(server: server, verb: 'MAIL'), hasLength(2));
     });
 
     test('is closed with the mailer', () async {
@@ -409,10 +409,10 @@ void main() {
       addTearDown(server.dispose);
       final mailer = await _mailer(server.url);
 
-      await mailer.send(_email('First'));
+      await mailer.send(_email(subject: 'First'));
       await mailer.dispose();
 
-      expect(starting(server, 'QUIT'), hasLength(1));
+      expect(starting(server: server, verb: 'QUIT'), hasLength(1));
     });
 
     test('is closed once a slow server answered QUIT', () async {
@@ -422,11 +422,11 @@ void main() {
       addTearDown(server.dispose);
       final mailer = await _mailer(server.url);
 
-      await mailer.send(_email('First'));
+      await mailer.send(_email(subject: 'First'));
       await mailer.dispose();
 
       expect(
-        starting(server, 'QUIT'),
+        starting(server: server, verb: 'QUIT'),
         hasLength(1),
         reason: 'the mailer closed before the server read its QUIT',
       );
@@ -441,7 +441,7 @@ void main() {
       addTearDown(server.dispose);
       final stopwatch = Stopwatch()..start();
       await expectLater(
-        (await _mailer(server.url)).send(_email('Endless line')),
+        (await _mailer(server.url)).send(_email(subject: 'Endless line')),
         throwsA(isA<MailUnavailable>()),
       );
       expect(stopwatch.elapsed, lessThan(const Duration(seconds: 2)));
@@ -453,7 +453,7 @@ void main() {
       );
       addTearDown(server.dispose);
       await expectLater(
-        (await _mailer(server.url)).send(_email('Flood')),
+        (await _mailer(server.url)).send(_email(subject: 'Flood')),
         throwsA(
           isA<MailUnavailable>().having(
             (failure) => failure.message,
@@ -470,7 +470,7 @@ void main() {
       );
       addTearDown(server.dispose);
       await expectLater(
-        (await _mailer(server.url)).send(_email('Endless reply')),
+        (await _mailer(server.url)).send(_email(subject: 'Endless reply')),
         throwsA(isA<MailUnavailable>()),
       );
       expect(server.received.where((line) => line.startsWith('EHLO')), isEmpty);
@@ -480,7 +480,7 @@ void main() {
   test('gives EHLO the host name or the address of the connection', () async {
     final server = await FakeSmtpServer.start();
     addTearDown(server.dispose);
-    await (await _mailer(server.url)).send(_email('Hello name'));
+    await (await _mailer(server.url)).send(_email(subject: 'Hello name'));
     expect(
       server.received.first,
       anyOf('EHLO ${Platform.localHostname}', 'EHLO [127.0.0.1]'),

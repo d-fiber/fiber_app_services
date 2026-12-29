@@ -80,9 +80,13 @@ void main() => test(
     final raw = await ValkeyClient.initialize(ValkeyUrl.parse(_valkeyUrl));
     addTearDown(raw.dispose);
     final heard = <String>[];
-    final listening = ValkeySubscriber(raw.url, '*', (channel, _) {
-      if (channel.contains(marker)) heard.add(channel);
-    });
+    final listening = ValkeySubscriber(
+      url: raw.url,
+      pattern: '*',
+      onMessage: (channel, _) {
+        if (channel.contains(marker)) heard.add(channel);
+      },
+    );
     addTearDown(listening.close);
     await Valkey.initialize(_withPrefix(prefix));
     addTearDown(Valkey.dispose);
@@ -99,7 +103,7 @@ void main() => test(
     await cache.key('a').delete();
     await cache.all.delete();
     final lock = DistributedLock(
-      'cron:$marker',
+      key: 'cron:$marker',
       hold: const Duration(minutes: 1),
     );
     await lock.claim();
@@ -116,21 +120,21 @@ void main() => test(
     await limiter.refund(limit, 'ip:127.0.0.1');
 
     final kept = '$marker-kept';
-    RealtimeBus.keepFor(kept, const Duration(minutes: 1));
+    RealtimeBus.keepFor(name: kept, keep: const Duration(minutes: 1));
     final bus = await RealtimeBus.initializeOver(Valkey.client);
     addTearDown(bus.dispose);
     await bus.ready;
     final received = Completer<RealtimeEvent>();
-    bus.events([Topic(kept, marker)]).listen(received.complete);
-    await bus.publish(Topic(marker), {'live': true});
-    await bus.publish(Topic(kept, marker), {'kept': true});
+    bus.events([Topic(name: kept, key: marker)]).listen(received.complete);
+    await bus.publish(Topic(name: marker), {'live': true});
+    await bus.publish(Topic(name: kept, key: marker), {'kept': true});
     final event = await received.future.timeout(const Duration(seconds: 5));
-    await bus.replay(kept, event.id!);
+    await bus.replay(family: kept, after: event.id!);
     await bus.markGap(kept);
-    final room = Topic('room', marker);
+    final room = Topic(name: 'room', key: marker);
     await bus.presence.join(
-      Presence(room, key: 'ana', state: const {'name': 'Ana'}),
-      'ref-$marker',
+      presence: Presence(topic: room, key: 'ana', state: const {'name': 'Ana'}),
+      ref: 'ref-$marker',
     );
     await bus.presence.leave('ref-$marker');
     await Future<void>.delayed(const Duration(milliseconds: 300));

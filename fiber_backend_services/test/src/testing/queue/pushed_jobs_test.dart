@@ -40,8 +40,8 @@ void main() {
 
   setUp(() {
     ran.clear();
-    emails = textQueue('emails', (message) async => ran.add([message.data.text, message.attempt]));
-    reminders = textQueue('reminders', (_) async {});
+    emails = textQueue(name: 'emails', handle: (message) async => ran.add([message.data.text, message.attempt]));
+    reminders = textQueue(name: 'reminders', handle: (_) async {});
   });
   tearDown(QueueCapability.reset);
 

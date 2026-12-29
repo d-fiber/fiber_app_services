@@ -42,7 +42,7 @@ final class _FakeSmtp {
   final List<String> received;
   final List<List<String>> messages;
 
-  const _FakeSmtp(this.server, {required this.received, required this.messages});
+  const _FakeSmtp({required this.server, required this.received, required this.messages});
 }
 
 Future<_FakeSmtp> _server(
@@ -78,7 +78,7 @@ Future<_FakeSmtp> _server(
       if (line == 'QUIT') unawaited(socket.close());
     }, onError: (Object _) {});
   });
-  return _FakeSmtp(server, received: received, messages: messages);
+  return _FakeSmtp(server: server, received: received, messages: messages);
 }
 
 MimeEmail _email({List<MimeAttachment> attachments = const []}) => MimeEmail(

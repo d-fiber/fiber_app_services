@@ -35,7 +35,7 @@ import 'package:fiber_backend_services/src/auth/crypto/digests.dart';
 import 'package:test/test.dart';
 
 /// A random text of up to [max] characters, from ASCII to emoji.
-String randomText(Random random, int max) {
+String randomText({required Random random, required int max}) {
   const alphabet = ['a', 'Z', '0', '.', '-', 'é', '€', '漢', '😀', '\n'];
   return List<String>.generate(random.nextInt(max + 1), (_) => alphabet[random.nextInt(alphabet.length)]).join();
 }
@@ -59,14 +59,14 @@ void main() {
   test('keeps the digests package:crypto gave on random secrets', () {
     // Arrange
     final random = Random(20261214);
-    final secrets = [for (var at = 0; at < 2000; at++) randomText(random, 120)];
-    final keys = [for (var at = 0; at < 2000; at++) randomText(random, 90)];
+    final secrets = [for (var at = 0; at < 2000; at++) randomText(random: random, max: 120)];
+    final keys = [for (var at = 0; at < 2000; at++) randomText(random: random, max: 90)];
 
     // Act
     final mismatches = [
       for (var at = 0; at < secrets.length; at++)
         if (sha256Hex(secrets[at]) != crypto.sha256.convert(utf8.encode(secrets[at])).toString() ||
-            hmacHex(keys[at], secrets[at]) !=
+            hmacHex(key: keys[at], text: secrets[at]) !=
                 crypto.Hmac(crypto.sha256, utf8.encode(keys[at])).convert(utf8.encode(secrets[at])).toString())
           at,
     ];

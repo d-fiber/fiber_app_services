@@ -48,9 +48,12 @@ void main() {
         allow: AllowedDomains(const ['example.com']),
       );
       await SmtpCapability.deliver(
-        h.hello.render('Ada', to: MailAddress('ada@gmail.com')),
+        h.hello.render(
+          data: 'Ada',
+          to: MailAddress(email: 'ada@gmail.com'),
+        ),
       );
-      await SmtpCapability.deliver(h.hello.render('Ada', to: h.ada));
+      await SmtpCapability.deliver(h.hello.render(data: 'Ada', to: h.ada));
       expect(mailer.sent.single.to.single, h.ada);
       expect(
         recorder.entries.map((e) => e['message']),
@@ -67,14 +70,17 @@ void main() {
       from: h.sender,
       allow: AllowedDomains(const ['example.com']),
     );
-    final grace = MailAddress('grace@example.com');
+    final grace = MailAddress(email: 'grace@example.com');
 
     await SmtpCapability.deliver(
       h.hello.render(
-        'Ada',
+        data: 'Ada',
         to: h.ada,
-        cc: [MailAddress('eve@gmail.com'), grace],
-        bcc: [MailAddress('mallory@gmail.com')],
+        cc: [
+          MailAddress(email: 'eve@gmail.com'),
+          grace,
+        ],
+        bcc: [MailAddress(email: 'mallory@gmail.com')],
       ),
     );
 

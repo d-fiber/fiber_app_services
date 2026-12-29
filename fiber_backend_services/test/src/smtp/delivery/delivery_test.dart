@@ -56,7 +56,14 @@ void main() {
 
     // Act
     await delivery.deliver(
-      Email(to: [h.ada, MailAddress('eve@other.net')], subject: 'Hello', text: 'Hi'),
+      Email(
+        to: [
+          h.ada,
+          MailAddress(email: 'eve@other.net'),
+        ],
+        subject: 'Hello',
+        text: 'Hi',
+      ),
     );
 
     // Assert
@@ -67,7 +74,7 @@ void main() {
   test('sends nothing when the marker says the email went out', () async {
     // Arrange
     final mailer = MemoryMailer();
-    final email = h.hello.render('Ada', to: h.ada);
+    final email = h.hello.render(data: 'Ada', to: h.ada);
     await CacheStore.current.key('mail:sent:${email.id}').save('1', ttl: const Duration(minutes: 1));
 
     // Act
@@ -82,7 +89,7 @@ void main() {
     // Arrange
     final callbacks = DeliveryCallbacks();
     final heard = recordOutcomes(callbacks);
-    final email = h.hello.render('Ada', to: h.ada);
+    final email = h.hello.render(data: 'Ada', to: h.ada);
 
     // Act
     await Delivery(MemoryMailer(), from: h.sender, callbacks: callbacks).deliver(email);
@@ -121,7 +128,7 @@ void main() {
 
   test('sends again to the others when the refused address also comes twice', () async {
     // Arrange
-    final bob = MailAddress('bob@example.com');
+    final bob = MailAddress(email: 'bob@example.com');
     final callbacks = DeliveryCallbacks();
     final heard = recordOutcomes(callbacks);
     final mailer = _RefusingOnce(
@@ -147,7 +154,7 @@ void main() {
     );
 
     // Act
-    await delivery.deliver(h.hello.render('Ada', to: h.ada));
+    await delivery.deliver(h.hello.render(data: 'Ada', to: h.ada));
 
     // Assert
     expect(h.messages, ['email refused for good, not tried again']);

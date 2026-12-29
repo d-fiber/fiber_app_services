@@ -56,8 +56,8 @@ void main() {
 
   test('writes a gauge without labels, and its decimals', () {
     Metrics.gauge('app_load', help: 'Load.')
-      ..set(2)
-      ..add(-0.5);
+      ..set(value: 2)
+      ..add(delta: -0.5);
 
     expect(Metrics.render(), endsWith('app_load 1.5\n'));
   });
@@ -69,9 +69,9 @@ void main() {
         labels: ['step'],
         buckets: [0.1, 1],
       )
-      ..observe(0.05, ['a'])
-      ..observe(0.5, ['a'])
-      ..observe(3, ['a']);
+      ..observe(value: 0.05, values: ['a'])
+      ..observe(value: 0.5, values: ['a'])
+      ..observe(value: 3, values: ['a']);
 
     expect(
       Metrics.render(),

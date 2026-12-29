@@ -86,7 +86,7 @@ final class _Host implements QueueWorkerHost {
   }
 }
 
-Future<QueueWorkerHandle> _worker(_Host host, {int concurrency = 1, int size = 1, Duration? timeout}) async {
+Future<QueueWorkerHandle> _worker({required _Host host, int concurrency = 1, int size = 1, Duration? timeout}) async {
   final worker = await QueueWorkerHandle.initialize(
     host,
     queue: 'mail',
@@ -104,7 +104,7 @@ void main() {
   test('runs what a turn receives in groups and acknowledges each message', () async {
     // Arrange
     final host = _Host()..receives.add([0, 1, 2]);
-    final worker = await _worker(host, concurrency: 2, size: 2);
+    final worker = await _worker(host: host, concurrency: 2, size: 2);
 
     // Act
     final received = await worker.turn(Duration.zero);
@@ -125,7 +125,7 @@ void main() {
       ..receives.add([0, 1])
       ..admissions[0] = const QueueAdmission.settled(QueueBuried('unreadable'))
       ..failures[1] = StateError('broke');
-    final worker = await _worker(host, size: 2);
+    final worker = await _worker(host: host, size: 2);
 
     // Act
     await worker.turn(Duration.zero);
@@ -156,7 +156,7 @@ void main() {
         [1],
       ])
       ..held[0] = hold;
-    final worker = await _worker(host, timeout: const Duration(milliseconds: 50));
+    final worker = await _worker(host: host, timeout: const Duration(milliseconds: 50));
 
     // Act
     await worker.turn(Duration.zero);
@@ -177,7 +177,7 @@ void main() {
   test('answers no count for a turn whose receive failed', () async {
     // Arrange
     final host = _Host()..receiveFailure = StateError('down');
-    final worker = await _worker(host);
+    final worker = await _worker(host: host);
 
     // Act
     final received = await worker.turn(Duration.zero);

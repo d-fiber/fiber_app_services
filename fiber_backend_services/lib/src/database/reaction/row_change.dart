@@ -105,20 +105,20 @@ final class UpdatedRow<T> extends RowChange<T> {
   /// ```dart
   /// if (change.changed((o) => o.status)) ...
   /// ```
-  bool changed(Object? Function(T row) field) => !_same(field(before), field(after));
+  bool changed(Object? Function(T row) field) => !_same(a: field(before), b: field(after));
 
   /// Whether [a] and [b] hold the same values, compared by content.
-  static bool _same(Object? a, Object? b) {
-    if (a is JsonModel && b is JsonModel) return _same(a.toJson(), b.toJson());
+  static bool _same({required Object? a, required Object? b}) {
+    if (a is JsonModel && b is JsonModel) return _same(a: a.toJson(), b: b.toJson());
     if (a is List<Object?> && b is List<Object?>) {
       if (a.length != b.length) return false;
       for (var i = 0; i < a.length; i++) {
-        if (!_same(a[i], b[i])) return false;
+        if (!_same(a: a[i], b: b[i])) return false;
       }
       return true;
     }
     if (a is Map<Object?, Object?> && b is Map<Object?, Object?>) {
-      return a.length == b.length && a.keys.every((key) => b.containsKey(key) && _same(a[key], b[key]));
+      return a.length == b.length && a.keys.every((key) => b.containsKey(key) && _same(a: a[key], b: b[key]));
     }
     return a == b;
   }

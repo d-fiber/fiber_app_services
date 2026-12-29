@@ -33,7 +33,7 @@ import 'package:test/test.dart';
 import '../../support/auth_harness.dart';
 
 void main() {
-  final user = testRole('user');
+  final user = testRole(name: 'user');
 
   setUp(() => openAuth([user]));
   tearDown(closeAuth);
@@ -56,8 +56,8 @@ void main() {
     ) as SignedIn).session;
     forgetSentMails();
     return _SignedUp(
-      email,
-      device: DeviceProof(device.id, token: session.deviceToken),
+      email: email,
+      device: DeviceProof(id: device.id, token: session.deviceToken),
       session: session,
     );
   }
@@ -76,11 +76,11 @@ void main() {
       final link = await lastResetLink();
       expect(sentMails(), hasLength(1));
       expect(
-        await user.passwords.reset(link, 'the second password'),
+        await user.passwords.reset(link: link, password: 'the second password'),
         isA<Changed>(),
       );
       expect(
-        await user.passwords.reset(link, 'the third password'),
+        await user.passwords.reset(link: link, password: 'the third password'),
         isA<ChangeRefused>(),
         reason: 'a link is spent once',
       );
@@ -120,7 +120,7 @@ void main() {
       0,
       reason: 'the answer must not wait for the link to be written and sent',
     );
-    expect(await mailsOf(TokenPurpose.passwordReset), hasLength(1));
+    expect(await mailsOf(purpose: TokenPurpose.passwordReset), hasLength(1));
   });
 
   test('answers the same for an unknown address, and sends nothing', () async {
@@ -164,11 +164,11 @@ void main() {
     await asRequest(() => user.passwords.requestReset(email));
     final second = await lastResetLink(count: 2);
     expect(
-      await user.passwords.reset(first, 'the second password'),
+      await user.passwords.reset(link: first, password: 'the second password'),
       isA<ChangeRefused>(),
     );
     expect(
-      await user.passwords.reset(second, 'the second password'),
+      await user.passwords.reset(link: second, password: 'the second password'),
       isA<Changed>(),
     );
   });
@@ -188,7 +188,7 @@ void main() {
       isA<Changed>(),
     );
     expect(
-      await user.passwords.reset(link, 'the third password'),
+      await user.passwords.reset(link: link, password: 'the third password'),
       isA<ChangeRefused>(),
     );
   });
@@ -251,7 +251,7 @@ void main() {
     await breakMail();
 
     // Act
-    final set = await asRequest(() => user.passwords.set(callerOf(session), 'the second password'));
+    final set = await asRequest(() => user.passwords.set(caller: callerOf(session), password: 'the second password'));
     final signedIn = await asRequest(
       () => user.signIn.password(email: email, password: 'the second password', device: device),
     );
@@ -271,7 +271,7 @@ void main() {
     await breakMail();
 
     // Act
-    final reset = await asRequest(() => user.passwords.reset(link, 'the third password'));
+    final reset = await asRequest(() => user.passwords.reset(link: link, password: 'the third password'));
     forgetSentMails();
     final signedIn = await asRequest(
       () => user.signIn.password(email: email, password: 'the third password', device: device),
@@ -289,5 +289,5 @@ final class _SignedUp {
   final DeviceProof device;
   final SessionTokens session;
 
-  const _SignedUp(this.email, {required this.device, required this.session});
+  const _SignedUp({required this.email, required this.device, required this.session});
 }

@@ -49,9 +49,9 @@ void main() {
     final message = utf8.encode('header.claims');
     final signature = key.sign(message);
     expect(signature, hasLength(64));
-    expect(verifiesWithTestP256(message, signature), isTrue);
+    expect(verifiesWithTestP256(message: message, signature: signature), isTrue);
     expect(
-      verifiesWithTestP256(utf8.encode('header.other'), signature),
+      verifiesWithTestP256(message: utf8.encode('header.other'), signature: signature),
       isFalse,
     );
   });
@@ -66,8 +66,8 @@ void main() {
     final message = utf8.encode('a message');
     expect(
       verifiesWithTestP256(
-        message,
-        Es256PrivateKey.fromPem(escaped).sign(message),
+        message: message,
+        signature: Es256PrivateKey.fromPem(escaped).sign(message),
       ),
       isTrue,
     );

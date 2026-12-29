@@ -41,7 +41,7 @@ const int maxPendingFields = 16 * 1024;
 /// ```dart
 /// pendingSignUp(null, {'first_name': 'Ada'}); // {"fields":{"first_name":"Ada"}}
 /// ```
-String? pendingSignUp(String? hash, Map<String, Object?> fields) {
+String? pendingSignUp({required String? hash, required Map<String, Object?> fields}) {
   if (!_isJson(fields)) return null;
   final written = jsonEncode(fields);
   if (utf8.encode(written).length > maxPendingFields) return null;

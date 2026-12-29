@@ -60,7 +60,7 @@ import 'package:fiber_backend_services/src/types/values/clock.dart';
 /// ```dart
 /// final segments = mimeSegments(mimeEmail(email.sentBy(sender)));
 /// ```
-MimeEmail mimeEmail(Email email, {DateTime? at}) => MimeEmail(
+MimeEmail mimeEmail({required Email email, DateTime? at}) => MimeEmail(
   id: email.id,
   from: _address(email.from!),
   to: email.to.map(_address).toList(),

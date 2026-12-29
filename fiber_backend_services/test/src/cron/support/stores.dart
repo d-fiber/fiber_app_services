@@ -50,7 +50,7 @@ final class BrokenStore implements CacheStore {
   Future<String?> _read(String key) async => _fail(failure);
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async => _fail(failure);
+  Future<bool> claim({required String key, required String token, required Duration hold}) async => _fail(failure);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -78,10 +78,11 @@ final class PauselessStore implements CacheStore {
   Future<String?> _read(String key) async => _fail(failure);
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => _locks.claim(key, token, hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _locks.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => _locks.release(key, token);
+  Future<bool> release({required String key, required String token}) => _locks.release(key: key, token: token);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -108,7 +109,7 @@ final class LocklessStore implements CacheStore {
   Future<String?> _read(String key) => _memory.key(key).get();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) async => _fail(failure);
+  Future<bool> claim({required String key, required String token, required Duration hold}) async => _fail(failure);
 
   @override
   Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -135,12 +136,13 @@ final class StatelessStore implements CacheStore {
   Future<String?> _read(String key) => _locks.key(key).get();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => _locks.claim(key, token, hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _locks.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) => _locks.release(key, token);
+  Future<bool> release({required String key, required String token}) => _locks.release(key: key, token: token);
 
-  Future<void> _write(String key, String value, Duration ttl) async => _fail(failure);
+  Future<void> _write({required String key, required String value, required Duration ttl}) async => _fail(failure);
 
   Future<void> _writeEntries(List<CacheWrite> entries) async => _fail(failure);
 
@@ -150,11 +152,11 @@ final class StatelessStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 /// A cache store whose locks are taken and never given back, the release
@@ -172,12 +174,14 @@ final class UnreleasableStore implements CacheStore {
   Future<String?> _read(String key) => _memory.key(key).get();
 
   @override
-  Future<bool> claim(String key, String token, Duration hold) => _memory.claim(key, token, hold);
+  Future<bool> claim({required String key, required String token, required Duration hold}) =>
+      _memory.claim(key: key, token: token, hold: hold);
 
   @override
-  Future<bool> release(String key, String token) async => _fail(failure);
+  Future<bool> release({required String key, required String token}) async => _fail(failure);
 
-  Future<void> _write(String key, String value, Duration ttl) => _memory.key(key).save(value, ttl: ttl);
+  Future<void> _write({required String key, required String value, required Duration ttl}) =>
+      _memory.key(key).save(value, ttl: ttl);
 
   Future<void> _writeEntries(List<CacheWrite> entries) => _memory.all.save(entries);
 
@@ -187,11 +191,11 @@ final class UnreleasableStore implements CacheStore {
   @override
   CacheEntry key(String key) => CacheEntry(
     get: () => _read(key),
-    save: (value, ttl) => _write(key, value, ttl),
+    save: (value, ttl) => _write(key: key, value: value, ttl: ttl),
   );
 
   @override
-  CacheWrites get all => CacheWrites(save: _writeEntries);
+  CacheWrites get all => CacheWrites(_writeEntries);
 }
 
 /// Throws [failure], an [Exception] or an [Error] chosen by the test, with

@@ -78,30 +78,36 @@ final List<int> _iccProfile = [
 Uint8List _cameraJpeg({int orientation = 6}) => Uint8List.fromList([
   0xFF,
   0xD8,
-  ...jpegBlock(0xE0, _jfifWithThumbnail),
-  ...jpegBlock(0xE1, [
-    ...ascii.encode('Exif'),
-    0,
-    0,
-    ...cameraTiff(orientation: orientation),
-  ]),
+  ...jpegBlock(marker: 0xE0, payload: _jfifWithThumbnail),
   ...jpegBlock(
-    0xE1,
-    ascii.encode('http://ns.adobe.com/xap/1.0/\x00<x:xmpmeta/>'),
+    marker: 0xE1,
+    payload: [
+      ...ascii.encode('Exif'),
+      0,
+      0,
+      ...cameraTiff(orientation: orientation),
+    ],
   ),
-  ...jpegBlock(0xE2, _iccProfile),
-  ...jpegBlock(0xE2, [...ascii.encode('MPF'), 0, 1, 2, 3]),
-  ...jpegBlock(0xED, ascii.encode('Photoshop 3.0\x00Paris')),
-  ...jpegBlock(0xFE, ascii.encode('taken at home')),
+  ...jpegBlock(
+    marker: 0xE1,
+    payload: ascii.encode('http://ns.adobe.com/xap/1.0/\x00<x:xmpmeta/>'),
+  ),
+  ...jpegBlock(marker: 0xE2, payload: _iccProfile),
+  ...jpegBlock(marker: 0xE2, payload: [...ascii.encode('MPF'), 0, 1, 2, 3]),
+  ...jpegBlock(marker: 0xED, payload: ascii.encode('Photoshop 3.0\x00Paris')),
+  ...jpegBlock(marker: 0xFE, payload: ascii.encode('taken at home')),
   ...jpegFrame,
   0xFF,
   0xD8,
-  ...jpegBlock(0xE1, [
-    ...ascii.encode('Exif'),
-    0,
-    0,
-    ...cameraTiff(),
-  ]),
+  ...jpegBlock(
+    marker: 0xE1,
+    payload: [
+      ...ascii.encode('Exif'),
+      0,
+      0,
+      ...cameraTiff(),
+    ],
+  ),
   0xFF,
   0xD9,
 ]);
@@ -119,7 +125,7 @@ int? _orientationIn(Uint8List jpeg) {
   return null;
 }
 
-bool _contains(List<int> bytes, List<int> part) {
+bool _contains({required List<int> bytes, required List<int> part}) {
   for (var start = 0; start + part.length <= bytes.length; start++) {
     var index = 0;
     while (index < part.length && bytes[start + index] == part[index]) {
@@ -130,86 +136,108 @@ bool _contains(List<int> bytes, List<int> part) {
   return false;
 }
 
-Uint8List _heic({required bool exifLocated}) {
-  final ftyp = isoBox('ftyp', [
-    ...ascii.encode('heic'),
-    0,
-    0,
-    0,
-    0,
-    ...ascii.encode('mif1heic'),
-  ]);
+Uint8List _heic(bool exifLocated) {
+  final ftyp = isoBox(
+    name: 'ftyp',
+    payload: [
+      ...ascii.encode('heic'),
+      0,
+      0,
+      0,
+      0,
+      ...ascii.encode('mif1heic'),
+    ],
+  );
   final exif = [0, 0, 0, 6, ...ascii.encode('Exif'), 0, 0, ...cameraTiff()];
   final pixels = ascii.encode('pixels!!');
-  Uint8List infe(int id, String type) => isoBox('infe', [2, 0, 0, 0, 0, id, 0, 0, ...ascii.encode(type), 0]);
-  Uint8List metaWith(int base) => isoBox('meta', [
-    0,
-    0,
-    0,
-    0,
-    ...isoBox('hdlr', [
-      ...List.filled(8, 0),
-      ...ascii.encode('pict'),
-      ...List.filled(13, 0),
-    ]),
-    ...isoBox('iinf', [
+  Uint8List infe({required int id, required String type}) =>
+      isoBox(name: 'infe', payload: [2, 0, 0, 0, 0, id, 0, 0, ...ascii.encode(type), 0]);
+  Uint8List metaWith(int base) => isoBox(
+    name: 'meta',
+    payload: [
       0,
       0,
       0,
       0,
-      0,
-      2,
-      ...infe(1, 'hvc1'),
-      ...infe(2, 'Exif'),
-    ]),
-    ...isoBox('iloc', [
-      0,
-      0,
-      0,
-      0,
-      0x44,
-      0,
-      0,
-      if (exifLocated) 2 else 1,
-      ...[0, 1, 0, 0, 0, 1, ...uint32(base), ...uint32(pixels.length)],
-      if (exifLocated) ...[
-        ...[0, 2, 0, 0, 0, 1],
-        ...uint32(base + pixels.length),
-        ...uint32(exif.length),
-      ],
-    ]),
-  ]);
+      ...isoBox(
+        name: 'hdlr',
+        payload: [
+          ...List.filled(8, 0),
+          ...ascii.encode('pict'),
+          ...List.filled(13, 0),
+        ],
+      ),
+      ...isoBox(
+        name: 'iinf',
+        payload: [
+          0,
+          0,
+          0,
+          0,
+          0,
+          2,
+          ...infe(id: 1, type: 'hvc1'),
+          ...infe(id: 2, type: 'Exif'),
+        ],
+      ),
+      ...isoBox(
+        name: 'iloc',
+        payload: [
+          0,
+          0,
+          0,
+          0,
+          0x44,
+          0,
+          0,
+          if (exifLocated) 2 else 1,
+          ...[0, 1, 0, 0, 0, 1, ...uint32(base), ...uint32(pixels.length)],
+          if (exifLocated) ...[
+            ...[0, 2, 0, 0, 0, 1],
+            ...uint32(base + pixels.length),
+            ...uint32(exif.length),
+          ],
+        ],
+      ),
+    ],
+  );
   final base = ftyp.length + metaWith(0).length + 8;
   return Uint8List.fromList([
     ...ftyp,
     ...metaWith(base),
-    ...isoBox('mdat', [...pixels, ...exif]),
+    ...isoBox(name: 'mdat', payload: [...pixels, ...exif]),
   ]);
 }
 
 Uint8List _heicLocatedBy(List<int> locations) {
-  final infe = isoBox('infe', [
-    2,
-    0,
-    0,
-    0,
-    0,
-    1,
-    0,
-    0,
-    ...ascii.encode('Exif'),
-    0,
-  ]);
+  final infe = isoBox(
+    name: 'infe',
+    payload: [
+      2,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      ...ascii.encode('Exif'),
+      0,
+    ],
+  );
   return Uint8List.fromList([
-    ...isoBox('ftyp', [...ascii.encode('heic'), 0, 0, 0, 0]),
-    ...isoBox('meta', [
-      0,
-      0,
-      0,
-      0,
-      ...isoBox('iinf', [0, 0, 0, 0, 0, 1, ...infe]),
-      ...isoBox('iloc', locations),
-    ]),
+    ...isoBox(name: 'ftyp', payload: [...ascii.encode('heic'), 0, 0, 0, 0]),
+    ...isoBox(
+      name: 'meta',
+      payload: [
+        0,
+        0,
+        0,
+        0,
+        ...isoBox(name: 'iinf', payload: [0, 0, 0, 0, 0, 1, ...infe]),
+        ...isoBox(name: 'iloc', payload: locations),
+      ],
+    ),
   ]);
 }
 
@@ -223,30 +251,37 @@ void main() {
       Uint8List.fromList([
         0xFF,
         0xD8,
-        ...jpegBlock(0xE0, _jfifWithoutThumbnail),
-        ...jpegBlock(0xE1, [
-          ...ascii.encode('Exif'),
-          0,
-          0,
-          ...ascii.encode('MM'),
-          ...[0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6],
-          ...[0, 0, 0, 0, 0, 0],
-        ]),
-        ...jpegBlock(0xE2, _iccProfile),
+        ...jpegBlock(marker: 0xE0, payload: _jfifWithoutThumbnail),
+        ...jpegBlock(
+          marker: 0xE1,
+          payload: [
+            ...ascii.encode('Exif'),
+            0,
+            0,
+            ...ascii.encode('MM'),
+            ...[0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6],
+            ...[0, 0, 0, 0, 0, 0],
+          ],
+        ),
+        ...jpegBlock(marker: 0xE2, payload: _iccProfile),
         ...jpegFrame,
       ]),
     );
-    expect(_contains(cleaned, gpsLatitude), isFalse, reason: 'GPS position');
-    expect(_contains(cleaned, ascii.encode('xmpmeta')), isFalse);
-    expect(_contains(cleaned, ascii.encode('Paris')), isFalse);
-    expect(_contains(cleaned, ascii.encode('taken at home')), isFalse);
+    expect(
+      _contains(bytes: cleaned, part: gpsLatitude),
+      isFalse,
+      reason: 'GPS position',
+    );
+    expect(_contains(bytes: cleaned, part: ascii.encode('xmpmeta')), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('Paris')), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('taken at home')), isFalse);
     expect(_orientationIn(cleaned), 6);
   });
 
   test('a JPEG upright from the start keeps no EXIF block at all', () {
     final cleaned = stripMetadata(FileType.jpeg, _cameraJpeg(orientation: 1))!;
 
-    expect(_contains(cleaned, ascii.encode('Exif')), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('Exif')), isFalse);
     expect(cleaned.sublist(cleaned.length - jpegFrame.length), jpegFrame);
   });
 
@@ -259,7 +294,7 @@ void main() {
     expect(cleaned, [
       0xFF,
       0xD8,
-      ...jpegBlock(0xE0, _jfifWithoutThumbnail),
+      ...jpegBlock(marker: 0xE0, payload: _jfifWithoutThumbnail),
       0xFF,
       0xD9,
     ]);
@@ -270,24 +305,27 @@ void main() {
     final ihdr = Uint8List.sublistView(plainPng, 8, 33);
     final idat = Uint8List.sublistView(plainPng, 33, plainPng.length - 12);
     final iend = Uint8List.sublistView(plainPng, plainPng.length - 12);
-    final physical = pngChunk('pHYs', [0, 0, 11, 19, 0, 0, 11, 19, 1]);
+    final physical = pngChunk(name: 'pHYs', data: [0, 0, 11, 19, 0, 0, 11, 19, 1]);
     final png = Uint8List.fromList([
       ...plainPng.sublist(0, 8),
       ...ihdr,
-      ...pngChunk('tEXt', ascii.encode('Location\x0048.8566,2.3522')),
+      ...pngChunk(name: 'tEXt', data: ascii.encode('Location\x0048.8566,2.3522')),
       ...physical,
-      ...pngChunk('eXIf', cameraTiff()),
-      ...pngChunk('zTXt', [...ascii.encode('Author'), 0, 0, 1, 2]),
-      ...pngChunk('iTXt', [
-        ...ascii.encode('XML:com.adobe.xmp'),
-        0,
-        0,
-        0,
-        0,
-        0,
-      ]),
-      ...pngChunk('tIME', [7, 234, 10, 11, 12, 0, 0]),
-      ...pngChunk('prVt', ascii.encode('private note')),
+      ...pngChunk(name: 'eXIf', data: cameraTiff()),
+      ...pngChunk(name: 'zTXt', data: [...ascii.encode('Author'), 0, 0, 1, 2]),
+      ...pngChunk(
+        name: 'iTXt',
+        data: [
+          ...ascii.encode('XML:com.adobe.xmp'),
+          0,
+          0,
+          0,
+          0,
+          0,
+        ],
+      ),
+      ...pngChunk(name: 'tIME', data: [7, 234, 10, 11, 12, 0, 0]),
+      ...pngChunk(name: 'prVt', data: ascii.encode('private note')),
       ...idat,
       ...iend,
       ...ascii.encode('after the end'),
@@ -305,8 +343,8 @@ void main() {
         ...iend,
       ]),
     );
-    expect(_contains(cleaned, gpsLatitude), isFalse);
-    expect(_contains(cleaned, ascii.encode('48.8566')), isFalse);
+    expect(_contains(bytes: cleaned, part: gpsLatitude), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('48.8566')), isFalse);
   });
 
   test('a PNG without metadata comes out byte for byte', () => expect(stripMetadata(FileType.png, plainPng), plainPng));
@@ -315,10 +353,10 @@ void main() {
       'with the size of its container written again', () {
     final canvas = [0, 0, 0, 1, 0, 0, 1, 0, 0];
     final webp = webpOf([
-      webpChunk('VP8X', [0x0C, ...canvas]),
+      webpChunk(name: 'VP8X', data: [0x0C, ...canvas]),
       webpImageChunk,
-      webpChunk('EXIF', cameraTiff()),
-      webpChunk('XMP ', ascii.encode('<x:xmpmeta>Paris</x:xmpmeta>')),
+      webpChunk(name: 'EXIF', data: cameraTiff()),
+      webpChunk(name: 'XMP ', data: ascii.encode('<x:xmpmeta>Paris</x:xmpmeta>')),
     ]);
 
     final cleaned = stripMetadata(FileType.webp, webp)!;
@@ -326,51 +364,54 @@ void main() {
     expect(
       cleaned,
       webpOf([
-        webpChunk('VP8X', [0x08, ...canvas]),
+        webpChunk(name: 'VP8X', data: [0x08, ...canvas]),
         webpImageChunk,
-        webpChunk('EXIF', [
-          ...ascii.encode('MM'),
-          ...[0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6],
-          ...[0, 0, 0, 0, 0, 0],
-        ]),
+        webpChunk(
+          name: 'EXIF',
+          data: [
+            ...ascii.encode('MM'),
+            ...[0, 42, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, 6],
+            ...[0, 0, 0, 0, 0, 0],
+          ],
+        ),
       ]),
     );
     expect(
       ByteData.sublistView(cleaned).getUint32(4, Endian.little),
       cleaned.length - 8,
     );
-    expect(_contains(cleaned, gpsLatitude), isFalse);
-    expect(_contains(cleaned, ascii.encode('Paris')), isFalse);
+    expect(_contains(bytes: cleaned, part: gpsLatitude), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('Paris')), isFalse);
   });
 
   test('an upright WebP loses its EXIF chunk and both flags', () {
     final canvas = [0, 0, 0, 1, 0, 0, 1, 0, 0];
     final webp = webpOf([
-      webpChunk('VP8X', [0x0C, ...canvas]),
+      webpChunk(name: 'VP8X', data: [0x0C, ...canvas]),
       webpImageChunk,
-      webpChunk('EXIF', cameraTiff(orientation: 1)),
+      webpChunk(name: 'EXIF', data: cameraTiff(orientation: 1)),
       ...[
-        for (var i = 0; i < 3; i++) webpChunk('XMP ', [1]),
+        for (var i = 0; i < 3; i++) webpChunk(name: 'XMP ', data: [1]),
       ],
     ]);
 
     expect(
       stripMetadata(FileType.webp, webp),
       webpOf([
-        webpChunk('VP8X', [0, ...canvas]),
+        webpChunk(name: 'VP8X', data: [0, ...canvas]),
         webpImageChunk,
       ]),
     );
   });
 
   test('an HEIC keeps its layout and loses the content of its EXIF item', () {
-    final heic = _heic(exifLocated: true);
+    final heic = _heic(true);
 
     final cleaned = stripMetadata(FileType.heic, heic)!;
 
     expect(cleaned.length, heic.length);
-    expect(_contains(cleaned, gpsLatitude), isFalse);
-    expect(_contains(cleaned, ascii.encode('pixels!!')), isTrue);
+    expect(_contains(bytes: cleaned, part: gpsLatitude), isFalse);
+    expect(_contains(bytes: cleaned, part: ascii.encode('pixels!!')), isTrue);
     final exifStart = heic.length - 10 - cameraTiff().length;
     expect(cleaned.sublist(0, exifStart), heic.sublist(0, exifStart));
     expect(cleaned.sublist(exifStart), everyElement(0));
@@ -379,11 +420,11 @@ void main() {
 
   test(
     'an HEIC whose EXIF item has no place is refused',
-    () => expect(stripMetadata(FileType.heic, _heic(exifLocated: false)), isNull),
+    () => expect(stripMetadata(FileType.heic, _heic(false)), isNull),
   );
 
   test('an HEIC without a meta box is refused', () {
-    final bare = isoBox('ftyp', [...ascii.encode('heic'), 0, 0, 0, 0]);
+    final bare = isoBox(name: 'ftyp', payload: [...ascii.encode('heic'), 0, 0, 0, 0]);
     expect(stripMetadata(FileType.heic, bare), isNull);
   });
 
@@ -466,7 +507,7 @@ void main() {
   test(
     'a large JPEG is cleaned on another isolate to the same bytes',
     () async {
-      final padding = jpegBlock(0xFE, List.filled(60000, 0x41));
+      final padding = jpegBlock(marker: 0xFE, payload: List.filled(60000, 0x41));
       final large = Uint8List.fromList([
         ..._cameraJpeg().sublist(0, 2),
         for (var block = 0; block <= offLoopStripBytes ~/ 60000; block++) ...padding,
@@ -488,18 +529,21 @@ void main() {
   });
 
   test('a phone video loses its place in place', () async {
-    List<int> box(List<int> type, List<int> body) {
+    List<int> box({required List<int> type, required List<int> body}) {
       final size = 8 + body.length;
       return [0, 0, size >> 8 & 0xFF, size & 0xFF, ...type, ...body];
     }
 
     final place = ascii.encode('+48.8566+002.3522/');
     final video = Uint8List.fromList([
-      ...box(ascii.encode('ftyp'), ascii.encode('isom\x00\x00\x02\x00')),
-      ...box(ascii.encode('mdat'), List.filled(64, 7)),
+      ...box(type: ascii.encode('ftyp'), body: ascii.encode('isom\x00\x00\x02\x00')),
+      ...box(type: ascii.encode('mdat'), body: List.filled(64, 7)),
       ...box(
-        ascii.encode('moov'),
-        box(ascii.encode('udta'), box([0xA9, ...ascii.encode('xyz')], place)),
+        type: ascii.encode('moov'),
+        body: box(
+          type: ascii.encode('udta'),
+          body: box(type: [0xA9, ...ascii.encode('xyz')], body: place),
+        ),
       ),
     ]);
 

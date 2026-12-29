@@ -78,7 +78,11 @@ base mixin _RowInserts<
         Future<void> flush() async {
           if (batch.isEmpty) return;
           total += _accepted(
-            await _insertRows(List.of(batch), InsertConflict.fail, (result) => result.affectedRows),
+            await _insertRows(
+              values: List.of(batch),
+              conflict: InsertConflict.fail,
+              answer: (result) => result.affectedRows,
+            ),
           );
           batch.clear();
         }
@@ -104,9 +108,9 @@ base mixin _RowInserts<
   }) async {
     if (values.isEmpty) return const Written([]);
     return _insertRows(
-      values,
-      conflict,
-      (result) => result.map(read).toList(),
+      values: values,
+      conflict: conflict,
+      answer: (result) => result.map(read).toList(),
       returning: ' RETURNING ${rowExpression()} AS row',
     );
   }
@@ -117,14 +121,14 @@ base mixin _RowInserts<
   /// its column cannot hold, or of a row the caller may not write.
   ///
   /// Throws an [ArgumentError] past [TableSession.maxBatch] values.
-  Future<WriteResult<R>> _insertRows<R>(
-    List<D> values,
-    InsertConflict conflict,
-    R Function(PostgresAnswer result) answer, {
+  Future<WriteResult<R>> _insertRows<R>({
+    required List<D> values,
+    required InsertConflict conflict,
+    required R Function(PostgresAnswer result) answer,
     String returning = '',
   }) async {
     refuseView();
-    _requireBatch(values.length, 'values');
+    _requireBatch(length: values.length, name: 'values');
     final rows = <Map<String, Object?>>[];
     for (final value in values) {
       switch (_claimedRow(value)) {
@@ -135,9 +139,9 @@ base mixin _RowInserts<
       }
     }
     return _runWritten(
-      table.access.insert(caller, unscoped: system != null, conflict: conflict, columns: _set(rows)),
-      [TableSession.encodeJson(rows)],
-      answer,
+      written: table.access.insert(caller, unscoped: system != null, conflict: conflict, columns: _set(rows)),
+      values: [TableSession.encodeJson(rows)],
+      answer: answer,
       returning: returning,
     );
   }

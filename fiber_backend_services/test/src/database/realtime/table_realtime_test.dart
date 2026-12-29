@@ -62,7 +62,7 @@ Parcel _parcel({String id = _first, String status = 'new', String? notes}) => Pa
 
 Future<TableRealtime<Parcel, ParcelWhere>> _byId() => _initialized(
   TableRealtime<Parcel, ParcelWhere>(
-    'parcels',
+    name: 'parcels',
     table: 'parcels',
     key: 'id',
     primaryKey: const ['id'],
@@ -74,7 +74,7 @@ Future<TableRealtime<Parcel, ParcelWhere>> _byId() => _initialized(
 
 Future<TableRealtime<Parcel, ParcelWhere>> _byStatus() => _initialized(
   TableRealtime<Parcel, ParcelWhere>(
-    'parcels',
+    name: 'parcels',
     table: 'parcels',
     key: 'status',
     primaryKey: const ['id'],
@@ -103,45 +103,39 @@ final class _Refusing implements RealtimeTransport {
   Future<void> get ready => Future.value();
 
   @override
-  Future<void> publish(String topicId, String payload) async {
+  Future<void> publish({required String topicId, required String payload}) async {
     tries++;
     if (refusals-- > 0) throw const Refusal.unavailable('Valkey is down');
     scheduleMicrotask(() => _listener.onMessage(topicId, payload, null));
   }
 
   @override
-  Future<String> publishKept(
-    String topicId,
-    String payload, {
+  Future<String> publishKept({
+    required String topicId,
+    required String payload,
     required String family,
     required int keep,
   }) => throw UnimplementedError();
 
   @override
-  Future<KeptEvents> keptAfter(
-    String family,
-    String after, {
-    required int limit,
-  }) => throw UnimplementedError();
+  Future<KeptEvents> keptAfter({required String family, required String after, required int limit}) =>
+      throw UnimplementedError();
 
   @override
   Future<void> markGap(String family, {required int keep}) => throw UnimplementedError();
 
   @override
-  Future<void> publishPresence(String topicId, String payload) => throw UnimplementedError();
+  Future<void> publishPresence({required String topicId, required String payload}) => throw UnimplementedError();
 
   @override
   Future<Map<String, String>> presenceOn(String topicId) => throw UnimplementedError();
 
   @override
-  Future<void> holdPresence(
-    String topicId,
-    Map<String, String> entries, {
-    required Duration keep,
-  }) => throw UnimplementedError();
+  Future<void> holdPresence({required String topicId, required Map<String, String> entries, required Duration keep}) =>
+      throw UnimplementedError();
 
   @override
-  Future<bool> dropPresence(String topicId, String ref) => throw UnimplementedError();
+  Future<bool> dropPresence({required String topicId, required String ref}) => throw UnimplementedError();
 
   @override
   Future<void> dispose() async {}
@@ -174,7 +168,7 @@ void main() {
       'refuses a name no topic can hold',
       () => expect(
         () => TableRealtime<Parcel, ParcelWhere>(
-          'Parcels',
+          name: 'Parcels',
           table: 'parcels',
           key: 'id',
           primaryKey: const ['id'],
@@ -188,7 +182,7 @@ void main() {
 
   group('lifecycle', () {
     TableRealtime<Parcel, ParcelWhere> declared() => TableRealtime<Parcel, ParcelWhere>(
-      'parcels',
+      name: 'parcels',
       table: 'parcels',
       key: 'id',
       primaryKey: const ['id'],
@@ -218,7 +212,7 @@ void main() {
       final realtime = declared();
       final database = DatabaseSetup(realtimes: [realtime]);
       final setup = CapabilitySetup(
-        Environment({'DATABASE_URL': Platform.environment['DATABASE_TEST_URL'] ?? ''}),
+        environment: Environment({'DATABASE_URL': Platform.environment['DATABASE_TEST_URL'] ?? ''}),
         isolates: 1,
       );
       await database.initialize(setup);
@@ -333,7 +327,7 @@ void main() {
     test('skips and logs a value no topic key can hold', () async {
       final realtime = await _byStatus();
       final sent = <RealtimeEvent>[];
-      final subscription = RealtimeBus.current.events([Topic('parcels')]).listen(sent.add);
+      final subscription = RealtimeBus.current.events([Topic(name: 'parcels')]).listen(sent.add);
       addTearDown(subscription.cancel);
       await realtime.announce(
         CreatedRow(
@@ -413,7 +407,7 @@ void main() {
     setUp(() async {
       await TestDatabase.initialize();
       Migrations.register('test', [
-        Migration('create_parcels', parcelTable.schema.createSql),
+        Migration(name: 'create_parcels', sql: parcelTable.schema.createSql),
       ]);
     });
 
@@ -558,7 +552,7 @@ void main() {
       'keeps a followed table captured past its lease, and stops once nobody follows it',
       () async {
         Reactions.followFor(
-          const Duration(seconds: 2),
+          lease: const Duration(seconds: 2),
           renewal: const Duration(milliseconds: 300),
         );
         final realtime = await followedRealtime();
@@ -580,7 +574,7 @@ void main() {
       'closes the followers of a table whose lease could not be extended',
       () async {
         Reactions.followFor(
-          const Duration(seconds: 2),
+          lease: const Duration(seconds: 2),
           renewal: const Duration(milliseconds: 300),
         );
         final realtime = await followedRealtime();
@@ -606,9 +600,9 @@ void main() {
       },
     );
 
-    RealtimeEvent updated(String before, String after) => RealtimeEvent(
-      'parcels',
-      jsonEncode({
+    RealtimeEvent updated({required String before, required String after}) => RealtimeEvent(
+      topicId: 'parcels',
+      data: jsonEncode({
         'change': 5,
         'kind': 'updated',
         'primaryKey': {'id': _first},
@@ -623,7 +617,7 @@ void main() {
         var reads = 0;
         final realtime = await _initialized(
           TableRealtime<Parcel, ParcelWhere>(
-            'parcels',
+            name: 'parcels',
             table: 'parcels',
             key: 'id',
             primaryKey: const ['id'],
@@ -643,16 +637,16 @@ void main() {
         final paid = realtime.topic().where((o) => o.status.eq('paid'));
         const nobody = Caller.anonymous;
 
-        final left = await realtime.view(updated('new', 'paid'), nobody, fresh);
+        final left = await realtime.view(updated(before: 'new', after: 'paid'), nobody, fresh);
         final stayedOut = await realtime.view(
-          updated('paid', 'paid'),
+          updated(before: 'paid', after: 'paid'),
           nobody,
           fresh,
         );
-        final event = updated('new', 'paid');
+        final event = updated(before: 'new', after: 'paid');
         final kept = await realtime.view(event, nobody, paid);
         final whole = await realtime.view(
-          updated('new', 'paid'),
+          updated(before: 'new', after: 'paid'),
           nobody,
           realtime.topic(),
         );
@@ -680,7 +674,7 @@ void main() {
       () async {
         final realtime = await _initialized(
           TableRealtime<Parcel, ParcelWhere>(
-            'kept-parcels',
+            name: 'kept-parcels',
             table: 'parcels',
             key: 'id',
             primaryKey: const ['id'],
@@ -711,8 +705,8 @@ void main() {
 
         expect(
           (await RealtimeBus.current.replay(
-            'kept-parcels',
-            kept.single,
+            family: 'kept-parcels',
+            after: kept.single,
           )).isComplete,
           isFalse,
           reason: 'nobody followed parcels before, so changes were missed',
@@ -728,8 +722,8 @@ void main() {
         await realtime.follow();
         expect(
           (await RealtimeBus.current.replay(
-            'kept-parcels',
-            kept.last,
+            family: 'kept-parcels',
+            after: kept.last,
           )).isComplete,
           isTrue,
           reason: 'the table stayed followed',
