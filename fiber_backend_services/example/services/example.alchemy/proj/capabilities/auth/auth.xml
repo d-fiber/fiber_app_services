@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<capability name="auth" enabled="true">
-    <role name="user">
-        <phonePrefixes>
-            <phonePrefix>+33</phonePrefix>
-        </phonePrefixes>
-    </role>
-</capability>
