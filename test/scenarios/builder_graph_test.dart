@@ -67,7 +67,7 @@ void main() {
           scenario: 'one',
           body:
               'await Services.initialize(); Services.clock; '
-              'await Services.reset();',
+              'await Services.dispose();',
         ),
       );
 

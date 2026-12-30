@@ -353,7 +353,7 @@ final class Daemon {
   /// what depends on the network only.
   ///
   /// It is [debugOverride] with an unknown app and hardware.
-  /// `FiberServices.reset()` removes it; a test that starts no services
+  /// `FiberServices.dispose()` removes it; a test that starts no services
   /// removes it in its tear-down with `debugOverride(null)`.
   ///
   /// ```dart

@@ -42,7 +42,7 @@ void main() {
   test('the launch count is kept from one launch to the next', () async {
     final storage = MemoryPreferencesStorage();
     await FiberServices.startForTest(preferences: storage);
-    await FiberServices.reset();
+    await FiberServices.dispose();
 
     await FiberServices.startForTest(preferences: storage);
 

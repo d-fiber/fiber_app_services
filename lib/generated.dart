@@ -38,10 +38,9 @@
 /// ```
 library;
 
+export 'package:fiber_core_services/generated.dart';
 export 'package:fiber_services/src/permissions/models/permission_kind.dart' show PermissionKind;
 export 'package:fiber_services/src/preferences/codecs/preference_object_codecs.dart' show registerPreferenceObjectCodec;
-export 'package:fiber_services/src/service/scope/lifecycle_callbacks.dart';
-export 'package:fiber_services/src/service/scope/service_scope.dart';
-export 'package:fiber_services/src/service/scope/service_slot.dart';
+export 'package:fiber_services/src/service/scope/app_scope_hooks.dart';
 export 'package:fiber_services/src/service/startup/background_startup.dart' show runBackgroundJobs;
 export 'package:fiber_services/src/service/startup/services_startup.dart';

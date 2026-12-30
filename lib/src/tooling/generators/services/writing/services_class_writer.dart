@@ -35,7 +35,7 @@ import 'package:fiber_services/src/tooling/generators/services/writing/facade_gr
 import 'package:fiber_services/src/tooling/generators/services/writing/service_slots.dart';
 
 /// Writes the generated `Services`: one slot per service of a
-/// [ServiceGraph], `initialize()`, which creates them, `reset()`,
+/// [ServiceGraph], `initialize()`, which creates them, `dispose()`,
 /// `isInitialized` and `register()`, then the getters of the root folder.
 final class ServicesClassWriter {
   /// The services to create.
@@ -75,7 +75,10 @@ final class ServicesClassWriter {
 /// `Services.app.localization`. The services are ready to read once
 /// `FiberServices.initialize()` completed.
 abstract final class Services {
-  static final ServiceScope _scope = ServiceScope();
+  static final ServiceScope _scope = ServiceScope(
+    remedy: 'await FiberServices.initialize() in main before runApp, or Services.initialize() in a test, first',
+    hooks: AppScopeHooks(),
+  );
 
 $_slotFields
 $_initializeDoc
@@ -84,9 +87,9 @@ $_initializeDoc
   static Future<void> _create() async {
 ${CreationWriter(graph: _graph, slots: _slots, initializers: _initializers).body}  }
 
-$_resetDoc
+$_disposeDoc
   @visibleForTesting
-  static Future<void> reset() => _scope.reset();
+  static Future<void> dispose() => _scope.dispose();
 
 $_isInitializedDoc
   static Observable<bool> get isInitialized => _scope.isInitialized;
@@ -116,7 +119,7 @@ ${_facades.getters(_slots)}}
         (service) =>
             '''
     if (T == ${service.typeName}) {
-      ${_slots.nameOf(service)}.set(service as ${service.typeName});
+      ${_slots.nameOf(service)}.set(service: service as ${service.typeName});
       return;
     }
 ''',
@@ -135,7 +138,7 @@ const String _initializeDoc = '''
   ///
   /// ```dart
   /// await Services.initialize();
-  /// addTearDown(Services.reset);
+  /// addTearDown(Services.dispose);
   ///
   /// Services.app.localization.language;
   /// ```
@@ -145,22 +148,21 @@ const String _initializeDoc = '''
   /// time its getter is read.
   ///
   /// When a service throws, from its constructor or its `initialize()`, the
-  /// services already started are forgotten and the error is thrown, so a
+  /// services already started are disposed of and the error is thrown, so a
   /// later call starts again from scratch. Calling it again while it runs
   /// completes with the first call.
   ///
   /// Throws a [ServiceAlreadyRegisteredError] when a service is already
   /// there, created by an earlier call or put by [register].''';
 
-/// The documentation of the generated `Services.reset()`.
-const String _resetDoc = '''
-  /// Forgets every service and every fake of [register], so that the next
+/// The documentation of the generated `Services.dispose()`.
+const String _disposeDoc = '''
+  /// Disposes of every service, the last created first, through its
+  /// `dispose()`, and forgets every fake of [register], so that the next
   /// test starts again from none.
   ///
-  /// Nothing is called on the services: a service lives as long as the app,
-  /// and a timer or a socket it opened stays open, so a test replaces such a
-  /// service with a fake. The getters throw after it, until [initialize]
-  /// runs again.''';
+  /// A service can still use the services it needs in its `dispose()`. The
+  /// getters throw after it, until [initialize] runs again.''';
 
 /// The documentation of the generated `Services.isInitialized`.
 const String _isInitializedDoc = '''
@@ -168,7 +170,7 @@ const String _isInitializedDoc = '''
   /// changes.
   ///
   /// It is `false` before [initialize] completes, after a failed one, after
-  /// [reset], and when only fakes of [register] are there.
+  /// [dispose], and when only fakes of [register] are there.
   ///
   /// ```dart
   /// Services.isInitialized.value;               // false
@@ -184,7 +186,7 @@ const String _registerDoc = '''
   ///
   /// ```dart
   /// Services.register<NetworkService>(service: FakeNetworkService());
-  /// addTearDown(Services.reset);
+  /// addTearDown(Services.dispose);
   /// ```
   ///
   /// Throws a [ServiceNotRegistrableError] when no service is read as [T],

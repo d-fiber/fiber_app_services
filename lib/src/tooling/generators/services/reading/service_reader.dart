@@ -48,7 +48,7 @@ import 'package:source_gen/source_gen.dart';
 final class ServiceReader {
   /// Finds `@Service()`, by name so that the builder does not load the
   /// package it reads.
-  static const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_services');
+  static const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_core_services');
 
   /// `Service(`, also behind an import prefix as in `@app.Service()`, or a
   /// `part` directive, whose file may hold a service.

@@ -1,3 +1,21 @@
+## 13.0.0
+
+### Breaking changes
+
+* `@Service`, `ServiceImpl`, the `ServiceSetupError` errors, `ServiceScope` and `ServiceSlot` come from the new package `fiber_core_services`, shared with `fiber_backend_services`. `package:fiber_services/fiber_services.dart` and `package:fiber_services/generated.dart` still export them, so the imports of an app do not change.
+* `Services.reset()` and `FiberServices.reset()` are now `Services.dispose()` and `FiberServices.dispose()`, and `FiberServicesTestBed.start` takes `dispose:` instead of `reset:`. `ServicesStartup.reset` is `ServicesStartup.dispose`.
+* The services are now disposed of rather than forgotten. `ServiceImpl` has a `dispose()`, which does nothing unless a service overrides it, and `Services.dispose()` calls it on each service, the last created first, so a service can still use the services it needs in its `dispose()`. Before, nothing was called on a service and a timer or a socket it opened stayed open.
+* The tools of a service, `log`, `analytika`, `jobs`, `events`, `daemon` and `permissions`, are members of `ServiceToolsExtension` on `ServiceImpl` instead of the class itself. A service reads them as before.
+* `ServiceSlot.set` takes the service by name: `set(service: fake)`.
+* `fiber_services_lints` 7.2.0 or later is needed: it reads the services of `fiber_core_services`. `package:fiber_services/lints.yaml` asks for it.
+
+### Migration
+
+1. Run `dart run fiber_services:build` to write `lib/gen/services.g.dart` again.
+2. Replace `Services.reset` with `Services.dispose` and `FiberServices.reset` with `FiberServices.dispose`, in the tests as in the code.
+3. Check every service that already declares a method `dispose()`: it now overrides `ServiceImpl.dispose`, so `Services.dispose()` calls it. Add `@override`, and make sure it can run once the app or the test stops. A service that closed its timers and sockets by hand in a test's tear-down can close them in `dispose()` instead.
+4. A service written `implements ServiceImpl` is refused: extend it, as `ServiceImpl` is a `base` class.
+
 ## 12.0.2
 
 * The start of the services no longer waits for the system side of the background jobs in profile and release builds (#111). On Android, that first call on the platform channel waits for the main thread, still busy showing the activity, and delayed the first frame. What the app misses for the background jobs is still written to the logs. Debug builds still wait for it and throw `JobsErrorCode.backgroundNotConfigured`. A plan of wakes goes out on the same channel afterwards, so it reaches the system side after the entry point, and `Jobs.dispose()` waits for a connection still under way.

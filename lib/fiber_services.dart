@@ -74,6 +74,7 @@
 /// same.
 library;
 
+export 'package:fiber_core_services/fiber_core_services.dart';
 export 'package:fiber_database/fiber_database.dart';
 export 'package:fiber_env/fiber_env.dart';
 export 'package:fiber_json/fiber_json.dart';
@@ -195,10 +196,8 @@ export 'package:fiber_services/src/preferences/preferences.dart';
 export 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
 export 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
 export 'package:fiber_services/src/preferences/store/preferences_store.dart';
-export 'package:fiber_services/src/service/errors/service_setup_error.dart';
 export 'package:fiber_services/src/service/initialize.dart';
-export 'package:fiber_services/src/service/service.dart';
-export 'package:fiber_services/src/service/service_impl.dart' hide disposeService, initializeService;
+export 'package:fiber_services/src/service/service_tools.dart';
 export 'package:fiber_services_analytika/fiber_services_analytika.dart';
 export 'package:fiber_services_blackbox/fiber_services_blackbox.dart';
 export 'package:fiber_services_chrono/fiber_services_chrono.dart';

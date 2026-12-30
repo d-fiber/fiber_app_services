@@ -204,7 +204,7 @@ final class PermissionReader extends RecursiveAstVisitor<void> {
   static bool _isPermissionsGetter(Element? element) =>
       element is GetterElement &&
       element.name == 'permissions' &&
-      element.enclosingElement.name == 'ServiceImpl' &&
+      element.enclosingElement.name == 'ServiceToolsExtension' &&
       _isOfFiber(element);
 
   static bool _isPart(Element? element) =>

@@ -27,187 +27,29 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'dart:async';
-
+import 'package:fiber_core_services/fiber_core_services.dart';
 import 'package:fiber_log/fiber_log.dart';
-import 'package:fiber_observable/fiber_observable.dart';
 import 'package:fiber_services/src/device/daemon.dart';
 import 'package:fiber_services/src/events/events_writer.dart';
 import 'package:fiber_services/src/jobs/access/writing/jobs_writer.dart';
 import 'package:fiber_services/src/permissions/parts/permission_part.dart';
 import 'package:fiber_services/src/permissions/permissions.dart';
 import 'package:fiber_services_analytika/fiber_services_analytika.dart';
-import 'package:meta/meta.dart';
 
-/// The base of every class annotated with `@Service()`.
+/// The tools every service of an app uses: [log], [analytika], [jobs],
+/// [events], [daemon] and [permissions].
 ///
-/// It gives a service one moment to override, [initialize], to get ready
-/// before anything reads it, tells when it is ready with [isInitialized],
-/// and hands it the tools every service uses: [log], [analytika], [jobs],
-/// [events] and [daemon].
-///
-/// Each service exists once, and is read through the type it implements,
-/// never as a `ServiceImpl`: the class below is read as a `NetworkService`.
+/// A service reads them as its own members, without `this.`, since it
+/// extends `ServiceImpl`:
 ///
 /// ```dart
-/// abstract interface class NetworkService {
-///   Observable<bool> get isOnline;
-/// }
-///
 /// @Service()
-/// final class NetworkServiceImpl extends ServiceImpl implements NetworkService {
-///   final ObservableBoolean _isOnline = ObservableBoolean();
-///
+/// final class CartServiceImpl extends ServiceImpl implements CartService {
 ///   @override
-///   Observable<bool> get isOnline => _isOnline.observable();
-///
-///   @override
-///   Future<void> initialize() async => listenToNetwork();
-/// }
-///
-/// extension on NetworkServiceImpl {
-///   void listenToNetwork() => daemon.network.stream.listen(onNetwork);
-///
-///   void onNetwork(DeviceNetwork network) => _isOnline.value = network.isOnline;
+///   Future<void> initialize() async => log.info(message: 'Cart ready.');
 /// }
 /// ```
-///
-/// A service lives as long as the app: what it sets up in [initialize],
-/// such as a subscription, a timer or its tables, stays until the app is
-/// killed, and nothing disposes it. A subscription started once in
-/// [initialize] is therefore kept in no field, as above. In a test,
-/// `Services.reset()` ends what [initialize] follows on [daemon] and the
-/// listens of [events], so the next test does not reach this instance. A
-/// test that must not leave a timer or a socket behind replaces the
-/// service with a fake through `Services.register()`.
-///
-/// Only a subscription that starts again, on another source, keeps a
-/// field: the old one is cancelled and the field emptied before the next
-/// one starts.
-///
-/// ```dart
-/// extension on ChatServiceImpl {
-///   Future<void> listenToRoom(RoomId room) async {
-///     await _roomSub?.cancel();
-///     _roomSub = null;
-///     _roomSub = _rooms.messagesOf(room).listen(onMessage);
-///   }
-/// }
-/// ```
-///
-/// A value that has to be awaited, such as the version of the app, is read
-/// in [initialize] into a `late final` field. Nothing reads the service
-/// before its [initialize] completes, so the rest of the app reads that
-/// value without `await`:
-///
-/// ```dart
-/// abstract interface class PackageInfoService {
-///   String get version;
-/// }
-///
-/// @Service()
-/// final class PackageInfoServiceImpl extends ServiceImpl implements PackageInfoService {
-///   late final PackageInfo _info;
-///
-///   @override
-///   String get version => _info.version;
-///
-///   @override
-///   Future<void> initialize() => readInfo();
-/// }
-///
-/// extension on PackageInfoServiceImpl {
-///   Future<void> readInfo() async => _info = await PackageInfo.fromPlatform();
-/// }
-/// ```
-abstract base class ServiceImpl {
-  final ObservableBoolean _isInitialized = ObservableBoolean();
-
-  /// The run of [initialize] or of the forgetting under way, `null` once
-  /// it ended: nothing awaits a future that already ended, which would
-  /// answer in the zone it was made in, such as the fake zone of a widget
-  /// test.
-  Future<void>? _setup;
-  Future<void>? _teardown;
-
-  /// A service with nothing to prepare, until a subclass overrides
-  /// [initialize].
-  ServiceImpl();
-
-  /// Prepares this service, once, before anything reads it: loads its data,
-  /// adds its listeners, starts its timers.
-  ///
-  /// The generated `Services.initialize()` runs it once; [isInitialized]
-  /// turns `true` when it completes, and `false` again on
-  /// `Services.reset()`. The services that need this one are created only
-  /// once it completes. Services that do not need one another run their
-  /// [initialize] at the same time, so one must not count on another having
-  /// run; `@Service(order:)` sets that order when it matters. A lazy service
-  /// cannot override it.
-  Future<void> initialize() async {}
-
-  /// Whether [initialize] completed: `true` once it did, `false` again on
-  /// `Services.reset()`.
-  ///
-  /// ```dart
-  /// if (cart.isInitialized.value) showTotal();
-  /// ```
-  Observable<bool> get isInitialized => _isInitialized.observable();
-
-  /// Runs [initialize] once: a second call while it runs gives the same
-  /// future, and one after it completed does nothing.
-  Future<void> _initializeOnce() {
-    final running = _setup;
-    if (running != null) return running;
-    if (_isInitialized.isTrue && _teardown == null) return Future<void>.value();
-    final done = Completer<void>();
-    _setup = done.future;
-    unawaited(_runInitialize(done));
-    return done.future;
-  }
-
-  /// Turns [isInitialized] `false` again, once the services forget this
-  /// one. Nothing else is undone: a service lives as long as the app.
-  Future<void> _disposeOnce() {
-    final running = _teardown;
-    if (running != null) return running;
-    if (_setup == null && _isInitialized.isFalse) return Future<void>.value();
-    final done = Completer<void>();
-    _teardown = done.future;
-    unawaited(_runDispose(done));
-    return done.future;
-  }
-
-  Future<void> _runInitialize(Completer<void> done) async {
-    try {
-      final teardown = _teardown;
-      if (teardown != null) await _ended(teardown);
-      await initialize();
-      _setup = null;
-      _isInitialized.set(true);
-      done.complete();
-    } on Object catch (error, stackTrace) {
-      _setup = null;
-      done.completeError(error, stackTrace);
-    }
-  }
-
-  Future<void> _runDispose(Completer<void> done) async {
-    final setup = _setup;
-    if (setup != null) await _ended(setup);
-    _isInitialized.set(false);
-    _teardown = null;
-    done.complete();
-  }
-
-  static Future<void> _ended(Future<void> running) async {
-    try {
-      await running;
-    } on Object {
-      return;
-    }
-  }
-
+extension ServiceToolsExtension on ServiceImpl {
   /// Writes to the logs of the app from this service:
   ///
   /// ```dart
@@ -272,7 +114,7 @@ abstract base class ServiceImpl {
   /// events.payments.paymentSucceeded.listen((paymentSucceeded) => _paidOrders.add(paymentSucceeded.orderId));
   /// ```
   ///
-  /// A service listens once, from its [initialize], and keeps the listen in no
+  /// A service listens once, from its `initialize()`, and keeps the listen in no
   /// field: the listens are closed when the services stop. The app neither
   /// sends nor listens to the events.
   EventsWriter get events => const EventsWriter();
@@ -321,13 +163,3 @@ abstract base class ServiceImpl {
   /// them. A test sets the answers of the user with `bed.permissions`.
   Permissions get permissions => Permissions.instance;
 }
-
-/// Runs the [ServiceImpl.initialize] of [implementation] once, so that its
-/// `isInitialized` turns `true` when it completes.
-@internal
-Future<void> initializeService(ServiceImpl implementation) => implementation._initializeOnce();
-
-/// Turns the `isInitialized` of [implementation] `false` again, once the
-/// services forget it.
-@internal
-Future<void> disposeService(ServiceImpl implementation) => implementation._disposeOnce();

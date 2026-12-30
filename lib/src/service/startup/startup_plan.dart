@@ -29,6 +29,7 @@
 
 import 'package:fiber_blackbox/fiber_blackbox.dart';
 import 'package:fiber_chrono/fiber_chrono.dart';
+import 'package:fiber_core_services/generated.dart' show CreateServices;
 import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
@@ -36,7 +37,6 @@ import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
 import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
 import 'package:fiber_services/src/permissions/models/permission_kind.dart';
 import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/service/scope/lifecycle_callbacks.dart';
 import 'package:meta/meta.dart';
 import 'package:sqlite3/common.dart';
 

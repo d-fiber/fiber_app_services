@@ -21,7 +21,7 @@ import 'package:fiber_services/fiber_services.dart'
         Observable,
         PreferencesStorage,
         ServiceNotRegistrableError;
-import 'package:fiber_services/generated.dart' show ServiceScope, ServiceSlot, ServicesStartup;
+import 'package:fiber_services/generated.dart' show AppScopeHooks, ServiceScope, ServiceSlot, ServicesStartup;
 import 'package:fiber_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -32,7 +32,10 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 /// `Services.app.localization`. The services are ready to read once
 /// `FiberServices.initialize()` completed.
 abstract final class Services {
-  static final ServiceScope _scope = ServiceScope();
+  static final ServiceScope _scope = ServiceScope(
+    remedy: 'await FiberServices.initialize() in main before runApp, or Services.initialize() in a test, first',
+    hooks: AppScopeHooks(),
+  );
 
   static final ServiceSlot<ReadyService> _ready = _scope.slot();
 
@@ -44,7 +47,7 @@ abstract final class Services {
   ///
   /// ```dart
   /// await Services.initialize();
-  /// addTearDown(Services.reset);
+  /// addTearDown(Services.dispose);
   ///
   /// Services.app.localization.language;
   /// ```
@@ -54,7 +57,7 @@ abstract final class Services {
   /// time its getter is read.
   ///
   /// When a service throws, from its constructor or its `initialize()`, the
-  /// services already started are forgotten and the error is thrown, so a
+  /// services already started are disposed of and the error is thrown, so a
   /// later call starts again from scratch. Calling it again while it runs
   /// completes with the first call.
   ///
@@ -79,21 +82,20 @@ abstract final class Services {
     await _ready.start(service: $ready, implementation: $ready);
   }
 
-  /// Forgets every service and every fake of [register], so that the next
+  /// Disposes of every service, the last created first, through its
+  /// `dispose()`, and forgets every fake of [register], so that the next
   /// test starts again from none.
   ///
-  /// Nothing is called on the services: a service lives as long as the app,
-  /// and a timer or a socket it opened stays open, so a test replaces such a
-  /// service with a fake. The getters throw after it, until [initialize]
-  /// runs again.
+  /// A service can still use the services it needs in its `dispose()`. The
+  /// getters throw after it, until [initialize] runs again.
   @visibleForTesting
-  static Future<void> reset() => _scope.reset();
+  static Future<void> dispose() => _scope.dispose();
 
   /// Whether the services are created and ready to read, now and as it
   /// changes.
   ///
   /// It is `false` before [initialize] completes, after a failed one, after
-  /// [reset], and when only fakes of [register] are there.
+  /// [dispose], and when only fakes of [register] are there.
   ///
   /// ```dart
   /// Services.isInitialized.value;               // false
@@ -108,7 +110,7 @@ abstract final class Services {
   ///
   /// ```dart
   /// Services.register<NetworkService>(service: FakeNetworkService());
-  /// addTearDown(Services.reset);
+  /// addTearDown(Services.dispose);
   /// ```
   ///
   /// Throws a [ServiceNotRegistrableError] when no service is read as [T],
@@ -116,7 +118,7 @@ abstract final class Services {
   /// already there.
   static void register<T extends Object>({required T service}) {
     if (T == ReadyService) {
-      _ready.set(service as ReadyService);
+      _ready.set(service: service as ReadyService);
       return;
     }
     throw ServiceNotRegistrableError(T);
@@ -206,7 +208,7 @@ abstract final class FiberServices {
   ///   database: sqlite3.openInMemory(),
   ///   logDevice: const LogDeviceSource.none(),
   /// );
-  /// addTearDown(FiberServices.reset);
+  /// addTearDown(FiberServices.dispose);
   /// ```
   ///
   /// [startForTest] does all of it in one line.
@@ -221,7 +223,7 @@ abstract final class FiberServices {
     @visibleForTesting PreferencesStorage? preferences,
   }) => ServicesStartup.initialize(
     createServices: Services.initialize,
-    resetServices: Services.reset,
+    disposeServices: Services.dispose,
     log: log,
     jobs: jobs,
     chrono: chrono,
@@ -235,7 +237,7 @@ abstract final class FiberServices {
   );
 
   /// Whether the app is started, now and as it changes: `false` before
-  /// [initialize] completes, after a failed one and after [reset].
+  /// [initialize] completes, after a failed one and after [dispose].
   ///
   /// ```dart
   /// FiberServices.isInitialized.value;               // false
@@ -248,16 +250,15 @@ abstract final class FiberServices {
   /// Puts everything [initialize] started back as before it, so that the
   /// next test starts from scratch.
   ///
-  /// The jobs stop first, then the services are forgotten, without anything
-  /// called on them, then the logs, the preferences and the analytics stop.
-  /// What the device reported is forgotten and the database closes, even
-  /// when a service still holds its tables. A timer or a socket a service
-  /// opened stays open: a test replaces such a service with a fake. Does
-  /// nothing before [initialize].
+  /// The jobs stop first, then the services are disposed of, the last
+  /// created first, through their `dispose()`, then the logs, the
+  /// preferences and the analytics stop. What the device reported is
+  /// forgotten and the database closes, even when a service still holds its
+  /// tables. Does nothing before [initialize].
   @visibleForTesting
-  static Future<void> reset() => ServicesStartup.reset(Services.reset);
+  static Future<void> dispose() => ServicesStartup.dispose(Services.dispose);
 
-  /// Starts every service in memory for the current test, and [reset]s them
+  /// Starts every service in memory for the current test, and disposes of them
   /// when it ends: the one way to start them in a test.
   ///
   /// The database, the keys and the preferences live in memory, the device
@@ -273,7 +274,7 @@ abstract final class FiberServices {
   /// });
   /// ```
   ///
-  /// In a widget test, give [tester]: the start and the reset then run in
+  /// In a widget test, give [tester]: the start and the disposal then run in
   /// `tester.runAsync`, in real time, which the database and the jobs need.
   ///
   /// ```dart
@@ -301,7 +302,7 @@ abstract final class FiberServices {
       logDevice: bed.logDevice,
       preferences: bed.preferences,
     ),
-    reset: reset,
+    dispose: dispose,
     tester: tester,
     preferences: preferences,
     log: log,

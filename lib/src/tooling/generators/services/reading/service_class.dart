@@ -39,7 +39,10 @@ import 'package:source_gen/source_gen.dart';
 final class ServiceClass {
   /// Finds `ServiceImpl`, which every service extends, by name so that the
   /// builder does not load the package it reads.
-  static const TypeChecker _serviceImpl = TypeChecker.typeNamedLiterally('ServiceImpl', inPackage: 'fiber_services');
+  static const TypeChecker _serviceImpl = TypeChecker.typeNamedLiterally(
+    'ServiceImpl',
+    inPackage: 'fiber_core_services',
+  );
 
   /// The class, as the analyzer resolved it.
   final ClassElement element;

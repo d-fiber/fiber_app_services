@@ -113,7 +113,7 @@ void main() {
     expect(names, isEmpty);
   });
 
-  test('debugNetwork makes the device report the network alone, until the reset', () async {
+  test('debugNetwork makes the device report the network alone, until the dispose', () async {
     // Arrange
     await FiberServices.startForTest();
 

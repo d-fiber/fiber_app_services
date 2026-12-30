@@ -29,6 +29,7 @@
 
 import 'dart:ui';
 
+import 'package:fiber_core_services/generated.dart' show release;
 import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_services/src/device/adapters/daemon_log_device.dart';
@@ -42,7 +43,6 @@ import 'package:fiber_services/src/jobs/definition/requirements/job_requirements
 import 'package:fiber_services/src/jobs/execution/engine/jobs_environment.dart';
 import 'package:fiber_services/src/jobs/scheduling/wake_diagnostics.dart';
 import 'package:fiber_services/src/jobs/support/log/job_log.dart';
-import 'package:fiber_services/src/service/scope/release.dart';
 import 'package:fiber_services_blackbox/fiber_services_blackbox.dart';
 import 'package:fiber_services_chrono/fiber_services_chrono.dart';
 import 'package:flutter/widgets.dart';

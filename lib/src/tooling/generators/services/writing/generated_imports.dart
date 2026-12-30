@@ -72,7 +72,7 @@ const String _generatedCode = 'the generated code';
 /// it the generated code always writes.
 const String _generated = 'package:fiber_services/generated.dart';
 
-const List<String> _generatedNames = ['ServiceScope', 'ServiceSlot', 'ServicesStartup'];
+const List<String> _generatedNames = ['AppScopeHooks', 'ServiceScope', 'ServiceSlot', 'ServicesStartup'];
 
 /// The prefix of each library that declares one of [jobs], one per library
 /// in the order of their URIs: the `JobType` of two libraries never meet in

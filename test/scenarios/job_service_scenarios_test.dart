@@ -64,8 +64,8 @@ void main() {
   tearDown(() async {
     Daemon.instance.debugOverride(null);
     await Jobs.dispose();
-    await Services.reset();
-    await FiberServices.reset();
+    await Services.dispose();
+    await FiberServices.dispose();
     await Database.dispose();
   });
 

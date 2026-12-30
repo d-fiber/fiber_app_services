@@ -45,7 +45,7 @@ void main() {
   test('reset forgets the services', () async {
     await FiberServices.startForTest();
 
-    await Services.reset();
+    await Services.dispose();
 
     expect(() => Services.clock, throwsA(isA<NotInitializedError>()));
   });

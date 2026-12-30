@@ -61,7 +61,7 @@ abstract interface class PreferencesStorage {
   /// reports `false` from `set`.
   StoredJsonAtKey key(String key);
 
-  /// Releases what this storage holds, on `FiberServices.reset()`. It is
+  /// Releases what this storage holds, on `FiberServices.dispose()`. It is
   /// not read after.
   Future<void> dispose();
 }

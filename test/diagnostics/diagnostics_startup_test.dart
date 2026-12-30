@@ -50,7 +50,7 @@ void main() {
   setUp(StartupJournal.reset);
   tearDown(() async {
     StartupJournal.reset();
-    await FiberServices.reset();
+    await FiberServices.dispose();
     await Database.dispose();
   });
 
@@ -91,13 +91,13 @@ void main() {
     expect(crash.message, 'Bad state: lost cart');
   });
 
-  test('the options reach the timings and the crashes, which stop with the reset', () async {
+  test('the options reach the timings and the crashes, which stop with the dispose', () async {
     // Arrange
     await _startFiber(chrono: const ChronoOptions(isEnabled: false), blackbox: const BlackboxOptions(isEnabled: false));
     final whileStarted = [Chrono.isRecording.value, Blackbox.isRecording.value];
 
     // Act
-    await FiberServices.reset();
+    await FiberServices.dispose();
 
     // Assert
     expect(whileStarted, [false, false]);

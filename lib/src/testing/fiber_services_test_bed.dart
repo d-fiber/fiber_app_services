@@ -82,7 +82,7 @@ final class FiberServicesTestBed {
 
   /// Starts the services with [initialize], the generated
   /// `FiberServices.initialize`, on a new database in memory, and stops
-  /// them with [reset] at the end of the test.
+  /// them with [dispose] at the end of the test.
   ///
   /// Give [preferences] to start with stored values. The logs are not
   /// printed unless [log] says so. The jobs run on the real clock: set
@@ -95,15 +95,15 @@ final class FiberServicesTestBed {
   /// reads them with `sent`, such as
   /// `Services.analytika.payment.succeeded.sent`.
   ///
-  /// In a widget test, give [tester]: the start and the reset then run in
+  /// In a widget test, give [tester]: the start and the disposal then run in
   /// `tester.runAsync`, on the real clock the database and the jobs need,
   /// and not on the fake clock of the test.
   ///
   /// The generated `FiberServices.startForTest` calls it with the
-  /// `initialize` and `reset` of the package.
+  /// `initialize` and `dispose` of the package.
   static Future<FiberServicesTestBed> start({
     required FiberServicesInitialize initialize,
-    required FiberServicesReset reset,
+    required FiberServicesDispose dispose,
     WidgetTester? tester,
     MemoryPreferencesStorage? preferences,
     LogOptions log = const LogOptions(isPrintingToConsole: false),
@@ -115,11 +115,11 @@ final class FiberServicesTestBed {
     captureTracksForTest();
     addTearDown(stopCapturingTracksForTest);
     if (tester == null) {
-      addTearDown(reset);
+      addTearDown(dispose);
       await initialize(bed);
       return bed;
     }
-    addTearDown(() => tester.runAsync(reset));
+    addTearDown(() => tester.runAsync(dispose));
     await tester.runAsync(() => initialize(bed));
     return bed;
   }
