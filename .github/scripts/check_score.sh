@@ -24,7 +24,7 @@ jq -r '.report.sections[] | select(.grantedPoints < .maxPoints) | .summary' "$re
 pubspec="$(jq -r '.report.sections[] | select(.id == "convention") | .summary' "$report" \
   | awk '/^### / { inside = ($0 == "### [x] 0/10 points: Provide a valid `pubspec.yaml`") } inside')"
 issues="$(grep -c '^<summary>$' <<< "$pubspec" || true)"
-reason="$(grep -A1 '^<summary>$' <<< "$pubspec" | sed -n 2p)"
+reason="$(grep -A1 '^<summary>$' <<< "$pubspec" | sed -n 2p || true)"
 renamed=false
 if [[ "$issues" -eq 1 && "$reason" == "Failed to verify repository URL." ]] \
   && grep -qxF "*Repository has no matching \`pubspec.yaml\` with \`name: $name\`.*" <<< "$pubspec"; then
