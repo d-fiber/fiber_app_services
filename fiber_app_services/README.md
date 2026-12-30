@@ -1,3 +1,5 @@
+> **fiber_services is now [fiber_app_services](https://pub.dev/packages/fiber_app_services).** 12.0.3 is the last version of fiber_services. Depend on `fiber_app_services: ^13.0.0` instead: the migration is in the [changelog](https://pub.dev/packages/fiber_services/changelog).
+
 <h1 align="center">fiber_services</h1>
 
 <p align="center">

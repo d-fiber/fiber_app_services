@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fiber_services-12.x]
     types: [opened, edited, reopened, synchronize]
   push:
     branches: [main]
@@ -118,7 +118,11 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub global activate pana
-      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" fiber_app_services
+      - run: dart pub global run pana --no-warning --json fiber_app_services > "$RUNNER_TEMP/pana.json"
+      - env:
+          EVENT: ${{ github.event_name }}
+        working-directory: fiber_app_services
+        run: bash ../.github/scripts/check_score.sh "$RUNNER_TEMP/pana.json" "$MAXIMUM_MISSING_POINTS" "$EVENT"
 
   docs:
     name: API documentation of fiber_app_services

@@ -1,3 +1,15 @@
+## 12.0.3
+
+* This is the last version of fiber_services: the package is now [fiber_app_services](https://pub.dev/packages/fiber_app_services), from 13.0.0 on, and fiber_services gets no further versions. 12.0.3 changes no code. The changes of 13.0.0 are in [its changelog](https://pub.dev/packages/fiber_app_services/changelog).
+
+### Migration to fiber_app_services 13.0.0
+
+1. In `pubspec.yaml`, replace `fiber_services: ^12.0.0` with `fiber_app_services: ^13.0.0`. Replace `package:fiber_services/` with `package:fiber_app_services/` in the imports and in `analysis_options.yaml`, and `package:fiber_services/fiber_services.dart` with `package:fiber_app_services/fiber_app_services.dart`. On iOS, for a package with background jobs, `dart run fiber_app_services:fix` turns the `import fiber_services` of `AppDelegate.swift` into `import fiber_app_services`.
+2. Run `dart run fiber_app_services:build` to write `lib/gen/services.g.dart` again.
+3. Replace `Services.reset` with `Services.dispose` and `FiberServices.reset` with `FiberServices.dispose`, in the tests as in the code.
+4. Check every service that already declares a method `dispose()`: it now overrides `ServiceImpl.dispose`, so `Services.dispose()` calls it. Add `@override`, and make sure it can run once the app or the test stops. A service that closed its timers and sockets by hand in a test's tear-down can close them in `dispose()` instead.
+5. A service written `implements ServiceImpl` is refused: extend it, as `ServiceImpl` is a `base` class.
+
 ## 12.0.2
 
 * The start of the services no longer waits for the system side of the background jobs in profile and release builds (#111). On Android, that first call on the platform channel waits for the main thread, still busy showing the activity, and delayed the first frame. What the app misses for the background jobs is still written to the logs. Debug builds still wait for it and throw `JobsErrorCode.backgroundNotConfigured`. A plan of wakes goes out on the same channel afterwards, so it reaches the system side after the entry point, and `Jobs.dispose()` waits for a connection still under way.
