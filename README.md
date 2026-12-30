@@ -1,4 +1,4 @@
-<h1 align="center">fiber_services</h1>
+<h1 align="center">fiber_app_services</h1>
 
 <p align="center">
   <strong>The services side of a Fiber app in one dependency.</strong>
@@ -15,7 +15,7 @@
   <a href="https://github.com/d-fiber/fiber_app">fiber_app</a>
 </p>
 
-Services created from your `@Service` classes, typed preferences, a persistent job queue, the device, and the commands and test doubles that go with them. `fiber_services` is the only dependency of the services package of a Fiber project. The Flutter app never imports it: it depends on [fiber_app](https://github.com/d-fiber/fiber_app) and reads your services through your services package.
+Services created from your `@Service` classes, typed preferences, a persistent job queue, the device, and the commands and test doubles that go with them. `fiber_app_services` is the only dependency of the services package of a Fiber project. The Flutter app never imports it: it depends on [fiber_app](https://github.com/d-fiber/fiber_app) and reads your services through your services package.
 
 |             | Android | iOS   | Linux | macOS  | Web | Windows |
 |-------------|---------|-------|-------|--------|-----|---------|
@@ -34,22 +34,22 @@ Services created from your `@Service` classes, typed preferences, a persistent j
 
 ## Installation
 
-Add `fiber_services` from pub.dev to the services package of the project, next to the `fiber_app` of its apps:
+Add `fiber_app_services` from pub.dev to the services package of the project, next to the `fiber_app` of its apps:
 
 ```sh
-flutter pub add fiber_services
+flutter pub add fiber_app_services
 ```
 
 The `analysis_options.yaml` of the services package turns on the rules of [fiber_services_lints](https://pub.dev/packages/fiber_services_lints):
 
 ```yaml
-include: package:fiber_services/lints.yaml
+include: package:fiber_app_services/lints.yaml
 ```
 
 ## Quick start
 
 ```dart
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 abstract interface class GreetingService {
   String greet(String name);
@@ -69,7 +69,7 @@ final class GreetingServiceImpl extends ServiceImpl implements GreetingService {
 
 A service sets itself up in `initialize()`, which the services run once, in order, and reads `isInitialized` to know it is ready. A service that is read before it is set up throws a `NotInitializedError`.
 
-`dart run fiber_services:build` writes `FiberServices` and `Services`, through which the app reads the service. On Android and iOS, the system wakes the app for its background jobs, `@Job(name: 'x', isBackground: true)`, even closed; elsewhere the jobs run while the app is open. iOS needs one line in `AppDelegate` and two keys in `Info.plist`, which `dart run fiber_services:fix` adds. On the web the database and the encrypted preferences are kept unencrypted.
+`dart run fiber_app_services:build` writes `FiberServices` and `Services`, through which the app reads the service. On Android and iOS, the system wakes the app for its background jobs, `@Job(name: 'x', isBackground: true)`, even closed; elsewhere the jobs run while the app is open. iOS needs one line in `AppDelegate` and two keys in `Info.plist`, which `dart run fiber_app_services:fix` adds. On the web the database and the encrypted preferences are kept unencrypted.
 
 ## Documentation
 

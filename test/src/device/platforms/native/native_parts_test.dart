@@ -30,17 +30,17 @@
 @TestOn('vm')
 library;
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/gen/bridge/daemon/access.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/cpu.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/data_saver.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/hdr.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/identity.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/memory.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/network.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/peripherals.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/thermal.g.dart';
-import 'package:fiber_services/src/device/platforms/native/pigeon_device_source.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/access.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/cpu.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/data_saver.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/hdr.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/identity.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/memory.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/network.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/peripherals.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/thermal.g.dart';
+import 'package:fiber_app_services/src/device/platforms/native/pigeon_device_source.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

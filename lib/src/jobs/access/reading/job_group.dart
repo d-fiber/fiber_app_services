@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/access/reading/jobs_observable.dart';
-import 'package:fiber_services/src/jobs/access/reading/same_list.dart';
-import 'package:fiber_services/src/jobs/model/job/job_info.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/mapping/job_row_views.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/jobs_observable.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/same_list.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_info.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/mapping/job_row_views.dart';
 import 'package:meta/meta.dart';
 
 /// The jobs in one [state], such as `Jobs.pending`, and how many there

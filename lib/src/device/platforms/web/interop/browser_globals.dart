@@ -29,11 +29,11 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_document.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_event_target.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_navigator.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_request_options.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_response.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_document.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_event_target.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_navigator.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_request_options.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_response.dart';
 import 'package:flutter/foundation.dart';
 
 /// The `navigator` object of the browser.

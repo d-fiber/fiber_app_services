@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/value_kind.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/value_kind.dart';
 
 /// How one field of a task is written to its JSON and read back, as Dart
 /// code of the generated registry.

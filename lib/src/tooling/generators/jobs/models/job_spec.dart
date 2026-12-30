@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_spec.dart';
 
 /// What the part of a file needs to know of one of its `@Job` classes.
 final class JobSpec {
@@ -61,7 +61,7 @@ final class JobSpec {
   /// The class [className], stored under [name], run in the background when
   /// [isBackground], scheduled at each start when [isPeriodic], whose
   /// constructor takes [params], whose file names the types of
-  /// `fiber_services` with [ownPrefix] and declares the service
+  /// `fiber_app_services` with [ownPrefix] and declares the service
   /// [serviceType].
   const JobSpec({
     required this.className,

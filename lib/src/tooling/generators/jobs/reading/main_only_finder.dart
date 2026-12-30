@@ -37,7 +37,7 @@ import 'package:analyzer/dart/element/element.dart';
 ///
 /// It reads the code of the class only, not the functions it calls, so a
 /// worker can still meet such a name deeper down:
-/// "Where tasks run" of the guide of fiber_services says what a background task may
+/// "Where tasks run" of the guide of fiber_app_services says what a background task may
 /// use.
 final class MainOnlyFinder extends RecursiveAstVisitor<void> {
   /// The folders of `package:flutter/src/` that draw the screens, and
@@ -49,11 +49,11 @@ final class MainOnlyFinder extends RecursiveAstVisitor<void> {
   static const Map<String, String> _singletons = {
     'Logan': 'package:fiber_log/',
     'Analytika': 'package:fiber_services_analytika/',
-    'Jobs': 'package:fiber_services/src/jobs/',
-    'EventHub': 'package:fiber_services/src/events/',
+    'Jobs': 'package:fiber_app_services/src/jobs/',
+    'EventHub': 'package:fiber_app_services/src/events/',
   };
 
-  /// The class the builder of `fiber_services` writes, which reaches the
+  /// The class the builder of `fiber_app_services` writes, which reaches the
   /// services of the main isolate.
   static const String _services = 'Services';
 

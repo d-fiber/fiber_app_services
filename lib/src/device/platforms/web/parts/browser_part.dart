@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
 import 'package:flutter/foundation.dart';
 
 /// One part of the device the browser reports, with its own observers.

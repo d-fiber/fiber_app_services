@@ -27,41 +27,38 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/service/scope/release.dart';
-import 'package:flutter_test/flutter_test.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_listens.dart';
+import 'package:fiber_app_services/src/events/hub/event_hub.dart';
+import 'package:fiber_core_services/generated.dart';
 
-final class _ReleaseFailed implements Exception {
-  final String step;
+/// What the services of an app add around their start and their disposal:
+/// the events are held while the services start, and what a service
+/// follows on the device from its `initialize()` ends with the services.
+///
+/// The generated `Services` gives it to its scope, as
+/// `ServiceScope(hooks: AppScopeHooks())`.
+final class AppScopeHooks extends ScopeHooks {
+  /// What the services follow on the device from their `initialize()`.
+  final DaemonListens _daemonListens = DaemonListens();
 
-  const _ReleaseFailed(this.step);
-}
+  /// Hooks with nothing followed yet.
+  AppScopeHooks();
 
-void main() {
-  test('every release runs in order, each one awaited', () async {
-    // Arrange
-    final released = <String>[];
+  /// Runs [create] with the events held, so that an event sent from an
+  /// `initialize()` reaches the services that listen from theirs, and keeps
+  /// what it follows on the device to be ended by [dispose].
+  @override
+  Future<void> create(CreateServices create) async {
+    EventHub.instance.hold();
+    await _daemonListens.run(create);
+    EventHub.instance.release();
+  }
 
-    // Act
-    await release([() async => released.add('jobs'), () => released.add('services'), () async => released.add('logs')]);
-
-    // Assert
-    expect(released, ['jobs', 'services', 'logs']);
-  });
-
-  test('a release that throws keeps none of the next ones from running, and '
-      'the first error is thrown once they all ran', () async {
-    // Arrange
-    final released = <String>[];
-
-    // Act
-    final releasing = release([
-      () => throw const _ReleaseFailed('jobs'),
-      () => released.add('services'),
-      () => throw const _ReleaseFailed('logs'),
-    ]);
-
-    // Assert
-    await expectLater(releasing, throwsA(isA<_ReleaseFailed>().having((error) => error.step, 'step', 'jobs')));
-    expect(released, ['services']);
-  });
+  /// Ends what the services follow on the device and closes the listens of
+  /// the events, so that a disposed service hears nothing more.
+  @override
+  Future<void> dispose() async {
+    _daemonListens.cancel();
+    await EventHub.instance.reset();
+  }
 }

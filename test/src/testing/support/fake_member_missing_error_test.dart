@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/testing.dart';
 
 void main() {
   test('a member a fake was not given names the fake and how to give it', () {

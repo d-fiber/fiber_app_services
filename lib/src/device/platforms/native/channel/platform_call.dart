@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/device/errors/report_daemon_error.dart';
-import 'package:fiber_services/src/device/platforms/log/platform_log.dart';
+import 'package:fiber_app_services/src/device/errors/report_daemon_error.dart';
+import 'package:fiber_app_services/src/device/platforms/log/platform_log.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

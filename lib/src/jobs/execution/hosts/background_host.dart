@@ -30,11 +30,11 @@
 import 'dart:io';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/hosts/main/main_host.dart';
-import 'package:fiber_services/src/jobs/execution/workers/worker_pool.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/jobs_options.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/hosts/main/main_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/worker_pool.dart';
 import 'package:meta/meta.dart';
 
 /// Where the background tasks of [registry] run, as [options] say:

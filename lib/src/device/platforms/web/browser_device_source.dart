@@ -27,18 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/network/network_control.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_network.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_part.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_region.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_storage.dart';
-import 'package:fiber_services/src/device/platforms/web/reads/browser_app.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/network/network_control.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_network.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_part.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_region.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_storage.dart';
+import 'package:fiber_app_services/src/device/platforms/web/reads/browser_app.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// Reads the device from the browser: the network, the storage quota of the

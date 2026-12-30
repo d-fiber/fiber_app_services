@@ -27,19 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/written_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/written_names.dart';
 
-/// The imports of the generated file that come from `fiber_services` and
+/// The imports of the generated file that come from `fiber_app_services` and
 /// Flutter, each one limited to the names the generated code writes, so
 /// that a type of the app never meets another type of the same name.
 const Map<String, List<String>> _ownImports = {
   'package:flutter/foundation.dart': ['visibleForTesting'],
-  'package:fiber_services/fiber_services.dart': [
+  'package:fiber_app_services/fiber_app_services.dart': [
     'AnalytikaDeviceSource',
     'AnalytikaWriter',
     'BlackboxOptions',
@@ -57,7 +57,7 @@ const Map<String, List<String>> _ownImports = {
     'ServiceAlreadyRegisteredError',
     'ServiceNotRegistrableError',
   ],
-  'package:fiber_services/testing.dart': ['FiberServicesTestBed', 'MemoryPreferencesStorage', 'WidgetTester'],
+  'package:fiber_app_services/testing.dart': ['FiberServicesTestBed', 'MemoryPreferencesStorage', 'WidgetTester'],
 };
 
 /// The prefix the generated file imports `lib/init.dart` with, so that the
@@ -70,9 +70,9 @@ const String _generatedCode = 'the generated code';
 
 /// The library of what the generated code alone calls, and the names of
 /// it the generated code always writes.
-const String _generated = 'package:fiber_services/generated.dart';
+const String _generated = 'package:fiber_app_services/generated.dart';
 
-const List<String> _generatedNames = ['ServiceScope', 'ServiceSlot', 'ServicesStartup'];
+const List<String> _generatedNames = ['AppScopeHooks', 'ServiceScope', 'ServiceSlot', 'ServicesStartup'];
 
 /// The prefix of each library that declares one of [jobs], one per library
 /// in the order of their URIs: the `JobType` of two libraries never meet in
@@ -92,7 +92,7 @@ Map<TypeReference, String> modelPrefixesOf(List<TypeReference> models) {
 }
 
 /// The import directives of the generated file, sorted: the libraries of
-/// `fiber_services` and Flutter with the names it writes, then every library
+/// `fiber_app_services` and Flutter with the names it writes, then every library
 /// that declares a type of [services], then each library of [jobs] behind
 /// its prefix, the library of [initializers] behind [initializersPrefix],
 /// when there are some, `traced.g.dart` with the [traced] classes, and
@@ -100,7 +100,7 @@ Map<TypeReference, String> modelPrefixesOf(List<TypeReference> models) {
 /// when [isRunningBackground].
 ///
 /// [classNames] are the classes the generated file declares, which no type
-/// can be named after either. Of the names of `fiber_services` and Flutter,
+/// can be named after either. Of the names of `fiber_app_services` and Flutter,
 /// only those [body], the code of the file, writes are shown.
 ///
 /// Throws a [SharedTypeNameError] when two of those types, or one of them and a name the generated code

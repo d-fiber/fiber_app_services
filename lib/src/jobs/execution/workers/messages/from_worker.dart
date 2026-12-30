@@ -29,7 +29,7 @@
 
 import 'dart:isolate';
 
-import 'package:fiber_services/src/jobs/definition/task/job_outcome.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_outcome.dart';
 import 'package:meta/meta.dart';
 
 /// What a worker isolate sends the main isolate.

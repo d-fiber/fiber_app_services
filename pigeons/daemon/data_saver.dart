@@ -41,7 +41,7 @@ import 'package:pigeon/pigeon.dart';
       includeErrorClass: false,
       fileSpecificClassNameComponent: 'DataSaver',
     ),
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/daemon/bridge/DataSaver.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/daemon/bridge/DataSaver.g.swift',
     swiftOptions: SwiftOptions(
       errorClassName: 'BridgeError',
       includeErrorClass: false,

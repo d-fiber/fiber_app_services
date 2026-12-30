@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/permissions/models/location_precision.dart';
+import 'package:fiber_app_services/src/permissions/models/location_use.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_setup_error.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/parts/permission_part.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/permissions/models/location_precision.dart';
-import 'package:fiber_services/src/permissions/models/location_use.dart';
-import 'package:fiber_services/src/permissions/models/permission_setup_error.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/parts/permission_part.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
 import 'package:meta/meta.dart';
 
 /// The location of the device: approximate or precise, while the app is

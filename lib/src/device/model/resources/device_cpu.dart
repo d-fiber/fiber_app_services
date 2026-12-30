@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/model/resources/cpu_architecture.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/device/model/resources/cpu_architecture.dart';
 import 'package:flutter/foundation.dart';
 
 /// The processor of a desktop, to size a pool of workers or back off while

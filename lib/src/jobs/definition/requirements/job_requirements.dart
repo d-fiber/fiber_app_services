@@ -27,18 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 
 /// Where the queue learns whether the requirements of its jobs are met: is
 /// the device online, on an unmetered network, on its charger.
 ///
 /// The queue does not read the device itself, so that it runs on any
 /// platform and in a test without native code. `FiberServices.initialize()`
-/// gives it the device the app runs on. An app without `fiber_services`
+/// gives it the device the app runs on. An app without `fiber_app_services`
 /// gives its own, or [JobRequirements.none] when no job requires anything,
 /// and a test gives `FakeJobRequirements` of
-/// `package:fiber_services/testing.dart`.
+/// `package:fiber_app_services/testing.dart`.
 ///
 /// The queue asks [supports] when a job is enqueued, and listens to the
 /// stream of [key] only while a queued job needs that requirement, to spare

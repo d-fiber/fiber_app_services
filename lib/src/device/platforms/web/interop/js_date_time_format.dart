@@ -29,7 +29,7 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_resolved_options.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_resolved_options.dart';
 import 'package:flutter/foundation.dart';
 
 /// The `Intl.DateTimeFormat` of the browser.

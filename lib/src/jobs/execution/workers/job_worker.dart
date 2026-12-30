@@ -31,17 +31,17 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/definition/options/job_workers.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_end.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/error_description.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/worker_crash.dart';
-import 'package:fiber_services/src/jobs/execution/workers/isolate/run_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/from_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/to_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/worker_start.dart';
-import 'package:fiber_services/src/jobs/execution/workers/worker_run.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/job_workers.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_end.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/error_description.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/worker_crash.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/isolate/run_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/from_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/to_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/worker_start.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/worker_run.dart';
 import 'package:fiber_services_blackbox/fiber_services_blackbox.dart';
 import 'package:flutter/foundation.dart';
 

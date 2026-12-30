@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/network/requests/request_failure.dart';
-import 'package:fiber_services/src/device/model/network/requests/request_outcome.dart';
+import 'package:fiber_app_services/src/device/model/network/requests/request_failure.dart';
+import 'package:fiber_app_services/src/device/model/network/requests/request_outcome.dart';
 
 /// Times one request and builds its `RequestOutcome`, whatever the HTTP
 /// client.
@@ -36,7 +36,7 @@ import 'package:fiber_services/src/device/model/network/requests/request_outcome
 /// Start it when the request leaves, call [markFirstByte] when the answer
 /// starts (the headers arrived), then [succeeded] or [failed]. It is what
 /// the interceptors of
-/// "Reporting the requests of the app" of the guide of fiber_services
+/// "Reporting the requests of the app" of the guide of fiber_app_services
 /// use.
 ///
 /// ```dart

@@ -86,7 +86,7 @@ void main() {
     expect(own.keys, unorderedEquals(<String>['tables', 'json', 'log', 'env', ...names]));
     for (final name in names) {
       final builder = own[name] as YamlMap;
-      expect(builder['import'], 'package:fiber_services/builder.dart');
+      expect(builder['import'], 'package:fiber_app_services/builder.dart');
       expect(builder['auto_apply'], 'dependents');
     }
     expect((own['jobs'] as YamlMap)['builder_factories'], ['jobsBuilder']);
@@ -104,7 +104,7 @@ void main() {
     final services = own['services'] as YamlMap;
 
     // Assert
-    expect(services['runs_before'], ['fiber_services|locator']);
+    expect(services['runs_before'], ['fiber_app_services|locator']);
   });
 
   test('the tables are written before the services are read', () {
@@ -115,7 +115,7 @@ void main() {
     final tables = own['tables'] as YamlMap;
 
     // Assert
-    expect(tables['runs_before'], ['fiber_services|services']);
+    expect(tables['runs_before'], ['fiber_app_services|services']);
   });
 
   test('the parts of the jobs are written before the services are read', () {
@@ -126,7 +126,7 @@ void main() {
     final jobs = own['jobs'] as YamlMap;
 
     // Assert
-    expect(jobs['runs_before'], ['fiber_services|services', 'fiber_services|locator']);
+    expect(jobs['runs_before'], ['fiber_app_services|services', 'fiber_app_services|locator']);
   });
 
   test('the parts of the analytics are written before the services are read', () {
@@ -137,7 +137,7 @@ void main() {
     final analytika = own['analytika'] as YamlMap;
 
     // Assert
-    expect(analytika['runs_before'], ['fiber_services|services', 'fiber_services|locator']);
+    expect(analytika['runs_before'], ['fiber_app_services|services', 'fiber_app_services|locator']);
     expect(analytika['build_to'], 'source');
   });
 
@@ -149,7 +149,7 @@ void main() {
     final json = own['json'] as YamlMap;
 
     // Assert
-    expect(json['runs_before'], ['fiber_services|services']);
+    expect(json['runs_before'], ['fiber_app_services|services']);
   });
 
   test('the jobs and the preferences keep a module of tables each', () {
@@ -185,7 +185,7 @@ void main() {
     final log = own['log'] as YamlMap;
 
     // Assert
-    expect(log['runs_before'], ['fiber_services|services']);
+    expect(log['runs_before'], ['fiber_app_services|services']);
   });
 
   test('the builder of fiber_log leaves this package alone', () {
@@ -208,7 +208,7 @@ void main() {
     final env = own['env'] as YamlMap;
 
     // Assert
-    expect(env['runs_before'], ['fiber_services|services']);
+    expect(env['runs_before'], ['fiber_app_services|services']);
   });
 
   test('the builder of fiber_env leaves this package alone', () {

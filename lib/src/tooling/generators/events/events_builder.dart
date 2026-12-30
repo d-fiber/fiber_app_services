@@ -29,10 +29,10 @@
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:fiber_services/src/tooling/generators/events/reading/event_reader.dart';
-import 'package:fiber_services/src/tooling/generators/events/writing/events_part_writer.dart';
-import 'package:fiber_services/src/tooling/shared/names/library_names.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/reading/event_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/writing/events_part_writer.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/library_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -46,7 +46,7 @@ const PartLayout eventParts = PartLayout(eventPartsFolder);
 /// The registry of the folders of the events, relative to `lib/`.
 const String eventRegistryFile = '$eventPartsFolder/events.g.dart';
 
-/// The names of `fiber_services` the part of a file writes.
+/// The names of `fiber_app_services` the part of a file writes.
 const List<String> _ownNames = ['EventName', 'EventStream', 'EventsWriter'];
 
 /// The path of the part of the file [path], both relative to the root of
@@ -106,7 +106,7 @@ void checkEventsPart({required LibraryElement library, required String fileName,
   }
   throw InvalidGenerationSourceError(
     "$fileName holds the @Event class ${element.name}: add part '$partUri'; "
-    'below its imports, or run dart run fiber_services:fix.',
+    'below its imports, or run dart run fiber_app_services:fix.',
     element: element,
   );
 }
@@ -126,7 +126,7 @@ String _registryPrefixOf({required LibraryElement library, required String path}
   final element = EventReader.eventClassesOf(library).first;
   throw InvalidGenerationSourceError(
     "${p.posix.basename(path)} holds the @Event class ${element.name}: add import '$registry'; "
-    'which declares its folders under events, or run dart run fiber_services:fix.',
+    'which declares its folders under events, or run dart run fiber_app_services:fix.',
     element: element,
   );
 }

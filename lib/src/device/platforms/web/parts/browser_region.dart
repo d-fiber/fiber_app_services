@@ -29,12 +29,12 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/settings/device_region.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_event.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_globals.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_part.dart';
-import 'package:fiber_services/src/device/platforms/web/reads/browser_region.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_region.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_event.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_globals.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_part.dart';
+import 'package:fiber_app_services/src/device/platforms/web/reads/browser_region.dart';
 import 'package:flutter/foundation.dart';
 
 /// The time zone and the units of the browser, read once and again each

@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/preferences/encryption/preference_encryption_issue.dart';
+import 'package:fiber_app_services/src/preferences/encryption/value_cipher.dart';
+import 'package:fiber_app_services/src/preferences/encryption/value_vault.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/preferences/encryption/preference_encryption_issue.dart';
-import 'package:fiber_services/src/preferences/encryption/value_cipher.dart';
-import 'package:fiber_services/src/preferences/encryption/value_vault.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// No wait between two reads of the key, so that a test runs at once.

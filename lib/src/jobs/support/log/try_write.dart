@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/support/log/job_log.dart';
+import 'package:fiber_app_services/src/jobs/support/log/job_log.dart';
 import 'package:flutter/foundation.dart';
 
 /// Runs [write], and logs what it throws as a failure to [action].

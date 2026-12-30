@@ -29,9 +29,9 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/jobs/background/channel_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/no_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/background/channel_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/no_wake_scheduler.dart';
 import 'package:meta/meta.dart';
 
 /// The scheduler of the wakes of this platform: the plugin on Android and

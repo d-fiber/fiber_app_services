@@ -27,15 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error_kind.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/requirements_converter.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error_kind.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/schema/requirements_converter.dart';
 
 /// A saved job, its task as the JSON of its parameters.
 ///

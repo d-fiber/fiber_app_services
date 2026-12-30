@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:fiber_analytika/recording.dart';
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
@@ -108,7 +108,7 @@ Future<void> _show(String name) async {
 Map<String, Object?>? _lastData() => Logan.logs.latest(1).value.single.data;
 
 void main() {
-  tearDown(FiberServices.reset);
+  tearDown(FiberServices.dispose);
 
   test('an error log carries the last screens of the analytics', () async {
     // Arrange
@@ -169,7 +169,7 @@ void main() {
     await _startFiber();
 
     // Act
-    await FiberServices.reset();
+    await FiberServices.dispose();
 
     // Assert
     expect(Logan.contextProviders, isEmpty);

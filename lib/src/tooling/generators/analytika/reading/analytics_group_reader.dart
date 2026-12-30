@@ -31,10 +31,10 @@ import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/track_fields.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
-import 'package:fiber_services/src/tooling/shared/names/library_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/track_fields.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/library_names.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// The members of `AnalytikaWriter` and of every object, which no group may

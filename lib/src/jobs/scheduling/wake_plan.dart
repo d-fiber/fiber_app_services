@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/scheduling/job_wake.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/job_wake.dart';
 import 'package:flutter/foundation.dart';
 
 /// The wakes the system should keep for the background jobs queued now,

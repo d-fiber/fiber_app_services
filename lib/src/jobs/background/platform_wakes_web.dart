@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/no_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/no_wake_scheduler.dart';
 import 'package:meta/meta.dart';
 
 /// The scheduler of the wakes on the web: nothing, the background jobs run

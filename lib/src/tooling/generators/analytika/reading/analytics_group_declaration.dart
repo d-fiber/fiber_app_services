@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// A group declared in another file of the package, read from its source,
 /// to refuse two groups with one getter or one tag, and two events with one

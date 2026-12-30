@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/database/jobs.tables.g.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/gen/database/jobs.tables.g.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
 
 /// Sets the three error columns of a job from one [JobError].
 extension JobRowErrorUpdatesExtension on JobRowUpdates {

@@ -30,8 +30,8 @@
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:sqlite3/sqlite3.dart' hide Database;
 
 import '../../support/jobs/jobs_bed.dart';

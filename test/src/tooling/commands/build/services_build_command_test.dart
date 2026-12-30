@@ -29,7 +29,7 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/build/services_build_command.dart';
+import 'package:fiber_app_services/src/tooling/commands/build/services_build_command.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yaml/yaml.dart';
 

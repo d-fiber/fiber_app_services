@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_id.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_id.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
 
 /// One saved attempt of a job, deleted with its job, or by
 /// `JobsDao.purge` once it started too long ago.

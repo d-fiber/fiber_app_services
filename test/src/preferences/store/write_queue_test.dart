@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/preferences/store/write_queue.dart';
+import 'package:fiber_app_services/src/preferences/store/write_queue.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

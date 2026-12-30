@@ -30,7 +30,7 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 import 'package:flutter/services.dart';
 
 import 'path_plugin.dart';

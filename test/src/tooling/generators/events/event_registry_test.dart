@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/generators/events/writing/event_registry_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/fakes_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/writing/event_registry_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/fakes_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_name_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 EventSpec _event({
@@ -133,7 +133,7 @@ void main() {
     expect(fakes, contains('static FakePaymentsEvents get payments => const FakePaymentsEvents._();'));
     expect(fakes, contains('FakePaymentsCardsEvents get cards => const FakePaymentsCardsEvents._();'));
     expect(fakes, contains('static FakeEventStream<AppOpened> get appOpened => const FakeEventStream<AppOpened>('));
-    expect(fakes, contains("import 'package:fiber_services/testing.dart' show FakeEventStream;"));
+    expect(fakes, contains("import 'package:fiber_app_services/testing.dart' show FakeEventStream;"));
   });
 
   test('two events of one class name in the fakes are refused', () {

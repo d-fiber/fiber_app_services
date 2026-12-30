@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
 /// Whether the app runs on the web, where `0` and `0.0` are one number.

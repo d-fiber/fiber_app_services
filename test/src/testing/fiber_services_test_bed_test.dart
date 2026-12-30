@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/testing.dart';
 
 final class _Initialization {
   final LogOptions log;
@@ -50,7 +50,7 @@ final class _Initialization {
 
 final class _FakeFiberServices {
   final List<_Initialization> initializations = [];
-  int resets = 0;
+  int disposals = 0;
 
   Future<void> record({
     LogOptions log = const LogOptions(),
@@ -79,7 +79,7 @@ final class _FakeFiberServices {
     preferences: bed.preferences,
   );
 
-  Future<void> reset() async => resets++;
+  Future<void> dispose() async => disposals++;
 }
 
 void main() {
@@ -88,7 +88,7 @@ void main() {
     final fake = _FakeFiberServices();
 
     // Act
-    final bed = await FiberServicesTestBed.start(initialize: fake.start, reset: fake.reset);
+    final bed = await FiberServicesTestBed.start(initialize: fake.start, dispose: fake.dispose);
 
     // Assert
     final initialization = fake.initializations.single;
@@ -110,7 +110,7 @@ void main() {
     // Act
     final bed = await FiberServicesTestBed.start(
       initialize: fake.start,
-      reset: fake.reset,
+      dispose: fake.dispose,
       preferences: preferences,
       log: log,
       jobs: jobs,
@@ -127,33 +127,33 @@ void main() {
   test('each start gives a new database', () async {
     // Arrange
     final fake = _FakeFiberServices();
-    final first = await FiberServicesTestBed.start(initialize: fake.start, reset: fake.reset);
+    final first = await FiberServicesTestBed.start(initialize: fake.start, dispose: fake.dispose);
 
     // Act
-    final second = await FiberServicesTestBed.start(initialize: fake.start, reset: fake.reset);
+    final second = await FiberServicesTestBed.start(initialize: fake.start, dispose: fake.dispose);
 
     // Assert
     expect(second.database, isNot(same(first.database)));
     expect(second.keys, isNot(same(first.keys)));
   });
 
-  group('reset', () {
+  group('dispose', () {
     final fake = _FakeFiberServices();
 
     test('does not run while the test runs', () async {
       // Act
-      await FiberServicesTestBed.start(initialize: fake.start, reset: fake.reset);
+      await FiberServicesTestBed.start(initialize: fake.start, dispose: fake.dispose);
 
       // Assert
-      expect(fake.resets, 0);
+      expect(fake.disposals, 0);
     });
 
     test('ran at the end of the test that started the services', () {
       // Act
-      final resets = fake.resets;
+      final disposals = fake.disposals;
 
       // Assert
-      expect(resets, 1);
+      expect(disposals, 1);
     });
   });
 }

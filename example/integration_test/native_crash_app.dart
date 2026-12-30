@@ -31,7 +31,7 @@ import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:services/services.dart';
 

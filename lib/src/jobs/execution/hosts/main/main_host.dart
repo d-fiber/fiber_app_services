@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
-import 'package:fiber_services/src/jobs/execution/hosts/main/main_run.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/execution/hosts/main/main_run.dart';
 import 'package:flutter/foundation.dart';
 
 /// Runs the attempts on the main isolate, as async functions next to the

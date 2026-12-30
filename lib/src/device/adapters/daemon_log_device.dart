@@ -27,18 +27,18 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/model/network/network_kind.dart';
+import 'package:fiber_app_services/src/device/model/power/thermal_state.dart';
+import 'package:fiber_app_services/src/device/model/resources/cpu_architecture.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_memory.dart';
 import 'package:fiber_log/fiber_log.dart';
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/model/network/network_kind.dart';
-import 'package:fiber_services/src/device/model/power/thermal_state.dart';
-import 'package:fiber_services/src/device/model/resources/cpu_architecture.dart';
-import 'package:fiber_services/src/device/model/resources/device_memory.dart';
 import 'package:meta/meta.dart';
 
 /// The device as `daemon` reports it, in the types of log, which
 /// `FiberServices.initialize()` gives `Logan.initialize`.
 ///
-/// log owns no access to the device: fiber_services, the only package that
+/// log owns no access to the device: fiber_app_services, the only package that
 /// reads [Daemon], hands it this. Each value is copied field by field, and
 /// each enum is mapped value by value to the one of log with the same
 /// name, which is the name the logs store.

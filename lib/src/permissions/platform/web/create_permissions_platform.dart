@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/web/browser_permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/web/browser_permissions_platform.dart';
 import 'package:flutter/foundation.dart';
 
 /// The permissions of the browser.

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 /// Keeps a list of requirements as the mask of their bits, so that a test
 /// task can carry the requirements it declares.

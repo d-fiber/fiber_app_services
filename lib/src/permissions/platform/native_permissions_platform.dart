@@ -29,20 +29,20 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/gen/bridge/permissions/permissions.g.dart';
-import 'package:fiber_services/src/device/platforms/native/channel/platform_call.dart';
-import 'package:fiber_services/src/permissions/models/calendar_access.dart';
-import 'package:fiber_services/src/permissions/models/location_precision.dart';
-import 'package:fiber_services/src/permissions/models/location_use.dart';
-import 'package:fiber_services/src/permissions/models/notifications_access.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/gen/bridge/permissions/permissions.g.dart';
+import 'package:fiber_app_services/src/device/platforms/native/channel/platform_call.dart';
+import 'package:fiber_app_services/src/permissions/models/calendar_access.dart';
+import 'package:fiber_app_services/src/permissions/models/location_precision.dart';
+import 'package:fiber_app_services/src/permissions/models/location_use.dart';
+import 'package:fiber_app_services/src/permissions/models/notifications_access.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
 import 'package:flutter/foundation.dart';
 
-/// The permissions read and asked by the native code of fiber_services:
+/// The permissions read and asked by the native code of fiber_app_services:
 /// Android, iOS and macOS.
 ///
 /// A request waits for the user without a time limit; a read or a native

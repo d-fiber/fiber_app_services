@@ -29,7 +29,7 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_event_target.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_event_target.dart';
 import 'package:flutter/foundation.dart';
 
 /// The `navigator.connection` of Chromium: hints about the connection, not

@@ -30,14 +30,14 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/log/platform_log.dart';
-import 'package:fiber_services/src/permissions/models/location_precision.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/web/browser_permissions_interop.dart';
+import 'package:fiber_app_services/src/device/platforms/log/platform_log.dart';
+import 'package:fiber_app_services/src/permissions/models/location_precision.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/web/browser_permissions_interop.dart';
 import 'package:flutter/foundation.dart';
 
 /// The permissions of the browser: the camera, the microphone, the

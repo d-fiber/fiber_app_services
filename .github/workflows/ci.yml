@@ -103,7 +103,10 @@ jobs:
           channel: stable
           cache: true
       - run: dart pub global activate pana
-      - run: dart pub global run pana --no-warning --exit-code-threshold "$MAXIMUM_MISSING_POINTS" .
+      - run: dart pub global run pana --no-warning --json . > "$RUNNER_TEMP/pana.json"
+      - env:
+          EVENT: ${{ github.event_name }}
+        run: bash .github/scripts/check_score.sh "$RUNNER_TEMP/pana.json" "$MAXIMUM_MISSING_POINTS" "$EVENT"
 
   docs:
     name: API documentation

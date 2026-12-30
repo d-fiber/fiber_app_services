@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/bridge/daemon/identity.g.dart';
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
-import 'package:fiber_services/src/device/platforms/native/channel/message_values.dart';
-import 'package:fiber_services/src/device/platforms/native/channel/platform_call.dart';
-import 'package:fiber_services/src/device/platforms/native/identity/device_identity.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/identity.g.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/platforms/native/channel/message_values.dart';
+import 'package:fiber_app_services/src/device/platforms/native/channel/platform_call.dart';
+import 'package:fiber_app_services/src/device/platforms/native/identity/device_identity.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

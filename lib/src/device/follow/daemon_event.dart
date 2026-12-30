@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/device/follow/daemon_listens.dart';
-import 'package:fiber_services/src/device/model/device_family.dart';
-import 'package:fiber_services/src/device/sources/event_source.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_listens.dart';
+import 'package:fiber_app_services/src/device/model/device_family.dart';
+import 'package:fiber_app_services/src/device/sources/event_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// Something the device does without holding a value, like a shake or a

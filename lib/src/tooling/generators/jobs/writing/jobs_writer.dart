@@ -28,8 +28,8 @@
 // in legal action.
 
 import 'package:dart_style/dart_style.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_spec.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_spec.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// The source of the part of a file under `lib/gen/jobs/`, `part of`
 /// [partOf], for its [jobs]: one const `JobType` per job, the only public

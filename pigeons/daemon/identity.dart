@@ -40,7 +40,7 @@ import 'package:pigeon/pigeon.dart';
       errorClassName: 'BridgeError',
       fileSpecificClassNameComponent: 'Identity',
     ),
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/daemon/bridge/Identity.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/daemon/bridge/Identity.g.swift',
     swiftOptions: SwiftOptions(errorClassName: 'BridgeError', fileSpecificClassNameComponent: 'Identity'),
     cppHeaderOut: 'windows/daemon/bridge/identity.g.h',
     cppSourceOut: 'windows/daemon/bridge/identity.g.cpp',

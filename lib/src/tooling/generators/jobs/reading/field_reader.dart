@@ -30,12 +30,12 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_codec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_spec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/value_kind.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/converter_reader.dart';
-import 'package:fiber_services/src/tooling/shared/names/library_names.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_codec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/value_kind.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/converter_reader.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/library_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Reads the parameters of the constructor of one `@Job` class, each the

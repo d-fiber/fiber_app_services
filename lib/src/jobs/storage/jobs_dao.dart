@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/database/jobs.tables.g.dart';
-import 'package:fiber_services/src/jobs/storage/dao/attempt_writes.dart';
-import 'package:fiber_services/src/jobs/storage/dao/job_reads.dart';
-import 'package:fiber_services/src/jobs/storage/dao/job_writes.dart';
-import 'package:fiber_services/src/jobs/storage/dao/lease_writes.dart';
+import 'package:fiber_app_services/gen/database/jobs.tables.g.dart';
+import 'package:fiber_app_services/src/jobs/storage/dao/attempt_writes.dart';
+import 'package:fiber_app_services/src/jobs/storage/dao/job_reads.dart';
+import 'package:fiber_app_services/src/jobs/storage/dao/job_writes.dart';
+import 'package:fiber_app_services/src/jobs/storage/dao/lease_writes.dart';
 
 /// Every read and write of the tables of the jobs: `jobs_jobs`, the jobs
 /// themselves, `jobs_attempts`, their attempts, and `jobs_dependencies`,

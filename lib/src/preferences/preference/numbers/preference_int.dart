@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/primitive_preference_codec.dart';
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/preference/numbers/preference_number.dart';
-import 'package:fiber_services/src/preferences/preference/numbers/web_safe_int.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/primitive_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/preference/numbers/preference_number.dart';
+import 'package:fiber_app_services/src/preferences/preference/numbers/web_safe_int.dart';
 
 /// An `int` kept between two launches, between its `min` and its `max`
 /// when they are given, such as the number of launches of the app.

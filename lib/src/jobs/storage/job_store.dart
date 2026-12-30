@@ -27,21 +27,21 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/database/jobs.tables.g.dart';
-import 'package:fiber_services/src/jobs/definition/options/retry_policy.dart';
-import 'package:fiber_services/src/jobs/lease/lease_owner.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_exception.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/feed/jobs_feed.dart';
-import 'package:fiber_services/src/jobs/storage/jobs_dao.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_id.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
+import 'package:fiber_app_services/gen/database/jobs.tables.g.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/retry_policy.dart';
+import 'package:fiber_app_services/src/jobs/lease/lease_owner.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_exception.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/feed/jobs_feed.dart';
+import 'package:fiber_app_services/src/jobs/storage/jobs_dao.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_id.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
 import 'package:meta/meta.dart';
 
 /// The saved jobs as the engine reads and writes them: the reads of [dao]

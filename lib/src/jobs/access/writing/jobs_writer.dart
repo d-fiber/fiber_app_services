@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/access/jobs.dart';
-import 'package:fiber_services/src/jobs/access/reading/job_group.dart';
-import 'package:fiber_services/src/jobs/access/reading/jobs_observable.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_info.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/access/jobs.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/job_group.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/jobs_observable.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_info.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
 
 /// The jobs of the app, as a service reads and changes them through its
 /// `jobs` getter.

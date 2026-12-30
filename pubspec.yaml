@@ -1,9 +1,9 @@
-name: fiber_services
+name: fiber_app_services
 description: >-
   The services side of a Fiber app in one dependency: services built from
   their classes, typed preferences, a persistent job queue and the device.
-version: 12.0.2
-repository: https://github.com/d-fiber/fiber_services
+version: 13.0.0
+repository: https://github.com/d-fiber/fiber_app_services
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -17,6 +17,7 @@ dependencies:
   dart_style: ^3.1.14
   fiber_blackbox: ^4.0.0
   fiber_chrono: ^4.0.0
+  fiber_core_services: ^1.0.0
   fiber_database: ^4.0.2
   fiber_env: ^3.0.1
   fiber_json: ^3.0.1
@@ -27,7 +28,7 @@ dependencies:
   fiber_services_analytika: ^7.0.0
   fiber_services_blackbox: ^4.0.0
   fiber_services_chrono: ^4.0.0
-  fiber_services_lints: ^7.1.0
+  fiber_services_lints: ^7.2.0
   fiber_services_network_media: ^3.0.0
   flutter:
     sdk: flutter

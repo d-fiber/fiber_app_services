@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 /// The state of the device the app runs on: the parts it follows, and the parts it reads once.
 abstract interface class DeviceService {

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/bridge/blackbox/crash.g.dart';
+import 'package:fiber_app_services/gen/bridge/blackbox/crash.g.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

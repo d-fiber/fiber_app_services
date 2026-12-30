@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error_kind.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error_kind.dart';
 import 'package:meta/meta.dart';
 
 /// What went wrong in the last attempt of a job, to show or report it.

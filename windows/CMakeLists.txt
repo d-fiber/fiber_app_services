@@ -1,11 +1,11 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(PROJECT_NAME "fiber_services")
+set(PROJECT_NAME "fiber_app_services")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
 cmake_policy(VERSION 3.14...3.25)
 
-set(PLUGIN_NAME "fiber_services_plugin")
+set(PLUGIN_NAME "fiber_app_services_plugin")
 
 set(BRIDGE_SOURCES
   "blackbox/bridge/crash.g.cpp"
@@ -106,7 +106,7 @@ set(PLUGIN_SYSTEM_LIBRARIES
   advapi32 iphlpapi ole32 shell32 uuid version winhttp)
 
 add_library(${PLUGIN_NAME} SHARED
-  "include/fiber_services/fiber_services_plugin_c_api.h"
+  "include/fiber_app_services/fiber_services_plugin_c_api.h"
   "fiber_services_plugin_c_api.cpp"
   ${PLUGIN_SOURCES}
 )
@@ -124,7 +124,7 @@ target_include_directories(${PLUGIN_NAME} PRIVATE
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter flutter_wrapper_plugin)
 target_link_libraries(${PLUGIN_NAME} PRIVATE ${PLUGIN_SYSTEM_LIBRARIES})
 
-set(fiber_services_bundled_libraries
+set(fiber_app_services_bundled_libraries
   ""
   PARENT_SCOPE
 )

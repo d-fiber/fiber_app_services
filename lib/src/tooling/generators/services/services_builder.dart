@@ -30,22 +30,22 @@
 import 'dart:convert';
 
 import 'package:build/build.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_reader.dart';
-import 'package:fiber_services/src/tooling/generators/events/events_builder.dart';
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/generators/events/writing/event_registry_writer.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/models/permission_use.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/writing/permissions_json_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/preference_key_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/preference_keys.dart';
-import 'package:fiber_services/src/tooling/generators/services/service_collector.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/fakes_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/services_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/traced_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/events_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/writing/event_registry_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/models/permission_use.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/writing/permissions_json_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/preference_key_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/preference_keys.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/service_collector.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/fakes_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/services_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/traced_writer.dart';
 import 'package:glob/glob.dart';
 
 /// The second pass of the builder: gathers the services every library

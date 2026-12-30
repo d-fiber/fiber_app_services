@@ -27,28 +27,27 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/adapters/daemon_log_device.dart';
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/diagnostics/device_snapshot_feed.dart';
+import 'package:fiber_app_services/src/diagnostics/native_crash_bridge.dart';
+import 'package:fiber_app_services/src/jobs/access/jobs.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/jobs_options.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_diagnostics.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/permissions.dart';
+import 'package:fiber_app_services/src/preferences/encryption/preference_encryption_issue.dart';
+import 'package:fiber_app_services/src/preferences/preferences.dart';
+import 'package:fiber_app_services/src/preferences/storage/preferences_storage.dart';
+import 'package:fiber_app_services/src/service/startup/bridges/analytika_breadcrumbs_provider.dart';
+import 'package:fiber_app_services/src/service/startup/bridges/daemon_job_requirements.dart';
+import 'package:fiber_app_services/src/service/startup/startup_plan.dart';
+import 'package:fiber_core_services/generated.dart' show CreateServices, DisposeServices, release;
 import 'package:fiber_database/fiber_database.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/device/adapters/daemon_log_device.dart';
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/diagnostics/device_snapshot_feed.dart';
-import 'package:fiber_services/src/diagnostics/native_crash_bridge.dart';
-import 'package:fiber_services/src/jobs/access/jobs.dart';
-import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_diagnostics.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/permissions.dart';
-import 'package:fiber_services/src/preferences/encryption/preference_encryption_issue.dart';
-import 'package:fiber_services/src/preferences/preferences.dart';
-import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/service/scope/lifecycle_callbacks.dart';
-import 'package:fiber_services/src/service/scope/release.dart';
-import 'package:fiber_services/src/service/startup/bridges/analytika_breadcrumbs_provider.dart';
-import 'package:fiber_services/src/service/startup/bridges/daemon_job_requirements.dart';
-import 'package:fiber_services/src/service/startup/startup_plan.dart';
 import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 import 'package:fiber_services_blackbox/fiber_services_blackbox.dart';
 import 'package:fiber_services_chrono/fiber_services_chrono.dart';
@@ -58,15 +57,15 @@ import 'package:sqlite3/common.dart';
 
 /// What the generated `FiberServices` runs: the start of the database,
 /// `Logan`, the preferences, the jobs and the services, and, for a test, their
-/// reset in the reverse order, `Analytika` included when a service started
+/// disposal in the reverse order, `Analytika` included when a service started
 /// it.
 final class ServicesStartup {
   /// The [initialize] running or completed, `null` before it and once
-  /// [reset] started.
+  /// [dispose] started.
   static Future<void>? _initializing;
 
-  /// The [reset] running, `null` when none is.
-  static Future<void>? _resetting;
+  /// The [dispose] running, `null` when none is.
+  static Future<void>? _disposing;
 
   /// The member the start of the services is timed as, the root of the
   /// calls it makes.
@@ -81,7 +80,7 @@ final class ServicesStartup {
   /// What [isInitialized] shows.
   static final ObservableBoolean _isInitialized = ObservableBoolean();
 
-  /// Whether [initialize] completed and [reset] was not called since, now
+  /// Whether [initialize] completed and [dispose] was not called since, now
   /// and as it changes; a failed [initialize] leaves it `false`.
   static final Observable<bool> isInitialized = _isInitialized.observable();
 
@@ -104,12 +103,12 @@ final class ServicesStartup {
   /// without one running before every service is created.
   ///
   /// Calling it again while it runs or once it ran gives the future of the
-  /// first call. Called while a [reset] runs, it starts once that [reset]
+  /// first call. Called while a [dispose] runs, it starts once that [dispose]
   /// completed. When it throws, what it started is stopped, the services
-  /// are forgotten with [resetServices], and a later call tries again.
+  /// are disposed of with [disposeServices], and a later call tries again.
   static Future<void> initialize({
     required CreateServices createServices,
-    required ResetServices resetServices,
+    required DisposeServices disposeServices,
     required LogOptions log,
     required JobsOptions jobs,
     required JobRegistry jobRegistry,
@@ -140,12 +139,12 @@ final class ServicesStartup {
       permissions: permissions,
     );
     late final Future<void> started;
-    started = _startAfterReset(plan).catchError((Object error, StackTrace stackTrace) async {
+    started = _startAfterDispose(plan).catchError((Object error, StackTrace stackTrace) async {
       if (identical(_initializing, started)) {
         _initializing = null;
       }
       try {
-        await _stop(resetServices);
+        await _stop(disposeServices);
       } on Object {
         // The error of the start explains more than one of the release.
       }
@@ -155,14 +154,13 @@ final class ServicesStartup {
   }
 
   /// Puts everything [initialize] started back as before it, for a test:
-  /// stops the jobs, forgets the services with [resetServices], stops
+  /// stops the jobs, disposes of the services with [disposeServices], stops
   /// `NetworkMediaStore`, the preferences, `Analytika` and `Logan`, then
   /// forgets what the device reported and closes the database, with every
   /// lease a service still holds.
   ///
-  /// The services are forgotten, never released: a service lives as long
-  /// as the app, so a timer or a socket it opened stays open, and a test
-  /// replaces such a service with a fake.
+  /// Each service is disposed of through its `dispose()`, the last created
+  /// first, so a service closes the timers and the sockets it opened.
   ///
   /// Each step runs even when one before it throws, and the first error is
   /// thrown once they all ran. Does nothing before [initialize]. Calling it
@@ -170,23 +168,23 @@ final class ServicesStartup {
   /// an [initialize] still running, and does not wait for one that
   /// completed, so that it also completes in the fake time of another
   /// widget test.
-  static Future<void> reset(ResetServices resetServices) {
+  static Future<void> dispose(DisposeServices disposeServices) {
     final initializing = _initializing;
-    if (initializing == null) return _resetting ?? Future<void>.value();
+    if (initializing == null) return _disposing ?? Future<void>.value();
     _initializing = null;
-    late final Future<void> resetting;
-    resetting = _resetAfter(initializing: initializing, resetServices: resetServices).whenComplete(() {
-      if (identical(_resetting, resetting)) {
-        _resetting = null;
+    late final Future<void> disposing;
+    disposing = _disposeAfter(initializing: initializing, disposeServices: disposeServices).whenComplete(() {
+      if (identical(_disposing, disposing)) {
+        _disposing = null;
       }
     });
-    return _resetting = resetting;
+    return _disposing = disposing;
   }
 
-  /// Waits for a [reset] still running, then starts what [plan] asks.
-  static Future<void> _startAfterReset(StartupPlan plan) async {
-    if (_resetting case final resetting?) {
-      await resetting.then<void>((_) {}, onError: (Object _) {});
+  /// Waits for a [dispose] still running, then starts what [plan] asks.
+  static Future<void> _startAfterDispose(StartupPlan plan) async {
+    if (_disposing case final disposing?) {
+      await disposing.then<void>((_) {}, onError: (Object _) {});
     }
     await _start(plan);
   }
@@ -242,10 +240,13 @@ final class ServicesStartup {
       Logan.warning(message: issue.message, data: {'issue': issue.name});
 
   /// Waits for [initializing] when it has not completed, then stops what
-  /// it started, forgets the services with [resetServices], the device and
+  /// it started, disposes of the services with [disposeServices], the device and
   /// the database; when it failed, it stopped what it started itself, and
   /// only the device and the database are left to forget.
-  static Future<void> _resetAfter({required Future<void> initializing, required ResetServices resetServices}) async {
+  static Future<void> _disposeAfter({
+    required Future<void> initializing,
+    required DisposeServices disposeServices,
+  }) async {
     if (!_isInitialized.value) {
       try {
         await initializing;
@@ -253,19 +254,19 @@ final class ServicesStartup {
         return release([_forgetDevice, _forgetDatabase]);
       }
     }
-    return release([() => _stop(resetServices), _forgetDevice, _forgetDatabase]);
+    return release([() => _stop(disposeServices), _forgetDevice, _forgetDatabase]);
   }
 
-  /// Stops the jobs, forgets the services with [resetServices], then stops
+  /// Stops the jobs, disposes of the services with [disposeServices], then stops
   /// `NetworkMediaStore` when a service started it, the preferences,
   /// `Analytika` when a service started it, and `Logan`, each one even when
   /// one before it throws.
-  static Future<void> _stop(ResetServices resetServices) {
+  static Future<void> _stop(DisposeServices disposeServices) {
     _isInitialized.set(false);
     Logan.contextProviders.remove(const AnalytikaBreadcrumbsProvider());
     return release([
       Jobs.dispose,
-      resetServices,
+      disposeServices,
       NetworkMediaStore.dispose,
       Chrono.dispose,
       _snapshots.stop,

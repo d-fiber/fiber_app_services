@@ -29,8 +29,8 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_network_information.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_storage_manager.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_network_information.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_storage_manager.dart';
 import 'package:flutter/foundation.dart';
 
 /// The `navigator` of the browser.

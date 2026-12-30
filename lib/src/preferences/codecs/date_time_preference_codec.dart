@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
 import 'package:meta/meta.dart';
 
 /// A `DateTime`, kept as a UTC ISO 8601 string, to the microsecond, and read

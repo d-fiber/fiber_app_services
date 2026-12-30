@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/lease/lease_owner.dart';
-import 'package:fiber_services/src/jobs/lease/lease_takeover.dart';
-import 'package:fiber_services/src/jobs/support/random_uuid.dart';
+import 'package:fiber_app_services/src/jobs/lease/lease_owner.dart';
+import 'package:fiber_app_services/src/jobs/lease/lease_takeover.dart';
+import 'package:fiber_app_services/src/jobs/support/random_uuid.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const LeaseOwner _me = LeaseOwner(process: '100', engine: 'me');

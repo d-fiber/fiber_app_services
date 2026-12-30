@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
 import 'package:flutter/foundation.dart';
 
 /// Whether the platform the app runs on has [kind]. It follows

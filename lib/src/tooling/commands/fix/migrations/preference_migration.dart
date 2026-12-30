@@ -35,7 +35,7 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:path/path.dart' as p;
 
 /// Brings the preferences of a services package to the shape of
-/// fiber_services 11, as `dart run fiber_services:fix` does before its quick
+/// fiber_services 11, as `dart run fiber_app_services:fix` does before its quick
 /// fixes: `PreferenceBoolean(key: 'k', defaultValue: true)` becomes
 /// `PreferenceBoolean(key: 'k', isOnByDefault: true)`, as every boolean
 /// is named with `is`.

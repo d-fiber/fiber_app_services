@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/model/network/effective_connection_type.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/device/model/network/effective_connection_type.dart';
 import 'package:flutter/foundation.dart';
 
 /// How fast the network is, estimated from the requests the app reports

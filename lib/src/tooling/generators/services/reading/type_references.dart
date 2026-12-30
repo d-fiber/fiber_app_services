@@ -30,7 +30,7 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
 
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
 
 /// The named types [type] is written with: itself, the types of its type
 /// arguments and of their own arguments, `dart:core` left out since every

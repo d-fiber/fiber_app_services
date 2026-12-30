@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/registry/job_params.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_params.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
 
 /// Turns a task of type [T] into its parameters, generated for each `@Job`.
 typedef JobEncode<T extends JobTask> = JobParams Function(T task);

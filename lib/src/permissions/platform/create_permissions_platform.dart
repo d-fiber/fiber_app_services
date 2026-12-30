@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/platform/native_permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/uncontrolled_permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/native_permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/uncontrolled_permissions_platform.dart';
 import 'package:flutter/foundation.dart';
 
 /// The permissions of the system the app runs on: the native code on

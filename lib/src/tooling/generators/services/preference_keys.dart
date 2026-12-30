@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/preference_key_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/preference_key_spec.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Two preferences of the package kept under the same key, which would read

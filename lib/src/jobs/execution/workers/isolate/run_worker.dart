@@ -31,12 +31,12 @@ import 'dart:async';
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/definition/registry/job_index.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/error_description.dart';
-import 'package:fiber_services/src/jobs/execution/workers/isolate/worker_attempt.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/from_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/to_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/worker_start.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_index.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/error_description.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/isolate/worker_attempt.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/from_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/to_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/worker_start.dart';
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart';
 

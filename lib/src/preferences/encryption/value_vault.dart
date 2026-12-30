@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/preferences/encryption/opened_values.dart';
+import 'package:fiber_app_services/src/preferences/encryption/value_cipher.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/preferences/encryption/opened_values.dart';
-import 'package:fiber_services/src/preferences/encryption/value_cipher.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
 /// The key that encrypts the values of the encrypted preferences, made on

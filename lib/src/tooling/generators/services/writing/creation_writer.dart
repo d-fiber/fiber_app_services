@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/graph/resolved_dependency.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_imports.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/service_slots.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/resolved_dependency.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_imports.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/service_slots.dart';
 
 /// Writes the body of `Services._create()`, which creates the services of
 /// a [ServiceGraph] and fills their slots.

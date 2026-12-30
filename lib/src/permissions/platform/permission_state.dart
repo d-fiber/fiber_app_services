@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/models/location_precision.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/models/location_precision.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
 import 'package:meta/meta.dart';
 
 /// What the platform says of a permission: its status and the facts that

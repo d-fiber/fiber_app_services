@@ -28,9 +28,9 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_class.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_declaration_error.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_class.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_declaration_error.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// What the `@Service(...)` of a class sets: `name`, `lazy`, `internal`,

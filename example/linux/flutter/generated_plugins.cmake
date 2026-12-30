@@ -3,7 +3,7 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  fiber_services
+  fiber_app_services
   flutter_secure_storage_linux
 )
 

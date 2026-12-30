@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/primitive_preference_codec.dart';
-import 'package:fiber_services/src/preferences/preference/preference_nullable.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/primitive_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference_nullable.dart';
 
 /// A `bool` kept between two launches that may be missing, `null` while
 /// nothing is kept, for a question the user has not answered yet.

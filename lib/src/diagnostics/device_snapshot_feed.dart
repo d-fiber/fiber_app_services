@@ -30,22 +30,22 @@
 import 'dart:async';
 import 'dart:ui';
 
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/network_kind.dart';
+import 'package:fiber_app_services/src/device/model/network/network_reachability.dart';
+import 'package:fiber_app_services/src/device/model/power/battery_state.dart';
+import 'package:fiber_app_services/src/device/model/power/device_battery.dart';
+import 'package:fiber_app_services/src/device/model/power/thermal_state.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_memory.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_storage.dart';
+import 'package:fiber_app_services/src/device/model/resources/memory_pressure.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_region.dart';
+import 'package:fiber_app_services/src/diagnostics/native_crash_bridge.dart';
 import 'package:fiber_blackbox/fiber_blackbox.dart';
 import 'package:fiber_chrono/fiber_chrono.dart';
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/network_kind.dart';
-import 'package:fiber_services/src/device/model/network/network_reachability.dart';
-import 'package:fiber_services/src/device/model/power/battery_state.dart';
-import 'package:fiber_services/src/device/model/power/device_battery.dart';
-import 'package:fiber_services/src/device/model/power/thermal_state.dart';
-import 'package:fiber_services/src/device/model/resources/device_memory.dart';
-import 'package:fiber_services/src/device/model/resources/device_storage.dart';
-import 'package:fiber_services/src/device/model/resources/memory_pressure.dart';
-import 'package:fiber_services/src/device/model/settings/device_region.dart';
-import 'package:fiber_services/src/diagnostics/native_crash_bridge.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';
 

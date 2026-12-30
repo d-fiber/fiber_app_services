@@ -90,19 +90,24 @@ final class IosBackgroundSetup {
   }
 
   /// [source] of an `AppDelegate.swift` that registers the background
-  /// tasks, or `null` when it already does or has no place for the line.
+  /// tasks and imports the module of the plugin, `fiber_app_services`, or
+  /// `null` when it already does or has no place for the line.
+  ///
+  /// An `import fiber_services` left by a version before 13.0.0, when the
+  /// package had that name, becomes `import fiber_app_services`.
   static String? withRegistration(String source) {
-    if (source.contains('registerBackgroundJobs')) return null;
+    final renamed = source.replaceAll(RegExp(r'^import fiber_services$', multiLine: true), 'import fiber_app_services');
+    if (renamed.contains('registerBackgroundJobs')) return renamed == source ? null : renamed;
     final launch = RegExp(
       r'^(\s*)return super\.application\(\s*application,\s*didFinishLaunchingWithOptions',
       multiLine: true,
-    ).firstMatch(source);
-    if (launch == null) return null;
-    var updated = source.replaceRange(launch.start, launch.start, registration);
-    if (!RegExp(r'^import fiber_services$', multiLine: true).hasMatch(updated)) {
+    ).firstMatch(renamed);
+    if (launch == null) return renamed == source ? null : renamed;
+    var updated = renamed.replaceRange(launch.start, launch.start, registration);
+    if (!RegExp(r'^import fiber_app_services$', multiLine: true).hasMatch(updated)) {
       final flutter = RegExp(r'^import Flutter\n', multiLine: true).firstMatch(updated);
       final at = flutter?.end ?? 0;
-      updated = updated.replaceRange(at, at, 'import fiber_services\n');
+      updated = updated.replaceRange(at, at, 'import fiber_app_services\n');
     }
     return updated;
   }

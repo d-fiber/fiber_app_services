@@ -34,20 +34,20 @@ import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/models/permission_use.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/reading/permission_reader.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/reading/permission_use_error.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/writing/permissions_json_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/preference_key_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/preference_keys.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/initializer_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/preference_key_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/fakes_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/services_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/traced_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/models/permission_use.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/reading/permission_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/reading/permission_use_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/writing/permissions_json_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/preference_key_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/preference_keys.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/initializer_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/preference_key_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/fakes_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/services_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/traced_writer.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -355,7 +355,7 @@ final class ServiceFixture {
 /// A service file of a scenario: the import of `service_core` and of
 /// [imports], then [body].
 String serviceFile({required String body, List<String> imports = const []}) => [
-  "import 'package:fiber_services/fiber_services.dart';",
+  "import 'package:fiber_app_services/fiber_app_services.dart';",
   for (final import in imports) "import '$import';",
   '',
   body,

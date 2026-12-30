@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
 
 /// The source of the generated `FiberServices`, written after the
 /// facades: what `main` awaits before `runApp`, which hands
@@ -123,7 +123,7 @@ $jobServices  }
   ///   database: sqlite3.openInMemory(),
   ///   logDevice: const LogDeviceSource.none(),
   /// );
-  /// addTearDown(FiberServices.reset);
+  /// addTearDown(FiberServices.dispose);
   /// ```
   ///
   /// [startForTest] does all of it in one line.
@@ -138,7 +138,7 @@ $jobServices  }
     @visibleForTesting PreferencesStorage? preferences,
   }) ${_registeringModels(models)}ServicesStartup.initialize(
     createServices: Services.initialize,
-    resetServices: Services.reset,
+    disposeServices: Services.dispose,
     log: log,
     jobs: jobs,
     chrono: chrono,
@@ -152,7 +152,7 @@ $jobServices  }
   );${models.isEmpty ? '' : '\n  }'}
 
   /// Whether the app is started, now and as it changes: `false` before
-  /// [initialize] completes, after a failed one and after [reset].
+  /// [initialize] completes, after a failed one and after [dispose].
   ///
   /// ```dart
   /// FiberServices.isInitialized.value;               // false
@@ -165,17 +165,16 @@ $jobServices  }
   /// Puts everything [initialize] started back as before it, so that the
   /// next test starts from scratch.
   ///
-  /// The jobs stop first, then the services are forgotten, without anything
-  /// called on them, then the logs, the preferences and the analytics stop.
-  /// What the device reported is forgotten and the database closes, even
-  /// when a service still holds its tables. A timer or a socket a service
-  /// opened stays open: a test replaces such a service with a fake. Does
-  /// nothing before [initialize].
+  /// The jobs stop first, then the services are disposed of, the last
+  /// created first, through their `dispose()`, then the logs, the
+  /// preferences and the analytics stop. What the device reported is
+  /// forgotten and the database closes, even when a service still holds its
+  /// tables. Does nothing before [initialize].
   @visibleForTesting
-  static Future<void> reset() =>
-      ServicesStartup.reset(Services.reset);
+  static Future<void> dispose() =>
+      ServicesStartup.dispose(Services.dispose);
 
-  /// Starts every service in memory for the current test, and [reset]s them
+  /// Starts every service in memory for the current test, and disposes of them
   /// when it ends: the one way to start them in a test.
   ///
   /// The database, the keys and the preferences live in memory, the device
@@ -191,7 +190,7 @@ $jobServices  }
   /// });
   /// ```
   ///
-  /// In a widget test, give [tester]: the start and the reset then run in
+  /// In a widget test, give [tester]: the start and the disposal then run in
   /// `tester.runAsync`, in real time, which the database and the jobs need.
   ///
   /// ```dart
@@ -219,7 +218,7 @@ $jobServices  }
       logDevice: bed.logDevice,
       preferences: bed.preferences,
     ),
-    reset: reset,
+    dispose: dispose,
     tester: tester,
     preferences: preferences,
     log: log,

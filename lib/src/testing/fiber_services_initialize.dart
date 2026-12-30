@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/testing/fiber_services_test_bed.dart';
+import 'package:fiber_app_services/src/testing/fiber_services_test_bed.dart';
 
 /// Starts the services on the doubles of [FiberServicesTestBed], as the
 /// generated `FiberServices.startForTest` hands it to
@@ -38,6 +38,6 @@ import 'package:fiber_services/src/testing/fiber_services_test_bed.dart';
 /// ```
 typedef FiberServicesInitialize = Future<void> Function(FiberServicesTestBed bed);
 
-/// The generated `FiberServices.reset`, or a function that wraps it, such
+/// The generated `FiberServices.dispose`, or a function that wraps it, such
 /// as one that runs it in `tester.runAsync`.
-typedef FiberServicesReset = Future<void> Function();
+typedef FiberServicesDispose = Future<void> Function();

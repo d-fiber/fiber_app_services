@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/dependency_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/fake_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_key.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/dependency_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/fake_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_key.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// One `@Service` of the app, as the first pass of the builder read it from
 /// its source and the second pass writes it.

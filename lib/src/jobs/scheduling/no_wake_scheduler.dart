@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_diagnostics.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_plan.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_diagnostics.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_plan.dart';
 import 'package:meta/meta.dart';
 
 /// A scheduler that keeps nothing: the platform runs the jobs only while

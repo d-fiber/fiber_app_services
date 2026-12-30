@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_codec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/value_kind.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_codec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/value_kind.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -48,7 +48,7 @@ void main() {
     ]);
   });
 
-  test('bytes are written with the prefix the file imports fiber_services with', () {
+  test('bytes are written with the prefix the file imports fiber_app_services with', () {
     // Arrange
     const bytes = ValueCodec(kind: ValueKind.bytes, ownPrefix: 'jobs.');
 

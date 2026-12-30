@@ -29,8 +29,8 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/testing.dart';
 
 import 'support/backup/backup_service.dart';
 import 'support/backup/backup_services.g.dart';
@@ -64,8 +64,8 @@ void main() {
   tearDown(() async {
     Daemon.instance.debugOverride(null);
     await Jobs.dispose();
-    await Services.reset();
-    await FiberServices.reset();
+    await Services.dispose();
+    await FiberServices.dispose();
     await Database.dispose();
   });
 

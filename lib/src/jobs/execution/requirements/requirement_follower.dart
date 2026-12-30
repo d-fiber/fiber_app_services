@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirements.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirements.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 import 'package:flutter/foundation.dart';
 
 /// Whether each requirement the queued jobs need is met, followed on

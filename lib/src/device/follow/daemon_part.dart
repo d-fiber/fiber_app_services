@@ -29,14 +29,14 @@
 
 import 'dart:async';
 
+import 'package:fiber_app_services/src/device/follow/daemon_listens.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_family.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/topics/topic_hub.dart';
+import 'package:fiber_app_services/src/device/topics/topic_listener.dart';
+import 'package:fiber_app_services/src/device/topics/topic_mask.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/device/follow/daemon_listens.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_family.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/topics/topic_hub.dart';
-import 'package:fiber_services/src/device/topics/topic_listener.dart';
-import 'package:fiber_services/src/device/topics/topic_mask.dart';
 import 'package:flutter/foundation.dart';
 
 /// One part of the device, like the battery or the network, that the app

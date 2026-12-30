@@ -127,7 +127,7 @@ final class Contract {
   /// GObject for a phone part), so a missing file is skipped.
   List<String> get nativeOutputs {
     final type = part.split('_').map((word) => '${word[0].toUpperCase()}${word.substring(1)}').join();
-    const swiftSources = 'darwin/fiber_services/Sources/fiber_services';
+    const swiftSources = 'darwin/fiber_app_services/Sources/fiber_app_services';
     return [
       'android/src/main/kotlin/dev/caleb/$group/bridge/$type.g.kt',
       '$swiftSources/$group/bridge/$type.g.swift',

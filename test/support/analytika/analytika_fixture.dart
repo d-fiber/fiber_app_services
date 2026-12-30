@@ -34,8 +34,8 @@ import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/analytika_builder.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/analytika_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -62,7 +62,7 @@ final class AnalytikaOutcome {
 }
 
 /// A package `app` on disk, resolved by the analyzer with the real
-/// `fiber_services`, in which each scenario writes its files in a folder
+/// `fiber_app_services`, in which each scenario writes its files in a folder
 /// of its own and runs the builder of the analytics on them.
 final class AnalytikaFixture {
   final String _root;
@@ -139,8 +139,8 @@ final class AnalytikaFixture {
           : _write(
               relative: '$folder/usage.dart',
               content: [
-                "import 'package:fiber_services/fiber_services.dart';",
-                "import 'package:fiber_services/testing.dart';",
+                "import 'package:fiber_app_services/fiber_app_services.dart';",
+                "import 'package:fiber_app_services/testing.dart';",
                 for (final file in files.keys) "import 'package:app/$scenario/$file';",
                 '',
                 'void use(AnalytikaWriter analytika) {',
@@ -199,7 +199,7 @@ String analyticsFile({
   required String body,
   bool isPartDeclared = true,
 }) => [
-  "import 'package:fiber_services/fiber_services.dart';",
+  "import 'package:fiber_app_services/fiber_app_services.dart';",
   '',
   if (isPartDeclared) "part '../gen/analytika/$scenario/${p.posix.basenameWithoutExtension(file)}.g.dart';",
   '',

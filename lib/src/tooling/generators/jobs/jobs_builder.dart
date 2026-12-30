@@ -29,12 +29,12 @@
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:build/build.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_spec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/declaration_of.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/job_reader.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/writing/jobs_writer.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/declaration_of.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/job_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/writing/jobs_writer.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -155,7 +155,7 @@ void checkJobsPart({required LibraryElement library, required String fileName, r
   }
   throw InvalidGenerationSourceError(
     "$fileName holds the @Job class ${element.name}: add part '$partUri'; "
-    'below its imports, or run dart run fiber_services:fix.',
+    'below its imports, or run dart run fiber_app_services:fix.',
     element: element,
   );
 }

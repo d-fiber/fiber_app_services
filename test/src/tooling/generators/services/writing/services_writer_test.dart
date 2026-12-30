@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/services_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/services_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:source_gen/source_gen.dart';
 
@@ -54,7 +54,7 @@ void main() {
     // Assert
     expect(
       source,
-      contains(RegExp(r"import 'package:fiber_services/generated\.dart'\s+show [^;]*\brunBackgroundJobs\b")),
+      contains(RegExp(r"import 'package:fiber_app_services/generated\.dart'\s+show [^;]*\brunBackgroundJobs\b")),
     );
     expect(source, contains("backgroundJobsLibrary: 'package:app/gen/services.g.dart',"));
     expect(
@@ -295,7 +295,7 @@ void main() {
     expect(flat, isNot(contains('AnalytikaSender')));
     expect(
       flat,
-      contains('ServicesStartup.initialize( createServices: Services.initialize, resetServices: Services.reset,'),
+      contains('ServicesStartup.initialize( createServices: Services.initialize, disposeServices: Services.dispose,'),
     );
   });
 
@@ -342,8 +342,8 @@ void main() {
     expect(source, contains('static Future<void> _create() async {'));
   });
 
-  test('Services.reset only forgets the services, and FiberServices resets '
-      'the rest with them, both for tests only', () {
+  test('Services.dispose disposes of the services, and FiberServices disposes '
+      'of the rest with them, both for tests only', () {
     // Arrange
     final services = [serviceSpec(className: 'Network')];
 
@@ -352,9 +352,12 @@ void main() {
 
     // Assert
     final flat = source.replaceAll(RegExp(r'\s+'), ' ');
-    expect(flat, contains('@visibleForTesting static Future<void> reset() => _scope.reset();'));
-    expect(flat, contains('@visibleForTesting static Future<void> reset() => ServicesStartup.reset(Services.reset);'));
-    expect(flat, isNot(contains('dispose')));
+    expect(flat, contains('@visibleForTesting static Future<void> dispose() => _scope.dispose();'));
+    expect(
+      flat,
+      contains('@visibleForTesting static Future<void> dispose() => ServicesStartup.dispose(Services.dispose);'),
+    );
+    expect(flat, isNot(contains('reset')));
   });
 
   test('Services and FiberServices tell whether they are initialized as an '
@@ -475,7 +478,7 @@ void main() {
 
     // Assert
     expect(source, contains('if (T == Network) {'));
-    expect(source, contains('_network.set(service as Network);'));
+    expect(source, contains('_network.set(service: service as Network);'));
     expect(source, contains('static void register<T extends Object>({required T service}) {'));
     expect(source, contains('throw ServiceNotRegistrableError(T);'));
   });

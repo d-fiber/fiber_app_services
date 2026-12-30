@@ -29,7 +29,7 @@
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_declaration_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_declaration_error.dart';
 
 /// Throws a [TracedDefaultMismatchError] when a method of [service] gives
 /// an optional parameter a default value that the same method of

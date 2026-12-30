@@ -30,8 +30,8 @@
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/definition/options/job_workers.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/job_workers.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
 import 'package:meta/meta.dart';
 
 /// What a worker isolate gets when it is spawned.

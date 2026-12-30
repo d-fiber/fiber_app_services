@@ -27,15 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/options/retry_policy.dart';
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirements.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_exception.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/retry_policy.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirements.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_exception.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 import 'package:meta/meta.dart';
 
 /// What `Jobs.enqueue` and the periodic kinds of the registry ask the

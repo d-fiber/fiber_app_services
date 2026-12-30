@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
 import 'package:flutter/foundation.dart';
 
 /// A job as the reads of `Jobs` give it: what it is, where it is, and how

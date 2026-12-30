@@ -29,7 +29,7 @@
 
 import 'dart:typed_data';
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 import 'clock_service.dart';
 

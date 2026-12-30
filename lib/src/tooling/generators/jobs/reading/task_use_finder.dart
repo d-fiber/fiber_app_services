@@ -35,7 +35,7 @@ import 'package:source_gen/source_gen.dart';
 
 /// Finds `@Service`, by name so that the builder does not load the package
 /// it reads.
-const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_services');
+const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_core_services');
 
 /// The contracts of the `@Service` classes of [library]: the one interface
 /// each implements, which `JobContext.service` reads a job of the file
@@ -82,5 +82,5 @@ final class TaskUseFinder extends RecursiveAstVisitor<void> {
   }
 
   static bool _isOfFiber({required Element? element, required String name}) =>
-      element != null && element.name == name && '${element.library?.uri}'.startsWith('package:fiber_services/');
+      element != null && element.name == name && '${element.library?.uri}'.startsWith('package:fiber_app_services/');
 }

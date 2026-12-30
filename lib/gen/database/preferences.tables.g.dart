@@ -5,7 +5,7 @@
 
 import 'package:fiber_database/fiber_database.dart' as db;
 import 'package:fiber_database/generated.dart' as gen;
-import 'package:fiber_services/src/preferences/storage/database/stored_preference.dart';
+import 'package:fiber_app_services/src/preferences/storage/database/stored_preference.dart';
 
 /// The tables of this package: await [initialize] once, then read and write each table through its getter.
 final class PreferencesTables extends db.ModuleDatabase {

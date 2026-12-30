@@ -29,10 +29,10 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_at_key.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_selection.dart';
+import 'package:fiber_app_services/src/preferences/storage/memory_preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_at_key.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_selection.dart';
 
 /// A [MemoryPreferencesStorage] whose writes take [delay] and fail while
 /// [isWriteFailing] is `true`, and whose reads fail while [isReadFailing] is

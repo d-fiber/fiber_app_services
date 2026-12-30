@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/follow/daemon_listens.dart';
-import 'package:fiber_services/src/device/follow/daemon_subscription.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_listens.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_subscription.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/daemon/fake_device_source.dart';

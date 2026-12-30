@@ -29,18 +29,18 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/device/errors/report_daemon_error.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/network_quality.dart';
-import 'package:fiber_services/src/device/model/network/network_reachability.dart';
-import 'package:fiber_services/src/device/model/network/requests/request_failure.dart';
-import 'package:fiber_services/src/device/model/network/requests/request_outcome.dart';
-import 'package:fiber_services/src/device/network/network_control.dart';
-import 'package:fiber_services/src/device/network/network_quality_estimator.dart';
-import 'package:fiber_services/src/device/network/stall_detector.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/errors/report_daemon_error.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/network_quality.dart';
+import 'package:fiber_app_services/src/device/model/network/network_reachability.dart';
+import 'package:fiber_app_services/src/device/model/network/requests/request_failure.dart';
+import 'package:fiber_app_services/src/device/model/network/requests/request_outcome.dart';
+import 'package:fiber_app_services/src/device/network/network_control.dart';
+import 'package:fiber_app_services/src/device/network/network_quality_estimator.dart';
+import 'package:fiber_app_services/src/device/network/stall_detector.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// Reads a monotonic clock, as the time elapsed since some fixed moment.

@@ -30,7 +30,7 @@
 /// Everything a test of a services package needs, `flutter_test` included,
 /// so the package lists no other test dependency.
 ///
-/// A test imports it next to `package:fiber_services/fiber_services.dart`:
+/// A test imports it next to `package:fiber_app_services/fiber_app_services.dart`:
 ///
 /// - `FiberServices.startForTest`, generated in each services package, starts
 ///   the real services in memory in one line through `FiberServicesTestBed`
@@ -65,8 +65,8 @@
 ///   clock moved by hand, and requirements turned on and off.
 ///
 /// ```dart
-/// import 'package:fiber_services/fiber_services.dart';
-/// import 'package:fiber_services/testing.dart';
+/// import 'package:fiber_app_services/fiber_app_services.dart';
+/// import 'package:fiber_app_services/testing.dart';
 /// import 'package:services/gen/services.g.dart';
 ///
 /// void main() {
@@ -80,28 +80,29 @@
 /// ```
 library;
 
+export 'package:fiber_app_services/src/device/daemon.dart' show Daemon;
+export 'package:fiber_app_services/src/device/model/device_state.dart' show DeviceState;
+export 'package:fiber_app_services/src/device/model/identity/app_info.dart' show AppInfo;
+export 'package:fiber_app_services/src/device/model/identity/device_hardware.dart' show DeviceHardware;
+export 'package:fiber_app_services/src/device/model/network/device_network.dart' show DeviceNetwork;
+export 'package:fiber_app_services/src/device/model/network/network_kind.dart' show NetworkKind;
+export 'package:fiber_app_services/src/device/model/power/battery_state.dart' show BatteryState;
+export 'package:fiber_app_services/src/device/model/power/device_battery.dart' show DeviceBattery;
+export 'package:fiber_app_services/src/preferences/storage/memory_preferences_storage.dart'
+    show MemoryPreferencesStorage;
+export 'package:fiber_app_services/src/testing/events/event_book_testing.dart';
+export 'package:fiber_app_services/src/testing/events/fake_event_stream.dart';
+export 'package:fiber_app_services/src/testing/fiber_services_initialize.dart';
+export 'package:fiber_app_services/src/testing/fiber_services_test_bed.dart';
+export 'package:fiber_app_services/src/testing/jobs/fake_job_requirements.dart';
+export 'package:fiber_app_services/src/testing/jobs/jobs_test_clock.dart';
+export 'package:fiber_app_services/src/testing/jobs/start_jobs_for_test.dart';
+export 'package:fiber_app_services/src/testing/logs/log_book_testing.dart';
+export 'package:fiber_app_services/src/testing/permissions/fake_permission.dart';
+export 'package:fiber_app_services/src/testing/permissions/fake_permissions.dart';
+export 'package:fiber_app_services/src/testing/support/fake_member_missing_error.dart';
 export 'package:fiber_database/fiber_database.dart' show MemoryKeyStore;
 export 'package:fiber_log/fiber_log.dart' show Logan, LogDeviceSource;
-export 'package:fiber_services/src/device/daemon.dart' show Daemon;
-export 'package:fiber_services/src/device/model/device_state.dart' show DeviceState;
-export 'package:fiber_services/src/device/model/identity/app_info.dart' show AppInfo;
-export 'package:fiber_services/src/device/model/identity/device_hardware.dart' show DeviceHardware;
-export 'package:fiber_services/src/device/model/network/device_network.dart' show DeviceNetwork;
-export 'package:fiber_services/src/device/model/network/network_kind.dart' show NetworkKind;
-export 'package:fiber_services/src/device/model/power/battery_state.dart' show BatteryState;
-export 'package:fiber_services/src/device/model/power/device_battery.dart' show DeviceBattery;
-export 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart' show MemoryPreferencesStorage;
-export 'package:fiber_services/src/testing/events/event_book_testing.dart';
-export 'package:fiber_services/src/testing/events/fake_event_stream.dart';
-export 'package:fiber_services/src/testing/fiber_services_initialize.dart';
-export 'package:fiber_services/src/testing/fiber_services_test_bed.dart';
-export 'package:fiber_services/src/testing/jobs/fake_job_requirements.dart';
-export 'package:fiber_services/src/testing/jobs/jobs_test_clock.dart';
-export 'package:fiber_services/src/testing/jobs/start_jobs_for_test.dart';
-export 'package:fiber_services/src/testing/logs/log_book_testing.dart';
-export 'package:fiber_services/src/testing/permissions/fake_permission.dart';
-export 'package:fiber_services/src/testing/permissions/fake_permissions.dart';
-export 'package:fiber_services/src/testing/support/fake_member_missing_error.dart';
 export 'package:fiber_services_analytika/fiber_services_analytika.dart';
 export 'package:fiber_services_analytika/testing.dart' show AnalytikaTrackTestingExtension;
 export 'package:flutter_test/flutter_test.dart';

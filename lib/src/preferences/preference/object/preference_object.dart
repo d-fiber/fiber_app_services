@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_object_codecs.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
-import 'package:fiber_services/src/preferences/preference/preference.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_object_codecs.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference.dart';
 
 /// A model of the app kept between two launches, as the JSON its
 /// `toJson()` gives, and read back by its `fromJson`, such as the filters

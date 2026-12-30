@@ -29,7 +29,7 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/browser_event.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_event.dart';
 import 'package:flutter/foundation.dart';
 
 /// An object of the browser that sends events.

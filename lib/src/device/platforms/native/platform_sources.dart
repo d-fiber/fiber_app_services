@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/network/network_control.dart';
-import 'package:fiber_services/src/device/platforms/native/events/clock_event_source.dart';
-import 'package:fiber_services/src/device/platforms/native/events/shake_event_source.dart';
-import 'package:fiber_services/src/device/platforms/native/events/wake_event_source.dart';
-import 'package:fiber_services/src/device/platforms/native/pigeon_device_source.dart';
-import 'package:fiber_services/src/device/sources/accessibility_device_source.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
-import 'package:fiber_services/src/device/sources/event_source.dart';
-import 'package:fiber_services/src/device/sources/routed_device_source.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/network/network_control.dart';
+import 'package:fiber_app_services/src/device/platforms/native/events/clock_event_source.dart';
+import 'package:fiber_app_services/src/device/platforms/native/events/shake_event_source.dart';
+import 'package:fiber_app_services/src/device/platforms/native/events/wake_event_source.dart';
+import 'package:fiber_app_services/src/device/platforms/native/pigeon_device_source.dart';
+import 'package:fiber_app_services/src/device/sources/accessibility_device_source.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/sources/event_source.dart';
+import 'package:fiber_app_services/src/device/sources/routed_device_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// The native code of this platform, shared by the source of the device

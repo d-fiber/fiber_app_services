@@ -5,20 +5,20 @@
 
 import 'package:fiber_database/fiber_database.dart' as db;
 import 'package:fiber_database/generated.dart' as gen;
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error_kind.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_id.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_row.dart';
-import 'package:fiber_services/src/jobs/storage/schema/dependency_row.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
-import 'package:fiber_services/src/jobs/storage/schema/jobs_queries.dart';
-import 'package:fiber_services/src/jobs/storage/schema/requirements_converter.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error_kind.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_id.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_row.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/dependency_row.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/jobs_queries.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/requirements_converter.dart';
 
 /// The tables of this package: await [initialize] once, then read and write each table through its getter.
 final class JobsTables extends db.ModuleDatabase {

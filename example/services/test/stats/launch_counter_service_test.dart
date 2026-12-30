@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:services/services.dart';
 
 void main() {
@@ -42,7 +42,7 @@ void main() {
   test('the launch count is kept from one launch to the next', () async {
     final storage = MemoryPreferencesStorage();
     await FiberServices.startForTest(preferences: storage);
-    await FiberServices.reset();
+    await FiberServices.dispose();
 
     await FiberServices.startForTest(preferences: storage);
 

@@ -30,10 +30,10 @@
 import 'dart:async';
 import 'dart:isolate';
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
-import 'package:fiber_services/src/jobs/execution/workers/worker_pool.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/current_engine.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/worker_pool.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:flutter/services.dart';
 
 import '../../support/jobs/tasks/background_tasks.dart';

@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/errors/report_daemon_error.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/errors/report_daemon_error.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// Sends each topic to the source that knows it, and joins their answers.

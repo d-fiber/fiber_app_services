@@ -46,7 +46,7 @@ set_target_properties(${BINARY_NAME}
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/intermediates_do_not_run"
 )
 
-set(include_fiber_services_tests TRUE)
+set(include_fiber_app_services_tests TRUE)
 
 include(flutter/generated_plugins.cmake)
 

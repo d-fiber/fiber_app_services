@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/bridge/daemon/power_events.g.dart';
-import 'package:fiber_services/src/device/platforms/native/events/native_event_source.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/power_events.g.dart';
+import 'package:fiber_app_services/src/device/platforms/native/events/native_event_source.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

@@ -28,12 +28,12 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Finds `JobTask`, which every task extends, by name so that the builder
 /// does not load the package it reads.
-const TypeChecker _task = TypeChecker.typeNamedLiterally('JobTask', inPackage: 'fiber_services');
+const TypeChecker _task = TypeChecker.typeNamedLiterally('JobTask', inPackage: 'fiber_app_services');
 
 /// Refuses the `@Job` class [element] with [refuse] unless the registry
 /// can name it and build it back: a public, final, not generic class that

@@ -32,14 +32,14 @@ import 'dart:io';
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/jobs_builder.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_spec.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/jobs_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_spec.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:path/path.dart' as p;
 
 /// Brings the jobs of a services package to the shape of fiber_services 4,
-/// as `dart run fiber_services:fix` does before its quick fixes:
+/// as `dart run fiber_app_services:fix` does before its quick fixes:
 ///
 /// * `@Job('x')` becomes `@Job(name: 'x')`;
 /// * `@Job.background('x')` becomes `@Job(name: 'x', isBackground: true)`;
@@ -395,7 +395,7 @@ final class _FacadeFinder extends RecursiveAstVisitor<void> {
 
 /// A `@Job` annotation as fiber_services 3 wrote it.
 final class _JobAnnotation {
-  /// The prefix of the import of fiber_services, such as `jobs.`, or empty.
+  /// The prefix of the import of fiber_app_services, such as `jobs.`, or empty.
   final String prefix;
 
   /// The arguments to keep, as written.

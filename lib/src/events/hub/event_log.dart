@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/events/definition/event_name.dart';
 import 'package:fiber_log/fiber_log.dart';
-import 'package:fiber_services/src/events/definition/event_name.dart';
 import 'package:meta/meta.dart';
 
 /// What the events log, under [tag]: the name of an event, never its

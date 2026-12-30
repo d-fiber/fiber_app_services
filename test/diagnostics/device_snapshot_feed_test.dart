@@ -29,12 +29,12 @@
 
 import 'dart:ui';
 
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/gen/bridge/blackbox/crash.g.dart';
+import 'package:fiber_app_services/src/diagnostics/device_snapshot_feed.dart';
+import 'package:fiber_app_services/src/diagnostics/native_crash_bridge.dart';
 import 'package:fiber_blackbox/fiber_blackbox.dart' show nativeCrashContext;
 import 'package:fiber_chrono/fiber_chrono.dart' show DeviceSnapshots;
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/gen/bridge/blackbox/crash.g.dart';
-import 'package:fiber_services/src/diagnostics/device_snapshot_feed.dart';
-import 'package:fiber_services/src/diagnostics/native_crash_bridge.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -29,7 +29,7 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/migrations/ios_background_setup.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/ios_background_setup.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -76,7 +76,7 @@ void main() {
     final updated = IosBackgroundSetup.withRegistration(_delegate);
 
     // Assert
-    expect(updated, contains('import Flutter\nimport fiber_services\nimport UIKit'));
+    expect(updated, contains('import Flutter\nimport fiber_app_services\nimport UIKit'));
     expect(
       updated,
       contains(
@@ -99,6 +99,18 @@ void main() {
     // Assert
     expect(again, isNull);
     expect(other, isNull);
+  });
+
+  test('a delegate that imports the module under its old name imports it under the new one', () {
+    // Arrange
+    final registered = IosBackgroundSetup.withRegistration(_delegate)!;
+    final old = registered.replaceFirst('import fiber_app_services', 'import fiber_services');
+
+    // Act
+    final updated = IosBackgroundSetup.withRegistration(old);
+
+    // Assert
+    expect(updated, registered);
   });
 
   test('the plist gets the background modes and the identifiers', () {

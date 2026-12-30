@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
 import 'package:meta/meta.dart';
 
 /// A `double`, kept as a JSON number; a whole number reads back as a

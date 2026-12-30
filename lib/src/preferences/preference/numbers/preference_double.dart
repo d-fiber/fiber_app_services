@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/double_preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/preference/numbers/preference_number.dart';
+import 'package:fiber_app_services/src/preferences/codecs/double_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/preference/numbers/preference_number.dart';
 
 /// A `double` kept between two launches, between its `min` and its `max`
 /// when they are given, such as the scale of the text chosen by the user.

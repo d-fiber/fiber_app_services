@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:services/services.dart';
 
 void main() => test('reset forgets every preference and brings back the defaults', () async {

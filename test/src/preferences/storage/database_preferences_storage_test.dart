@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/gen/database/preferences.tables.g.dart';
+import 'package:fiber_app_services/src/preferences/storage/database_preferences_storage.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/gen/database/preferences.tables.g.dart';
-import 'package:fiber_services/src/preferences/storage/database_preferences_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/common.dart';
 import 'package:sqlite3/sqlite3.dart' show sqlite3;

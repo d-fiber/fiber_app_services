@@ -1,4 +1,4 @@
-include: package:fiber_services/lints.yaml
+include: package:fiber_app_services/lints.yaml
 
 analyzer:
   exclude:

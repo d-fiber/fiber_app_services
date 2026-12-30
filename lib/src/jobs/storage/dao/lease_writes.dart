@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/database/jobs.tables.g.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/gen/database/jobs.tables.g.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
 
 /// The leases of the running jobs: which engine runs a job, and until
 /// when, so that another engine takes over a job whose engine died.

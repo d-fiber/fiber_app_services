@@ -28,14 +28,14 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/fake_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_class.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_declaration_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_options.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/traced_defaults.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/type_references.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/fake_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_class.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_declaration_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_options.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/traced_defaults.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/type_references.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -48,7 +48,7 @@ import 'package:source_gen/source_gen.dart';
 final class ServiceReader {
   /// Finds `@Service()`, by name so that the builder does not load the
   /// package it reads.
-  static const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_services');
+  static const TypeChecker _service = TypeChecker.typeNamedLiterally('Service', inPackage: 'fiber_core_services');
 
   /// `Service(`, also behind an import prefix as in `@app.Service()`, or a
   /// `part` directive, whose file may hold a service.

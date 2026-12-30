@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'support/startup/startup_services.g.dart';
 
 void main() {
-  tearDown(FiberServices.reset);
+  tearDown(FiberServices.dispose);
 
   test('an encrypted preference whose key was lost is written to the logs', () async {
     // Arrange

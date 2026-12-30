@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/graph/resolved_dependency.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/dependency_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_key.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/resolved_dependency.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/dependency_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_key.dart';
 
 /// The services of the app by the type they are read as, which matches
 /// each parameter of a constructor to the service it receives.

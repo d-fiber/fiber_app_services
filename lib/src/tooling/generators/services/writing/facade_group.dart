@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/service_slots.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/service_slots.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// One folder of services, written as the getters of one generated class:
 /// `Services` for the root, `AppServices` for `app/`, `AppSyncServices` for
@@ -176,7 +176,7 @@ final class RootFacadeGroup extends FacadeGroup {
   /// neither can take their names.
   static const Map<String, String> _servicesMembers = {
     'initialize': 'Services.initialize()',
-    'reset': 'Services.reset()',
+    'dispose': 'Services.dispose()',
     'register': 'Services.register()',
     'analytika': 'Services.analytika',
   };

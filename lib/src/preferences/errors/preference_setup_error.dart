@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 
 /// A mistake in the declaration or the use of the preferences, which the app
 /// has to fix: each one says what to write.
@@ -193,7 +193,7 @@ final class PreferenceCodecMissingError extends PreferenceSetupError {
   @override
   String get message =>
       'The preference "$key" keeps a $type, whose fromJson and toJson are not registered: run the build '
-      '(dart run fiber_services:build), then start the app with FiberServices.initialize(), or a test with '
+      '(dart run fiber_app_services:build), then start the app with FiberServices.initialize(), or a test with '
       'FiberServices.startForTest(), which register them.';
 }
 

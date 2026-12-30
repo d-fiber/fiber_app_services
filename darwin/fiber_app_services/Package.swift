@@ -3,20 +3,20 @@
 import PackageDescription
 
 let package = Package(
-    name: "fiber_services",
+    name: "fiber_app_services",
     platforms: [
         .iOS("13.0"),
         .macOS("10.15"),
     ],
     products: [
-        .library(name: "fiber-services", targets: ["fiber_services"])
+        .library(name: "fiber-app-services", targets: ["fiber_app_services"])
     ],
     dependencies: [
         .package(name: "FlutterFramework", path: "../FlutterFramework")
     ],
     targets: [
         .target(
-            name: "fiber_services",
+            name: "fiber_app_services",
             dependencies: [
                 .product(name: "FlutterFramework", package: "FlutterFramework")
             ],

@@ -1,1 +1,1 @@
-rootProject.name = "fiber_services"
+rootProject.name = "fiber_app_services"

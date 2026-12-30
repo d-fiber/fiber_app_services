@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
 import 'package:flutter/foundation.dart';
 
 /// Called by a `TopicHub` with the new [state] (`null` once nothing is

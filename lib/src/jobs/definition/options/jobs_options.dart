@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/options/job_workers.dart';
-import 'package:fiber_services/src/jobs/definition/options/retry_policy.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/job_workers.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/retry_policy.dart';
 import 'package:flutter/foundation.dart';
 
 /// How the queue runs its jobs, as `FiberServices.initialize(jobs:)` and

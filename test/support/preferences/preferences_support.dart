@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/encryption/value_vault.dart';
-import 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_at_key.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_selection.dart';
-import 'package:fiber_services/src/preferences/store/preferences_store.dart';
+import 'package:fiber_app_services/src/preferences/encryption/value_vault.dart';
+import 'package:fiber_app_services/src/preferences/storage/memory_preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_at_key.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_selection.dart';
+import 'package:fiber_app_services/src/preferences/store/preferences_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<PreferencesStorage> loadPreferences([PreferencesStorage? storage]) async {

@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/preference/text/preference_string_list.dart';
-import 'package:fiber_services/src/preferences/preference/text/preference_string_list_or_null.dart';
-import 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/preference/text/preference_string_list.dart';
+import 'package:fiber_app_services/src/preferences/preference/text/preference_string_list_or_null.dart';
+import 'package:fiber_app_services/src/preferences/storage/memory_preferences_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/preferences/preferences_support.dart';

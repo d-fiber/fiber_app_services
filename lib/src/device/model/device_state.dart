@@ -27,22 +27,22 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_audio.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_peripherals.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_window.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/power/device_battery.dart';
+import 'package:fiber_app_services/src/device/model/power/thermal_state.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_cpu.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_memory.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_storage.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_access.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_accessibility.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_region.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
-import 'package:fiber_services/src/device/model/interaction/device_audio.dart';
-import 'package:fiber_services/src/device/model/interaction/device_peripherals.dart';
-import 'package:fiber_services/src/device/model/interaction/device_window.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/power/device_battery.dart';
-import 'package:fiber_services/src/device/model/power/thermal_state.dart';
-import 'package:fiber_services/src/device/model/resources/device_cpu.dart';
-import 'package:fiber_services/src/device/model/resources/device_memory.dart';
-import 'package:fiber_services/src/device/model/resources/device_storage.dart';
-import 'package:fiber_services/src/device/model/settings/device_access.dart';
-import 'package:fiber_services/src/device/model/settings/device_accessibility.dart';
-import 'package:fiber_services/src/device/model/settings/device_region.dart';
 import 'package:flutter/foundation.dart';
 
 /// Every followed part of the device at once, as `Daemon.state` gives it.

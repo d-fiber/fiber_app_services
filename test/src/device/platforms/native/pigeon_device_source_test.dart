@@ -30,11 +30,11 @@
 @TestOn('vm')
 library;
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/gen/bridge/daemon/battery.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/identity.g.dart';
-import 'package:fiber_services/gen/bridge/daemon/lifecycle.g.dart';
-import 'package:fiber_services/src/device/platforms/native/pigeon_device_source.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/battery.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/identity.g.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/lifecycle.g.dart';
+import 'package:fiber_app_services/src/device/platforms/native/pigeon_device_source.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

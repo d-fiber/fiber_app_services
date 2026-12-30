@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:services/gen/fakes.g.dart';
 import 'package:services/services.dart';
 import 'package:services/src/work_service.dart';

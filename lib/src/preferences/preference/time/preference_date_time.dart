@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/date_time_preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/preference/preference.dart';
+import 'package:fiber_app_services/src/preferences/codecs/date_time_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference.dart';
 
 /// A `DateTime` kept between two launches to the microsecond, and read
 /// back in UTC.

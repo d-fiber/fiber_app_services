@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 import 'package:meta/meta.dart';
 
 /// When the system should wake the app for the background jobs that need

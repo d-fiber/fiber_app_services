@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error_kind.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_row.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error_kind.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_row.dart';
 import 'package:meta/meta.dart';
 
 /// A row of the table of the attempts as the reads give it.
