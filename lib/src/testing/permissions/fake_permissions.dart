@@ -29,11 +29,11 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
-import 'package:fiber_services/src/testing/permissions/fake_permission.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/src/testing/permissions/fake_permission.dart';
 
 /// The permissions of the tests: each one a [FakePermission] whose state
 /// the test sets and whose requests it reads back. The test bed gives it

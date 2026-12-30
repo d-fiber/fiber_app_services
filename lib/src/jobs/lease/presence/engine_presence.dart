@@ -31,7 +31,7 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/support/random_uuid.dart';
+import 'package:fiber_app_services/src/jobs/support/random_uuid.dart';
 import 'package:meta/meta.dart';
 
 /// The engines of the queue alive in this process, seen from every

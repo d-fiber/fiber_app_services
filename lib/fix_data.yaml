@@ -1,10 +1,10 @@
-# The renames that `dart fix` applies for the users of fiber_services.
+# The renames that `dart fix` applies for the users of fiber_app_services.
 version: 1
 transforms:
   - title: "Rename to 'key'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'byId'
       inClass: 'Jobs'
     changes:
@@ -13,7 +13,7 @@ transforms:
   - title: "Rename to 'latest'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'byKey'
       inClass: 'Jobs'
     changes:
@@ -22,7 +22,7 @@ transforms:
   - title: "Rename to 'state'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'ofState'
       inClass: 'Jobs'
     changes:
@@ -31,7 +31,7 @@ transforms:
   - title: "Rename to 'key'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'byId'
       inClass: 'JobsWriter'
     changes:
@@ -40,7 +40,7 @@ transforms:
   - title: "Rename to 'latest'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'byKey'
       inClass: 'JobsWriter'
     changes:
@@ -49,7 +49,7 @@ transforms:
   - title: "Rename to 'state'"
     date: 2026-12-26
     element:
-      uris: ['fiber_services.dart']
+      uris: ['fiber_app_services.dart']
       method: 'ofState'
       inClass: 'JobsWriter'
     changes:

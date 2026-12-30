@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/encryption/preference_encryption_issue.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/encryption/preference_encryption_issue.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
 /// The rows of the storage once `ValueVault.unseal` decrypted those it could.

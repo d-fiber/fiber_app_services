@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
 import 'package:meta/meta.dart';
 
 /// Why a call of `Jobs` or of the `jobs` of a service failed: the only

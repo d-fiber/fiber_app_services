@@ -29,12 +29,12 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_end.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_end.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
 import 'package:fiber_services_chrono/fiber_services_chrono.dart';
 import 'package:flutter/foundation.dart';
 

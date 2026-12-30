@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/gen/database/preferences.tables.g.dart';
+import 'package:fiber_app_services/src/preferences/storage/database/stored_preference.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/gen/database/preferences.tables.g.dart';
-import 'package:fiber_services/src/preferences/storage/database/stored_preference.dart';
 
 /// Every read and write of the table `preferences_values`, whose rows keep
 /// one JSON text under each key of a preference.

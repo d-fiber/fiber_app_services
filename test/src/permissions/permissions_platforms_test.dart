@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/gen/bridge/permissions/permissions.g.dart';
-import 'package:fiber_services/src/permissions/platform/native_permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/uncontrolled_permissions_platform.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/gen/bridge/permissions/permissions.g.dart';
+import 'package:fiber_app_services/src/permissions/platform/native_permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/permissions/platform/uncontrolled_permissions_platform.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _prefix = 'dev.flutter.pigeon.permissions.PermissionsHostApi';

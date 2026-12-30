@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
@@ -365,7 +365,7 @@ final class MemoryStore extends ServiceImpl implements Store {}
       // Arrange
       final files = {
         'cart.dart':
-            "import 'package:fiber_services/fiber_services.dart';"
+            "import 'package:fiber_app_services/fiber_app_services.dart';"
             "\n\npart 'cart_service.dart';\n",
         'cart_service.dart': '''
 part of 'cart.dart';

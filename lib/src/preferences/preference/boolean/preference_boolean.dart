@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/primitive_preference_codec.dart';
-import 'package:fiber_services/src/preferences/preference/preference.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/primitive_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference.dart';
 
 /// A `bool` kept between two launches, such as whether the user accepted
 /// the terms of use.

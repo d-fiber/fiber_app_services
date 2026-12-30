@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/events/definition/event_name.dart';
-import 'package:fiber_services/src/events/hub/event_hub.dart';
+import 'package:fiber_app_services/src/events/definition/event_name.dart';
+import 'package:fiber_app_services/src/events/hub/event_hub.dart';
 
 /// The events of one `@Event` class [T]: `events.<folders>.<event>`,
 /// written by the builder.

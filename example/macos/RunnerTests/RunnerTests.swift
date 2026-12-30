@@ -2,7 +2,7 @@ import FlutterMacOS
 import IOKit.ps
 import XCTest
 
-@testable import fiber_services
+@testable import fiber_app_services
 
 final class FakeMessenger: NSObject, FlutterBinaryMessenger {
   private(set) var handlers: [String: FlutterBinaryMessageHandler] = [:]

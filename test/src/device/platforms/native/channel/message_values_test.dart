@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/platforms/native/channel/message_values.dart';
+import 'package:fiber_app_services/src/device/platforms/native/channel/message_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

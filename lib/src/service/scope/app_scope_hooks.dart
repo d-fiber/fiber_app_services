@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/follow/daemon_listens.dart';
+import 'package:fiber_app_services/src/events/hub/event_hub.dart';
 import 'package:fiber_core_services/generated.dart';
-import 'package:fiber_services/src/device/follow/daemon_listens.dart';
-import 'package:fiber_services/src/events/hub/event_hub.dart';
 
 /// What the services of an app add around their start and their disposal:
 /// the events are held while the services start, and what a service

@@ -29,7 +29,7 @@
 
 import 'dart:math';
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A random source that always draws [value].

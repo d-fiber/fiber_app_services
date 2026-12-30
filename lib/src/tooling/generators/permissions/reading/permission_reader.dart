@@ -31,9 +31,9 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/source/line_info.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/models/permission_use.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/reading/permission_use_error.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/reading/request_variants.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/models/permission_use.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/reading/permission_use_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/reading/request_variants.dart';
 
 /// Finds every use of the `permissions` getter of a service in one file,
 /// with the options of each `request`.
@@ -213,5 +213,5 @@ final class PermissionReader extends RecursiveAstVisitor<void> {
       (element.name == 'PermissionPart' ||
           element.allSupertypes.any((supertype) => supertype.element.name == 'PermissionPart'));
 
-  static bool _isOfFiber(Element element) => '${element.library?.uri}'.startsWith('package:fiber_services/');
+  static bool _isOfFiber(Element element) => '${element.library?.uri}'.startsWith('package:fiber_app_services/');
 }

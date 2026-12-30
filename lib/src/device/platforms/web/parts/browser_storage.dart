@@ -30,11 +30,11 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/resources/device_storage.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_event.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_globals.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_part.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_storage.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_event.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_globals.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_part.dart';
 import 'package:flutter/foundation.dart';
 
 /// The storage quota of the site, which is not the free space of the disk:

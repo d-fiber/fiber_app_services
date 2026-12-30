@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/services_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/services_writer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:source_gen/source_gen.dart';
 
@@ -54,7 +54,7 @@ void main() {
     // Assert
     expect(
       source,
-      contains(RegExp(r"import 'package:fiber_services/generated\.dart'\s+show [^;]*\brunBackgroundJobs\b")),
+      contains(RegExp(r"import 'package:fiber_app_services/generated\.dart'\s+show [^;]*\brunBackgroundJobs\b")),
     );
     expect(source, contains("backgroundJobsLibrary: 'package:app/gen/services.g.dart',"));
     expect(

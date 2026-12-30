@@ -29,20 +29,20 @@
 
 import 'package:dart_style/dart_style.dart';
 
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/writing/job_registry_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/facade_group.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/fiber_services_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_imports.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_name_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/service_slots.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/services_class_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/writing/job_registry_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/facade_group.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/fiber_services_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_imports.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_name_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/service_slots.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/services_class_writer.dart';
 
 /// The first lines of the generated file.
 const String _header = '''

@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_object_codecs.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
-import 'package:fiber_services/src/preferences/preference/preference_nullable.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_object_codecs.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference_nullable.dart';
 
 /// A model of the app kept between two launches that may be missing,
 /// `null` while nothing is kept, as the JSON its `toJson()` gives, and read

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_codec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_codec.dart';
 
 /// One parameter of the constructor of a task, and the field it sets.
 final class ParamSpec {

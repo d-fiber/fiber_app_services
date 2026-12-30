@@ -29,10 +29,10 @@
 
 import 'dart:io';
 
+import 'package:fiber_app_services/src/tooling/commands/build/services_build_command.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/services_fix_command.dart';
 import 'package:fiber_lint/fiber_lint.dart';
 import 'package:fiber_lint/fixer.dart';
-import 'package:fiber_services/src/tooling/commands/build/services_build_command.dart';
-import 'package:fiber_services/src/tooling/commands/fix/services_fix_command.dart';
 import 'package:fiber_services_lints/fiber_services_lints.dart';
 
 /// Applies the quick fixes of the Fiber lint rules to the services package, or to
@@ -40,8 +40,8 @@ import 'package:fiber_services_lints/fiber_services_lints.dart';
 /// change a group of log messages or a `part`, until nothing changes:
 ///
 /// ```sh
-/// dart run fiber_services:fix
-/// dart run fiber_services:fix lib/tasks
+/// dart run fiber_app_services:fix
+/// dart run fiber_app_services:fix lib/tasks
 /// ```
 Future<void> main(List<String> arguments) async {
   final command = ServicesFixCommand(

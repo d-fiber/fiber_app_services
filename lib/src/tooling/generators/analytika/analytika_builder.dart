@@ -30,11 +30,11 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/scope.dart';
 import 'package:build/build.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/reading/analytics_group_reader.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/writing/analytika_part_writer.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_declaration.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/reading/analytics_group_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/writing/analytika_part_writer.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
@@ -194,7 +194,7 @@ String _ownPrefixOf({required LibraryElement library, required Element element})
   }
   throw InvalidGenerationSourceError(
     '@Analytics group ${element.name} is in a file that does not see ${_ownNames.join(', ')}, which its part needs: '
-    'import package:fiber_services/fiber_services.dart without show or hide.',
+    'import package:fiber_app_services/fiber_app_services.dart without show or hide.',
     element: element,
   );
 }

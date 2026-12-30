@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/generators/analytika/analytika_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/analytika_builder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../support/analytika/analytika_fixture.dart';
@@ -124,7 +124,7 @@ void main() {
 
   test('a file without a group writes nothing', () async {
     // Arrange
-    const file = "import 'package:fiber_services/fiber_services.dart';\n\nfinal class Nothing {}\n";
+    const file = "import 'package:fiber_app_services/fiber_app_services.dart';\n\nfinal class Nothing {}\n";
 
     // Act
     final outcome = await fixture.build(scenario: 'empty', files: {'nothing.dart': file});
@@ -311,10 +311,10 @@ void main() {
     expect(path, 'lib/gen/analytika/payments/payment_service.g.dart');
   });
 
-  test('a group of a file that imports fiber_services behind a prefix is written with the prefix', () async {
+  test('a group of a file that imports fiber_app_services behind a prefix is written with the prefix', () async {
     // Arrange
     const file = """
-import 'package:fiber_services/fiber_services.dart' as services;
+import 'package:fiber_app_services/fiber_app_services.dart' as services;
 
 part '../gen/analytika/prefixed/payment_service.g.dart';
 
@@ -337,7 +337,7 @@ abstract final class PaymentAnalytics {
     // Arrange
     final body = _group(members: '  @Track()\n  void paid();');
     final file = [
-      "import 'package:fiber_services/fiber_services.dart';",
+      "import 'package:fiber_app_services/fiber_app_services.dart';",
       '',
       "part '../gen/analytika/other/payment_service.g.dart';",
       '',

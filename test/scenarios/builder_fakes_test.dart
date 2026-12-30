@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
@@ -75,7 +75,7 @@ abstract interface class CounterService {
       };
       final usage = usageOf(
         scenario: 'fake_counter',
-        imports: ['package:app/fake_counter/gen/fakes.g.dart', 'package:fiber_services/fiber_services.dart'],
+        imports: ['package:app/fake_counter/gen/fakes.g.dart', 'package:fiber_app_services/fiber_app_services.dart'],
         body: '''
   final counter = FakeCounterService(
     count: const Observable.constant(3),
@@ -98,7 +98,7 @@ abstract interface class CounterService {
         contains('FakeCounterService({Observable<int>? count, Future<void> Function()? increment})'),
       );
       expect(outcome.fakes, contains("FakeMemberMissingError(fake: 'FakeCounterService', member: 'increment')"));
-      expect(outcome.fakes, contains("import 'package:fiber_services/fiber_services.dart' show Observable;"));
+      expect(outcome.fakes, contains("import 'package:fiber_app_services/fiber_app_services.dart' show Observable;"));
     });
 
     test('parameters, defaults, generic methods, setters and nullable getters are kept', () async {

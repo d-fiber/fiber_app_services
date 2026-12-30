@@ -30,10 +30,10 @@
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/type.dart';
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/param_codec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/value_kind.dart';
-import 'package:fiber_services/src/tooling/shared/names/library_names.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/param_codec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/value_kind.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/library_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 
 /// Reads the `@Convert` of `database` on a field of a task: the
 /// converter that keeps the field, written as the file of the task names

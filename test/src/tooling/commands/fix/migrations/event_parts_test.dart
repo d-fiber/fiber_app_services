@@ -29,8 +29,8 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/build_inputs.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/event_parts.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/build_inputs.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/event_parts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const String _path = 'lib/src/payments/payment_service.dart';
@@ -47,7 +47,7 @@ String _fixed(String source) => EventParts.fix(source: source, path: _path, pack
 void main() {
   test('a file with an event gets its part and the import of the registry', () {
     // Arrange
-    const source = "import 'package:fiber_services/fiber_services.dart';\n\n$_event";
+    const source = "import 'package:fiber_app_services/fiber_app_services.dart';\n\n$_event";
 
     // Act
     final fixed = _fixed(source);
@@ -55,7 +55,7 @@ void main() {
     // Assert
     expect(
       fixed,
-      "import 'package:fiber_services/fiber_services.dart';\n"
+      "import 'package:fiber_app_services/fiber_app_services.dart';\n"
       "import 'package:services/gen/events/events.g.dart';\n"
       '\n'
       "part '../../gen/events/payments/payment_service.g.dart';\n"
@@ -66,7 +66,7 @@ void main() {
 
   test('a file already fixed is left as it is', () {
     // Arrange
-    final source = _fixed("import 'package:fiber_services/fiber_services.dart';\n\n$_event");
+    final source = _fixed("import 'package:fiber_app_services/fiber_app_services.dart';\n\n$_event");
 
     // Act
     final fixed = _fixed(source);
@@ -78,7 +78,7 @@ void main() {
   test('a part of the events that points elsewhere is replaced', () {
     // Arrange
     const source =
-        "import 'package:fiber_services/fiber_services.dart';\n"
+        "import 'package:fiber_app_services/fiber_app_services.dart';\n"
         "import 'package:services/gen/events/events.g.dart';\n"
         '\n'
         "part '../gen/events/payment_service.g.dart';\n"
@@ -96,7 +96,7 @@ void main() {
   test('the part of a file without events is removed', () {
     // Arrange
     const source =
-        "import 'package:fiber_services/fiber_services.dart';\n"
+        "import 'package:fiber_app_services/fiber_app_services.dart';\n"
         '\n'
         "part '../../gen/events/payments/payment_service.g.dart';\n"
         "part '../../gen/jobs/payments/payment_service.g.dart';\n";
@@ -107,14 +107,14 @@ void main() {
     // Assert
     expect(
       fixed,
-      "import 'package:fiber_services/fiber_services.dart';\n\npart '../../gen/jobs/payments/payment_service.g.dart';\n",
+      "import 'package:fiber_app_services/fiber_app_services.dart';\n\npart '../../gen/jobs/payments/payment_service.g.dart';\n",
     );
   });
 
   test('a file that listens through events gets the import of the registry', () {
     // Arrange
     const source =
-        "import 'package:fiber_services/fiber_services.dart';\n"
+        "import 'package:fiber_app_services/fiber_app_services.dart';\n"
         "import 'package:services/src/payments/payment_service.dart';\n"
         '\n'
         'void follow(EventsWriter events) => events.payments.paymentSucceeded.listen(print);\n';
@@ -148,7 +148,7 @@ void main() {
 
   test('a file of lib/src/ itself needs no registry, which declares no folder for it', () {
     // Arrange
-    const source = "import 'package:fiber_services/fiber_services.dart';\n\n$_event";
+    const source = "import 'package:fiber_app_services/fiber_app_services.dart';\n\n$_event";
 
     // Act
     final fixed = EventParts.fix(source: source, path: 'lib/src/tap_service.dart', package: 'services');
@@ -156,7 +156,7 @@ void main() {
     // Assert
     expect(
       fixed,
-      "import 'package:fiber_services/fiber_services.dart';\n\npart '../gen/events/tap_service.g.dart';\n\n$_event",
+      "import 'package:fiber_app_services/fiber_app_services.dart';\n\npart '../gen/events/tap_service.g.dart';\n\n$_event",
     );
   });
 

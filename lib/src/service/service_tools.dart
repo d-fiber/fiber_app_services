@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/events/events_writer.dart';
+import 'package:fiber_app_services/src/jobs/access/writing/jobs_writer.dart';
+import 'package:fiber_app_services/src/permissions/parts/permission_part.dart';
+import 'package:fiber_app_services/src/permissions/permissions.dart';
 import 'package:fiber_core_services/fiber_core_services.dart';
 import 'package:fiber_log/fiber_log.dart';
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/events/events_writer.dart';
-import 'package:fiber_services/src/jobs/access/writing/jobs_writer.dart';
-import 'package:fiber_services/src/permissions/parts/permission_part.dart';
-import 'package:fiber_services/src/permissions/permissions.dart';
 import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 
 /// The tools every service of an app uses: [log], [analytika], [jobs],
@@ -123,10 +123,10 @@ extension ServiceToolsExtension on ServiceImpl {
   /// other parts of [Daemon].
   ///
   /// It is the one way to the device in a Fiber app: the device is read by
-  /// the native code of fiber_services, and the app has no access to it. A screen that shows the network gets it from a service, which
+  /// the native code of fiber_app_services, and the app has no access to it. A screen that shows the network gets it from a service, which
   /// reads it here and hands out what the screen needs. The types of the
   /// device, such as `DeviceNetwork`, `NetworkKind` or `BatteryState`, come
-  /// with `package:fiber_services/fiber_services.dart`.
+  /// with `package:fiber_app_services/fiber_app_services.dart`.
   ///
   /// Each part is an `Observable`: `value` is the last state known, `stream`
   /// follows each change, and `read()` asks the device now.

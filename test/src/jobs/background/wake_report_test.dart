@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/jobs/background/wake_report.dart';
-import 'package:fiber_services/src/jobs/scheduling/job_wake.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_plan.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_report.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/job_wake.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_plan.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

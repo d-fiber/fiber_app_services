@@ -47,9 +47,9 @@ const List<String> _webLibraries = [
 
 /// The libraries the generated `services.g.dart` imports from this package.
 const List<String> _generatedImports = [
-  'package:fiber_services/fiber_services.dart',
-  'package:fiber_services/generated.dart',
-  'package:fiber_services/testing.dart',
+  'package:fiber_app_services/fiber_app_services.dart',
+  'package:fiber_app_services/generated.dart',
+  'package:fiber_app_services/testing.dart',
 ];
 
 /// The folder of each package, read from the package config of this one.

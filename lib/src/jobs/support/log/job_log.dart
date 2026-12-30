@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
 import 'package:fiber_log/fiber_log.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
 import 'package:meta/meta.dart';
 
 /// What the queue logs about one job, under [tag]: its name and id, never

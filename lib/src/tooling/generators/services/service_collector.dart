@@ -32,15 +32,15 @@ import 'dart:convert';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:build/build.dart';
 
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/generators/events/reading/event_reader.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/job_reader.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/reading/permission_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/initializer_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/preference_key_reader.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_reader.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/reading/event_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/job_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/reading/permission_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/initializer_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/preference_key_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_reader.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 
 /// The first pass of the builder: reads the `@Service` classes of one
 /// library with a [ServiceReader] and saves what the second pass needs in a

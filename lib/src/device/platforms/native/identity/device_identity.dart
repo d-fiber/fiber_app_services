@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
 import 'package:flutter/foundation.dart';
 
 /// The app and the hardware, read together once from the native code.

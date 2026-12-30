@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_at_key.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_selection.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_at_key.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_selection.dart';
 
 /// Where the preferences are kept between two launches of the app: one text
 /// of JSON per key.

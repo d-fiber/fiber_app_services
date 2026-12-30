@@ -28,7 +28,7 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// A `@Service` class that the builder cannot create as written, which
@@ -140,7 +140,7 @@ final class InvalidServiceNameError extends ServiceDeclarationError {
         message:
             '@Service(name: "$name") must be written in snake_case, in lowercase letters, digits and _, starting '
             'with a letter, such as "${snakeCaseOf(name)}": its lowerCamelCase form becomes the getter. Run '
-            'dart run fiber_services:fix to rewrite it; the getter stays the same.',
+            'dart run fiber_app_services:fix to rewrite it; the getter stays the same.',
         element: element,
       );
 }
@@ -233,7 +233,7 @@ final class ServiceOutsideRootError extends ServiceDeclarationError {
     : super(
         message:
             'This service is in $folder, outside of the root of the facades '
-            '($root, the "root" option of fiber_services|services in '
+            '($root, the "root" option of fiber_app_services|services in '
             'build.yaml).',
         element: element,
       );

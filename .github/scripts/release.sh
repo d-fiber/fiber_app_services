@@ -5,6 +5,10 @@ name="$(sed -n 's/^name:[[:space:]]*\([^[:space:]]*\).*/\1/p' pubspec.yaml | hea
 
 for tag in "$@"; do
   version="${tag##*-v}"
+  if ! curl -fsS "https://pub.dev/api/packages/$name" > /dev/null 2>&1; then
+    echo "::warning::$name is not on pub.dev yet. Publish $version by hand with 'flutter pub publish', then push the tag $tag by hand."
+    continue
+  fi
   if curl -fsS "https://pub.dev/api/packages/$name/versions/$version" > /dev/null 2>&1; then
     echo "$name $version is already on pub.dev."
     continue

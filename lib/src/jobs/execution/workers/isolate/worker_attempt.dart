@@ -31,14 +31,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:isolate';
 
-import 'package:fiber_services/src/jobs/definition/registry/job_index.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_params.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/error_description.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/from_worker.dart';
-import 'package:fiber_services/src/jobs/execution/workers/messages/to_worker.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_exception.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_index.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_params.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/error_description.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/from_worker.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/messages/to_worker.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_exception.dart';
 import 'package:meta/meta.dart';
 
 /// One attempt inside a worker isolate: it builds the task back, runs it,

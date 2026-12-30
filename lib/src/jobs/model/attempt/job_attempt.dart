@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
 import 'package:flutter/foundation.dart';
 
 /// One attempt of a job, as `Jobs.attempts(id)` lists them: when it ran

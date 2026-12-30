@@ -30,17 +30,18 @@
 /// For generated code: what `lib/gen/services.g.dart` calls to create the
 /// services, start them and run the background jobs.
 ///
-/// An app or a service never imports it: `dart run fiber_services:build`
+/// An app or a service never imports it: `dart run fiber_app_services:build`
 /// writes the files that do.
 ///
 /// ```dart
-/// import 'package:fiber_services/generated.dart' show ServiceScope, ServiceSlot, ServicesStartup;
+/// import 'package:fiber_app_services/generated.dart' show ServiceScope, ServiceSlot, ServicesStartup;
 /// ```
 library;
 
+export 'package:fiber_app_services/src/permissions/models/permission_kind.dart' show PermissionKind;
+export 'package:fiber_app_services/src/preferences/codecs/preference_object_codecs.dart'
+    show registerPreferenceObjectCodec;
+export 'package:fiber_app_services/src/service/scope/app_scope_hooks.dart';
+export 'package:fiber_app_services/src/service/startup/background_startup.dart' show runBackgroundJobs;
+export 'package:fiber_app_services/src/service/startup/services_startup.dart';
 export 'package:fiber_core_services/generated.dart';
-export 'package:fiber_services/src/permissions/models/permission_kind.dart' show PermissionKind;
-export 'package:fiber_services/src/preferences/codecs/preference_object_codecs.dart' show registerPreferenceObjectCodec;
-export 'package:fiber_services/src/service/scope/app_scope_hooks.dart';
-export 'package:fiber_services/src/service/startup/background_startup.dart' show runBackgroundJobs;
-export 'package:fiber_services/src/service/startup/services_startup.dart';

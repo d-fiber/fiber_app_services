@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/background/wake_channel.dart';
-import 'package:fiber_services/src/jobs/background/wake_listener.dart';
-import 'package:fiber_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_diagnostics.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_plan.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_channel.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_listener.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_diagnostics.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_plan.dart';
 import 'package:meta/meta.dart';
 
 /// The scheduler of Android and iOS, which hands the plan to the system

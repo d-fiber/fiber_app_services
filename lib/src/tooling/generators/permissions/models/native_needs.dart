@@ -30,8 +30,8 @@
 /// What the native files of an app need for one permission and one of its
 /// variants, the table `fiber build` reads in `lib/gen/permissions.json`.
 ///
-/// The CLI cannot import fiber_services, so each package carries the table
-/// of the permissions it uses: a new version of fiber_services that needs
+/// The CLI cannot import fiber_app_services, so each package carries the table
+/// of the permissions it uses: a new version of fiber_app_services that needs
 /// another key brings it to the CLI without a new CLI.
 final class NativeNeeds {
   /// The `<uses-permission>` of `AndroidManifest.xml`.

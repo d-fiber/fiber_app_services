@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 final PreferenceIntOrNull _firstLaunch = PreferenceIntOrNull('init.first_launch');
 

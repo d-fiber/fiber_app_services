@@ -30,7 +30,7 @@
 import 'dart:async';
 
 import 'package:clock/clock.dart';
-import 'package:fiber_services/src/jobs/support/clock/jobs_clock.dart';
+import 'package:fiber_app_services/src/jobs/support/clock/jobs_clock.dart';
 import 'package:flutter/foundation.dart';
 
 /// The real clock, which `fakeAsync` and `withClock` still replace in a

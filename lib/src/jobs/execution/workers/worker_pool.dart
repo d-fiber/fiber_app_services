@@ -30,12 +30,12 @@
 import 'dart:isolate';
 import 'dart:ui';
 
-import 'package:fiber_services/src/jobs/definition/options/job_workers.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
-import 'package:fiber_services/src/jobs/execution/workers/job_worker.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/job_workers.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/execution/workers/job_worker.dart';
 import 'package:flutter/foundation.dart';
 
 /// The worker isolates of the background tasks: up to [size] of

@@ -29,10 +29,10 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/browser_event.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_globals.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_page_transition_event.dart';
-import 'package:fiber_services/src/device/sources/event_source.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_event.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_globals.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_page_transition_event.dart';
+import 'package:fiber_app_services/src/device/sources/event_source.dart';
 import 'package:flutter/foundation.dart';
 
 /// The wake-ups of a page: restored from the back-forward cache, or resumed

@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// How a parameter of a `@Track` is written into the fields of its event.
 enum TrackValueKind {

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/service_specs.dart';

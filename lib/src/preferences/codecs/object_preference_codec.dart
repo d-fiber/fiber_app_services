@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_json.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_json.dart';
 import 'package:meta/meta.dart';
 
 /// A value of a type of the app, kept as the JSON its [toJson] gives, and

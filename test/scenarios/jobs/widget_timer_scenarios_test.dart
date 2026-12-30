@@ -29,8 +29,8 @@
 
 import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/testing.dart';
 
 import '../../support/jobs/tasks/scripted_task.dart';
 import '../../support/jobs/tasks/scripts.dart';

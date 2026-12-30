@@ -29,7 +29,7 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/migrations/preference_migration.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/preference_migration.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

@@ -29,11 +29,11 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/background/wake_channel.dart';
-import 'package:fiber_services/src/jobs/background/wake_report.dart';
-import 'package:fiber_services/src/jobs/background/wake_runner.dart';
-import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
-import 'package:fiber_services/src/jobs/scheduling/system_wake.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_channel.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_report.dart';
+import 'package:fiber_app_services/src/jobs/background/wake_runner.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/current_engine.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/system_wake.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:meta/meta.dart';

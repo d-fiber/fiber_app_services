@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 /// The time of the device, read in one place so that a test can fix it.
 abstract interface class ClockService {

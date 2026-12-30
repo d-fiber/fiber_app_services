@@ -30,8 +30,8 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/dependency_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/service_declaration_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/dependency_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/service_declaration_error.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// A class annotated with `@Service`, read for what the generated code

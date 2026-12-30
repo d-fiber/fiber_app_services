@@ -29,10 +29,10 @@
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/fake_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/fake_source_builder.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/type_references.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/fake_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/fake_source_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/type_references.dart';
 
 /// The members every object has, which a fake never takes.
 const List<String> _objectMembers = ['==', 'hashCode', 'toString', 'noSuchMethod', 'runtimeType'];

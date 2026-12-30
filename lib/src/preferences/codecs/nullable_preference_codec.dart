@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
 import 'package:meta/meta.dart';
 
 /// The codec of a value that may be missing, made of the codec [inner] of

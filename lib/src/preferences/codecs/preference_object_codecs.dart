@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/object_preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_json.dart';
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/codecs/object_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_json.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
 /// The `toJson` and the `fromJson` of each type a `PreferenceObject` or a

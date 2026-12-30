@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
@@ -36,7 +36,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'support/service_fixture.dart';
 
-/// An `init.dart` that imports `fiber_services` and [imports], then [body].
+/// An `init.dart` that imports `fiber_app_services` and [imports], then [body].
 String _initFile({required String body, List<String> imports = const []}) => serviceFile(body: body, imports: imports);
 
 void main() {
@@ -117,7 +117,7 @@ void registerHandlers() {}
       // Arrange
       final files = {
         'configuration.dart': r'''
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part 'gen/env/configuration.g.dart';
 
@@ -359,7 +359,8 @@ Future<void> markLaunch() => _isFirstLaunch.set(false);
           className: 'ThemeService',
           members: "final PreferenceBoolean _isDark = PreferenceBoolean(key: 'is_dark');",
         ),
-        'settings.dart': "import 'package:fiber_services/fiber_services.dart';\n\npart 'settings_values.dart';\n",
+        'settings.dart':
+            "import 'package:fiber_app_services/fiber_app_services.dart';\n\npart 'settings_values.dart';\n",
         'settings_values.dart': '''
 part of 'settings.dart';
 

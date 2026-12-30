@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
 import 'package:flutter/foundation.dart';
 
 /// Where the engine runs attempts: the main isolate, or the pool of worker

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/dependency_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/dependency_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// A mistake in how the services need one another, which stops the build

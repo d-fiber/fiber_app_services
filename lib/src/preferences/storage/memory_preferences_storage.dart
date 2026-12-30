@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_at_key.dart';
-import 'package:fiber_services/src/preferences/storage/selection/stored_json_selection.dart';
+import 'package:fiber_app_services/src/preferences/storage/preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_at_key.dart';
+import 'package:fiber_app_services/src/preferences/storage/selection/stored_json_selection.dart';
 
 /// A [PreferencesStorage] kept in memory, for a test that reads and writes
 /// preferences without a database.

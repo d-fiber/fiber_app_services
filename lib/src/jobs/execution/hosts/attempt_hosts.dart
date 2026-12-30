@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/hosts/background_host.dart'
-    if (dart.library.js_interop) 'package:fiber_services/src/jobs/execution/hosts/background_host_web.dart';
-import 'package:fiber_services/src/jobs/execution/hosts/main/main_host.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/jobs_options.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/hosts/background_host.dart'
+    if (dart.library.js_interop) 'package:fiber_app_services/src/jobs/execution/hosts/background_host_web.dart';
+import 'package:fiber_app_services/src/jobs/execution/hosts/main/main_host.dart';
 import 'package:meta/meta.dart';
 
 /// The two places the attempts run: the main isolate, and the host of the

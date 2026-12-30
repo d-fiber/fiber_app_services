@@ -887,12 +887,12 @@ final class DailyBackup extends JobTask {
     );
   });
 
-  test('a file that imports fiber_services behind a prefix gets a part that compiles', () async {
+  test('a file that imports fiber_app_services behind a prefix gets a part that compiles', () async {
     // Arrange
     const task = '''
 import 'dart:typed_data';
 
-import 'package:fiber_services/fiber_services.dart' as fs;
+import 'package:fiber_app_services/fiber_app_services.dart' as fs;
 
 enum Size { small, large }
 

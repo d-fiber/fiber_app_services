@@ -30,17 +30,17 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/network_quality.dart';
-import 'package:fiber_services/src/device/model/network/network_reachability.dart';
-import 'package:fiber_services/src/device/model/network/network_transport.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_event.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_globals.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_abort_signal.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_network_information.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_request_options.dart';
-import 'package:fiber_services/src/device/platforms/web/parts/browser_part.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/network_quality.dart';
+import 'package:fiber_app_services/src/device/model/network/network_reachability.dart';
+import 'package:fiber_app_services/src/device/model/network/network_transport.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_event.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_globals.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_abort_signal.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_network_information.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_request_options.dart';
+import 'package:fiber_app_services/src/device/platforms/web/parts/browser_part.dart';
 import 'package:flutter/foundation.dart';
 
 /// The network of the browser: online as soon as the browser has a

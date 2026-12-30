@@ -29,12 +29,12 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/execution/engine/attempts/running_job.dart';
-import 'package:fiber_services/src/jobs/execution/engine/attempts/running_jobs.dart';
-import 'package:fiber_services/src/jobs/storage/job_store.dart';
-import 'package:fiber_services/src/jobs/storage/mapping/job_row_views.dart';
-import 'package:fiber_services/src/jobs/support/clock/jobs_clock.dart';
-import 'package:fiber_services/src/jobs/support/log/try_write.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/attempts/running_job.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/attempts/running_jobs.dart';
+import 'package:fiber_app_services/src/jobs/storage/job_store.dart';
+import 'package:fiber_app_services/src/jobs/storage/mapping/job_row_views.dart';
+import 'package:fiber_app_services/src/jobs/support/clock/jobs_clock.dart';
+import 'package:fiber_app_services/src/jobs/support/log/try_write.dart';
 import 'package:meta/meta.dart';
 
 /// Keeps the leases of the running attempts: every quarter of the lease, it

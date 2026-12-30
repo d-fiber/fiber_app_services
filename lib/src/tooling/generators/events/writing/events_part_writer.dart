@@ -28,8 +28,8 @@
 // in legal action.
 
 import 'package:dart_style/dart_style.dart';
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 import 'package:path/path.dart' as p;
 
 /// The source of the part of a file under `lib/gen/events/`, `part of`
@@ -38,7 +38,7 @@ import 'package:path/path.dart' as p;
 /// per event, and an extension without a name per event that [source],
 /// the text of the file, sends, which gives it `send` in the file alone.
 ///
-/// [own] prefixes the names of `fiber_services`, and [registry] the
+/// [own] prefixes the names of `fiber_app_services`, and [registry] the
 /// classes of the folders, such as `events.` behind an import prefix.
 ///
 /// ```dart

@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/models/bluetooth_use.dart';
-import 'package:fiber_services/src/permissions/models/calendar_access.dart';
-import 'package:fiber_services/src/permissions/models/location_precision.dart';
-import 'package:fiber_services/src/permissions/models/location_use.dart';
-import 'package:fiber_services/src/permissions/models/notifications_access.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/bluetooth_use.dart';
+import 'package:fiber_app_services/src/permissions/models/calendar_access.dart';
+import 'package:fiber_app_services/src/permissions/models/location_precision.dart';
+import 'package:fiber_app_services/src/permissions/models/location_use.dart';
+import 'package:fiber_app_services/src/permissions/models/notifications_access.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
 
 /// One request of a permission, with the options of its kind, as a test
 /// reads it back from `FakePermission.requests`.

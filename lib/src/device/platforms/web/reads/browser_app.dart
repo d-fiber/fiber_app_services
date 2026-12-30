@@ -30,8 +30,8 @@
 import 'dart:async';
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/browser_globals.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/browser_globals.dart';
 import 'package:flutter/foundation.dart';
 
 /// Fetches the app described by `version.json` once for every caller.

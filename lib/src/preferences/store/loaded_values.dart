@@ -29,8 +29,8 @@
 
 import 'dart:convert';
 
-import 'package:fiber_services/src/preferences/encryption/opened_values.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/encryption/opened_values.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
 import 'package:meta/meta.dart';
 
 /// The value of every key saved, held in memory so that a preference is

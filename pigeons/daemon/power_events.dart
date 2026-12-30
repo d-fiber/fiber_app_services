@@ -34,7 +34,7 @@ import 'package:pigeon/pigeon.dart';
     dartOut: 'lib/gen/bridge/daemon/power_events.g.dart',
     dartOptions: DartOptions(),
     dartPackageName: 'daemon',
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/daemon/bridge/PowerEvents.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/daemon/bridge/PowerEvents.g.swift',
     swiftOptions: SwiftOptions(
       errorClassName: 'BridgeError',
       includeErrorClass: false,

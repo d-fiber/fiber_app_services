@@ -31,12 +31,12 @@ import 'dart:io';
 
 import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_services/src/tooling/generators/events/events_builder.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/events_builder.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:path/path.dart' as p;
 
 /// Declares, in each hand-written file of `lib/`, what the build of its
-/// events needs, so that `dart run fiber_services:fix` leaves nothing to
+/// events needs, so that `dart run fiber_app_services:fix` leaves nothing to
 /// write by hand:
 ///
 /// - the part of a file that declares an `@Event` class, at its place

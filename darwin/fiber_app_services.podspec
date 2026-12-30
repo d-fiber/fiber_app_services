@@ -1,5 +1,5 @@
 Pod::Spec.new do |s|
-  s.name             = 'fiber_services'
+  s.name             = 'fiber_app_services'
   s.version          = '0.1.0'
   s.summary          = 'Network, battery, storage, memory, window, audio and device state for provider.'
   s.description      = <<-DESC
@@ -9,12 +9,12 @@ data saver, the HDR support, the peripherals and the access on iOS; the
 window and the processor on macOS; reports their changes, the shakes, the
 clock changes and the power events to provider, through a Pigeon bridge.
                        DESC
-  s.homepage         = 'https://github.com/d-fiber/fiber_services'
+  s.homepage         = 'https://github.com/d-fiber/fiber_app_services'
   s.license          = { :file => '../LICENSE' }
   s.author           = { 'Fiber' => 'https://github.com/d-fiber' }
   s.source           = { :path => '.' }
-  s.source_files     = 'fiber_services/Sources/fiber_services/**/*.swift'
-  s.resource_bundles = { 'fiber_services_privacy' => ['fiber_services/Sources/fiber_services/PrivacyInfo.xcprivacy'] }
+  s.source_files     = 'fiber_app_services/Sources/fiber_app_services/**/*.swift'
+  s.resource_bundles = { 'fiber_app_services_privacy' => ['fiber_app_services/Sources/fiber_app_services/PrivacyInfo.xcprivacy'] }
 
   s.ios.dependency 'Flutter'
   s.osx.dependency 'FlutterMacOS'

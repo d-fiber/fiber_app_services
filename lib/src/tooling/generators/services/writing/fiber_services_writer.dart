@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
 
 /// The source of the generated `FiberServices`, written after the
 /// facades: what `main` awaits before `runApp`, which hands

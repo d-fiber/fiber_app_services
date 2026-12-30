@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/string_list_preference_codec.dart';
-import 'package:fiber_services/src/preferences/preference/preference_nullable.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/string_list_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference_nullable.dart';
 
 /// A list of `String`s kept between two launches that may be missing,
 /// `null` while nothing is kept, such as the tags the user chose once

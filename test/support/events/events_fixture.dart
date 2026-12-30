@@ -34,12 +34,12 @@ import 'package:analyzer/dart/analysis/analysis_context.dart';
 import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:fiber_services/src/tooling/generators/events/events_builder.dart';
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/generators/events/reading/event_reader.dart';
-import 'package:fiber_services/src/tooling/generators/events/writing/event_registry_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/fakes_writer.dart';
-import 'package:fiber_services/src/tooling/shared/part_layout.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/events_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/reading/event_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/writing/event_registry_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/fakes_writer.dart';
+import 'package:fiber_app_services/src/tooling/shared/part_layout.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -67,7 +67,7 @@ final class EventsOutcome {
 }
 
 /// A package `app` on disk, resolved by the analyzer with the real
-/// `fiber_services`, in which each scenario writes its files in a folder
+/// `fiber_app_services`, in which each scenario writes its files in a folder
 /// of its own and runs the builders of the events on them.
 final class EventsFixture {
   final String _root;
@@ -149,7 +149,7 @@ final class EventsFixture {
           : _write(
               relative: '$folder/usage.dart',
               content: [
-                "import 'package:fiber_services/fiber_services.dart';",
+                "import 'package:fiber_app_services/fiber_app_services.dart';",
                 "import 'package:app/gen/events/events.g.dart';",
                 "import 'package:app/gen/fakes.g.dart';",
                 for (final file in files.keys) "import 'package:app/$scenario/$file';",
@@ -207,7 +207,7 @@ final class EventsFixture {
 String eventFile({required String scenario, required String file, required String body, bool isPartDeclared = true}) =>
     [
       "import 'package:app/gen/events/events.g.dart';",
-      "import 'package:fiber_services/fiber_services.dart';",
+      "import 'package:fiber_app_services/fiber_app_services.dart';",
       '',
       if (isPartDeclared) "part '../gen/events/$scenario/${p.posix.basenameWithoutExtension(file)}.g.dart';",
       '',

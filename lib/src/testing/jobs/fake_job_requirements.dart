@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirements.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirements.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 
 /// Requirements a test meets and breaks by hand, to check how jobs wait
 /// for a network or a charger.

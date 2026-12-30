@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/support/random_uuid.dart';
+import 'package:fiber_app_services/src/jobs/support/random_uuid.dart';
 import 'package:meta/meta.dart';
 
 /// The engines of the queue alive in this page: one tab is one process.

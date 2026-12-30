@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/type_key.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_key.dart';
 
 /// One parameter of the constructor of a service, as the first pass of the
 /// builder read it.

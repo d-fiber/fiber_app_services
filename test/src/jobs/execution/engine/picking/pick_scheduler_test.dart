@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/execution/engine/picking/pick_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/picking/pick_scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void _spin(Duration duration) {

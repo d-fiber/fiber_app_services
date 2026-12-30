@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
 
 /// The reads written by hand: the jobs ready to run, the next wake-up, and
 /// the chains of dependencies.

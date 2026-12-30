@@ -41,7 +41,7 @@ import 'package:pigeon/pigeon.dart';
       includeErrorClass: false,
       fileSpecificClassNameComponent: 'Battery',
     ),
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/daemon/bridge/Battery.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/daemon/bridge/Battery.g.swift',
     swiftOptions: SwiftOptions(
       errorClassName: 'BridgeError',
       includeErrorClass: false,

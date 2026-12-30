@@ -27,19 +27,19 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/network_kind.dart';
-import 'package:fiber_services/src/device/model/power/device_battery.dart';
-import 'package:fiber_services/src/device/model/power/thermal_state.dart';
-import 'package:fiber_services/src/device/model/resources/cpu_architecture.dart';
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/network_kind.dart';
+import 'package:fiber_app_services/src/device/model/power/device_battery.dart';
+import 'package:fiber_app_services/src/device/model/power/thermal_state.dart';
+import 'package:fiber_app_services/src/device/model/resources/cpu_architecture.dart';
 import 'package:fiber_services_analytika/fiber_services_analytika.dart';
 import 'package:meta/meta.dart';
 
 /// The device of `daemon`, as the analytics read it for their runs.
 ///
 /// The analytics own `AnalytikaDeviceSource` and know nothing of `daemon`,
-/// so that only fiber_services reaches the native code of the device. The
+/// so that only fiber_app_services reaches the native code of the device. The
 /// service that starts the analytics gives it to `Analytika.initialize`;
 /// left out, the analytics read a device that reports nothing.
 ///

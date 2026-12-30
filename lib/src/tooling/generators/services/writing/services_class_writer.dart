@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/creation_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/facade_group.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/service_slots.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/creation_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/facade_group.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/service_slots.dart';
 
 /// Writes the generated `Services`: one slot per service of a
 /// [ServiceGraph], `initialize()`, which creates them, `dispose()`,

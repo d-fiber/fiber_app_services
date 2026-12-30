@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 /// What the `@Initialize` functions and the service of the initialize
 /// scenarios did, in order, and how the next scenario wants them to behave.

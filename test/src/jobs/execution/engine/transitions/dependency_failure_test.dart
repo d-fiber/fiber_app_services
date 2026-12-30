@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/jobs/execution/engine/transitions/dependency_failure.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/transitions/dependency_failure.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

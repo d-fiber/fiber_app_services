@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/lease/lease_owner.dart';
+import 'package:fiber_app_services/src/jobs/lease/lease_owner.dart';
 import 'package:meta/meta.dart';
 
 /// Whether an engine may take over a job another engine left running.

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/registry/job_type.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_type.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
 
 /// Every kind of job an app runs, which the queue needs to save a task and
 /// to rebuild it at the next launch.

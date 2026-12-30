@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
@@ -109,7 +109,7 @@ final class KeyImpl extends ServiceImpl implements Key {}
 
       // Assert
       expect(outcome.error, contains('LogOptions'));
-      expect(outcome.error, contains('package:fiber_services'));
+      expect(outcome.error, contains('package:fiber_app_services'));
     });
 
     test('a service type named like a facade class is refused', () async {
@@ -391,7 +391,7 @@ final class AppServiceImpl extends ServiceImpl implements AppService {}
       // Arrange
       final files = {
         'clock_service.dart': '''
-import 'package:fiber_services/fiber_services.dart' as sp;
+import 'package:fiber_app_services/fiber_app_services.dart' as sp;
 
 abstract interface class ClockService {}
 
@@ -414,7 +414,7 @@ final class ClockServiceImpl extends sp.ServiceImpl implements ClockService {}
       final files = {
         'annotations.dart': serviceFile(body: 'const service = Service();'),
         'clock_service.dart': '''
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 import 'annotations.dart';
 

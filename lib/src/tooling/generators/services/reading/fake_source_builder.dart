@@ -32,8 +32,8 @@ import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/type_references.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/type_references.dart';
 
 /// The source of a fake, written member by member as the contract is read.
 final class FakeSourceBuilder {

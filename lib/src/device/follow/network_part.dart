@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/follow/daemon_part.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_family.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/requests/request_outcome.dart';
-import 'package:fiber_services/src/device/network/network_monitor.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_part.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_family.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/requests/request_outcome.dart';
+import 'package:fiber_app_services/src/device/network/network_monitor.dart';
 import 'package:flutter/foundation.dart';
 
 /// The network part of the device, which also learns from the requests of
@@ -84,7 +84,7 @@ final class NetworkPart extends DaemonPart<DeviceNetwork> {
   ///
   /// Report every request the app makes, from one place such as an
   /// interceptor of the HTTP client, as
-  /// "Reporting the requests of the app" of the guide of fiber_services
+  /// "Reporting the requests of the app" of the guide of fiber_app_services
   /// shows for `dio` and `package:http`. It costs a few microseconds and sends nothing
   /// anywhere: the host is only used to skip requests to the device itself.
   ///

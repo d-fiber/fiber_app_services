@@ -35,12 +35,12 @@ import 'package:analyzer/dart/analysis/analysis_context_collection.dart';
 import 'package:analyzer/dart/analysis/results.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/diagnostic/diagnostic.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/job_migration.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/jobs_builder.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_entry.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/job_reader.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/writing/job_registry_writer.dart';
-import 'package:fiber_services/src/tooling/generators/services/writing/generated_imports.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/job_migration.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/jobs_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_entry.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/job_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/writing/job_registry_writer.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/writing/generated_imports.dart';
 import 'package:path/path.dart' as p;
 import 'package:source_gen/source_gen.dart';
 
@@ -149,7 +149,7 @@ final class JobsFixture {
       if (parts.isEmpty) return const BuildOutcome(error: null, code: null, compileErrors: []);
       final prefixes = jobPrefixesOf(entries);
       final registry = [
-        "import 'package:fiber_services/fiber_services.dart';",
+        "import 'package:fiber_app_services/fiber_app_services.dart';",
         for (final MapEntry(key: library, value: prefix) in prefixes.entries) "import '$library' as $prefix;",
         '',
         'const JobRegistry registry = ${jobRegistryOf(jobs: entries, prefixes: prefixes)};',
@@ -163,7 +163,7 @@ final class JobsFixture {
           : _write(
               relative: '$folder/usage.dart',
               content: [
-                "import 'package:fiber_services/fiber_services.dart';",
+                "import 'package:fiber_app_services/fiber_app_services.dart';",
                 "import 'package:app/$scenario/registry.dart';",
                 for (final file in files.keys) "import 'package:app/$scenario/$file';",
                 '',
@@ -226,7 +226,7 @@ final class JobsFixture {
 
 /// A task file: the imports of `jobs` and [imports], then [body].
 String taskFile({required String body, List<String> imports = const []}) => [
-  "import 'package:fiber_services/fiber_services.dart';",
+  "import 'package:fiber_app_services/fiber_app_services.dart';",
   for (final import in imports) "import '$import';",
   '',
   body,

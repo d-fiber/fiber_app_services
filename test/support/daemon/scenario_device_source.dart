@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
 import 'package:flutter/foundation.dart';
 
 import 'fake_device_source.dart';

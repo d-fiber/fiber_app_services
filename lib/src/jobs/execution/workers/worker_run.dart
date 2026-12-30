@@ -31,12 +31,12 @@ import 'dart:async';
 import 'dart:isolate';
 
 import 'package:clock/clock.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_end.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/worker_crash.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_name.dart';
 import 'package:fiber_blackbox/fiber_blackbox.dart';
 import 'package:fiber_chrono/fiber_chrono.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_end.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/worker_crash.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_name.dart';
 import 'package:fiber_services_chrono/fiber_services_chrono.dart';
 import 'package:flutter/foundation.dart';
 

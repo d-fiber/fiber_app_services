@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The builders of `fiber_services`: `lib/gen/services.g.dart` from the
+/// The builders of `fiber_app_services`: `lib/gen/services.g.dart` from the
 /// `@Service` classes of the app, the parts under `lib/gen/jobs/` from its
 /// `@Job` tasks, so that the queue can store and run them, the parts under
 /// `lib/gen/analytika/` from its `@Analytics` groups, and the parts
@@ -36,15 +36,15 @@
 library;
 
 import 'package:build/build.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/analytika_builder.dart';
-import 'package:fiber_services/src/tooling/generators/events/events_builder.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/jobs_builder.dart';
-import 'package:fiber_services/src/tooling/generators/services/service_collector.dart';
-import 'package:fiber_services/src/tooling/generators/services/services_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/analytika_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/events_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/jobs_builder.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/service_collector.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/services_builder.dart';
 
-export 'package:fiber_services/src/tooling/generators/analytika/analytika_builder.dart' show analytikaPartPath;
-export 'package:fiber_services/src/tooling/generators/events/events_builder.dart' show eventPartPath;
-export 'package:fiber_services/src/tooling/generators/jobs/jobs_builder.dart' show jobPartPath;
+export 'package:fiber_app_services/src/tooling/generators/analytika/analytika_builder.dart' show analytikaPartPath;
+export 'package:fiber_app_services/src/tooling/generators/events/events_builder.dart' show eventPartPath;
+export 'package:fiber_app_services/src/tooling/generators/jobs/jobs_builder.dart' show jobPartPath;
 
 /// The first pass, which reads the `@Service` classes of each library.
 ///
@@ -56,7 +56,7 @@ export 'package:fiber_services/src/tooling/generators/jobs/jobs_builder.dart' sh
 /// targets:
 ///   $default:
 ///     builders:
-///       fiber_services|services:
+///       fiber_app_services|services:
 ///         options:
 ///           root: lib/src/features
 /// ```

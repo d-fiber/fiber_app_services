@@ -27,13 +27,13 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/models/calendar_access.dart';
-import 'package:fiber_services/src/permissions/models/location_use.dart';
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/testing/support/fake_member_missing_error.dart';
+import 'package:fiber_app_services/src/permissions/models/calendar_access.dart';
+import 'package:fiber_app_services/src/permissions/models/location_use.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/testing/support/fake_member_missing_error.dart';
 import 'package:meta/meta.dart';
 
 /// One permission of `FakePermissions`: its state, set by the test, and

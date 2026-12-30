@@ -29,20 +29,20 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/permissions/models/permission_kind.dart';
-import 'package:fiber_services/src/permissions/models/permission_setup_error.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/parts/bluetooth_permission.dart';
-import 'package:fiber_services/src/permissions/parts/calendar_permission.dart';
-import 'package:fiber_services/src/permissions/parts/location_permission.dart';
-import 'package:fiber_services/src/permissions/parts/notifications_permission.dart';
-import 'package:fiber_services/src/permissions/parts/permission_part.dart';
-import 'package:fiber_services/src/permissions/parts/selectable_permission.dart';
-import 'package:fiber_services/src/permissions/platform/create_permissions_platform.dart'
-    if (dart.library.js_interop) 'package:fiber_services/src/permissions/platform/web/create_permissions_platform.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
-import 'package:fiber_services/src/permissions/platform/permission_state.dart';
-import 'package:fiber_services/src/permissions/platform/permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_kind.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_setup_error.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/parts/bluetooth_permission.dart';
+import 'package:fiber_app_services/src/permissions/parts/calendar_permission.dart';
+import 'package:fiber_app_services/src/permissions/parts/location_permission.dart';
+import 'package:fiber_app_services/src/permissions/parts/notifications_permission.dart';
+import 'package:fiber_app_services/src/permissions/parts/permission_part.dart';
+import 'package:fiber_app_services/src/permissions/parts/selectable_permission.dart';
+import 'package:fiber_app_services/src/permissions/platform/create_permissions_platform.dart'
+    if (dart.library.js_interop) 'package:fiber_app_services/src/permissions/platform/web/create_permissions_platform.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_state.dart';
+import 'package:fiber_app_services/src/permissions/platform/permissions_platform.dart';
 import 'package:flutter/foundation.dart';
 
 /// The permissions of the app, read and asked by the services through

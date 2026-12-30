@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/permissions/models/notifications_access.dart';
-import 'package:fiber_services/src/permissions/models/permission_status.dart';
-import 'package:fiber_services/src/permissions/parts/permission_part.dart';
-import 'package:fiber_services/src/permissions/platform/permission_request.dart';
+import 'package:fiber_app_services/src/permissions/models/notifications_access.dart';
+import 'package:fiber_app_services/src/permissions/models/permission_status.dart';
+import 'package:fiber_app_services/src/permissions/parts/permission_part.dart';
+import 'package:fiber_app_services/src/permissions/platform/permission_request.dart';
 import 'package:meta/meta.dart';
 
 /// Showing notifications: a dialog on iOS, macOS, Android 13 and later and

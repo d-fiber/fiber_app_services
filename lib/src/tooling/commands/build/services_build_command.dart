@@ -33,8 +33,8 @@ import 'dart:isolate';
 /// A way to write `lib/gen/services.g.dart` of the services package it
 /// runs in.
 ///
-/// `dart run fiber_services:build` runs [build] and
-/// `dart run fiber_services:watch` runs [rebuild], from the folder of the
+/// `dart run fiber_app_services:build` runs [build] and
+/// `dart run fiber_app_services:watch` runs [rebuild], from the folder of the
 /// package that holds the `@Service` classes.
 enum ServicesBuildCommand {
   /// Writes the generated files once, then stops.
@@ -55,7 +55,7 @@ enum ServicesBuildCommand {
   Future<int> run(List<String> arguments) async {
     final library = await Isolate.resolvePackageUri(Uri.parse('package:build_runner/'));
     if (library == null) {
-      stderr.writeln('fiber_services: build_runner is not resolved; run `dart pub get` first.');
+      stderr.writeln('fiber_app_services: build_runner is not resolved; run `dart pub get` first.');
       return 1;
     }
     final exited = ReceivePort();

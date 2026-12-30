@@ -30,8 +30,8 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/nullability_suffix.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/initializer_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/reading/initializer_declaration_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/initializer_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/reading/initializer_declaration_error.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Reads the `@Initialize` functions of `lib/init.dart`, which the
@@ -40,7 +40,7 @@ import 'package:source_gen/source_gen.dart';
 final class InitializerReader {
   /// Finds `@Initialize()`, by name so that the builder does not load the
   /// package it reads.
-  static const TypeChecker _initialize = TypeChecker.typeNamedLiterally('Initialize', inPackage: 'fiber_services');
+  static const TypeChecker _initialize = TypeChecker.typeNamedLiterally('Initialize', inPackage: 'fiber_app_services');
 
   /// `Initialize(`, also behind an import prefix.
   static final RegExp _mayDeclare = RegExp(r'\bInitialize\s*\(');

@@ -6,7 +6,7 @@
 import 'init.dart' as $init;
 import 'initialize_services.dart';
 
-import 'package:fiber_services/fiber_services.dart'
+import 'package:fiber_app_services/fiber_app_services.dart'
     show
         BlackboxOptions,
         Chrono,
@@ -21,8 +21,8 @@ import 'package:fiber_services/fiber_services.dart'
         Observable,
         PreferencesStorage,
         ServiceNotRegistrableError;
-import 'package:fiber_services/generated.dart' show AppScopeHooks, ServiceScope, ServiceSlot, ServicesStartup;
-import 'package:fiber_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
+import 'package:fiber_app_services/generated.dart' show AppScopeHooks, ServiceScope, ServiceSlot, ServicesStartup;
+import 'package:fiber_app_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 /// Every service of the app, read through one getter each.

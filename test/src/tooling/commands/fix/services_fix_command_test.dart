@@ -29,8 +29,8 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/build_inputs.dart';
-import 'package:fiber_services/src/tooling/commands/fix/services_fix_command.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/build_inputs.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/services_fix_command.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 

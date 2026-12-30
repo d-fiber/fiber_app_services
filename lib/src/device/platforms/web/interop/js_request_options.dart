@@ -29,7 +29,7 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_abort_signal.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_abort_signal.dart';
 import 'package:flutter/foundation.dart';
 
 /// The options of a `fetch` request.

@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/preferences/encryption/value_vault.dart';
+import 'package:fiber_app_services/src/preferences/storage/database_preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/storage/preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/store/preferences_store.dart';
 import 'package:fiber_database/fiber_database.dart';
-import 'package:fiber_services/src/preferences/encryption/value_vault.dart';
-import 'package:fiber_services/src/preferences/storage/database_preferences_storage.dart';
-import 'package:fiber_services/src/preferences/storage/preferences_storage.dart';
-import 'package:fiber_services/src/preferences/store/preferences_store.dart';
 import 'package:flutter/foundation.dart';
 
 /// Loads and releases the preferences of the app.
 ///
-/// An app built with `fiber_services` leaves it to
+/// An app built with `fiber_app_services` leaves it to
 /// `FiberServices.initialize()` and `FiberServices.dispose()`, and calls it
 /// only in a test that uses the preferences alone, most often with a
 /// storage in memory:

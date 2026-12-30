@@ -28,14 +28,14 @@
 // in legal action.
 
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/generators/events/models/event_spec.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/events/models/event_spec.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Reads the `@Event` classes of a library, and refuses those the builder
 /// could not write the code of.
 final class EventReader {
-  static const TypeChecker _event = TypeChecker.typeNamedLiterally('Event', inPackage: 'fiber_services');
+  static const TypeChecker _event = TypeChecker.typeNamedLiterally('Event', inPackage: 'fiber_app_services');
 
   /// `Event(`, also behind an import prefix, or a `part` directive, whose
   /// file may hold an event.

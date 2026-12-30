@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/access/jobs.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/access/jobs.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
 
 /// The jobs of one `@Job` class [T], which a service of its file adds to
 /// the queue: `jobs.<folders>.<job>`, written by the builder.

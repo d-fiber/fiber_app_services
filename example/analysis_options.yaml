@@ -1,4 +1,4 @@
-include: package:fiber_services/core_lints.yaml
+include: package:fiber_app_services/core_lints.yaml
 
 plugins:
   fiber_lint: ^2.0.2

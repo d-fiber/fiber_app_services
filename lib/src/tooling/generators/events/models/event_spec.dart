@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// One `@Event` class, as the builder reads it in its file and the first
 /// pass saves it for the registry of the folders and the fakes.

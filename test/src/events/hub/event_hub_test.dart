@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/events/hub/event_hub.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/events/hub/event_hub.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final class _Paid {

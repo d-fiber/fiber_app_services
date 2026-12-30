@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_spec.dart';
 
 /// One `@Job` class as the registry lists it: the `JobType` its part
 /// declares, saved by the first pass of the builder for the second one.

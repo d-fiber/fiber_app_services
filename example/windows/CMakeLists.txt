@@ -37,7 +37,7 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 
 add_subdirectory("runner")
 
-set(include_fiber_services_tests TRUE)
+set(include_fiber_app_services_tests TRUE)
 
 include(flutter/generated_plugins.cmake)
 

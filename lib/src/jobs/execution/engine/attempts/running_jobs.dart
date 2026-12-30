@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/engine/attempts/running_job.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/attempts/running_job.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
 import 'package:meta/meta.dart';
 
 /// The attempts the engine started and has not settled yet, one per job,

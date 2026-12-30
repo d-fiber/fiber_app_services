@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/scheduling/wake_plan.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_plan.dart';
 import 'package:meta/meta.dart';
 
 /// What a wake answers to the system side: how it ended, and for a wake

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/preference/boolean/preference_boolean.dart';
-import 'package:fiber_services/src/preferences/preference/boolean/preference_boolean_or_null.dart';
+import 'package:fiber_app_services/src/preferences/preference/boolean/preference_boolean.dart';
+import 'package:fiber_app_services/src/preferences/preference/boolean/preference_boolean_or_null.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/preferences/preferences_support.dart';

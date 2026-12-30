@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/model/settings/device_region.dart';
-import 'package:fiber_services/src/device/model/settings/measurement_system.dart';
-import 'package:fiber_services/src/device/platforms/web/interop/js_date_time_format.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_region.dart';
+import 'package:fiber_app_services/src/device/model/settings/measurement_system.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_date_time_format.dart';
 import 'package:flutter/foundation.dart';
 
 /// The time zone of the browser and the units of the locale of the system.

@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/model/network/requests/request_failure.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/device/model/network/requests/request_failure.dart';
 import 'package:flutter/foundation.dart';
 
 /// What happened to one request of the app, given to

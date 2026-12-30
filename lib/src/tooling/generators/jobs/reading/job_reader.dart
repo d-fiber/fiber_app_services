@@ -29,14 +29,14 @@
 
 import 'package:analyzer/dart/constant/value.dart';
 import 'package:analyzer/dart/element/element.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/models/job_spec.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/background_check.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/declaration_of.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/field_reader.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/task_class_check.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/task_use_finder.dart';
-import 'package:fiber_services/src/tooling/shared/names/library_names.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/models/job_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/background_check.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/declaration_of.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/field_reader.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/task_class_check.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/task_use_finder.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/library_names.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Reads the `@Job` classes of a resolved library into the specs its part
@@ -56,7 +56,7 @@ final class JobReader {
 
   /// Finds `@Job`, by name so that the builder does not load the package
   /// it reads.
-  static const TypeChecker _job = TypeChecker.typeNamedLiterally('Job', inPackage: 'fiber_services');
+  static const TypeChecker _job = TypeChecker.typeNamedLiterally('Job', inPackage: 'fiber_app_services');
 
   /// `Job(`, also behind an import prefix, or a `part` directive, whose
   /// file may hold a job.
@@ -92,7 +92,7 @@ final class JobReader {
   /// The jobs declared in [library].
   ///
   /// Throws an [InvalidGenerationSourceError] when a class cannot be a
-  /// job: see [JobReader] and "Jobs" of the guide of fiber_services.
+  /// job: see [JobReader] and "Jobs" of the guide of fiber_app_services.
   Future<List<JobSpec>> jobsOf(LibraryElement library) async => [
     for (final element in jobClassesOf(library))
       await _specOf(
@@ -200,7 +200,8 @@ final class JobReader {
   static bool isPeriodicTask(ClassElement element) {
     final every = element.lookUpGetter(name: 'every', library: element.library);
     final owner = every?.enclosingElement;
-    return owner != null && !(owner.name == 'JobTask' && '${owner.library?.uri}'.startsWith('package:fiber_services/'));
+    return owner != null &&
+        !(owner.name == 'JobTask' && '${owner.library?.uri}'.startsWith('package:fiber_app_services/'));
   }
 
   /// The name [annotation] gives the job, refused with [refuse] unless it

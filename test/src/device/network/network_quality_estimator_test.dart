@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/device/network/network_quality_estimator.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/device/network/network_quality_estimator.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RequestOutcome _request({required int firstByteMs, int totalMs = 0, int bytes = 0}) => RequestOutcome(

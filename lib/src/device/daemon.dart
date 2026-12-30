@@ -27,34 +27,34 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/follow/daemon_event.dart';
-import 'package:fiber_services/src/device/follow/daemon_part.dart';
-import 'package:fiber_services/src/device/follow/daemon_subscription.dart';
-import 'package:fiber_services/src/device/follow/network_part.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_family.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/model/identity/app_info.dart';
-import 'package:fiber_services/src/device/model/identity/device_hardware.dart';
-import 'package:fiber_services/src/device/model/interaction/device_audio.dart';
-import 'package:fiber_services/src/device/model/interaction/device_peripherals.dart';
-import 'package:fiber_services/src/device/model/interaction/device_window.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/power/device_battery.dart';
-import 'package:fiber_services/src/device/model/power/thermal_state.dart';
-import 'package:fiber_services/src/device/model/resources/device_cpu.dart';
-import 'package:fiber_services/src/device/model/resources/device_memory.dart';
-import 'package:fiber_services/src/device/model/resources/device_storage.dart';
-import 'package:fiber_services/src/device/model/settings/device_access.dart';
-import 'package:fiber_services/src/device/model/settings/device_accessibility.dart';
-import 'package:fiber_services/src/device/model/settings/device_region.dart';
-import 'package:fiber_services/src/device/network/network_control.dart';
-import 'package:fiber_services/src/device/network/network_monitor.dart';
-import 'package:fiber_services/src/device/platforms/native/platform_sources.dart'
-    if (dart.library.js_interop) 'package:fiber_services/src/device/platforms/web/platform_sources.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
-import 'package:fiber_services/src/device/sources/event_source.dart';
-import 'package:fiber_services/src/device/topics/topic_hub.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_event.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_part.dart';
+import 'package:fiber_app_services/src/device/follow/daemon_subscription.dart';
+import 'package:fiber_app_services/src/device/follow/network_part.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_family.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/model/identity/app_info.dart';
+import 'package:fiber_app_services/src/device/model/identity/device_hardware.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_audio.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_peripherals.dart';
+import 'package:fiber_app_services/src/device/model/interaction/device_window.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/power/device_battery.dart';
+import 'package:fiber_app_services/src/device/model/power/thermal_state.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_cpu.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_memory.dart';
+import 'package:fiber_app_services/src/device/model/resources/device_storage.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_access.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_accessibility.dart';
+import 'package:fiber_app_services/src/device/model/settings/device_region.dart';
+import 'package:fiber_app_services/src/device/network/network_control.dart';
+import 'package:fiber_app_services/src/device/network/network_monitor.dart';
+import 'package:fiber_app_services/src/device/platforms/native/platform_sources.dart'
+    if (dart.library.js_interop) 'package:fiber_app_services/src/device/platforms/web/platform_sources.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/sources/event_source.dart';
+import 'package:fiber_app_services/src/device/topics/topic_hub.dart';
 import 'package:flutter/foundation.dart';
 
 /// The device this app runs on: its network, battery, storage, window and

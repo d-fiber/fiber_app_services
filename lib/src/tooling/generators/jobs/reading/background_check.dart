@@ -28,9 +28,9 @@
 // in legal action.
 
 import 'package:analyzer/dart/ast/ast.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/main_only_finder.dart';
-import 'package:fiber_services/src/tooling/generators/jobs/reading/task_use_finder.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/main_only_finder.dart';
+import 'package:fiber_app_services/src/tooling/generators/jobs/reading/task_use_finder.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 
 /// Refuses with [refuse] the background task whose code is [declaration]
 /// when it names what only the main isolate has, or reads its service or

@@ -1,4 +1,4 @@
-#include "include/fiber_services/fiber_services_plugin.h"
+#include "include/fiber_app_services/fiber_services_plugin.h"
 
 #include "blackbox/blackbox_plugin.h"
 #include "daemon/daemon_plugin.h"

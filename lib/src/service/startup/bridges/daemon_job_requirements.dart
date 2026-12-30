@@ -27,17 +27,17 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/model/power/battery_state.dart';
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirements.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/model/power/battery_state.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirement_at_key.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirements.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
 import 'package:flutter/foundation.dart';
 
 /// The requirements of the jobs as the device reports them, which
 /// `FiberServices.initialize()` gives the queue.
 ///
-/// The queue owns no access to the device: fiber_services, the only package
+/// The queue owns no access to the device: fiber_app_services, the only package
 /// that reads [Daemon], hands it this. It is listened to only while a
 /// queued job needs a requirement, to spare the battery. Only
 /// [JobRequirement.network] is supported on the web.

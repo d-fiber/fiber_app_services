@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 /// The camera and the location a scan of a parcel needs: their status, as
 /// it changes, and the requests that show the dialogs of the system.

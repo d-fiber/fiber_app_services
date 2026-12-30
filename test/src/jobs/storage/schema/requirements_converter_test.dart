@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/storage/schema/requirements_converter.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/requirements_converter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

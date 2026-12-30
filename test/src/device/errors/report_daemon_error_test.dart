@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/device/errors/report_daemon_error.dart';
+import 'package:fiber_app_services/src/device/errors/report_daemon_error.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/daemon/fake_messenger.dart';

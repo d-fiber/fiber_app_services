@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/encryption/opened_values.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
-import 'package:fiber_services/src/preferences/store/loaded_values.dart';
+import 'package:fiber_app_services/src/preferences/encryption/opened_values.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/store/loaded_values.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const PreferenceKey _count = PreferenceKey('count');

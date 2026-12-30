@@ -40,7 +40,7 @@ import 'package:pigeon/pigeon.dart';
       errorClassName: 'BlackboxBridgeError',
       fileSpecificClassNameComponent: 'Crash',
     ),
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/blackbox/bridge/Crash.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/blackbox/bridge/Crash.g.swift',
     swiftOptions: SwiftOptions(errorClassName: 'BlackboxBridgeError', fileSpecificClassNameComponent: 'Crash'),
     cppHeaderOut: 'windows/blackbox/bridge/crash.g.h',
     cppSourceOut: 'windows/blackbox/bridge/crash.g.cpp',

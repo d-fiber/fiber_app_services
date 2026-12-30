@@ -68,7 +68,7 @@ final List<_ExampleRule> _rules = <_ExampleRule>[
   _ExampleRule(name: 'a service has no dispose', pattern: RegExp(r'\b(void|Future<void>) dispose\(\)')),
   _ExampleRule(name: 'an observable is exposed with observable()', pattern: RegExp(r'\btoObservable\(')),
   _ExampleRule(name: 'log messages use @Log', pattern: RegExp(r'@LogMessages\b')),
-  _ExampleRule(name: 'the package is fiber_services', pattern: RegExp(r'\bservice_core\b')),
+  _ExampleRule(name: 'the package is fiber_app_services', pattern: RegExp(r'\bservice_core\b')),
 ];
 
 /// The lines of the ```dart blocks of [lines], with the prefix [prefix]

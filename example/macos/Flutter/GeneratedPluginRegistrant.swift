@@ -5,7 +5,7 @@
 import FlutterMacOS
 import Foundation
 
-import fiber_services
+import fiber_app_services
 import flutter_secure_storage_darwin
 
 func RegisterGeneratedPlugins(registry: FlutterPluginRegistry) {

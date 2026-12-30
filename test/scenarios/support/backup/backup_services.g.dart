@@ -6,7 +6,7 @@
 import 'backup_service.dart' as $jobs0;
 import 'backup_service.dart';
 
-import 'package:fiber_services/fiber_services.dart'
+import 'package:fiber_app_services/fiber_app_services.dart'
     show
         AnalytikaWriter,
         BlackboxOptions,
@@ -20,8 +20,8 @@ import 'package:fiber_services/fiber_services.dart'
         Observable,
         PreferencesStorage,
         ServiceNotRegistrableError;
-import 'package:fiber_services/generated.dart' show AppScopeHooks, ServiceScope, ServiceSlot, ServicesStartup;
-import 'package:fiber_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
+import 'package:fiber_app_services/generated.dart' show AppScopeHooks, ServiceScope, ServiceSlot, ServicesStartup;
+import 'package:fiber_app_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import 'backup_service.dart' as $analytika0;

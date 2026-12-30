@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/access/jobs.dart';
-import 'package:fiber_services/src/jobs/access/reading/jobs_observable.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_info.dart';
+import 'package:fiber_app_services/src/jobs/access/jobs.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/jobs_observable.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_info.dart';
 
 /// The periodic job of the `@Job` class [T], which overrides
 /// `JobTask.every`: the queue adds it alone at start, so a service only

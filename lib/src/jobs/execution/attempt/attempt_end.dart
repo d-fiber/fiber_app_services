@@ -27,12 +27,12 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/task/job_outcome.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/error_description.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/worker_crash.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt_result.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error_kind.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_outcome.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/error_description.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/worker_crash.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt_result.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error_kind.dart';
 import 'package:meta/meta.dart';
 
 /// How a running attempt stopped, before the queue reads what it means

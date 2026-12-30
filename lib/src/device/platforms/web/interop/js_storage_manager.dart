@@ -29,7 +29,7 @@
 
 import 'dart:js_interop';
 
-import 'package:fiber_services/src/device/platforms/web/interop/js_storage_estimate.dart';
+import 'package:fiber_app_services/src/device/platforms/web/interop/js_storage_estimate.dart';
 import 'package:flutter/foundation.dart';
 
 /// The Storage API of the browser.

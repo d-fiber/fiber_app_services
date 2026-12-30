@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_exception.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_exception.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
 import 'package:flutter/foundation.dart';
 
 /// Finds the running service read as [type], for `JobContext.service`.

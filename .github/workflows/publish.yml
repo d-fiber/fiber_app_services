@@ -13,7 +13,7 @@ concurrency:
 jobs:
   version:
     name: Version of the tag
-    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'fiber_services-v')
+    if: github.ref_type == 'tag' && startsWith(github.ref_name, 'fiber_app_services-v')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -69,4 +69,4 @@ jobs:
             inside && /^## / { exit }
             inside { print }
           ' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" --title "fiber_services $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          gh release create "$TAG" --title "fiber_app_services $VERSION" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag

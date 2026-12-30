@@ -27,9 +27,9 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/codecs/nullable_preference_codec.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/preference/preference.dart';
+import 'package:fiber_app_services/src/preferences/codecs/nullable_preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/preference/preference.dart';
 
 /// A preference whose value may be missing, `null` while nothing is kept,
 /// such as the location to open once signed in.

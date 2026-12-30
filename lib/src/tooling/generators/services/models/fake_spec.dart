@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
 
 /// The fake of the contract of a service, written in the first pass where
 /// the contract is resolved, and gathered into `lib/gen/fakes.g.dart` by the

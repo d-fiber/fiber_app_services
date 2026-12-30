@@ -29,35 +29,35 @@
 
 import 'dart:async';
 
+import 'package:fiber_app_services/src/jobs/access/reading/job_group.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/jobs_observable.dart';
+import 'package:fiber_app_services/src/jobs/access/reading/same_list.dart';
+import 'package:fiber_app_services/src/jobs/background/platform_wakes.dart'
+    if (dart.library.js_interop) 'package:fiber_app_services/src/jobs/background/platform_wakes_web.dart';
+import 'package:fiber_app_services/src/jobs/definition/options/jobs_options.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_registry.dart';
+import 'package:fiber_app_services/src/jobs/definition/requirements/job_requirements.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_context.dart';
+import 'package:fiber_app_services/src/jobs/definition/task/job_task.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/admission/job_request.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/current_engine.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/job_engine.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/jobs_environment.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_attempt.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_error_code.dart';
+import 'package:fiber_app_services/src/jobs/model/errors/jobs_exception.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_info.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
+import 'package:fiber_app_services/src/jobs/scheduling/wake_diagnostics.dart';
+import 'package:fiber_app_services/src/jobs/storage/mapping/attempt_row_views.dart';
+import 'package:fiber_app_services/src/jobs/storage/mapping/job_row_views.dart';
+import 'package:fiber_app_services/src/jobs/support/log/job_log.dart';
 import 'package:fiber_log/fiber_log.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/jobs/access/reading/job_group.dart';
-import 'package:fiber_services/src/jobs/access/reading/jobs_observable.dart';
-import 'package:fiber_services/src/jobs/access/reading/same_list.dart';
-import 'package:fiber_services/src/jobs/background/platform_wakes.dart'
-    if (dart.library.js_interop) 'package:fiber_services/src/jobs/background/platform_wakes_web.dart';
-import 'package:fiber_services/src/jobs/definition/options/jobs_options.dart';
-import 'package:fiber_services/src/jobs/definition/registry/job_registry.dart';
-import 'package:fiber_services/src/jobs/definition/requirements/job_requirements.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_context.dart';
-import 'package:fiber_services/src/jobs/definition/task/job_task.dart';
-import 'package:fiber_services/src/jobs/execution/engine/admission/job_request.dart';
-import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
-import 'package:fiber_services/src/jobs/execution/engine/job_engine.dart';
-import 'package:fiber_services/src/jobs/execution/engine/jobs_environment.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_attempt.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_error_code.dart';
-import 'package:fiber_services/src/jobs/model/errors/jobs_exception.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_info.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/scheduling/jobs_wake_scheduler.dart';
-import 'package:fiber_services/src/jobs/scheduling/wake_diagnostics.dart';
-import 'package:fiber_services/src/jobs/storage/mapping/attempt_row_views.dart';
-import 'package:fiber_services/src/jobs/storage/mapping/job_row_views.dart';
-import 'package:fiber_services/src/jobs/support/log/job_log.dart';
 import 'package:flutter/foundation.dart';
 
 /// The queue of the jobs of the app: work that is saved until it is done,
@@ -152,7 +152,7 @@ final class Jobs {
   /// of [registry] share a name, and `unavailable` when the storage cannot
   /// be opened. A later call tries again.
   ///
-  /// A test uses `startJobsForTest` of `package:fiber_services/testing.dart` instead.
+  /// A test uses `startJobsForTest` of `package:fiber_app_services/testing.dart` instead.
   static Future<void> initialize({
     required JobRegistry registry,
     required JobRequirements requirements,

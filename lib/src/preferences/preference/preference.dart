@@ -30,13 +30,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:fiber_app_services/src/preferences/codecs/json_equality.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_codec.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/key/keyed_preference.dart';
+import 'package:fiber_app_services/src/preferences/key/preference_key.dart';
+import 'package:fiber_app_services/src/preferences/store/preferences_store.dart';
 import 'package:fiber_observable/fiber_observable.dart';
-import 'package:fiber_services/src/preferences/codecs/json_equality.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_codec.dart';
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/key/keyed_preference.dart';
-import 'package:fiber_services/src/preferences/key/preference_key.dart';
-import 'package:fiber_services/src/preferences/store/preferences_store.dart';
 import 'package:meta/meta.dart';
 
 /// A value the app keeps between two launches under [key], read as

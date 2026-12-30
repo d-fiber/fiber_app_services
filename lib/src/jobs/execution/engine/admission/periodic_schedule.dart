@@ -27,14 +27,14 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/definition/registry/job_index.dart';
-import 'package:fiber_services/src/jobs/execution/engine/admission/job_admission.dart';
-import 'package:fiber_services/src/jobs/execution/engine/admission/job_request.dart';
-import 'package:fiber_services/src/jobs/execution/engine/transitions/job_transitions.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_key.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/job_store.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
+import 'package:fiber_app_services/src/jobs/definition/registry/job_index.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/admission/job_admission.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/admission/job_request.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/transitions/job_transitions.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_key.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/job_store.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
 import 'package:meta/meta.dart';
 
 /// Puts in the queue, at each start, the periodic kinds of the registry,

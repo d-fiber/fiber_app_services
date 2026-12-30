@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/model/network/network_kind.dart';
+import 'package:fiber_app_services/src/device/model/network/network_quality.dart';
+import 'package:fiber_app_services/src/device/model/network/network_reachability.dart';
+import 'package:fiber_app_services/src/device/model/network/network_transport.dart';
 import 'package:fiber_parity/fiber_parity.dart';
-import 'package:fiber_services/src/device/model/network/network_kind.dart';
-import 'package:fiber_services/src/device/model/network/network_quality.dart';
-import 'package:fiber_services/src/device/model/network/network_reachability.dart';
-import 'package:fiber_services/src/device/model/network/network_transport.dart';
 import 'package:flutter/foundation.dart';
 
 /// The network the device uses: whether the internet answers, what it

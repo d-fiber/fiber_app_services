@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_end.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_end.dart';
 import 'package:meta/meta.dart';
 
 /// One attempt a host runs, as the engine follows it.

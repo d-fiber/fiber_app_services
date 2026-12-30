@@ -27,15 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/database/jobs.tables.g.dart';
-import 'package:fiber_services/src/jobs/model/attempt/job_error.dart';
-import 'package:fiber_services/src/jobs/model/identity/job_id.dart';
-import 'package:fiber_services/src/jobs/model/job/job_priority.dart';
-import 'package:fiber_services/src/jobs/model/job/job_requirement.dart';
-import 'package:fiber_services/src/jobs/model/job/job_state.dart';
-import 'package:fiber_services/src/jobs/storage/mapping/job_row_error_updates.dart';
-import 'package:fiber_services/src/jobs/storage/schema/dependency_row.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
+import 'package:fiber_app_services/gen/database/jobs.tables.g.dart';
+import 'package:fiber_app_services/src/jobs/model/attempt/job_error.dart';
+import 'package:fiber_app_services/src/jobs/model/identity/job_id.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_priority.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_requirement.dart';
+import 'package:fiber_app_services/src/jobs/model/job/job_state.dart';
+import 'package:fiber_app_services/src/jobs/storage/mapping/job_row_error_updates.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/dependency_row.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
 
 /// The writes of the jobs and their dependencies: a job inserted, queued
 /// again, ended, cancelled with the jobs that wait for it, or deleted once

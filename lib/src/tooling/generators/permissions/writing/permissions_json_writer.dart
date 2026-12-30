@@ -29,8 +29,8 @@
 
 import 'dart:convert';
 
-import 'package:fiber_services/src/tooling/generators/permissions/models/native_needs.dart';
-import 'package:fiber_services/src/tooling/generators/permissions/models/permission_use.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/models/native_needs.dart';
+import 'package:fiber_app_services/src/tooling/generators/permissions/models/permission_use.dart';
 
 /// `lib/gen/permissions.json` of [package] for [uses], every use of
 /// `permissions` in its services: one entry per permission, sorted by

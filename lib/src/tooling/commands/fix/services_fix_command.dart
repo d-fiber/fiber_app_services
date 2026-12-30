@@ -29,11 +29,11 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/build_inputs.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/event_parts.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/ios_background_setup.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/job_migration.dart';
-import 'package:fiber_services/src/tooling/commands/fix/migrations/preference_migration.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/build_inputs.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/event_parts.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/ios_background_setup.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/job_migration.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/preference_migration.dart';
 import 'package:path/path.dart' as p;
 
 /// Runs the quick fixes of a services package until they converge,

@@ -31,8 +31,8 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/preference_key_spec.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/type_reference.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/preference_key_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/type_reference.dart';
 import 'package:source_gen/source_gen.dart';
 
 /// Reads the key of each preference a library declares, at the top level
@@ -46,7 +46,7 @@ import 'package:source_gen/source_gen.dart';
 final class PreferenceKeyReader {
   /// Finds the type of a preference, by name so that the builder does not
   /// load the package it reads.
-  static const TypeChecker _preference = TypeChecker.typeNamedLiterally('Preference', inPackage: 'fiber_services');
+  static const TypeChecker _preference = TypeChecker.typeNamedLiterally('Preference', inPackage: 'fiber_app_services');
 
   /// `Preference...(`, also behind an import prefix.
   static final RegExp _mayDeclare = RegExp(r'\bPreference\w*\s*(<[^(]*>)?\s*\(');
@@ -163,8 +163,9 @@ TypeReference? _modelOf({required DartType type, required VariableElement elemen
 /// The object preferences, by name, and the library each one is declared
 /// in.
 const Map<String, String> _objectPreferenceLibraries = {
-  'PreferenceObject': 'package:fiber_services/src/preferences/preference/object/preference_object.dart',
-  'PreferenceObjectOrNull': 'package:fiber_services/src/preferences/preference/object/preference_object_or_null.dart',
+  'PreferenceObject': 'package:fiber_app_services/src/preferences/preference/object/preference_object.dart',
+  'PreferenceObjectOrNull':
+      'package:fiber_app_services/src/preferences/preference/object/preference_object_or_null.dart',
 };
 
 final Set<String> _objectPreferences = _objectPreferenceLibraries.keys.toSet();

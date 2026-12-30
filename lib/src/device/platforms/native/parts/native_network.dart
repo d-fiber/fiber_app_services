@@ -27,16 +27,16 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/gen/bridge/daemon/network.g.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/network/device_network.dart';
-import 'package:fiber_services/src/device/model/network/network_kind.dart';
-import 'package:fiber_services/src/device/model/network/network_quality.dart';
-import 'package:fiber_services/src/device/model/network/network_reachability.dart';
-import 'package:fiber_services/src/device/model/network/network_transport.dart';
-import 'package:fiber_services/src/device/network/network_control.dart';
-import 'package:fiber_services/src/device/platforms/native/channel/platform_call.dart';
-import 'package:fiber_services/src/device/platforms/native/parts/native_part.dart';
+import 'package:fiber_app_services/gen/bridge/daemon/network.g.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/network/device_network.dart';
+import 'package:fiber_app_services/src/device/model/network/network_kind.dart';
+import 'package:fiber_app_services/src/device/model/network/network_quality.dart';
+import 'package:fiber_app_services/src/device/model/network/network_reachability.dart';
+import 'package:fiber_app_services/src/device/model/network/network_transport.dart';
+import 'package:fiber_app_services/src/device/network/network_control.dart';
+import 'package:fiber_app_services/src/device/platforms/native/channel/platform_call.dart';
+import 'package:fiber_app_services/src/device/platforms/native/parts/native_part.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 

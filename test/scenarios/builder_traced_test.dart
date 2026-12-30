@@ -27,7 +27,7 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-/// The first build of a run resolves Flutter and fiber_services, which
+/// The first build of a run resolves Flutter and fiber_app_services, which
 /// takes longer than the default 30 seconds on a busy machine.
 @Timeout(Duration(seconds: 90))
 library;
@@ -138,7 +138,7 @@ final class CounterServiceImpl extends ServiceImpl implements CounterService {
       expect(outcome.compileErrors, isEmpty, reason: '$outcome');
       expect(outcome.warnings, isEmpty, reason: '$outcome');
       expect(traced, contains('Observable<int> get launches => _service.launches;'));
-      expect(traced, contains("import 'package:fiber_services/fiber_services.dart' show Observable;"));
+      expect(traced, contains("import 'package:fiber_app_services/fiber_app_services.dart' show Observable;"));
       expect(traced, isNot(contains('ChronoMember')));
       expect(traced, isNot(contains('Chrono.timeFuture')));
     });
@@ -167,7 +167,7 @@ final class CartServiceImpl extends ServiceImpl implements CartService {
       expect(outcome.warnings, isEmpty, reason: '$outcome');
       expect(
         outcome.traced,
-        contains("import 'package:fiber_services/fiber_services.dart' show Chrono, ChronoMember, Observable;"),
+        contains("import 'package:fiber_app_services/fiber_app_services.dart' show Chrono, ChronoMember, Observable;"),
       );
     });
 

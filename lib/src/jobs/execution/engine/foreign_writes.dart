@@ -29,9 +29,9 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/storage/job_store.dart';
-import 'package:fiber_services/src/jobs/support/clock/jobs_clock.dart';
-import 'package:fiber_services/src/jobs/support/log/try_write.dart';
+import 'package:fiber_app_services/src/jobs/storage/job_store.dart';
+import 'package:fiber_app_services/src/jobs/support/clock/jobs_clock.dart';
+import 'package:fiber_app_services/src/jobs/support/log/try_write.dart';
 import 'package:meta/meta.dart';
 
 /// Notices what another engine wrote to the queue, such as a wake the

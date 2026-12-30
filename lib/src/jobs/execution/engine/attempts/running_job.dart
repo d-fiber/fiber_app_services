@@ -29,11 +29,11 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_host.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_order.dart';
-import 'package:fiber_services/src/jobs/execution/attempt/attempt_run.dart';
-import 'package:fiber_services/src/jobs/storage/schema/attempt_id.dart';
-import 'package:fiber_services/src/jobs/storage/schema/job_row.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_host.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_order.dart';
+import 'package:fiber_app_services/src/jobs/execution/attempt/attempt_run.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/attempt_id.dart';
+import 'package:fiber_app_services/src/jobs/storage/schema/job_row.dart';
 import 'package:meta/meta.dart';
 
 /// An attempt the queue started and has not settled yet.

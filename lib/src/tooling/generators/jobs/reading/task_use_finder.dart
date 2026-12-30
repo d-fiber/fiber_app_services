@@ -82,5 +82,5 @@ final class TaskUseFinder extends RecursiveAstVisitor<void> {
   }
 
   static bool _isOfFiber({required Element? element, required String name}) =>
-      element != null && element.name == name && '${element.library?.uri}'.startsWith('package:fiber_services/');
+      element != null && element.name == name && '${element.library?.uri}'.startsWith('package:fiber_app_services/');
 }

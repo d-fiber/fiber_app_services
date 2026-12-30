@@ -27,10 +27,10 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/src/preferences/errors/preference_setup_error.dart';
-import 'package:fiber_services/src/preferences/preference/object/preference_object.dart';
-import 'package:fiber_services/src/preferences/preference/object/preference_object_or_null.dart';
-import 'package:fiber_services/src/preferences/storage/memory_preferences_storage.dart';
+import 'package:fiber_app_services/src/preferences/errors/preference_setup_error.dart';
+import 'package:fiber_app_services/src/preferences/preference/object/preference_object.dart';
+import 'package:fiber_app_services/src/preferences/preference/object/preference_object_or_null.dart';
+import 'package:fiber_app_services/src/preferences/storage/memory_preferences_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/preferences/object_preferences.dart';

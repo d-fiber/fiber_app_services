@@ -40,7 +40,7 @@ import 'package:pigeon/pigeon.dart';
       errorClassName: 'PermissionsBridgeError',
       fileSpecificClassNameComponent: 'Permissions',
     ),
-    swiftOut: 'darwin/fiber_services/Sources/fiber_services/permissions/bridge/Permissions.g.swift',
+    swiftOut: 'darwin/fiber_app_services/Sources/fiber_app_services/permissions/bridge/Permissions.g.swift',
     swiftOptions: SwiftOptions(errorClassName: 'PermissionsBridgeError', fileSpecificClassNameComponent: 'Permissions'),
   ),
 )

@@ -1,9 +1,9 @@
 cmake_minimum_required(VERSION 3.14)
 
-set(PROJECT_NAME "fiber_services")
+set(PROJECT_NAME "fiber_app_services")
 project(${PROJECT_NAME} LANGUAGES CXX)
 
-set(PLUGIN_NAME "fiber_services_plugin")
+set(PLUGIN_NAME "fiber_app_services_plugin")
 
 list(APPEND PLUGIN_SOURCES
   "blackbox/blackbox_plugin.cc"
@@ -56,7 +56,7 @@ target_include_directories(${PLUGIN_NAME} PRIVATE
 target_link_libraries(${PLUGIN_NAME} PRIVATE flutter)
 target_link_libraries(${PLUGIN_NAME} PRIVATE PkgConfig::GTK)
 
-set(fiber_services_bundled_libraries
+set(fiber_app_services_bundled_libraries
   ""
   PARENT_SCOPE
 )

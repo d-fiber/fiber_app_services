@@ -29,7 +29,7 @@
 
 import 'dart:convert';
 
-import 'package:fiber_services/src/preferences/codecs/json_equality.dart';
+import 'package:fiber_app_services/src/preferences/codecs/json_equality.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/negative_zero.dart';

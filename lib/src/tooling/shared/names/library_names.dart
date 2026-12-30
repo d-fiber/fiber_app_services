@@ -30,13 +30,13 @@
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/scope.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/shared/refusal.dart';
+import 'package:fiber_app_services/src/tooling/shared/refusal.dart';
 
 /// How the file of a `@Job` class names a type, so that its part, which
 /// shares the imports of the file, writes the same name: `PhotoId`, or
 /// `photos.PhotoId` behind an import prefix.
 final class LibraryNames {
-  /// The names of `fiber_services` the part writes.
+  /// The names of `fiber_app_services` the part writes.
   static const List<String> _ownNames = [
     'JobKey',
     'JobName',
@@ -58,7 +58,7 @@ final class LibraryNames {
   /// see them.
   String ownPrefix(Refusal refuse) => prefixOf(names: _ownNames, refuse: refuse);
 
-  /// The prefix the library names [names] of `fiber_services` with, such
+  /// The prefix the library names [names] of `fiber_app_services` with, such
   /// as `services.`, or empty, refused with [refuse] when it does not see
   /// them.
   String prefixOf({required List<String> names, required Refusal refuse}) {
@@ -69,7 +69,7 @@ final class LibraryNames {
     }
     refuse(
       'is in a file that does not see ${names.join(', ')}, which its part '
-      'needs: import package:fiber_services/fiber_services.dart without show '
+      'needs: import package:fiber_app_services/fiber_app_services.dart without show '
       'or hide',
     );
   }
@@ -102,6 +102,6 @@ final class LibraryNames {
 
   static bool _seesOwnNames({required Scope scope, required List<String> names}) => names.every((name) {
     final element = scope.lookup(name).getter;
-    return element != null && '${element.library?.uri}'.startsWith('package:fiber_services/');
+    return element != null && '${element.library?.uri}'.startsWith('package:fiber_app_services/');
   });
 }

@@ -1,6 +1,6 @@
 import Flutter
 import UIKit
-import fiber_services
+import fiber_app_services
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {

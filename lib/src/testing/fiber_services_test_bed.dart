@@ -27,11 +27,11 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/testing/database/test_database.dart'
-    if (dart.library.ffi) 'package:fiber_services/src/testing/database/test_database_native.dart';
-import 'package:fiber_services/src/testing/fiber_services_initialize.dart';
-import 'package:fiber_services/src/testing/permissions/fake_permissions.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/testing/database/test_database.dart'
+    if (dart.library.ffi) 'package:fiber_app_services/src/testing/database/test_database_native.dart';
+import 'package:fiber_app_services/src/testing/fiber_services_initialize.dart';
+import 'package:fiber_app_services/src/testing/permissions/fake_permissions.dart';
 import 'package:fiber_services_analytika/testing.dart' show captureTracksForTest, stopCapturingTracksForTest;
 import 'package:flutter_test/flutter_test.dart';
 

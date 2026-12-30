@@ -35,8 +35,8 @@ library;
 
 import 'package:analyzer/dart/element/element.dart';
 import 'package:analyzer/dart/element/type.dart';
-import 'package:fiber_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
-import 'package:fiber_services/src/tooling/shared/names/dart_names.dart';
+import 'package:fiber_app_services/src/tooling/generators/analytika/models/analytics_group_spec.dart';
+import 'package:fiber_app_services/src/tooling/shared/names/dart_names.dart';
 
 /// The words that, as a whole word of a name in camelCase or snake_case,
 /// tell that it holds personal data. `card` counts only before `number`.

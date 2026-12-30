@@ -29,7 +29,7 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/storage/feed/feed_listener.dart';
+import 'package:fiber_app_services/src/jobs/storage/feed/feed_listener.dart';
 import 'package:flutter/foundation.dart';
 
 /// Tells the reads that the jobs changed, once per burst of writes, so

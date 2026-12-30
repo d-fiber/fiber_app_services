@@ -27,15 +27,15 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
+import 'package:fiber_app_services/src/device/daemon.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/power/device_battery.dart';
+import 'package:fiber_app_services/src/events/definition/event_name.dart';
+import 'package:fiber_app_services/src/events/event_stream.dart';
+import 'package:fiber_app_services/src/service/scope/app_scope_hooks.dart';
+import 'package:fiber_app_services/src/service/service_tools.dart';
 import 'package:fiber_core_services/fiber_core_services.dart';
 import 'package:fiber_core_services/generated.dart';
-import 'package:fiber_services/src/device/daemon.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/power/device_battery.dart';
-import 'package:fiber_services/src/events/definition/event_name.dart';
-import 'package:fiber_services/src/events/event_stream.dart';
-import 'package:fiber_services/src/service/scope/app_scope_hooks.dart';
-import 'package:fiber_services/src/service/service_tools.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../support/daemon/fake_device_source.dart';

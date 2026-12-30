@@ -29,12 +29,12 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/device/errors/report_daemon_error.dart';
-import 'package:fiber_services/src/device/model/daemon_topic.dart';
-import 'package:fiber_services/src/device/model/device_state.dart';
-import 'package:fiber_services/src/device/sources/device_source.dart';
-import 'package:fiber_services/src/device/topics/topic_listener.dart';
-import 'package:fiber_services/src/device/topics/topic_mask.dart';
+import 'package:fiber_app_services/src/device/errors/report_daemon_error.dart';
+import 'package:fiber_app_services/src/device/model/daemon_topic.dart';
+import 'package:fiber_app_services/src/device/model/device_state.dart';
+import 'package:fiber_app_services/src/device/sources/device_source.dart';
+import 'package:fiber_app_services/src/device/topics/topic_listener.dart';
+import 'package:fiber_app_services/src/device/topics/topic_mask.dart';
 import 'package:flutter/foundation.dart';
 
 /// Counts the users of each topic, so the device only follows the topics

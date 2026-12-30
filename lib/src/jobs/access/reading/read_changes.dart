@@ -29,8 +29,8 @@
 
 import 'dart:async';
 
-import 'package:fiber_services/src/jobs/execution/engine/current_engine.dart';
-import 'package:fiber_services/src/jobs/storage/feed/feed_listener.dart';
+import 'package:fiber_app_services/src/jobs/execution/engine/current_engine.dart';
+import 'package:fiber_app_services/src/jobs/storage/feed/feed_listener.dart';
 import 'package:meta/meta.dart';
 
 /// An event each time the jobs change, until `Jobs.dispose()` ends the

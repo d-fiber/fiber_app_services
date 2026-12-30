@@ -3,7 +3,7 @@
 
 // ignore_for_file: type=lint
 
-import 'package:fiber_services/fiber_services.dart'
+import 'package:fiber_app_services/fiber_app_services.dart'
     show
         BlackboxOptions,
         Chrono,
@@ -18,7 +18,7 @@ import 'package:fiber_services/fiber_services.dart'
         Observable,
         PreferencesStorage,
         ServiceNotRegistrableError;
-import 'package:fiber_services/generated.dart'
+import 'package:fiber_app_services/generated.dart'
     show
         AppScopeHooks,
         PermissionKind,
@@ -27,7 +27,7 @@ import 'package:fiber_services/generated.dart'
         ServicesStartup,
         registerPreferenceObjectCodec,
         runBackgroundJobs;
-import 'package:fiber_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
+import 'package:fiber_app_services/testing.dart' show FiberServicesTestBed, MemoryPreferencesStorage, WidgetTester;
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:services/init.dart' as $init;
 import 'package:services/models/taps/tap_goal.dart' as $model0;

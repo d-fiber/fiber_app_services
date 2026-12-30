@@ -29,11 +29,11 @@
 
 import 'dart:collection';
 
-import 'package:fiber_services/src/tooling/generators/services/graph/resolved_dependency.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_graph_error.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_index.dart';
-import 'package:fiber_services/src/tooling/generators/services/graph/service_needs.dart';
-import 'package:fiber_services/src/tooling/generators/services/models/service_spec.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/resolved_dependency.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_graph_error.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_index.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/graph/service_needs.dart';
+import 'package:fiber_app_services/src/tooling/generators/services/models/service_spec.dart';
 
 /// The services of the app with their dependencies matched, in the order
 /// they can be created.

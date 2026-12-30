@@ -29,7 +29,7 @@
 
 import 'dart:io';
 
-import 'package:fiber_services/src/tooling/commands/fix/migrations/job_migration.dart';
+import 'package:fiber_app_services/src/tooling/commands/fix/migrations/job_migration.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 
@@ -42,7 +42,7 @@ void main() {
   test('a background job takes isBackground, and its file declares its part', () {
     // Arrange
     const source = """
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 @Job.background('hash')
 final class Hash extends JobTask {
@@ -57,7 +57,7 @@ final class Hash extends JobTask {
 
     // Assert
     expect(migrated, """
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part '../../gen/jobs/backup/backup_service.g.dart';
 
@@ -73,7 +73,7 @@ final class Hash extends JobTask {
   test('every moves from the annotation to a getter below the constructor', () {
     // Arrange
     const source = """
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part '../../gen/log/backup/backup_service.g.dart';
 
@@ -96,7 +96,7 @@ final class Sync extends JobTask {
 
     // Assert
     expect(migrated, """
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part '../../gen/log/backup/backup_service.g.dart';
 part '../../gen/jobs/backup/backup_service.g.dart';
@@ -125,7 +125,7 @@ final class Sync extends JobTask {
   test('a job behind an import prefix keeps its prefix', () {
     // Arrange
     const source = """
-import 'package:fiber_services/fiber_services.dart' as fs;
+import 'package:fiber_app_services/fiber_app_services.dart' as fs;
 
 part '../../gen/jobs/backup/backup_service.g.dart';
 
@@ -158,7 +158,7 @@ final class Hash extends fs.JobTask {
   test('a file in the shape of fiber_services 11 is left as it is', () {
     // Arrange
     const source = """
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part '../../gen/jobs/backup/backup_service.g.dart';
 
@@ -177,7 +177,7 @@ final class UploadBackup extends JobTask {
 
   test('a file without a job gets no part', () {
     // Arrange
-    const source = "import 'package:fiber_services/fiber_services.dart';\n\nfinal class Job2 {}\n";
+    const source = "import 'package:fiber_app_services/fiber_app_services.dart';\n\nfinal class Job2 {}\n";
 
     // Act
     final migrated = _migrate(source: source);
@@ -189,7 +189,7 @@ final class UploadBackup extends JobTask {
   test('a test that read the old registry reads FiberServices.jobRegistry', () {
     // Arrange
     const source = """
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:services/gen/jobs.g.dart';
 
 void main() => setUp(() => startJobsForTest(registry: ServicesJobs.registry));
@@ -200,7 +200,7 @@ void main() => setUp(() => startJobsForTest(registry: ServicesJobs.registry));
 
     // Assert
     expect(migrated, """
-import 'package:fiber_services/testing.dart';
+import 'package:fiber_app_services/testing.dart';
 import 'package:services/gen/services.g.dart';
 
 void main() => setUp(() => startJobsForTest(registry: FiberServices.jobRegistry));
@@ -210,7 +210,7 @@ void main() => setUp(() => startJobsForTest(registry: FiberServices.jobRegistry)
   test('a service adds, cancels, retries and reads the jobs through jobs', () {
     // Arrange
     const source = r"""
-import 'package:fiber_services/fiber_services.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
 
 part '../../gen/jobs/backup/backup_service.g.dart';
 

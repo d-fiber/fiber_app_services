@@ -27,8 +27,8 @@
 // is a violation of applicable intellectual property laws and will result
 // in legal action.
 
-import 'package:fiber_services/fiber_services.dart';
-import 'package:fiber_services/src/preferences/codecs/preference_object_codecs.dart';
+import 'package:fiber_app_services/fiber_app_services.dart';
+import 'package:fiber_app_services/src/preferences/codecs/preference_object_codecs.dart';
 
 /// A [PreferenceObject] of a test, whose [toJson] and [fromJson] it
 /// registers first, as the generated `FiberServices.initialize()` does for
