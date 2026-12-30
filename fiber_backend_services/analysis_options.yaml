@@ -1,4 +1,0 @@
-include: lib/core_lints.yaml
-
-plugins:
-  fiber_lint: ^2.0.2

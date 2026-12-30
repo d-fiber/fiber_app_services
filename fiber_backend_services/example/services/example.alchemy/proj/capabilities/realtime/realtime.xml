@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<capability name="realtime" enabled="true">
-    <family name="typing">
-        <model>Typing</model>
-    </family>
-</capability>

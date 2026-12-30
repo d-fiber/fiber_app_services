@@ -9,11 +9,13 @@ contains_package() {
 }
 
 visit() {
-  local path="$1"
-  if [[ -d "$path" ]] && { contains_package "$path" || [[ -f "$path/pubspec.yaml" ]]; }; then
+  local path="${1#./}"
+  local prefix="$path/"
+  [[ "$path" == "." ]] && prefix=""
+  if [[ -d "$path" ]] && { contains_package "$path" || [[ -f "${prefix}pubspec.yaml" ]]; }; then
     local child
-    for child in $(git ls-files -- "$path" | grep '\.dart$' | sed "s#^$path/##" | cut -d/ -f1 | sort -u); do
-      visit "$path/$child"
+    for child in $(git ls-files -- "$path" | grep '\.dart$' | sed "s#^$prefix##" | cut -d/ -f1 | sort -u); do
+      visit "$prefix$child"
     done
   else
     echo "dart analyze --fatal-infos $path"

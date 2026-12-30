@@ -2,11 +2,9 @@ version: 2
 updates:
   - package-ecosystem: pub
     directories:
-      - /fiber_app_services
-      - /fiber_app_services/example
-      - /fiber_app_services/example/services
-      - /fiber_backend_services
-      - /fiber_backend_services/example/services
+      - /
+      - /example
+      - /example/services
     schedule:
       interval: weekly
     commit-message:

@@ -1,7 +1,0 @@
-{
-  "file": "engine_ffi.dll",
-  "sha256": "53d634d21315eb9ef680b1802eddb40f3b3c41660212214a0bc4e4af4966b80f",
-  "bytes": 14521856,
-  "triple": "x86_64-pc-windows-gnu",
-  "source": "e804e3b91b1baf9dc977bb7e8308b7aa2ed9025b"
-}
